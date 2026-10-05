@@ -14,7 +14,8 @@ help: ## Show targets
 
 .env: ## Create .env from the example with freshly generated local secrets
 	@kr=$$(go run ./cmd/ecomctl secret keyring) && hm=$$(go run ./cmd/ecomctl secret hmac) && \
-	awk -v kr="$$kr" -v hm="$$hm" '/^ENCRYPTION_KEYS=$$/{print "ENCRYPTION_KEYS=" kr; next} /^OAUTH_HMAC_SECRETS=$$/{print "OAUTH_HMAC_SECRETS=" hm; next} {print}' \
+	mk=$$(go run ./cmd/ecomctl secret hmac) && \
+	awk -v kr="$$kr" -v hm="$$hm" -v mk="$$mk" '/^ENCRYPTION_KEYS=$$/{print "ENCRYPTION_KEYS=" kr; next} /^OAUTH_HMAC_SECRETS=$$/{print "OAUTH_HMAC_SECRETS=" hm; next} /^MEDIA_SIGNING_KEY=$$/{print "MEDIA_SIGNING_KEY=" mk; next} {print}' \
 	  .env.example > .env && echo "created .env with generated local secrets"
 
 ## ---- local development ----
@@ -102,11 +103,17 @@ LDFLAGS := -s -w -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Ve
            -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Commit=$(COMMIT)
 BINS    := api storefront worker migrate ecomctl
 
+STATIC_BINS := api migrate ecomctl
+VIPS_BINS   := storefront worker
+
 .PHONY: build
-build: ## Build all binaries into ./bin
-	@for b in $(BINS); do CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$$b ./cmd/$$b || exit 1; done
+build: ## Build all binaries into ./bin (storefront/worker need libvips-dev)
+	@for b in $(STATIC_BINS); do CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$$b ./cmd/$$b || exit 1; done
+	@for b in $(VIPS_BINS); do CGO_ENABLED=1 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$$b ./cmd/$$b || exit 1; done
 
 .PHONY: images
 images: ## Build distroless images for all binaries
-	@for b in api storefront worker migrate; do docker build -f deploy/docker/Dockerfile --build-arg BIN=$$b \
+	@for b in api migrate; do docker build -f deploy/docker/Dockerfile --target static --build-arg BIN=$$b \
+	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t ecom-$$b:$(VERSION) . || exit 1; done
+	@for b in $(VIPS_BINS); do docker build -f deploy/docker/Dockerfile --target vips --build-arg BIN=$$b --build-arg CGO=1 \
 	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t ecom-$$b:$(VERSION) . || exit 1; done

@@ -13,6 +13,116 @@ import (
 	"github.com/google/uuid"
 )
 
+type AssetKind string
+
+const (
+	AssetKindImage   AssetKind = "image"
+	AssetKindVideo   AssetKind = "video"
+	AssetKindFile    AssetKind = "file"
+	AssetKindModel3d AssetKind = "model3d"
+)
+
+func (e *AssetKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = AssetKind(s)
+	case string:
+		*e = AssetKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for AssetKind: %T", src)
+	}
+	return nil
+}
+
+type NullAssetKind struct {
+	AssetKind AssetKind `json:"asset_kind"`
+	Valid     bool      `json:"valid"` // Valid is true if AssetKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullAssetKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.AssetKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.AssetKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullAssetKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.AssetKind), nil
+}
+
+func (e AssetKind) Valid() bool {
+	switch e {
+	case AssetKindImage,
+		AssetKindVideo,
+		AssetKindFile,
+		AssetKindModel3d:
+		return true
+	}
+	return false
+}
+
+type AssetStatus string
+
+const (
+	AssetStatusUploading  AssetStatus = "uploading"
+	AssetStatusProcessing AssetStatus = "processing"
+	AssetStatusReady      AssetStatus = "ready"
+	AssetStatusFailed     AssetStatus = "failed"
+)
+
+func (e *AssetStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = AssetStatus(s)
+	case string:
+		*e = AssetStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for AssetStatus: %T", src)
+	}
+	return nil
+}
+
+type NullAssetStatus struct {
+	AssetStatus AssetStatus `json:"asset_status"`
+	Valid       bool        `json:"valid"` // Valid is true if AssetStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullAssetStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.AssetStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.AssetStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullAssetStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.AssetStatus), nil
+}
+
+func (e AssetStatus) Valid() bool {
+	switch e {
+	case AssetStatusUploading,
+		AssetStatusProcessing,
+		AssetStatusReady,
+		AssetStatusFailed:
+		return true
+	}
+	return false
+}
+
 type AuthTokenPurpose string
 
 const (
@@ -233,6 +343,59 @@ func (e StoreStatus) Valid() bool {
 	return false
 }
 
+type UploadStatus string
+
+const (
+	UploadStatusPending   UploadStatus = "pending"
+	UploadStatusCompleted UploadStatus = "completed"
+	UploadStatusExpired   UploadStatus = "expired"
+)
+
+func (e *UploadStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = UploadStatus(s)
+	case string:
+		*e = UploadStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for UploadStatus: %T", src)
+	}
+	return nil
+}
+
+type NullUploadStatus struct {
+	UploadStatus UploadStatus `json:"upload_status"`
+	Valid        bool         `json:"valid"` // Valid is true if UploadStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullUploadStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.UploadStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.UploadStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullUploadStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.UploadStatus), nil
+}
+
+func (e UploadStatus) Valid() bool {
+	switch e {
+	case UploadStatusPending,
+		UploadStatusCompleted,
+		UploadStatusExpired:
+		return true
+	}
+	return false
+}
+
 type UserStatus string
 
 const (
@@ -284,6 +447,45 @@ func (e UserStatus) Valid() bool {
 		return true
 	}
 	return false
+}
+
+type Asset struct {
+	StoreID         uuid.UUID   `json:"store_id"`
+	ID              uuid.UUID   `json:"id"`
+	Kind            AssetKind   `json:"kind"`
+	Purpose         string      `json:"purpose"`
+	Filename        string      `json:"filename"`
+	ContentType     string      `json:"content_type"`
+	SizeBytes       int64       `json:"size_bytes"`
+	Width           *int32      `json:"width"`
+	Height          *int32      `json:"height"`
+	DurationMs      *int32      `json:"duration_ms"`
+	Alt             string      `json:"alt"`
+	AltTranslations []byte      `json:"alt_translations"`
+	FocalX          *float32    `json:"focal_x"`
+	FocalY          *float32    `json:"focal_y"`
+	DominantColor   *string     `json:"dominant_color"`
+	Blurhash        *string     `json:"blurhash"`
+	Public          bool        `json:"public"`
+	StagingKey      *string     `json:"staging_key"`
+	StorageKey      *string     `json:"storage_key"`
+	Variants        []byte      `json:"variants"`
+	Status          AssetStatus `json:"status"`
+	Error           *string     `json:"error"`
+	ChecksumSha256  *string     `json:"checksum_sha256"`
+	CreatedBy       *uuid.UUID  `json:"created_by"`
+	CreatedAt       time.Time   `json:"created_at"`
+	UpdatedAt       time.Time   `json:"updated_at"`
+	DeletedAt       *time.Time  `json:"deleted_at"`
+	Version         int32       `json:"version"`
+}
+
+type AssetReference struct {
+	StoreID uuid.UUID `json:"store_id"`
+	AssetID uuid.UUID `json:"asset_id"`
+	RefType string    `json:"ref_type"`
+	RefID   string    `json:"ref_id"`
+	Field   string    `json:"field"`
 }
 
 type AuditEvent struct {
@@ -470,6 +672,12 @@ type Role struct {
 	Version     int32     `json:"version"`
 }
 
+type StorageUsage struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	BytesUsed int64     `json:"bytes_used"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type Store struct {
 	ID            uuid.UUID   `json:"id"`
 	CellID        string      `json:"cell_id"`
@@ -524,6 +732,22 @@ type StoreMember struct {
 	CreatedAt   time.Time    `json:"created_at"`
 	UpdatedAt   time.Time    `json:"updated_at"`
 	Version     int32        `json:"version"`
+}
+
+type Upload struct {
+	StoreID     uuid.UUID    `json:"store_id"`
+	ID          uuid.UUID    `json:"id"`
+	Purpose     string       `json:"purpose"`
+	Filename    string       `json:"filename"`
+	ContentType string       `json:"content_type"`
+	SizeBytes   int64        `json:"size_bytes"`
+	StorageKey  string       `json:"storage_key"`
+	Status      UploadStatus `json:"status"`
+	AssetID     *uuid.UUID   `json:"asset_id"`
+	ReplacesID  *uuid.UUID   `json:"replaces_id"`
+	CreatedBy   *uuid.UUID   `json:"created_by"`
+	ExpiresAt   time.Time    `json:"expires_at"`
+	CreatedAt   time.Time    `json:"created_at"`
 }
 
 type User struct {

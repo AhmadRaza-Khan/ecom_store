@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"strings"
@@ -64,7 +65,13 @@ func (w *SendEmailWorker) Work(ctx context.Context, job *river.Job[SendEmailArgs
 	if err != nil {
 		return river.JobCancel(err) // a bad template never succeeds on retry
 	}
-	return w.Mailer.Send(ctx, msg)
+	if err := w.Mailer.Send(ctx, msg); err != nil {
+		if errors.Is(err, mailer.ErrPermanent) {
+			return river.JobCancel(err) // bad address or sender: retrying won't help
+		}
+		return err
+	}
+	return nil
 }
 
 var emailHTML = template.Must(template.New("email").Parse(`<!doctype html>

@@ -33,6 +33,9 @@ type WorkerOptions struct {
 	Workers      *river.Workers
 	PeriodicJobs []*river.PeriodicJob
 	MaxWorkers   int
+	// Queues adds queues beside "default" (name -> max concurrent jobs), e.g.
+	// a small CPU-bound "media" queue so image work can't starve emails.
+	Queues map[string]int
 }
 
 // NewWorkerClient returns a client that works jobs (cmd/worker).
@@ -40,11 +43,15 @@ func NewWorkerClient(pool *pgxpool.Pool, log *slog.Logger, o WorkerOptions) (*Cl
 	if o.MaxWorkers == 0 {
 		o.MaxWorkers = 50
 	}
+	queues := map[string]river.QueueConfig{QueueDefault: {MaxWorkers: o.MaxWorkers}}
+	for name, n := range o.Queues {
+		queues[name] = river.QueueConfig{MaxWorkers: n}
+	}
 	c, err := river.NewClient(riverpgxv5.New(pool), &river.Config{
 		Logger:       log,
 		Workers:      o.Workers,
 		PeriodicJobs: o.PeriodicJobs,
-		Queues:       map[string]river.QueueConfig{QueueDefault: {MaxWorkers: o.MaxWorkers}},
+		Queues:       queues,
 		JobTimeout:   5 * time.Minute,
 	})
 	if err != nil {

@@ -5,7 +5,8 @@ start with `00_architecture_and_conventions.txt` and `00_build_order.txt`.
 
 ## Quick start
 
-Requirements: Go (any recent version; the pinned toolchain downloads automatically), Docker.
+Requirements: Go (any recent version; the pinned toolchain downloads automatically), Docker, and
+libvips for the image pipeline (`sudo apt install libvips-dev`; ffmpeg optional, for video posters).
 
 ```sh
 make dev        # start dependencies, run migrations, hot-reload api/storefront/worker
@@ -28,6 +29,8 @@ make dev        # start dependencies, run migrations, hot-reload api/storefront/
 | Admin             | https://admin.ecom.test:8443 (BFF at /bff/*, SPA arrives with module 07) |
 | Admin API         | https://api.ecom.test:8443/admin/v1/me (Bearer token) |
 | Storefronts       | https://{handle}.myecom.test:8443 |
+| Media CDN         | https://cdn.ecom.test:8443 (public files, `/t/...` image transforms) |
+| S3 uploads        | https://s3.ecom.test:8443 (presigned browser uploads) |
 | Grafana (opt-in)  | http://localhost:3300 after `make obs-up`               |
 
 Host ports are offset from the defaults so they don't collide with locally installed services.
@@ -37,7 +40,7 @@ Host ports are offset from the defaults so they don't collide with locally insta
 For the fixed hosts, `/etc/hosts` is enough:
 
 ```
-127.0.0.1 accounts.ecom.test admin.ecom.test api.ecom.test demo.myecom.test
+127.0.0.1 accounts.ecom.test admin.ecom.test api.ecom.test cdn.ecom.test s3.ecom.test demo.myecom.test
 ```
 
 Each storefront handle needs its own line, or use dnsmasq for a wildcard:
@@ -74,6 +77,14 @@ Then import `caddy-root.crt` as a trusted authority:
   mutating request without one is logged as an error.
 - Permissions are cached for 5 minutes under a per-store version number (epoch); call
   `authz.Service.Invalidate` after any membership or role change.
+
+## Files & media (module 24)
+
+- Uploads go straight from the browser to storage: `POST …/files/uploads` returns a presigned PUT
+  to a private staging key; `POST …/files/uploads/{id}/complete` checks size and magic bytes.
+- `internal/media` (no cgo) holds the service and API; `internal/media/mediaproc` holds the libvips
+  pipeline and the `/t/…` transform handler, so only `storefront` and `worker` need libvips.
+- Images: EXIF/GPS stripped, auto-rotated, sRGB, WebP widths immediately, AVIF in a follow-up job.
 
 ## Database
 

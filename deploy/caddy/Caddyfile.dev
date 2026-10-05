@@ -37,6 +37,24 @@ admin.ecom.test {
 	}
 }
 
+# Media CDN (cdn.ecomstatic.com in production): on-the-fly transforms are served
+# by the storefront binary; everything else straight from the public bucket.
+cdn.ecom.test {
+	handle /t/* {
+		reverse_proxy host.docker.internal:8080
+	}
+	handle {
+		rewrite * /ecom-assets{uri}
+		reverse_proxy s3:8333
+	}
+}
+
+# S3 endpoint for presigned browser uploads. Host is passed through unchanged
+# because it is part of the request signature.
+s3.ecom.test {
+	reverse_proxy s3:8333
+}
+
 *.myecom.test {
 	tls internal
 	reverse_proxy host.docker.internal:8080 {

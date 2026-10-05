@@ -24,12 +24,14 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/ids"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/platform/storage"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
 	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
@@ -105,7 +107,8 @@ func newEnv(t *testing.T) *env {
 	require.NoError(t, err)
 	az := authz.NewService(authz.Config{AdminURL: "https://admin.ecom.test"}, db.NewTenantDB(app), rc, idsvc, jc, nil, log)
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: tenancy.NewResolver(app, rc, log), Authz: az, Identity: idsvc,
+	mediaSvc := media.NewService(db.NewTenantDB(app), storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), jc, rc, nil, log)
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: tenancy.NewResolver(app, rc, log), Authz: az, Identity: idsvc, Media: mediaSvc,
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 
 	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, owner: owner, logs: logs}

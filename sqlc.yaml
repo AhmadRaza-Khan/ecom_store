@@ -67,3 +67,10 @@ sql:
         <<: *go
         package: authzdb
         out: internal/authz/authzdb
+  - <<: *base
+    queries: db/queries/media
+    gen:
+      go:
+        <<: *go
+        package: mediadb
+        out: internal/media/mediadb

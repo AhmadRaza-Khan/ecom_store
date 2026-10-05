@@ -11,6 +11,7 @@ import (
 
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
@@ -29,6 +30,7 @@ type Deps struct {
 	Stores       *tenancy.Resolver
 	Authz        *authz.Service
 	Identity     *identity.Service
+	Media        *media.Service
 	Registry     *authz.Registry
 	IPSource     httpx.ClientIPSource
 	Log          *slog.Logger
@@ -48,6 +50,7 @@ func NewRouter(d Deps) chi.Router {
 			r.Use(tenancy.AdminMiddleware(d.Stores, d.Authz), d.Authz.Load)
 			store := d.Registry.Router(r, StorePrefix, d.Identity, d.Log)
 			d.Authz.StoreRoutes(store)
+			d.Media.StoreRoutes(store)
 			// Later modules mount their store routes here.
 		})
 	})

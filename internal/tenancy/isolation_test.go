@@ -104,6 +104,18 @@ func TestTenantIsolation(t *testing.T) {
 				t.Fatalf("tenant table %q has no fixture: add one to internal/testutil/tenantfixtures", table)
 			}
 			tbl := pgx.Identifier{table}.Sanitize()
+			// Prerequisite rows (foreign keys) for every fixture row used below.
+			if pre, ok := tenantfixtures.Before[table]; ok {
+				for _, c := range []struct {
+					s uuid.UUID
+					n int
+				}{{storeA, 1}, {storeB, 1}, {storeB, 2}, {storeA, 3}} {
+					pt, row := pre(c.s, c.n)
+					q, raw := insertSQL(pt, row)
+					_, err := owner.Exec(ctx, q, raw)
+					require.NoError(t, err, "seed prerequisite")
+				}
+			}
 			for _, s := range []uuid.UUID{storeA, storeB} {
 				q, raw := insertSQL(table, fixture(s, 1))
 				_, err := owner.Exec(ctx, q, raw)
@@ -114,12 +126,15 @@ func TestTenantIsolation(t *testing.T) {
 			var canModify bool
 			require.NoError(t, owner.QueryRow(ctx, `SELECT has_table_privilege('ecom_app', $1, 'UPDATE')`, table).Scan(&canModify))
 
-			// Reads: only own rows, even with no WHERE store_id clause.
+			// Reads: only own rows, even with no WHERE store_id clause. (Other
+			// subtests' prerequisite rows may exist, so compare with the truth.)
+			var ownRows int
+			require.NoError(t, owner.QueryRow(ctx, "SELECT count(*) FROM "+tbl+" WHERE store_id = $1", storeA).Scan(&ownRows))
 			require.NoError(t, app.WithStore(ctx, storeA, func(tx db.TenantTx) error {
 				var total, foreign int
 				require.NoError(t, tx.QueryRow(ctx, "SELECT count(*) FROM "+tbl).Scan(&total))
 				require.NoError(t, tx.QueryRow(ctx, "SELECT count(*) FROM "+tbl+" WHERE store_id = $1", storeB).Scan(&foreign))
-				assert.Equal(t, 1, total, "store A sees only its own row")
+				assert.Equal(t, ownRows, total, "store A sees exactly its own rows")
 				assert.Equal(t, 0, foreign, "store B rows invisible to store A")
 
 				if !canModify {

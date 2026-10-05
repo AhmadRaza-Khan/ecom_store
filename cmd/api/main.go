@@ -24,6 +24,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/auth"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
@@ -33,6 +34,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
+	"github.com/ecom-platform/ecom/internal/platform/storage"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
@@ -55,6 +57,7 @@ type cfg struct {
 	TurnstileSecret  string               `env:"TURNSTILE_SECRET"`
 	HIBPEnabled      bool                 `env:"HIBP_ENABLED" envDefault:"true"`
 	Argon2           identity.Argon2Params
+	Storage          storage.Config
 	Google           auth.GoogleConfig
 	Apple            auth.AppleConfig
 }
@@ -161,10 +164,13 @@ func run() error {
 	accountsWeb.Routes(accounts)
 
 	authzSvc := authz.NewService(authz.Config{AdminURL: c.AdminURL}, b.Tenant, b.Cache, ids, jobClient, nil, b.Log)
+	store := storage.New(c.Storage)
+	b.Health.Add("storage", store.Ping)
+	mediaSvc := media.NewService(b.Tenant, store, jobClient, b.Cache, nil, b.Log)
 	verifier := oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log)
 	api := adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: tenancy.NewResolver(b.DB, b.Cache, b.Log),
-		Authz: authzSvc, Identity: ids, Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
+		Authz: authzSvc, Identity: ids, Media: mediaSvc, Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	})
 
 	admin := chi.NewRouter()
