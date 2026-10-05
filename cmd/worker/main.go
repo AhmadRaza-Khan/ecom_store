@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -13,15 +14,19 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/platform/mailer"
 )
 
 type cfg struct {
 	config.Common
+	Mail mailer.SMTPConfig
 	// The worker has no public listener; health, metrics and pprof are internal.
 	OpsAddr    string `env:"WORKER_OPS_ADDR" envDefault:"127.0.0.1:9082"`
 	MaxWorkers int    `env:"WORKER_MAX_WORKERS" envDefault:"50"`
@@ -48,14 +53,29 @@ func run() error {
 	}
 	defer b.Close(context.WithoutCancel(ctx))
 
+	if b.Platform == nil {
+		return errors.New("worker: DATABASE_PLATFORM_URL is required (global maintenance jobs)")
+	}
+	smtp, err := mailer.NewSMTP(c.Mail)
+	if err != nil {
+		return err
+	}
+
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &jobs.HeartbeatWorker{})
+	river.AddWorker(workers, &identity.SendEmailWorker{Mailer: smtp})
+	river.AddWorker(workers, &identity.LoginAttemptPartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
+	river.AddWorker(workers, &oauth.CleanupWorker{Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err := jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
-		Workers:      workers,
-		PeriodicJobs: []*river.PeriodicJob{jobs.HeartbeatPeriodicJob()},
-		MaxWorkers:   c.MaxWorkers,
+		Workers: workers,
+		PeriodicJobs: []*river.PeriodicJob{
+			jobs.HeartbeatPeriodicJob(),
+			identity.LoginAttemptPartitionsJob(),
+			oauth.CleanupJob(),
+		},
+		MaxWorkers: c.MaxWorkers,
 	})
 	if err != nil {
 		return err

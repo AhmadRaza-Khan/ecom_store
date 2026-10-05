@@ -24,21 +24,45 @@ make dev        # start dependencies, run migrations, hot-reload api/storefront/
 | S3 (R2 stand-in)  | http://localhost:58333, buckets `ecom-assets`, `ecom-private` |
 | Mailpit           | http://localhost:58025                                   |
 | Gotenberg         | http://localhost:53000                                   |
-| Caddy (TLS)       | https://api.ecom.test:8443, https://{handle}.myecom.test:8443 |
+| Accounts (login)  | https://accounts.ecom.test:8443 (signup, login, MFA, /account, OAuth/OIDC) |
+| Admin             | https://admin.ecom.test:8443 (BFF at /bff/*, SPA arrives with module 07) |
+| Admin API         | https://api.ecom.test:8443/admin/v1/me (Bearer token) |
+| Storefronts       | https://{handle}.myecom.test:8443 |
 | Grafana (opt-in)  | http://localhost:3300 after `make obs-up`               |
 
 Host ports are offset from the defaults so they don't collide with locally installed services.
 
 ### `*.test` hostnames
 
-Wildcard hosts need DNS rather than `/etc/hosts`. With dnsmasq:
+For the fixed hosts, `/etc/hosts` is enough:
 
-```sh
-echo 'address=/.test/127.0.0.1' | sudo tee /etc/dnsmasq.d/ecom-test.conf
+```
+127.0.0.1 accounts.ecom.test admin.ecom.test api.ecom.test demo.myecom.test
 ```
 
-Trust Caddy's local CA once:
-`docker compose -f deploy/compose/docker-compose.yml exec caddy caddy trust`.
+Each storefront handle needs its own line, or use dnsmasq for a wildcard:
+`echo 'address=/.test/127.0.0.1' | sudo tee /etc/dnsmasq.d/ecom-test.conf`.
+
+Trust Caddy's local CA in your browser (needed for passkeys; other pages work after clicking through
+the warning):
+
+```sh
+docker compose -f deploy/compose/docker-compose.yml cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+```
+
+Then import `caddy-root.crt` as a trusted authority:
+- **Chrome:** Settings → Privacy and security → Security → Manage certificates → Authorities.
+- **Firefox:** Settings → Certificates → View Certificates → Authorities.
+
+## Identity & OAuth (module 01)
+
+- `accounts`, `api` and `admin` hosts are all served by `cmd/api`, routed by Host.
+- `make .env` generates local `ENCRYPTION_KEYS` and `OAUTH_HMAC_SECRETS`. In production they come
+  from the secret manager.
+- Signing keys: `go run ./cmd/ecomctl keys rotate` (every 90 days); `keys list` shows them. Locally
+  the first key is created automatically.
+- Turnstile is skipped locally when `TURNSTILE_SECRET` is empty; it is required in staging and production.
+- Google/Apple sign-in turn on when their `GOOGLE_*` / `APPLE_*` variables are set.
 
 ## Database
 
@@ -47,6 +71,28 @@ Trust Caddy's local CA once:
 - New migration: `make migration name=add_things` creates `db/migrations/YYYYMMDDHHMM_add_things.sql`.
 - Migrations run through `cmd/migrate` (goose, then River's queue tables) with `lock_timeout=3s`.
   They are forward-only in staging and production.
+
+## Multitenancy rules (specs 02)
+
+Every store-owned table needs `store_id uuid NOT NULL`, indexes that start with `store_id`, and:
+
+```sql
+ALTER TABLE things ENABLE ROW LEVEL SECURITY;
+ALTER TABLE things FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON things
+  USING (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid)
+  WITH CHECK (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid);
+```
+
+Then add a fixture row to `internal/testutil/tenantfixtures`. The isolation suite finds every
+tenant table automatically and fails for any table without a fixture. `make lint-rls`, which also
+runs in CI, fails the build if the policy is missing or malformed.
+
+In Go:
+- Tenant queries run only inside `TenantDB.WithStore(ctx, storeID, func(tx db.TenantTx) error {...})`.
+- Global tables are read through `PlatformDB`.
+- Cache keys come from `cache.ForStore(id).Key(...)` or `cache.GlobalKey(...)`. A lint test rejects literal keys outside the `s:` and `g:` prefixes.
+- Tenant jobs embed `jobs.Store` and use `jobs.InsertForStore` and `jobs.AddStoreWorker`.
 
 ## Tests
 

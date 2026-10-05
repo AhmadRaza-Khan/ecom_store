@@ -22,7 +22,20 @@ api.ecom.test, accounts.ecom.test {
 	}
 }
 
-# admin.ecom.test: the admin SPA dev server (module 07) will be proxied here.
+admin.ecom.test {
+	# The BFF (OAuth code flow + refresh-token cookie) lives in the api binary.
+	handle /bff/* {
+		reverse_proxy host.docker.internal:8081 {
+			import app_headers
+			health_uri /readyz
+			health_interval 5s
+		}
+	}
+	# The admin SPA (module 07) will be served here.
+	handle {
+		respond "ecom admin: the SPA arrives with module 07" 200
+	}
+}
 
 *.myecom.test {
 	tls internal

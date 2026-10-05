@@ -110,7 +110,8 @@ func RequestIDMiddleware(log *slog.Logger) func(http.Handler) http.Handler {
 			span := trace.SpanFromContext(r.Context())
 			span.SetAttributes(attribute.String("request_id", id))
 
-			ctx := context.WithValue(r.Context(), keyRequestID, id)
+			ctx := otel.WithLogScope(r.Context())
+			ctx = context.WithValue(ctx, keyRequestID, id)
 			ctx = otel.WithLogAttrs(ctx, attrs...)
 			ctx = context.WithValue(ctx, keyLogger, log)
 			next.ServeHTTP(w, r.WithContext(ctx))

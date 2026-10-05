@@ -1,0 +1,189 @@
+// Package mailer sends transactional email. Module 23 adds the SMTP2GO HTTP API
+// provider, templates and delivery tracking; this is the provider interface plus
+// an SMTP implementation (Mailpit locally, SMTP2GO's SMTP relay as fallback).
+package mailer
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"mime"
+	"mime/multipart"
+	"net"
+	"net/mail"
+	"net/smtp"
+	"net/textproto"
+	"strconv"
+	"time"
+
+	"github.com/ecom-platform/ecom/internal/platform/crypto"
+)
+
+type Message struct {
+	To      string
+	Subject string
+	Text    string
+	HTML    string
+	// Headers are extra headers, e.g. List-Unsubscribe or Reply-To.
+	Headers map[string]string
+}
+
+type Mailer interface {
+	Send(ctx context.Context, m Message) error
+}
+
+type SMTPConfig struct {
+	Host     string `env:"SMTP_HOST" envDefault:"localhost"`
+	Port     int    `env:"SMTP_PORT" envDefault:"51025"`
+	Username string `env:"SMTP_USERNAME"`
+	Password string `env:"SMTP_PASSWORD"`
+	From     string `env:"MAIL_FROM" envDefault:"ecom <no-reply@ecom.test>"`
+	// StartTLS is required whenever credentials are configured.
+	StartTLS bool `env:"SMTP_STARTTLS" envDefault:"false"`
+}
+
+type SMTP struct {
+	cfg  SMTPConfig
+	from *mail.Address
+}
+
+func NewSMTP(cfg SMTPConfig) (*SMTP, error) {
+	from, err := mail.ParseAddress(cfg.From)
+	if err != nil {
+		return nil, fmt.Errorf("mailer: MAIL_FROM: %w", err)
+	}
+	if cfg.Username != "" && !cfg.StartTLS {
+		return nil, errors.New("mailer: refusing to send SMTP credentials without STARTTLS")
+	}
+	return &SMTP{cfg: cfg, from: from}, nil
+}
+
+func (s *SMTP) Send(ctx context.Context, m Message) error {
+	to, err := mail.ParseAddress(m.To)
+	if err != nil {
+		return fmt.Errorf("mailer: recipient: %w", err)
+	}
+	raw, err := s.build(to, m)
+	if err != nil {
+		return err
+	}
+
+	addr := net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port))
+	d := net.Dialer{Timeout: 10 * time.Second}
+	conn, err := d.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return fmt.Errorf("mailer: dial: %w", err)
+	}
+	if dl, ok := ctx.Deadline(); ok {
+		_ = conn.SetDeadline(dl)
+	} else {
+		_ = conn.SetDeadline(time.Now().Add(30 * time.Second))
+	}
+	c, err := smtp.NewClient(conn, s.cfg.Host)
+	if err != nil {
+		_ = conn.Close()
+		return fmt.Errorf("mailer: smtp: %w", err)
+	}
+	defer c.Close()
+	if s.cfg.StartTLS {
+		if err := c.StartTLS(&tls.Config{ServerName: s.cfg.Host, MinVersion: tls.VersionTLS12}); err != nil {
+			return fmt.Errorf("mailer: starttls: %w", err)
+		}
+	}
+	if s.cfg.Username != "" {
+		if err := c.Auth(smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host)); err != nil {
+			return fmt.Errorf("mailer: auth: %w", err)
+		}
+	}
+	if err := c.Mail(s.from.Address); err != nil {
+		return fmt.Errorf("mailer: MAIL FROM: %w", err)
+	}
+	if err := c.Rcpt(to.Address); err != nil {
+		return fmt.Errorf("mailer: RCPT TO: %w", err)
+	}
+	w, err := c.Data()
+	if err != nil {
+		return fmt.Errorf("mailer: DATA: %w", err)
+	}
+	if _, err := w.Write(raw); err != nil {
+		return fmt.Errorf("mailer: write: %w", err)
+	}
+	if err := w.Close(); err != nil {
+		return fmt.Errorf("mailer: send: %w", err)
+	}
+	return c.Quit()
+}
+
+// build renders a multipart/alternative message. Header values are Q-encoded
+// (Arabic subjects) and CR/LF are rejected to prevent header injection.
+func (s *SMTP) build(to *mail.Address, m Message) ([]byte, error) {
+	var buf bytes.Buffer
+	hdr := func(k, v string) error {
+		if bytes.ContainsAny([]byte(v), "\r\n") {
+			return fmt.Errorf("mailer: invalid header %s", k)
+		}
+		buf.WriteString(k + ": " + v + "\r\n")
+		return nil
+	}
+	mw := multipart.NewWriter(&buf)
+	headers := make([][2]string, 0, 7+len(m.Headers))
+	headers = append(headers, [][2]string{
+		{"From", s.from.String()},
+		{"To", to.String()},
+		{"Subject", mime.QEncoding.Encode("utf-8", m.Subject)},
+		{"Date", time.Now().UTC().Format(time.RFC1123Z)},
+		{"Message-ID", "<" + crypto.NewToken() + "@" + domainOf(s.from.Address) + ">"},
+		{"MIME-Version", "1.0"},
+		{"Content-Type", "multipart/alternative; boundary=" + mw.Boundary()},
+	}...)
+	for k, v := range m.Headers {
+		headers = append(headers, [2]string{k, v})
+	}
+	for _, h := range headers {
+		if err := hdr(h[0], h[1]); err != nil {
+			return nil, err
+		}
+	}
+	buf.WriteString("\r\n")
+	parts := [][2]string{{"text/plain; charset=utf-8", m.Text}}
+	if m.HTML != "" {
+		parts = append(parts, [2]string{"text/html; charset=utf-8", m.HTML})
+	}
+	for _, p := range parts {
+		pw, err := mw.CreatePart(textproto.MIMEHeader{
+			"Content-Type":              {p[0]},
+			"Content-Transfer-Encoding": {"8bit"},
+		})
+		if err != nil {
+			return nil, err
+		}
+		if _, err := pw.Write([]byte(p[1])); err != nil {
+			return nil, err
+		}
+	}
+	if err := mw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+func domainOf(addr string) string {
+	for i := len(addr) - 1; i >= 0; i-- {
+		if addr[i] == '@' {
+			return addr[i+1:]
+		}
+	}
+	return "localhost"
+}
+
+// Recorder captures messages in memory, for tests.
+type Recorder struct {
+	Sent []Message
+}
+
+func (r *Recorder) Send(_ context.Context, m Message) error {
+	r.Sent = append(r.Sent, m)
+	return nil
+}

@@ -4,15 +4,38 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"sync"
 
 	"go.opentelemetry.io/otel/trace"
 )
 
-type logAttrsKey struct{}
+type (
+	logAttrsKey  struct{}
+	logScopeKey  struct{}
+	requestScope struct {
+		mu    sync.Mutex
+		attrs []slog.Attr
+	}
+)
 
-// WithLogAttrs returns a context whose log records carry attrs in addition to
-// any already attached. Middleware uses it for request_id, store_id, actor etc.
+// WithLogScope starts a request-wide log scope. Attributes added anywhere in the
+// request (e.g. store_id resolved by an inner middleware) then appear on every
+// later log line of that request, including the access log written by outer
+// middleware.
+func WithLogScope(ctx context.Context) context.Context {
+	return context.WithValue(ctx, logScopeKey{}, &requestScope{})
+}
+
+// WithLogAttrs attaches attrs to log records written with ctx: request_id,
+// store_id, actor etc. Inside a log scope they are added to the scope (and ctx
+// is returned unchanged); otherwise a derived context carries them.
 func WithLogAttrs(ctx context.Context, attrs ...slog.Attr) context.Context {
+	if s, ok := ctx.Value(logScopeKey{}).(*requestScope); ok {
+		s.mu.Lock()
+		s.attrs = append(s.attrs, attrs...)
+		s.mu.Unlock()
+		return ctx
+	}
 	prev, _ := ctx.Value(logAttrsKey{}).([]slog.Attr)
 	next := make([]slog.Attr, 0, len(prev)+len(attrs))
 	next = append(append(next, prev...), attrs...)
@@ -22,6 +45,11 @@ func WithLogAttrs(ctx context.Context, attrs ...slog.Attr) context.Context {
 // LogAttrs returns the attributes attached with WithLogAttrs.
 func LogAttrs(ctx context.Context) []slog.Attr {
 	attrs, _ := ctx.Value(logAttrsKey{}).([]slog.Attr)
+	if s, ok := ctx.Value(logScopeKey{}).(*requestScope); ok {
+		s.mu.Lock()
+		attrs = append(attrs[:len(attrs):len(attrs)], s.attrs...)
+		s.mu.Unlock()
+	}
 	return attrs
 }
 

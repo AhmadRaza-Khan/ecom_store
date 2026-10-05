@@ -12,8 +12,10 @@ export
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
-.env:
-	cp .env.example .env
+.env: ## Create .env from the example with freshly generated local secrets
+	@kr=$$(go run ./cmd/ecomctl secret keyring) && hm=$$(go run ./cmd/ecomctl secret hmac) && \
+	awk -v kr="$$kr" -v hm="$$hm" '/^ENCRYPTION_KEYS=$$/{print "ENCRYPTION_KEYS=" kr; next} /^OAUTH_HMAC_SECRETS=$$/{print "OAUTH_HMAC_SECRETS=" hm; next} {print}' \
+	  .env.example > .env && echo "created .env with generated local secrets"
 
 ## ---- local development ----
 
@@ -56,9 +58,17 @@ migrate: .env ## Apply migrations
 migrate-status: .env ## Show migration status
 	go run ./cmd/migrate status
 
+.PHONY: lint-rls
+lint-rls: .env ## Check every tenant table has ENABLE+FORCE RLS and tenant_isolation
+	go run ./cmd/migrate lint-rls
+
 .PHONY: migrate-down
 migrate-down: .env ## Roll back the latest migration (local only)
 	go run ./cmd/migrate down
+
+.PHONY: sqlc
+sqlc: ## Regenerate type-safe query code from db/queries (sqlc in Docker)
+	docker run --rm -u $$(id -u):$$(id -g) -v $(CURDIR):/src -w /src sqlc/sqlc:1.31.1 generate
 
 .PHONY: migration
 migration: ## Create a migration: make migration name=add_products
@@ -90,7 +100,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -s -w -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Version=$(VERSION) \
            -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Commit=$(COMMIT)
-BINS    := api storefront worker migrate
+BINS    := api storefront worker migrate ecomctl
 
 .PHONY: build
 build: ## Build all binaries into ./bin
@@ -98,5 +108,5 @@ build: ## Build all binaries into ./bin
 
 .PHONY: images
 images: ## Build distroless images for all binaries
-	@for b in $(BINS); do docker build -f deploy/docker/Dockerfile --build-arg BIN=$$b \
+	@for b in api storefront worker migrate; do docker build -f deploy/docker/Dockerfile --build-arg BIN=$$b \
 	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t ecom-$$b:$(VERSION) . || exit 1; done

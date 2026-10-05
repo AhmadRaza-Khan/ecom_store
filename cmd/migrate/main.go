@@ -4,6 +4,7 @@
 //	migrate up       apply pending migrations (schema, then River)
 //	migrate status   list migrations and whether they are applied
 //	migrate down     roll back the latest migration (refused in production)
+//	migrate lint-rls fail if any tenant table lacks the RLS pattern (specs 02 §3)
 package main
 
 import (
@@ -35,7 +36,7 @@ func main() {
 
 func run(args []string) error {
 	if len(args) != 1 {
-		return errors.New("usage: migrate up|status|down")
+		return errors.New("usage: migrate up|status|down|lint-rls")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -75,7 +76,20 @@ func run(args []string) error {
 			fmt.Printf("%-8s %s\n", state, l.File)
 		}
 		return nil
+	case "lint-rls":
+		violations, err := m.LintRLS(ctx)
+		if err != nil {
+			return err
+		}
+		for _, v := range violations {
+			fmt.Println("RLS violation:", v)
+		}
+		if len(violations) > 0 {
+			return fmt.Errorf("%d RLS violation(s)", len(violations))
+		}
+		fmt.Println("rls lint: ok")
+		return nil
 	default:
-		return fmt.Errorf("unknown command %q (want up|status|down)", args[0])
+		return fmt.Errorf("unknown command %q (want up|status|down|lint-rls)", args[0])
 	}
 }

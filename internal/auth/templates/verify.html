@@ -1,0 +1,11 @@
+{{define "content"}}
+<h1>{{.T "verify.title"}}</h1>
+{{/* Links only show a button: email scanners that pre-fetch links must not consume tokens. */}}
+<p class="muted">{{.Intro}}</p>
+<form data-api="{{.Action}}" data-done="{{.Done}}" novalidate>
+  <input type="hidden" name="token" value="{{.Token}}">
+  <p class="error" data-error role="alert" hidden></p>
+  <button type="submit" class="primary">{{.Button}}</button>
+</form>
+<p class="links"><a href="/account">{{.T "account.title"}}</a></p>
+{{end}}

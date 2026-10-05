@@ -1,0 +1,20 @@
+{{define "content"}}
+<h1>{{.T "signup.title"}}</h1>
+<form data-api="/api/signup" novalidate>
+  <input type="hidden" name="return_to" value="{{.ReturnTo}}">
+  <input type="hidden" name="locale" value="{{.Lang}}">
+  <label>{{.T "common.name"}}<input type="text" name="name" autocomplete="name" maxlength="255" autofocus></label>
+  <label>{{.T "common.email"}}<input type="email" name="email" autocomplete="email" required></label>
+  <label>{{.T "common.password"}}
+    <input type="password" name="password" autocomplete="new-password" minlength="10" required aria-describedby="pw-hint">
+    <small id="pw-hint" class="muted">{{.T "signup.password_hint"}}</small>
+  </label>
+  {{if .Captcha}}<div class="cf-turnstile captcha" data-sitekey="{{.TurnstileSiteKey}}"></div>{{end}}
+  <p class="error" data-error role="alert" hidden></p>
+  <button type="submit" class="primary">{{.T "signup.submit"}}</button>
+  <p class="muted small">{{.T "signup.terms"}}</p>
+</form>
+{{if .Google}}<a class="button secondary" href="/login/google?return_to={{.ReturnTo}}">{{.T "login.google"}}</a>{{end}}
+{{if .Apple}}<a class="button secondary" href="/login/apple?return_to={{.ReturnTo}}">{{.T "login.apple"}}</a>{{end}}
+<p class="links">{{.T "signup.have_account"}} <a href="/login?return_to={{.ReturnTo}}">{{.T "login.submit"}}</a></p>
+{{end}}

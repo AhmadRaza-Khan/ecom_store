@@ -133,3 +133,8 @@ func (m *Migrator) Status(ctx context.Context) ([]StatusLine, error) {
 	}
 	return out, nil
 }
+
+// LintRLS runs CheckRLS against the migrated database.
+func (m *Migrator) LintRLS(ctx context.Context) ([]RLSViolation, error) {
+	return CheckRLS(ctx, m.pool)
+}

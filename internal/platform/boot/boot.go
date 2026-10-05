@@ -21,12 +21,14 @@ import (
 )
 
 type Base struct {
-	Service string
-	Config  config.Common
-	Log     *slog.Logger
-	DB      *pgxpool.Pool // ecom_app role, RLS enforced
-	Cache   *redis.Client
-	Health  *httpx.Health
+	Service  string
+	Config   config.Common
+	Log      *slog.Logger
+	DB       *pgxpool.Pool  // ecom_app role, RLS enforced
+	Tenant   *db.TenantDB   // the only way to query tenant tables
+	Platform *db.PlatformDB // ecom_platform role; nil unless DATABASE_PLATFORM_URL is set
+	Cache    *redis.Client
+	Health   *httpx.Health
 
 	closers []func(context.Context) error
 }
@@ -71,9 +73,23 @@ func start(ctx context.Context, service string, cfg config.Common, dbOpts db.Opt
 		return b, err
 	}
 	b.DB = pool
+	b.Tenant = db.NewTenantDB(pool)
 	b.closers = append(b.closers, func(context.Context) error { pool.Close(); return nil })
 	prometheus.MustRegister(db.NewPoolCollector("app", pool))
 	b.Health.Add("postgres", pool.Ping)
+
+	if cfg.PlatformDatabaseURL != "" {
+		ppool, err := db.Connect(ctx, cfg.PlatformDatabaseURL, db.Options{
+			StatementTimeout: dbOpts.StatementTimeout, MaxConns: 10,
+		})
+		if err != nil {
+			return b, err
+		}
+		b.Platform = db.NewPlatformDB(ppool)
+		b.closers = append(b.closers, func(context.Context) error { ppool.Close(); return nil })
+		prometheus.MustRegister(db.NewPoolCollector("platform", ppool))
+		b.Health.Add("postgres_platform", ppool.Ping)
+	}
 
 	rc, err := cache.Connect(ctx, cfg.ValkeyURL)
 	if err != nil {

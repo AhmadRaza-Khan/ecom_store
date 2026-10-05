@@ -27,8 +27,11 @@ type Common struct {
 	LogLevel  string `env:"LOG_LEVEL" envDefault:"info"`
 	LogFormat string `env:"LOG_FORMAT" envDefault:"json"` // json | text
 
-	DatabaseURL string `env:"DATABASE_URL,required"` // ecom_app role
-	ValkeyURL   string `env:"VALKEY_URL,required"`
+	DatabaseURL string `env:"DATABASE_URL,required"` // ecom_app role (RLS enforced)
+	// ecom_platform role (BYPASSRLS) for global tables; optional, only binaries
+	// that touch global tables configure it.
+	PlatformDatabaseURL string `env:"DATABASE_PLATFORM_URL"`
+	ValkeyURL           string `env:"VALKEY_URL,required"`
 
 	// OTLP exporter reads the standard OTEL_EXPORTER_OTLP_* vars itself; tracing is
 	// disabled when the endpoint is empty.

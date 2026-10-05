@@ -5,15 +5,19 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/go-chi/chi/v5"
+
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
 type cfg struct {
@@ -43,8 +47,18 @@ func run() error {
 	}
 	defer b.Close(context.WithoutCancel(ctx))
 
+	stores := tenancy.NewResolver(b.DB, b.Cache, b.Log)
+
 	r := httpx.NewRouter("storefront", b.Log, b.Health)
-	// Host-based store resolution and the Liquid renderer are mounted here (modules 02, 17).
+	r.Group(func(r chi.Router) {
+		r.Use(tenancy.StorefrontMiddleware(stores))
+		// Placeholder until the Liquid renderer (module 17) is mounted here.
+		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+			sc, _ := tenancy.FromContext(r.Context())
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			_, _ = fmt.Fprintf(w, "%s (%s): storefront renderer arrives in module 17\n", sc.Name, sc.Handle)
+		})
+	})
 
 	return httpx.Serve(ctx, b.Log, b.Health,
 		httpx.ShutdownOptions{DrainDelay: c.DrainDelay, Timeout: c.ShutdownTimeout},

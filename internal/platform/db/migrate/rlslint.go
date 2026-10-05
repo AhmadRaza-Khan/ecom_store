@@ -1,0 +1,93 @@
+package migrate
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// GlobalTablesWithStoreID lists non-tenant tables that legitimately carry a
+// store_id column (specs 02 §6). Adding to this list needs review: these tables
+// are only reachable through ecom_platform or SECURITY DEFINER lookups.
+var GlobalTablesWithStoreID = map[string]bool{
+	"domains_index": true,
+}
+
+type RLSViolation struct {
+	Table  string
+	Reason string
+}
+
+func (v RLSViolation) String() string { return v.Table + ": " + v.Reason }
+
+// CheckRLS reports every public table with a store_id column that lacks ENABLE +
+// FORCE row level security and a tenant_isolation policy (USING and WITH CHECK)
+// keyed on app.store_id. CI fails the build on any violation (specs 02 §3).
+func CheckRLS(ctx context.Context, conn interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}) ([]RLSViolation, error) {
+	rows, err := conn.Query(ctx, `
+		SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity,
+		       coalesce(pg_get_expr(p.polqual, p.polrelid), ''),
+		       coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''),
+		       p.polcmd::text, coalesce(p.polpermissive, true),
+		       (SELECT count(*) FROM pg_policy o
+		         WHERE o.polrelid = c.oid AND o.polname <> 'tenant_isolation' AND o.polpermissive)
+		  FROM pg_class c
+		  JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
+		  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'store_id' AND NOT a.attisdropped
+		  LEFT JOIN pg_policy p ON p.polrelid = c.oid AND p.polname = 'tenant_isolation'
+		 WHERE c.relkind IN ('r', 'p')
+		 ORDER BY c.relname`)
+	if err != nil {
+		return nil, fmt.Errorf("rls lint: %w", err)
+	}
+	defer rows.Close()
+
+	var out []RLSViolation
+	for rows.Next() {
+		var table, using, check string
+		var cmd *string
+		var enabled, forced, permissive bool
+		var otherPermissive int
+		if err := rows.Scan(&table, &enabled, &forced, &using, &check, &cmd, &permissive, &otherPermissive); err != nil {
+			return nil, fmt.Errorf("rls lint: %w", err)
+		}
+		if GlobalTablesWithStoreID[table] {
+			continue
+		}
+		add := func(reason string) { out = append(out, RLSViolation{Table: table, Reason: reason}) }
+		if !enabled {
+			add("ROW LEVEL SECURITY not enabled")
+		}
+		if !forced {
+			add("ROW LEVEL SECURITY not forced (FORCE ROW LEVEL SECURITY)")
+		}
+		if otherPermissive > 0 {
+			// Permissive policies are OR'ed: any extra one can widen access past tenant_isolation.
+			add("has other PERMISSIVE policies; additional policies must be AS RESTRICTIVE")
+		}
+		switch {
+		case cmd == nil:
+			add("missing tenant_isolation policy")
+		case !permissive:
+			add("tenant_isolation must be PERMISSIVE (a lone RESTRICTIVE policy denies everything)")
+		case *cmd != "*":
+			add("tenant_isolation policy must apply to ALL commands")
+		default:
+			if !isTenantExpr(using) {
+				add("tenant_isolation USING must compare store_id with app.store_id, got: " + using)
+			}
+			if !isTenantExpr(check) {
+				add("tenant_isolation WITH CHECK must compare store_id with app.store_id, got: " + check)
+			}
+		}
+	}
+	return out, rows.Err()
+}
+
+func isTenantExpr(expr string) bool {
+	return strings.Contains(expr, "store_id =") && strings.Contains(expr, "current_setting('app.store_id'")
+}

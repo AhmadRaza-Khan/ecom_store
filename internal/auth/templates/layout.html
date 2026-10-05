@@ -1,0 +1,25 @@
+{{define "layout"}}<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="csrf-token" content="{{.CSRF}}">
+{{if .TurnstileSiteKey}}<meta name="turnstile-sitekey" content="{{.TurnstileSiteKey}}">{{end}}
+<title>{{.Title}} · ecom</title>
+<link rel="stylesheet" href="/static/accounts.css?v={{.AssetVersion}}">
+<script src="/static/accounts.js?v={{.AssetVersion}}" defer></script>
+{{if .Captcha}}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{{end}}
+</head>
+<body data-msg-working="{{.T "common.working"}}" data-msg-error="{{.T "common.error_generic"}}"
+      data-msg-confirm="{{.T "common.confirm"}}" data-msg-passkey-unsupported="{{.T "login.passkey_unsupported"}}"
+      data-msg-captcha="{{.T "common.captcha_required"}}">
+<header class="top">
+  <a class="brand" href="/account">ecom</a>
+  <a class="lang" href="{{.LangSwitchURL}}" hreflang="{{.OtherLang}}" lang="{{.OtherLang}}">{{.T "lang.switch"}}</a>
+</header>
+<main class="card{{if .Wide}} wide{{end}}">
+{{template "content" .}}
+</main>
+</body>
+</html>{{end}}

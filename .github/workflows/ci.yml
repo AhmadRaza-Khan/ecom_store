@@ -73,7 +73,7 @@ jobs:
           go run ./cmd/migrate up
           go run ./cmd/migrate down
           go run ./cmd/migrate up
-      # RLS migration lint (specs 02 §3) is added with the multitenancy module.
+          go run ./cmd/migrate lint-rls
 
   images:
     needs: [lint, test, security, migrations]

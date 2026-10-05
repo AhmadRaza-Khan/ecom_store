@@ -1,25 +1,74 @@
-// Command api serves the Admin API, Storefront API and OAuth endpoints
-// (api.ecom.com, accounts.ecom.com).
+// Command api serves the Admin API, the accounts site with the OAuth/OIDC
+// server, and the admin SPA's BFF (api.ecom.com, accounts.ecom.com,
+// admin.ecom.com/bff), routed by Host.
 package main
 
 import (
 	"context"
+	"encoding/base64"
+	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // time zone validation in distroless images
 
+	"github.com/go-chi/chi/v5"
+
+	"github.com/ecom-platform/ecom/internal/audit"
+	"github.com/ecom-platform/ecom/internal/auth"
+	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
+	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
 	"github.com/ecom-platform/ecom/internal/platform/config"
+	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
 )
 
 type cfg struct {
 	config.Common
 	HTTPAddr string `env:"API_HTTP_ADDR" envDefault:":8081"`
 	OpsAddr  string `env:"API_OPS_ADDR" envDefault:"127.0.0.1:9081"`
+
+	AccountsURL string `env:"ACCOUNTS_URL,required"` // https://accounts.ecom.com (OAuth issuer)
+	APIURL      string `env:"API_URL,required"`      // https://api.ecom.com (token audience)
+	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.ecom.com
+
+	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"` // kid:base64,... (first encrypts)
+	// OAUTH_HMAC_SECRETS: base64 secrets, comma separated; the first signs.
+	OAuthHMACSecrets string `env:"OAUTH_HMAC_SECRETS,required"`
+
+	ClientIPSource   httpx.ClientIPSource `env:"CLIENT_IP_SOURCE" envDefault:"remote_addr"`
+	WebAuthnRPID     string               `env:"WEBAUTHN_RP_ID,required"` // registrable domain, e.g. ecom.com
+	TurnstileSiteKey string               `env:"TURNSTILE_SITE_KEY"`
+	TurnstileSecret  string               `env:"TURNSTILE_SECRET"`
+	HIBPEnabled      bool                 `env:"HIBP_ENABLED" envDefault:"true"`
+	Argon2           identity.Argon2Params
+	Google           auth.GoogleConfig
+	Apple            auth.AppleConfig
+}
+
+func (c cfg) Validate() error {
+	if err := c.Common.Validate(); err != nil {
+		return err
+	}
+	if c.PlatformDatabaseURL == "" {
+		return errors.New("DATABASE_PLATFORM_URL: required by api (identity and OAuth tables)")
+	}
+	switch c.ClientIPSource {
+	case httpx.IPFromRemoteAddr, httpx.IPFromXFF, httpx.IPFromCloudflare:
+	default:
+		return fmt.Errorf("CLIENT_IP_SOURCE: unknown %q", c.ClientIPSource)
+	}
+	return nil
 }
 
 func main() {
@@ -43,12 +92,115 @@ func run() error {
 	}
 	defer b.Close(context.WithoutCancel(ctx))
 
+	keyring, err := crypto.ParseKeyring(c.EncryptionKeys)
+	if err != nil {
+		return err
+	}
+	hmacSecrets, err := parseSecrets(c.OAuthHMACSecrets)
+	if err != nil {
+		return err
+	}
+	jobClient, err := jobs.NewInsertClient(b.DB, b.Log)
+	if err != nil {
+		return err
+	}
+	rec := audit.LogRecorder{Log: b.Log}
+	local := c.Env == config.EnvLocal || c.Env == config.EnvTest
+	platformPool := b.Platform.Pool()
+
+	var breaches identity.BreachChecker
+	if c.HIBPEnabled {
+		breaches = identity.NewHIBP()
+	}
+	ids, err := identity.New(identity.Config{
+		AccountsURL: c.AccountsURL, Argon2: c.Argon2,
+		WebAuthnRPID: c.WebAuthnRPID, WebAuthnOrigins: []string{c.AccountsURL},
+	}, identity.Deps{
+		DB: b.Platform, Cache: b.Cache, Jobs: jobClient, Audit: rec, Keyring: keyring,
+		Breaches: breaches, Log: b.Log,
+	})
+	if err != nil {
+		return err
+	}
+
+	keys := oauth.NewKeyManager(platformPool, keyring, b.Log)
+	if err := keys.Ensure(ctx, local); err != nil {
+		return err
+	}
+	oauthSrv := oauth.NewServer(oauth.Config{
+		Issuer: c.AccountsURL, APIAudience: c.APIURL, HMACSecret: hmacSecrets[0], RotatedSecrets: hmacSecrets[1:],
+	}, platformPool, keys, ids, rec, b.Log)
+	ids.SetTokenRevoker(oauthSrv.Store())
+
+	bff := oauth.NewBFF(oauthSrv, c.AdminURL, keyring, b.Cache, b.Log)
+	if err := oauthSrv.UpsertClient(ctx, oauth.ClientSpec{
+		ID: bff.ClientID, Name: "ecom Admin", Public: true,
+		RedirectURIs: []string{bff.RedirectURI()}, PostLogoutRedirectURIs: []string{strings.TrimRight(c.AdminURL, "/") + "/"},
+		GrantTypes: []string{"authorization_code", "refresh_token"}, Scopes: oauth.FirstPartyScopes,
+		Audience: []string{c.APIURL}, FirstParty: true,
+	}); err != nil {
+		return fmt.Errorf("register admin client: %w", err)
+	}
+
+	accountsWeb, err := auth.New(auth.Config{
+		BaseURL: c.AccountsURL, Env: c.Env, ClientIPSource: c.ClientIPSource,
+		TurnstileSiteKey: c.TurnstileSiteKey, TurnstileSecret: c.TurnstileSecret,
+		Google: c.Google, Apple: c.Apple, AssetVersion: buildinfo.Commit,
+	}, ids, oauthSrv, ratelimit.New(b.Cache), keyring, b.Log)
+	if err != nil {
+		return err
+	}
+	oauthSrv.SetAccounts(accountsWeb)
+
+	accounts := chi.NewRouter()
+	accounts.Use(auth.SecurityHeaders)
+	oauthSrv.Routes(accounts)
+	accountsWeb.Routes(accounts)
+
+	api := chi.NewRouter()
+	auth.MountAdminAPI(api, oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log), ids)
+
+	admin := chi.NewRouter()
+	admin.Use(auth.SecurityHeaders)
+	bff.Routes(admin) // the SPA itself is served by module 07
+
 	r := httpx.NewRouter("api", b.Log, b.Health)
-	// Module routes (auth, admin/v1, ...) are mounted here as they are built.
+	r.Mount("/", httpx.HostRouter(map[string]http.Handler{
+		hostOf(c.AccountsURL): accounts,
+		hostOf(c.APIURL):      api,
+		hostOf(c.AdminURL):    admin,
+	}))
 
 	return httpx.Serve(ctx, b.Log, b.Health,
 		httpx.ShutdownOptions{DrainDelay: c.DrainDelay, Timeout: c.ShutdownTimeout},
 		httpx.NewServer(c.HTTPAddr, r, b.Log),
 		httpx.NewServer(c.OpsAddr, httpx.OpsHandler(b.Health), b.Log),
 	)
+}
+
+func hostOf(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	return u.Hostname()
+}
+
+func parseSecrets(spec string) ([][]byte, error) {
+	var out [][]byte
+	for _, s := range strings.Split(spec, ",") {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		raw, err := base64.StdEncoding.DecodeString(s)
+		if err != nil || len(raw) < 32 {
+			return nil, errors.New("OAUTH_HMAC_SECRETS: each secret must be base64 of at least 32 bytes")
+		}
+		out = append(out, raw)
+	}
+	if len(out) == 0 {
+		return nil, errors.New("OAUTH_HMAC_SECRETS: empty")
+	}
+	return out, nil
 }

@@ -1,0 +1,17 @@
+{{define "content"}}
+<h1>{{.Consent.Title}}</h1>
+<p>{{.Consent.Intro}}</p>
+<ul class="scopes">{{range .Consent.Scopes}}<li>{{.}}</li>{{end}}</ul>
+<p class="muted small">{{.T "account.signed_in_as" "email" .Email}}</p>
+<div class="row">
+  <form data-api="/api/consent" novalidate>
+    <input type="hidden" name="return_to" value="{{.ReturnTo}}"><input type="hidden" name="approve" value="false">
+    <button type="submit" class="secondary">{{.T "consent.deny"}}</button>
+  </form>
+  <form data-api="/api/consent" novalidate>
+    <input type="hidden" name="return_to" value="{{.ReturnTo}}"><input type="hidden" name="approve" value="true">
+    <p class="error" data-error role="alert" hidden></p>
+    <button type="submit" class="primary">{{.T "consent.allow"}}</button>
+  </form>
+</div>
+{{end}}

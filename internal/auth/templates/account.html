@@ -1,0 +1,129 @@
+{{define "content"}}
+<div class="head-row">
+  <h1>{{.T "account.title"}}</h1>
+  <button type="button" class="link" data-api="/api/logout" data-method="POST">{{.T "account.sign_out"}}</button>
+</div>
+<p class="muted">{{.T "account.signed_in_as" "email" .User.Email}}</p>
+{{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+
+{{if not .User.EmailVerifiedAt}}
+<div class="warning" role="status">
+  <p>{{.T "account.unverified"}}</p>
+  <button type="button" class="secondary" data-api="/api/email/resend" data-method="POST" data-done="{{.T "account.resent"}}">{{.T "account.resend"}}</button>
+</div>
+{{end}}
+
+<section>
+  <h2>{{.T "account.profile"}}</h2>
+  <form data-api="/api/profile" data-done="{{.T "account.saved"}}" data-reload novalidate>
+    <input type="hidden" name="version" value="{{.User.Version}}" data-int>
+    <label>{{.T "common.name"}}<input type="text" name="name" value="{{.User.Name}}" maxlength="255" autocomplete="name"></label>
+    <label>{{.T "account.language"}}
+      <select name="locale"><option value="en" {{if eq .User.Locale "en"}}selected{{end}}>English</option><option value="ar" {{if eq .User.Locale "ar"}}selected{{end}}>العربية</option></select>
+    </label>
+    <label>{{.T "account.timezone"}}<input type="text" name="timezone" value="{{.User.Timezone}}" list="timezones" dir="ltr"></label>
+    <datalist id="timezones">{{range .Timezones}}<option value="{{.}}">{{end}}</datalist>
+    <p class="error" data-error role="alert" hidden></p>
+    <button type="submit" class="secondary">{{.T "common.save"}}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{.T "account.email_section"}}</h2>
+  <form data-api="/api/email/change" data-done="{{.T "account.email_change_sent"}}" novalidate>
+    <label>{{.T "account.new_email"}}<input type="email" name="email" autocomplete="email" required></label>
+    <p class="error" data-error role="alert" hidden></p>
+    <button type="submit" class="secondary">{{.T "account.change_email"}}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{.T "account.password_section"}}</h2>
+  <form data-api="/api/password/change" data-done="{{.T "account.password_changed"}}" data-reset novalidate>
+    {{if .HasPassword}}<label>{{.T "account.current_password"}}<input type="password" name="current_password" autocomplete="current-password" required></label>{{end}}
+    <label>{{.T "account.new_password"}}<input type="password" name="password" autocomplete="new-password" minlength="10" required></label>
+    <p class="error" data-error role="alert" hidden></p>
+    <button type="submit" class="secondary">{{.T "account.change_password"}}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{.T "account.security"}}</h2>
+  <p class="muted">{{if .MFAOn}}{{.T "account.mfa_on"}}{{else}}{{.T "account.mfa_off"}}{{end}}</p>
+
+  <h3>{{.T "account.totp"}}</h3>
+  {{if .TOTPOn}}
+    <p>{{.T "account.totp_enabled"}}</p>
+    <button type="button" class="danger" data-api="/api/mfa/totp" data-method="DELETE" data-confirm data-reload>{{.T "account.totp_disable"}}</button>
+  {{else}}
+    <button type="button" class="secondary" data-totp-setup>{{.T "account.totp_setup"}}</button>
+    <div data-totp-panel hidden>
+      <p class="muted">{{.T "account.totp_scan"}}</p>
+      <img data-totp-qr alt="QR" width="200" height="200">
+      <p class="small">{{.T "account.totp_key"}}: <code data-totp-secret dir="ltr"></code></p>
+      <form data-api="/api/mfa/totp/confirm" data-codes novalidate>
+        <label>{{.T "mfa.code"}}<input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required dir="ltr"></label>
+        <p class="error" data-error role="alert" hidden></p>
+        <button type="submit" class="primary">{{.T "account.totp_confirm"}}</button>
+      </form>
+    </div>
+  {{end}}
+
+  <h3>{{.T "account.keys"}}</h3>
+  {{if .Keys}}
+  <ul class="list">
+    {{range .Keys}}<li>
+      <span><strong>{{.Nickname}}</strong> · {{if .IsPasskey}}{{$.T "account.key_passkey"}}{{else}}{{$.T "account.key_security"}}{{end}}<br>
+      <small class="muted">{{if .LastUsedAt}}{{$.T "account.last_used" "when" (fmtTime .LastUsedAt)}}{{else}}{{$.T "account.never_used"}}{{end}}</small></span>
+      <button type="button" class="link danger" data-api="/api/webauthn/credentials/{{.ID}}" data-method="DELETE" data-confirm data-reload>{{$.T "common.remove"}}</button>
+    </li>{{end}}
+  </ul>
+  {{else}}<p class="muted">{{.T "account.no_keys"}}</p>{{end}}
+  <div class="row">
+    <button type="button" class="secondary" data-webauthn-register="passkey">{{.T "account.add_passkey"}}</button>
+    <button type="button" class="secondary" data-webauthn-register="key">{{.T "account.add_key"}}</button>
+  </div>
+  <p class="error" data-webauthn-error role="alert" hidden></p>
+
+  <div data-codes-panel hidden>
+    <p class="warning">{{.T "account.recovery_show"}}</p>
+    <ol class="codes" data-codes-list dir="ltr"></ol>
+    <button type="button" class="secondary" data-codes-download>{{.T "account.recovery_download"}}</button>
+  </div>
+
+  {{if .MFAOn}}
+  <h3>{{.T "account.recovery"}}</h3>
+  <p class="muted">{{.T "account.recovery_left" "count" .RecoveryLeft}}</p>
+  <button type="button" class="secondary" data-api="/api/recovery-codes/regenerate" data-method="POST" data-codes data-confirm>{{.T "account.recovery_regenerate"}}</button>
+  {{end}}
+</section>
+
+{{if or .Google .Apple}}
+<section>
+  <h2>{{.T "account.connected"}}</h2>
+  <ul class="list">{{range .Identities}}<li><span>{{.Provider}} · <span dir="ltr">{{.Email}}</span></span></li>{{end}}</ul>
+  <div class="row">
+    {{if .Google}}<a class="button secondary" href="/login/google?link=1">{{.T "account.connect_google"}}</a>{{end}}
+    {{if .Apple}}<a class="button secondary" href="/login/apple?link=1">{{.T "account.connect_apple"}}</a>{{end}}
+  </div>
+</section>
+{{end}}
+
+<section>
+  <h2>{{.T "account.sessions"}}</h2>
+  <ul class="list">
+    {{range .Sessions}}<li>
+      <span><strong>{{.Device}}</strong>{{if .Current}} · {{$.T "account.this_device"}}{{end}}<br>
+      <small class="muted" dir="ltr">{{.IP}} · {{.LastSeen}}</small></span>
+      {{if not .Current}}<button type="button" class="link danger" data-api="/api/sessions/{{.ID}}" data-method="DELETE" data-reload>{{$.T "account.revoke"}}</button>{{end}}
+    </li>{{end}}
+  </ul>
+  <button type="button" class="secondary" data-api="/api/sessions" data-method="DELETE" data-confirm data-reload>{{.T "account.revoke_others"}}</button>
+</section>
+
+<section class="danger-zone">
+  <h2>{{.T "account.danger"}}</h2>
+  <p class="muted">{{.T "account.delete_intro"}}</p>
+  <button type="button" class="danger" data-api="/api/account/delete" data-method="POST" data-confirm>{{.T "account.delete"}}</button>
+</section>
+{{end}}

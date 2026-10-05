@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 )
 
 type Kind uint8
@@ -59,6 +60,8 @@ type Error struct {
 	Message string
 	Fields  []FieldError
 	Err     error // underlying cause; never exposed to clients
+	// RetryAfter, when set, is sent as the Retry-After header (rate limits, lockouts).
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string {
@@ -90,8 +93,8 @@ func Forbidden(code, msg string) *Error {
 	return &Error{Kind: KindForbidden, Code: code, Message: msg}
 }
 
-func RateLimited(code, msg string) *Error {
-	return &Error{Kind: KindRateLimited, Code: code, Message: msg}
+func RateLimited(code, msg string, retryAfter time.Duration) *Error {
+	return &Error{Kind: KindRateLimited, Code: code, Message: msg, RetryAfter: retryAfter}
 }
 
 func PreconditionFailed(code, msg string) *Error {

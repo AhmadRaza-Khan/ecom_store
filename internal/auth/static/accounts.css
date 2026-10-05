@@ -1,0 +1,70 @@
+/* accounts.ecom.com: logical properties only, so RTL needs no overrides. */
+:root {
+  --bg: #f5f5f4; --surface: #fff; --text: #1c1917; --muted: #57534e; --border: #d6d3d1;
+  --primary: #1c1917; --primary-text: #fff; --danger: #b91c1c; --notice: #ecfdf5; --notice-text: #065f46;
+  --warning: #fffbeb; --warning-text: #92400e; --focus: #2563eb; --radius: 8px;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0a09; --surface: #1c1917; --text: #f5f5f4; --muted: #a8a29e; --border: #44403c;
+    --primary: #f5f5f4; --primary-text: #1c1917; --danger: #f87171; --notice: #022c22; --notice-text: #6ee7b7;
+    --warning: #2a1d05; --warning-text: #fcd34d;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+}
+[dir="rtl"] body { font-family: "Noto Sans Arabic", Tahoma, system-ui, sans-serif; }
+.top { display: flex; justify-content: space-between; align-items: center; padding-block: 16px; padding-inline: 16px; max-inline-size: 720px; margin-inline: auto; }
+.brand { font-weight: 700; font-size: 20px; color: var(--text); text-decoration: none; }
+.lang { color: var(--muted); }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  max-inline-size: 420px; margin-inline: auto; margin-block-end: 48px; padding: 32px;
+}
+.card.wide { max-inline-size: 720px; }
+@media (max-width: 480px) { .card { border-inline: 0; border-radius: 0; padding: 24px 16px; } }
+h1 { font-size: 24px; margin-block: 0 16px; }
+h2 { font-size: 18px; margin-block: 0 12px; }
+h3 { font-size: 15px; margin-block: 20px 8px; }
+section { border-block-start: 1px solid var(--border); padding-block: 24px 8px; margin-block-start: 16px; }
+label { display: block; margin-block-end: 16px; font-weight: 500; }
+input, select {
+  display: block; inline-size: 100%; margin-block-start: 6px; padding: 10px 12px; font: inherit; color: inherit;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+}
+input:focus, select:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input[readonly] { color: var(--muted); }
+button, .button {
+  display: block; inline-size: 100%; padding: 11px 16px; margin-block-end: 10px; font: inherit; font-weight: 600;
+  border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  cursor: pointer; text-align: center; text-decoration: none;
+}
+button.primary { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+button.danger { color: var(--danger); border-color: var(--danger); }
+button.link { inline-size: auto; border: 0; background: none; padding: 4px 0; margin: 0; color: var(--muted); font-weight: 500; }
+button.link.danger { color: var(--danger); }
+button:disabled { opacity: .6; cursor: progress; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row > * { flex: 1 1 160px; }
+.head-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.links { text-align: center; color: var(--muted); }
+.error { color: var(--danger); margin-block: 0 12px; }
+.notice { background: var(--notice); color: var(--notice-text); padding: 10px 12px; border-radius: 6px; }
+.warning { background: var(--warning); color: var(--warning-text); padding: 12px; border-radius: 6px; margin-block: 12px; }
+.divider { display: flex; align-items: center; gap: 12px; color: var(--muted); margin-block: 16px; }
+.divider::before, .divider::after { content: ""; flex: 1; border-block-start: 1px solid var(--border); }
+.list { list-style: none; padding: 0; margin: 0 0 12px; }
+.list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-block: 10px; border-block-end: 1px solid var(--border); }
+.scopes { padding-inline-start: 20px; }
+.codes { columns: 2; font-family: ui-monospace, monospace; padding-inline-start: 24px; }
+.captcha { margin-block-end: 16px; min-block-size: 65px; }
+.danger-zone h2 { color: var(--danger); }
+img[data-totp-qr] { display: block; background: #fff; padding: 8px; border-radius: 6px; margin-block: 8px; }
+code { word-break: break-all; }

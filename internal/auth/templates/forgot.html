@@ -1,0 +1,11 @@
+{{define "content"}}
+<h1>{{.T "forgot.title"}}</h1>
+<p class="muted">{{.T "forgot.intro"}}</p>
+<form data-api="/api/password/forgot" data-done="{{.T "forgot.sent"}}" novalidate>
+  <label>{{.T "common.email"}}<input type="email" name="email" autocomplete="email" required autofocus></label>
+  {{if .Captcha}}<div class="cf-turnstile captcha" data-sitekey="{{.TurnstileSiteKey}}"></div>{{end}}
+  <p class="error" data-error role="alert" hidden></p>
+  <button type="submit" class="primary">{{.T "forgot.submit"}}</button>
+</form>
+<p class="links"><a href="/login">{{.T "common.back_to_login"}}</a></p>
+{{end}}

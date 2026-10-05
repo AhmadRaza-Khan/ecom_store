@@ -1,0 +1,13 @@
+{{define "content"}}
+<h1>{{.T "reset.title"}}</h1>
+<form data-api="/api/password/reset" data-done="{{.T "reset.done"}}" novalidate>
+  <input type="hidden" name="token" value="{{.Token}}">
+  <label>{{.T "reset.new_password"}}
+    <input type="password" name="password" autocomplete="new-password" minlength="10" required autofocus aria-describedby="pw-hint">
+    <small id="pw-hint" class="muted">{{.T "signup.password_hint"}}</small>
+  </label>
+  <p class="error" data-error role="alert" hidden></p>
+  <button type="submit" class="primary">{{.T "reset.submit"}}</button>
+</form>
+<p class="links"><a href="/login">{{.T "common.back_to_login"}}</a></p>
+{{end}}

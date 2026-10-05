@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/ecom-platform/ecom/internal/platform/errs"
@@ -46,6 +48,9 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 		if e.Kind == errs.KindInternal {
 			otel.CaptureError(r.Context(), err)
 		}
+	}
+	if e.RetryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(e.RetryAfter.Seconds()))))
 	}
 	writeProblem(w, r, status, e.Code, e.Message, e.Fields)
 }
