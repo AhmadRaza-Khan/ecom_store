@@ -1,0 +1,34 @@
+# Local Caddy: mirrors the production host layout (specs 00_architecture §1, 35 §4)
+# using *.ecom.test / *.myecom.test and Caddy's internal CA.
+# Resolve *.test to 127.0.0.1 with dnsmasq (see README) and trust the CA once:
+#   docker compose -f deploy/compose/docker-compose.yml exec caddy caddy trust
+{
+	local_certs
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(app_headers) {
+	header_up X-Request-Id {http.request.uuid}
+}
+
+api.ecom.test, accounts.ecom.test {
+	# Metrics and pprof live on the ops listener, never exposed here.
+	reverse_proxy host.docker.internal:8081 {
+		import app_headers
+		health_uri /readyz
+		health_interval 5s
+	}
+}
+
+# admin.ecom.test: the admin SPA dev server (module 07) will be proxied here.
+
+*.myecom.test {
+	tls internal
+	reverse_proxy host.docker.internal:8080 {
+		import app_headers
+		health_uri /readyz
+		health_interval 5s
+	}
+}

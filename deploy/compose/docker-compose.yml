@@ -1,0 +1,101 @@
+# Local development stack. The Go binaries run on the host with hot reload
+# (`make dev`); this file provides their dependencies.
+# Host ports are offset (55432, 56379, ...) to avoid clashing with services
+# already installed on a developer machine.
+name: ecom
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports: ["55432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../../db/bootstrap/roles.sql:/docker-entrypoint-initdb.d/00_roles.sql:ro
+      - ./postgres/01_database.sql:/docker-entrypoint-initdb.d/01_database.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ecom"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes"]
+    ports: ["56379:6379"]
+    volumes: [valkeydata:/data]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.15
+    environment:
+      MEILI_MASTER_KEY: local-dev-master-key-change-me
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+    ports: ["57700:7700"]
+    volumes: [meilidata:/meili_data]
+
+  # R2 stand-in: SeaweedFS S3 gateway at http://localhost:58333
+  # (access key ecom-local / ecom-local-secret; ecom-assets is publicly readable).
+  s3:
+    image: chrislusf/seaweedfs:latest
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json"]
+    ports: ["58333:8333"]
+    volumes:
+      - s3data:/data
+      - ./s3/s3.json:/etc/seaweedfs/s3.json:ro
+
+  s3-init:
+    image: amazon/aws-cli:latest
+    depends_on: [s3]
+    restart: "no"
+    environment:
+      AWS_ACCESS_KEY_ID: ecom-local
+      AWS_SECRET_ACCESS_KEY: ecom-local-secret
+      AWS_DEFAULT_REGION: auto
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for b in ecom-assets ecom-private; do
+          until aws --endpoint-url http://s3:8333 s3api head-bucket --bucket $$b 2>/dev/null ||
+                aws --endpoint-url http://s3:8333 s3 mb s3://$$b; do sleep 1; done
+        done
+
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    ports: ["53000:3000"]
+
+  # Catches all outgoing email. UI at http://localhost:58025, SMTP on 51025.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["58025:8025", "51025:1025"]
+
+  # TLS front door with a local CA: https://api.ecom.test:8443, https://{handle}.myecom.test:8443
+  caddy:
+    image: caddy:2-alpine
+    ports: ["8088:80", "8443:443"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ../caddy/Caddyfile.dev:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+
+  # Optional: `make obs-up`. OTel collector + Tempo + Loki + Prometheus + Grafana in one
+  # container. Grafana at http://localhost:3300; OTLP on 4317 (gRPC) / 4318 (HTTP).
+  lgtm:
+    image: grafana/otel-lgtm:latest
+    profiles: [observability]
+    ports: ["3300:3000", "4317:4317", "4318:4318"]
+
+volumes:
+  pgdata:
+  valkeydata:
+  meilidata:
+  s3data:
+  caddydata:

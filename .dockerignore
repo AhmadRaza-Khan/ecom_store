@@ -1,0 +1,8 @@
+.git
+.env
+bin
+tmp
+web/**/node_modules
+ecom-specs
+ecom-specs.zip
+coverage.out

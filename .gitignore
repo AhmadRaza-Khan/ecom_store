@@ -1,0 +1,10 @@
+.env
+/bin/
+/tmp/
+coverage.out
+*.test
+node_modules/
+dist/
+.DS_Store
+.idea/
+/ecom-specs/

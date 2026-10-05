@@ -1,0 +1,102 @@
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+COMPOSE := docker compose -f deploy/compose/docker-compose.yml
+AIR     := $(shell command -v air 2>/dev/null || echo $(shell go env GOPATH)/bin/air)
+GOLANGCI_LINT_VERSION := v2.14.0
+
+-include .env
+export
+
+.PHONY: help
+help: ## Show targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+
+.env:
+	cp .env.example .env
+
+## ---- local development ----
+
+.PHONY: dev
+dev: .env up migrate ## Start dependencies, migrate, and run api/storefront/worker with hot reload
+	@test -x "$(AIR)" || go install github.com/air-verse/air@latest
+	@$(MAKE) --no-print-directory -j3 dev-api dev-storefront dev-worker
+
+dev-%:
+	@$(AIR) -c .air/$*.toml
+
+.PHONY: up
+up: ## Start local dependencies (postgres, valkey, meili, s3, mailpit, gotenberg, caddy)
+	$(COMPOSE) up -d --wait postgres valkey
+	$(COMPOSE) up -d
+
+.PHONY: down
+down: ## Stop local dependencies (data kept)
+	$(COMPOSE) down
+
+.PHONY: reset
+reset: ## Stop dependencies and DELETE all local data volumes
+	$(COMPOSE) --profile observability down -v
+
+.PHONY: obs-up
+obs-up: ## Start Grafana LGTM (traces/logs/metrics) at http://localhost:3300
+	$(COMPOSE) --profile observability up -d lgtm
+
+.PHONY: psql
+psql: ## psql into the local database as ecom_owner
+	$(COMPOSE) exec postgres psql -U ecom_owner -d ecom
+
+## ---- database ----
+
+.PHONY: migrate
+migrate: .env ## Apply migrations
+	go run ./cmd/migrate up
+
+.PHONY: migrate-status
+migrate-status: .env ## Show migration status
+	go run ./cmd/migrate status
+
+.PHONY: migrate-down
+migrate-down: .env ## Roll back the latest migration (local only)
+	go run ./cmd/migrate down
+
+.PHONY: migration
+migration: ## Create a migration: make migration name=add_products
+	@test -n "$(name)" || (echo "usage: make migration name=<desc>" && exit 1)
+	@f=db/migrations/$$(date -u +%Y%m%d%H%M)_$(name).sql; \
+	printf -- '-- +goose Up\n\n-- +goose Down\n' > $$f; echo "created $$f"
+
+## ---- quality ----
+
+.PHONY: test
+test: ## Run all tests (integration tests need Docker)
+	go test -race ./...
+
+.PHONY: test-unit
+test-unit: ## Run unit tests only
+	go test -race -short ./...
+
+.PHONY: lint
+lint: ## Run golangci-lint
+	GOTOOLCHAIN=go$$(go list -m -f '{{.GoVersion}}') go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
+
+.PHONY: vuln
+vuln: ## Run govulncheck
+	go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+## ---- build ----
+
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+LDFLAGS := -s -w -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Version=$(VERSION) \
+           -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Commit=$(COMMIT)
+BINS    := api storefront worker migrate
+
+.PHONY: build
+build: ## Build all binaries into ./bin
+	@for b in $(BINS); do CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$$b ./cmd/$$b || exit 1; done
+
+.PHONY: images
+images: ## Build distroless images for all binaries
+	@for b in $(BINS); do docker build -f deploy/docker/Dockerfile --build-arg BIN=$$b \
+	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t ecom-$$b:$(VERSION) . || exit 1; done
