@@ -12,6 +12,8 @@ sql:
         emit_pointers_for_null_types: true
         emit_empty_slices: true
         emit_enum_valid_method: true
+        emit_json_tags: true
+        json_tags_case_style: snake
         overrides:
           - db_type: uuid
             go_type: github.com/google/uuid.UUID
@@ -51,3 +53,17 @@ sql:
         <<: *go
         package: oauthdb
         out: internal/oauth/oauthdb
+  - <<: *base
+    queries: db/queries/audit
+    gen:
+      go:
+        <<: *go
+        package: auditdb
+        out: internal/audit/auditdb
+  - <<: *base
+    queries: db/queries/authz
+    gen:
+      go:
+        <<: *go
+        package: authzdb
+        out: internal/authz/authzdb

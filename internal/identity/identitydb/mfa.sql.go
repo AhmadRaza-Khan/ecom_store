@@ -25,9 +25,9 @@ INSERT INTO user_recovery_codes (id, user_id, code_hash) VALUES ($1, $2, $3)
 `
 
 type CreateRecoveryCodeParams struct {
-	ID       uuid.UUID
-	UserID   uuid.UUID
-	CodeHash string
+	ID       uuid.UUID `json:"id"`
+	UserID   uuid.UUID `json:"user_id"`
+	CodeHash string    `json:"code_hash"`
 }
 
 func (q *Queries) CreateRecoveryCode(ctx context.Context, arg CreateRecoveryCodeParams) error {
@@ -41,13 +41,13 @@ VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateWebAuthnCredentialParams struct {
-	ID           uuid.UUID
-	UserID       uuid.UUID
-	CredentialID []byte
-	Credential   []byte
-	SignCount    int64
-	Nickname     string
-	IsPasskey    bool
+	ID           uuid.UUID `json:"id"`
+	UserID       uuid.UUID `json:"user_id"`
+	CredentialID []byte    `json:"credential_id"`
+	Credential   []byte    `json:"credential"`
+	SignCount    int64     `json:"sign_count"`
+	Nickname     string    `json:"nickname"`
+	IsPasskey    bool      `json:"is_passkey"`
 }
 
 func (q *Queries) CreateWebAuthnCredential(ctx context.Context, arg CreateWebAuthnCredentialParams) error {
@@ -86,8 +86,8 @@ DELETE FROM user_webauthn_credentials WHERE id = $1 AND user_id = $2 RETURNING i
 `
 
 type DeleteWebAuthnCredentialParams struct {
-	ID     uuid.UUID
-	UserID uuid.UUID
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
 }
 
 func (q *Queries) DeleteWebAuthnCredential(ctx context.Context, arg DeleteWebAuthnCredentialParams) (uuid.UUID, error) {
@@ -204,9 +204,9 @@ UPDATE user_webauthn_credentials SET nickname = $3 WHERE id = $1 AND user_id = $
 `
 
 type RenameWebAuthnCredentialParams struct {
-	ID       uuid.UUID
-	UserID   uuid.UUID
-	Nickname string
+	ID       uuid.UUID `json:"id"`
+	UserID   uuid.UUID `json:"user_id"`
+	Nickname string    `json:"nickname"`
 }
 
 func (q *Queries) RenameWebAuthnCredential(ctx context.Context, arg RenameWebAuthnCredentialParams) (uuid.UUID, error) {
@@ -222,9 +222,9 @@ WHERE credential_id = $1
 `
 
 type UpdateWebAuthnCredentialUseParams struct {
-	CredentialID []byte
-	Credential   []byte
-	SignCount    int64
+	CredentialID []byte `json:"credential_id"`
+	Credential   []byte `json:"credential"`
+	SignCount    int64  `json:"sign_count"`
 }
 
 func (q *Queries) UpdateWebAuthnCredentialUse(ctx context.Context, arg UpdateWebAuthnCredentialUseParams) error {
@@ -239,8 +239,8 @@ SET secret_encrypted = excluded.secret_encrypted, confirmed_at = NULL, last_used
 `
 
 type UpsertTOTPParams struct {
-	UserID          uuid.UUID
-	SecretEncrypted []byte
+	UserID          uuid.UUID `json:"user_id"`
+	SecretEncrypted []byte    `json:"secret_encrypted"`
 }
 
 // A new enrolment replaces any unconfirmed or old secret; it is inactive until confirmed.
@@ -267,8 +267,8 @@ RETURNING user_id
 `
 
 type UseTOTPStepParams struct {
-	UserID       uuid.UUID
-	LastUsedStep int64
+	UserID       uuid.UUID `json:"user_id"`
+	LastUsedStep int64     `json:"last_used_step"`
 }
 
 // Atomic replay protection: a time step can be used once, and never an older one.

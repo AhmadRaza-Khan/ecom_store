@@ -31,6 +31,11 @@ const (
 	EmailChangeNotice    = "change_email_notice"
 	EmailTokenReuse      = "token_reuse"
 	EmailMFAChanged      = "mfa_changed"
+
+	// Store access emails (sent by package authz).
+	EmailStaffInvitation      = "staff_invitation"
+	EmailOwnershipTransferReq = "ownership_transfer_request"
+	EmailOwnershipTransferred = "ownership_transferred"
 )
 
 // SendEmailArgs is enqueued in the same transaction as the change it reports.

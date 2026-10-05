@@ -36,8 +36,8 @@ func (e *AuthTokenPurpose) Scan(src interface{}) error {
 }
 
 type NullAuthTokenPurpose struct {
-	AuthTokenPurpose AuthTokenPurpose
-	Valid            bool // Valid is true if AuthTokenPurpose is not NULL
+	AuthTokenPurpose AuthTokenPurpose `json:"auth_token_purpose"`
+	Valid            bool             `json:"valid"` // Valid is true if AuthTokenPurpose is not NULL
 }
 
 // Scan implements the Scanner interface.
@@ -70,6 +70,110 @@ func (e AuthTokenPurpose) Valid() bool {
 	return false
 }
 
+type MemberKind string
+
+const (
+	MemberKindOwner        MemberKind = "owner"
+	MemberKindStaff        MemberKind = "staff"
+	MemberKindCollaborator MemberKind = "collaborator"
+)
+
+func (e *MemberKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MemberKind(s)
+	case string:
+		*e = MemberKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MemberKind: %T", src)
+	}
+	return nil
+}
+
+type NullMemberKind struct {
+	MemberKind MemberKind `json:"member_kind"`
+	Valid      bool       `json:"valid"` // Valid is true if MemberKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMemberKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.MemberKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MemberKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMemberKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MemberKind), nil
+}
+
+func (e MemberKind) Valid() bool {
+	switch e {
+	case MemberKindOwner,
+		MemberKindStaff,
+		MemberKindCollaborator:
+		return true
+	}
+	return false
+}
+
+type MemberStatus string
+
+const (
+	MemberStatusActive    MemberStatus = "active"
+	MemberStatusSuspended MemberStatus = "suspended"
+)
+
+func (e *MemberStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MemberStatus(s)
+	case string:
+		*e = MemberStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MemberStatus: %T", src)
+	}
+	return nil
+}
+
+type NullMemberStatus struct {
+	MemberStatus MemberStatus `json:"member_status"`
+	Valid        bool         `json:"valid"` // Valid is true if MemberStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMemberStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.MemberStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MemberStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMemberStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MemberStatus), nil
+}
+
+func (e MemberStatus) Valid() bool {
+	switch e {
+	case MemberStatusActive,
+		MemberStatusSuspended:
+		return true
+	}
+	return false
+}
+
 type StoreStatus string
 
 const (
@@ -94,8 +198,8 @@ func (e *StoreStatus) Scan(src interface{}) error {
 }
 
 type NullStoreStatus struct {
-	StoreStatus StoreStatus
-	Valid       bool // Valid is true if StoreStatus is not NULL
+	StoreStatus StoreStatus `json:"store_status"`
+	Valid       bool        `json:"valid"` // Valid is true if StoreStatus is not NULL
 }
 
 // Scan implements the Scanner interface.
@@ -150,8 +254,8 @@ func (e *UserStatus) Scan(src interface{}) error {
 }
 
 type NullUserStatus struct {
-	UserStatus UserStatus
-	Valid      bool // Valid is true if UserStatus is not NULL
+	UserStatus UserStatus `json:"user_status"`
+	Valid      bool       `json:"valid"` // Valid is true if UserStatus is not NULL
 }
 
 // Scan implements the Scanner interface.
@@ -182,228 +286,317 @@ func (e UserStatus) Valid() bool {
 	return false
 }
 
+type AuditEvent struct {
+	StoreID           uuid.UUID   `json:"store_id"`
+	ID                uuid.UUID   `json:"id"`
+	OccurredAt        time.Time   `json:"occurred_at"`
+	ActorType         string      `json:"actor_type"`
+	ActorID           string      `json:"actor_id"`
+	ActorNameSnapshot string      `json:"actor_name_snapshot"`
+	Ip                *netip.Addr `json:"ip"`
+	UserAgent         string      `json:"user_agent"`
+	RequestID         string      `json:"request_id"`
+	Action            string      `json:"action"`
+	ResourceType      string      `json:"resource_type"`
+	ResourceID        string      `json:"resource_id"`
+	Changes           []byte      `json:"changes"`
+	Metadata          []byte      `json:"metadata"`
+}
+
 type AuthToken struct {
-	ID        uuid.UUID
-	UserID    *uuid.UUID
-	Purpose   AuthTokenPurpose
-	TokenHash []byte
-	Payload   []byte
-	ExpiresAt time.Time
-	UsedAt    *time.Time
-	CreatedAt time.Time
+	ID        uuid.UUID        `json:"id"`
+	UserID    *uuid.UUID       `json:"user_id"`
+	Purpose   AuthTokenPurpose `json:"purpose"`
+	TokenHash []byte           `json:"token_hash"`
+	Payload   []byte           `json:"payload"`
+	ExpiresAt time.Time        `json:"expires_at"`
+	UsedAt    *time.Time       `json:"used_at"`
+	CreatedAt time.Time        `json:"created_at"`
 }
 
 type DomainsIndex struct {
-	Hostname  string
-	StoreID   uuid.UUID
-	IsPrimary bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Hostname  string    `json:"hostname"`
+	StoreID   uuid.UUID `json:"store_id"`
+	IsPrimary bool      `json:"is_primary"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type IdempotencyKey struct {
-	StoreID      uuid.UUID
-	Key          string
-	RequestHash  []byte
-	ResponseCode *int32
-	ResponseBody []byte
-	CreatedAt    time.Time
-	ExpiresAt    time.Time
+	StoreID      uuid.UUID `json:"store_id"`
+	Key          string    `json:"key"`
+	RequestHash  []byte    `json:"request_hash"`
+	ResponseCode *int32    `json:"response_code"`
+	ResponseBody []byte    `json:"response_body"`
+	CreatedAt    time.Time `json:"created_at"`
+	ExpiresAt    time.Time `json:"expires_at"`
 }
 
 type LoginAttempt struct {
-	ID        uuid.UUID
-	Email     string
-	UserID    *uuid.UUID
-	Ip        *netip.Addr
-	Success   bool
-	Reason    string
-	CreatedAt time.Time
+	ID        uuid.UUID   `json:"id"`
+	Email     string      `json:"email"`
+	UserID    *uuid.UUID  `json:"user_id"`
+	Ip        *netip.Addr `json:"ip"`
+	Success   bool        `json:"success"`
+	Reason    string      `json:"reason"`
+	CreatedAt time.Time   `json:"created_at"`
 }
 
 type OauthAccessToken struct {
-	Signature string
-	RequestID string
-	Request   []byte
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	Signature string    `json:"signature"`
+	RequestID string    `json:"request_id"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type OauthAuthCode struct {
-	Signature string
-	RequestID string
-	Active    bool
-	Request   []byte
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	Signature string    `json:"signature"`
+	RequestID string    `json:"request_id"`
+	Active    bool      `json:"active"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type OauthClient struct {
-	ID                     string
-	Name                   string
-	ClientType             string
-	SecretHash             *string
-	RedirectUris           []string
-	PostLogoutRedirectUris []string
-	GrantTypes             []string
-	ResponseTypes          []string
-	Scopes                 []string
-	Audience               []string
-	FirstParty             bool
-	RequirePar             bool
-	OwnerStoreID           *uuid.UUID
-	CreatedAt              time.Time
-	UpdatedAt              time.Time
+	ID                     string     `json:"id"`
+	Name                   string     `json:"name"`
+	ClientType             string     `json:"client_type"`
+	SecretHash             *string    `json:"secret_hash"`
+	RedirectUris           []string   `json:"redirect_uris"`
+	PostLogoutRedirectUris []string   `json:"post_logout_redirect_uris"`
+	GrantTypes             []string   `json:"grant_types"`
+	ResponseTypes          []string   `json:"response_types"`
+	Scopes                 []string   `json:"scopes"`
+	Audience               []string   `json:"audience"`
+	FirstParty             bool       `json:"first_party"`
+	RequirePar             bool       `json:"require_par"`
+	OwnerStoreID           *uuid.UUID `json:"owner_store_id"`
+	CreatedAt              time.Time  `json:"created_at"`
+	UpdatedAt              time.Time  `json:"updated_at"`
 }
 
 type OauthConsent struct {
-	UserID    uuid.UUID
-	ClientID  string
-	Scopes    []string
-	GrantedAt time.Time
-	RevokedAt *time.Time
+	UserID    uuid.UUID  `json:"user_id"`
+	ClientID  string     `json:"client_id"`
+	Scopes    []string   `json:"scopes"`
+	GrantedAt time.Time  `json:"granted_at"`
+	RevokedAt *time.Time `json:"revoked_at"`
 }
 
 type OauthJtiDenylist struct {
-	Jti       string
-	ExpiresAt time.Time
+	Jti       string    `json:"jti"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 type OauthOidc struct {
-	Signature string
-	Request   []byte
-	ExpiresAt time.Time
+	Signature string    `json:"signature"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 type OauthPar struct {
-	RequestUri string
-	Request    []byte
-	ExpiresAt  time.Time
+	RequestUri string    `json:"request_uri"`
+	Request    []byte    `json:"request"`
+	ExpiresAt  time.Time `json:"expires_at"`
 }
 
 type OauthPkce struct {
-	Signature string
-	Request   []byte
-	ExpiresAt time.Time
+	Signature string    `json:"signature"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 type OauthRefreshToken struct {
-	Signature         string
-	RequestID         string
-	AccessSignature   string
-	Active            bool
-	Request           []byte
-	ClientID          string
-	UserID            *uuid.UUID
-	SessionID         *uuid.UUID
-	ExpiresAt         time.Time
-	AbsoluteExpiresAt time.Time
-	RevokedAt         *time.Time
-	CreatedAt         time.Time
+	Signature         string     `json:"signature"`
+	RequestID         string     `json:"request_id"`
+	AccessSignature   string     `json:"access_signature"`
+	Active            bool       `json:"active"`
+	Request           []byte     `json:"request"`
+	ClientID          string     `json:"client_id"`
+	UserID            *uuid.UUID `json:"user_id"`
+	SessionID         *uuid.UUID `json:"session_id"`
+	ExpiresAt         time.Time  `json:"expires_at"`
+	AbsoluteExpiresAt time.Time  `json:"absolute_expires_at"`
+	RevokedAt         *time.Time `json:"revoked_at"`
+	CreatedAt         time.Time  `json:"created_at"`
 }
 
 type OauthSigningKey struct {
-	Kid                 string
-	Alg                 string
-	PrivateKeyEncrypted []byte
-	PublicJwk           []byte
-	CreatedAt           time.Time
-	RetiredAt           *time.Time
+	Kid                 string     `json:"kid"`
+	Alg                 string     `json:"alg"`
+	PrivateKeyEncrypted []byte     `json:"private_key_encrypted"`
+	PublicJwk           []byte     `json:"public_jwk"`
+	CreatedAt           time.Time  `json:"created_at"`
+	RetiredAt           *time.Time `json:"retired_at"`
+}
+
+type OwnershipTransfer struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	ID           uuid.UUID  `json:"id"`
+	FromUserID   uuid.UUID  `json:"from_user_id"`
+	ToUserID     uuid.UUID  `json:"to_user_id"`
+	TokenHash    []byte     `json:"token_hash"`
+	ExpiresAt    time.Time  `json:"expires_at"`
+	AcceptedAt   *time.Time `json:"accepted_at"`
+	CancelledAt  *time.Time `json:"cancelled_at"`
+	CoolingUntil *time.Time `json:"cooling_until"`
+	CreatedAt    time.Time  `json:"created_at"`
+}
+
+type PlatformAuditEvent struct {
+	ID           uuid.UUID   `json:"id"`
+	OccurredAt   time.Time   `json:"occurred_at"`
+	ActorType    string      `json:"actor_type"`
+	ActorID      string      `json:"actor_id"`
+	Ip           *netip.Addr `json:"ip"`
+	UserAgent    string      `json:"user_agent"`
+	RequestID    string      `json:"request_id"`
+	Action       string      `json:"action"`
+	ResourceType string      `json:"resource_type"`
+	ResourceID   string      `json:"resource_id"`
+	Metadata     []byte      `json:"metadata"`
+	Security     bool        `json:"security"`
+}
+
+type Role struct {
+	StoreID     uuid.UUID `json:"store_id"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	Permissions []string  `json:"permissions"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Version     int32     `json:"version"`
 }
 
 type Store struct {
-	ID            uuid.UUID
-	CellID        string
-	Handle        string
-	Name          string
-	Status        StoreStatus
-	Country       string
-	Currency      string
-	Timezone      string
-	PrimaryLocale string
-	ClosedAt      *time.Time
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	Version       int32
+	ID            uuid.UUID   `json:"id"`
+	CellID        string      `json:"cell_id"`
+	Handle        string      `json:"handle"`
+	Name          string      `json:"name"`
+	Status        StoreStatus `json:"status"`
+	Country       string      `json:"country"`
+	Currency      string      `json:"currency"`
+	Timezone      string      `json:"timezone"`
+	PrimaryLocale string      `json:"primary_locale"`
+	ClosedAt      *time.Time  `json:"closed_at"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+	Version       int32       `json:"version"`
 }
 
 type StoreCell struct {
-	ID          string
-	Description string
-	CreatedAt   time.Time
+	ID          string    `json:"id"`
+	Description string    `json:"description"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type StoreInvitation struct {
+	StoreID     uuid.UUID   `json:"store_id"`
+	ID          uuid.UUID   `json:"id"`
+	Email       string      `json:"email"`
+	RoleKey     *string     `json:"role_key"`
+	RoleID      *uuid.UUID  `json:"role_id"`
+	Permissions []string    `json:"permissions"`
+	LocationIds []uuid.UUID `json:"location_ids"`
+	TokenHash   []byte      `json:"token_hash"`
+	InvitedBy   uuid.UUID   `json:"invited_by"`
+	ExpiresAt   time.Time   `json:"expires_at"`
+	AcceptedAt  *time.Time  `json:"accepted_at"`
+	RevokedAt   *time.Time  `json:"revoked_at"`
+	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type StoreMember struct {
+	StoreID     uuid.UUID    `json:"store_id"`
+	UserID      uuid.UUID    `json:"user_id"`
+	Kind        MemberKind   `json:"kind"`
+	RoleKey     *string      `json:"role_key"`
+	RoleID      *uuid.UUID   `json:"role_id"`
+	Permissions []string     `json:"permissions"`
+	LocationIds []uuid.UUID  `json:"location_ids"`
+	Status      MemberStatus `json:"status"`
+	InvitedBy   *uuid.UUID   `json:"invited_by"`
+	InvitedAt   *time.Time   `json:"invited_at"`
+	AcceptedAt  *time.Time   `json:"accepted_at"`
+	ExpiresAt   *time.Time   `json:"expires_at"`
+	CreatedAt   time.Time    `json:"created_at"`
+	UpdatedAt   time.Time    `json:"updated_at"`
+	Version     int32        `json:"version"`
 }
 
 type User struct {
-	ID              uuid.UUID
-	Email           string
-	EmailVerifiedAt *time.Time
-	Name            string
-	Locale          string
-	Timezone        string
-	AvatarAssetID   *uuid.UUID
-	Status          UserStatus
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Version         int32
+	ID              uuid.UUID  `json:"id"`
+	Email           string     `json:"email"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at"`
+	Name            string     `json:"name"`
+	Locale          string     `json:"locale"`
+	Timezone        string     `json:"timezone"`
+	AvatarAssetID   *uuid.UUID `json:"avatar_asset_id"`
+	Status          UserStatus `json:"status"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	Version         int32      `json:"version"`
 }
 
 type UserIdentity struct {
-	ID              uuid.UUID
-	UserID          uuid.UUID
-	Provider        string
-	ProviderSubject string
-	Email           *string
-	CreatedAt       time.Time
+	ID              uuid.UUID `json:"id"`
+	UserID          uuid.UUID `json:"user_id"`
+	Provider        string    `json:"provider"`
+	ProviderSubject string    `json:"provider_subject"`
+	Email           *string   `json:"email"`
+	CreatedAt       time.Time `json:"created_at"`
 }
 
 type UserMfaTotp struct {
-	UserID          uuid.UUID
-	SecretEncrypted []byte
-	ConfirmedAt     *time.Time
-	LastUsedStep    int64
-	CreatedAt       time.Time
+	UserID          uuid.UUID  `json:"user_id"`
+	SecretEncrypted []byte     `json:"secret_encrypted"`
+	ConfirmedAt     *time.Time `json:"confirmed_at"`
+	LastUsedStep    int64      `json:"last_used_step"`
+	CreatedAt       time.Time  `json:"created_at"`
 }
 
 type UserPassword struct {
-	UserID    uuid.UUID
-	Hash      string
-	UpdatedAt time.Time
+	UserID    uuid.UUID `json:"user_id"`
+	Hash      string    `json:"hash"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type UserRecoveryCode struct {
-	ID        uuid.UUID
-	UserID    uuid.UUID
-	CodeHash  string
-	UsedAt    *time.Time
-	CreatedAt time.Time
+	ID        uuid.UUID  `json:"id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	CodeHash  string     `json:"code_hash"`
+	UsedAt    *time.Time `json:"used_at"`
+	CreatedAt time.Time  `json:"created_at"`
 }
 
 type UserSession struct {
-	ID                uuid.UUID
-	UserID            uuid.UUID
-	TokenHash         []byte
-	Ip                *netip.Addr
-	UserAgent         string
-	DeviceHash        []byte
-	Amr               []string
-	AuthTime          time.Time
-	MfaAt             *time.Time
-	CreatedAt         time.Time
-	LastSeenAt        time.Time
-	IdleExpiresAt     time.Time
-	AbsoluteExpiresAt time.Time
-	RevokedAt         *time.Time
-	RevokeReason      *string
+	ID                uuid.UUID   `json:"id"`
+	UserID            uuid.UUID   `json:"user_id"`
+	TokenHash         []byte      `json:"token_hash"`
+	Ip                *netip.Addr `json:"ip"`
+	UserAgent         string      `json:"user_agent"`
+	DeviceHash        []byte      `json:"device_hash"`
+	Amr               []string    `json:"amr"`
+	AuthTime          time.Time   `json:"auth_time"`
+	MfaAt             *time.Time  `json:"mfa_at"`
+	CreatedAt         time.Time   `json:"created_at"`
+	LastSeenAt        time.Time   `json:"last_seen_at"`
+	IdleExpiresAt     time.Time   `json:"idle_expires_at"`
+	AbsoluteExpiresAt time.Time   `json:"absolute_expires_at"`
+	RevokedAt         *time.Time  `json:"revoked_at"`
+	RevokeReason      *string     `json:"revoke_reason"`
 }
 
 type UserWebauthnCredential struct {
-	ID           uuid.UUID
-	UserID       uuid.UUID
-	CredentialID []byte
-	Credential   []byte
-	SignCount    int64
-	Nickname     string
-	IsPasskey    bool
-	LastUsedAt   *time.Time
-	CreatedAt    time.Time
+	ID           uuid.UUID  `json:"id"`
+	UserID       uuid.UUID  `json:"user_id"`
+	CredentialID []byte     `json:"credential_id"`
+	Credential   []byte     `json:"credential"`
+	SignCount    int64      `json:"sign_count"`
+	Nickname     string     `json:"nickname"`
+	IsPasskey    bool       `json:"is_passkey"`
+	LastUsedAt   *time.Time `json:"last_used_at"`
+	CreatedAt    time.Time  `json:"created_at"`
 }

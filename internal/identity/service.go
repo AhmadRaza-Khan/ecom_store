@@ -1042,3 +1042,11 @@ func (s *Service) HasPassword(ctx context.Context, userID uuid.UUID) (bool, erro
 	}
 	return err == nil, err
 }
+
+func (s *Service) UserByEmail(ctx context.Context, email string) (User, error) {
+	u, err := s.q.GetUserByEmail(ctx, strings.ToLower(strings.TrimSpace(email)))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, errs.NotFound("user_not_found", "User not found.")
+	}
+	return u, err
+}

@@ -18,8 +18,8 @@ UPDATE users SET email = $2, email_verified_at = now(), version = version + 1 WH
 `
 
 type ChangeUserEmailParams struct {
-	ID    uuid.UUID
-	Email string
+	ID    uuid.UUID `json:"id"`
+	Email string    `json:"email"`
 }
 
 // The new address was proven by clicking the link sent to it.
@@ -35,8 +35,8 @@ RETURNING id, user_id, purpose, token_hash, payload, expires_at, used_at, create
 `
 
 type ConsumeAuthTokenParams struct {
-	TokenHash []byte
-	Purpose   AuthTokenPurpose
+	TokenHash []byte           `json:"token_hash"`
+	Purpose   AuthTokenPurpose `json:"purpose"`
 }
 
 // Single use: only one concurrent caller can consume a token.
@@ -62,12 +62,12 @@ VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type CreateAuthTokenParams struct {
-	ID        uuid.UUID
-	UserID    *uuid.UUID
-	Purpose   AuthTokenPurpose
-	TokenHash []byte
-	Payload   []byte
-	ExpiresAt time.Time
+	ID        uuid.UUID        `json:"id"`
+	UserID    *uuid.UUID       `json:"user_id"`
+	Purpose   AuthTokenPurpose `json:"purpose"`
+	TokenHash []byte           `json:"token_hash"`
+	Payload   []byte           `json:"payload"`
+	ExpiresAt time.Time        `json:"expires_at"`
 }
 
 func (q *Queries) CreateAuthToken(ctx context.Context, arg CreateAuthTokenParams) error {
@@ -88,11 +88,11 @@ VALUES ($1, $2, $3, $4, $5)
 `
 
 type CreateIdentityParams struct {
-	ID              uuid.UUID
-	UserID          uuid.UUID
-	Provider        string
-	ProviderSubject string
-	Email           *string
+	ID              uuid.UUID `json:"id"`
+	UserID          uuid.UUID `json:"user_id"`
+	Provider        string    `json:"provider"`
+	ProviderSubject string    `json:"provider_subject"`
+	Email           *string   `json:"email"`
 }
 
 func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) error {
@@ -113,12 +113,12 @@ RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id,
 `
 
 type CreateUserParams struct {
-	ID              uuid.UUID
-	Email           string
-	Name            string
-	Locale          string
-	Timezone        string
-	EmailVerifiedAt *time.Time
+	ID              uuid.UUID  `json:"id"`
+	Email           string     `json:"email"`
+	Name            string     `json:"name"`
+	Locale          string     `json:"locale"`
+	Timezone        string     `json:"timezone"`
+	EmailVerifiedAt *time.Time `json:"email_verified_at"`
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -152,8 +152,8 @@ SELECT id, user_id, provider, provider_subject, email, created_at FROM user_iden
 `
 
 type GetIdentityParams struct {
-	Provider        string
-	ProviderSubject string
+	Provider        string `json:"provider"`
+	ProviderSubject string `json:"provider_subject"`
 }
 
 func (q *Queries) GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error) {
@@ -233,12 +233,12 @@ VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type InsertLoginAttemptParams struct {
-	ID      uuid.UUID
-	Email   string
-	UserID  *uuid.UUID
-	Ip      *netip.Addr
-	Success bool
-	Reason  string
+	ID      uuid.UUID   `json:"id"`
+	Email   string      `json:"email"`
+	UserID  *uuid.UUID  `json:"user_id"`
+	Ip      *netip.Addr `json:"ip"`
+	Success bool        `json:"success"`
+	Reason  string      `json:"reason"`
 }
 
 func (q *Queries) InsertLoginAttempt(ctx context.Context, arg InsertLoginAttemptParams) error {
@@ -259,8 +259,8 @@ WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL
 `
 
 type InvalidateAuthTokensParams struct {
-	UserID  *uuid.UUID
-	Purpose AuthTokenPurpose
+	UserID  *uuid.UUID       `json:"user_id"`
+	Purpose AuthTokenPurpose `json:"purpose"`
 }
 
 func (q *Queries) InvalidateAuthTokens(ctx context.Context, arg InvalidateAuthTokensParams) error {
@@ -314,8 +314,8 @@ UPDATE users SET status = $2, version = version + 1 WHERE id = $1
 `
 
 type SetUserStatusParams struct {
-	ID     uuid.UUID
-	Status UserStatus
+	ID     uuid.UUID  `json:"id"`
+	Status UserStatus `json:"status"`
 }
 
 func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) error {
@@ -330,11 +330,11 @@ RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id,
 `
 
 type UpdateUserProfileParams struct {
-	ID       uuid.UUID
-	Name     string
-	Locale   string
-	Timezone string
-	Version  int32
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Locale   string    `json:"locale"`
+	Timezone string    `json:"timezone"`
+	Version  int32     `json:"version"`
 }
 
 func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfileParams) (User, error) {
@@ -368,8 +368,8 @@ ON CONFLICT (user_id) DO UPDATE SET hash = excluded.hash, updated_at = now()
 `
 
 type UpsertPasswordParams struct {
-	UserID uuid.UUID
-	Hash   string
+	UserID uuid.UUID `json:"user_id"`
+	Hash   string    `json:"hash"`
 }
 
 func (q *Queries) UpsertPassword(ctx context.Context, arg UpsertPasswordParams) error {

@@ -21,17 +21,17 @@ RETURNING id, user_id, token_hash, ip, user_agent, device_hash, amr, auth_time, 
 `
 
 type CreateSessionParams struct {
-	ID                uuid.UUID
-	UserID            uuid.UUID
-	TokenHash         []byte
-	Ip                *netip.Addr
-	UserAgent         string
-	DeviceHash        []byte
-	Amr               []string
-	AuthTime          time.Time
-	MfaAt             *time.Time
-	IdleExpiresAt     time.Time
-	AbsoluteExpiresAt time.Time
+	ID                uuid.UUID   `json:"id"`
+	UserID            uuid.UUID   `json:"user_id"`
+	TokenHash         []byte      `json:"token_hash"`
+	Ip                *netip.Addr `json:"ip"`
+	UserAgent         string      `json:"user_agent"`
+	DeviceHash        []byte      `json:"device_hash"`
+	Amr               []string    `json:"amr"`
+	AuthTime          time.Time   `json:"auth_time"`
+	MfaAt             *time.Time  `json:"mfa_at"`
+	IdleExpiresAt     time.Time   `json:"idle_expires_at"`
+	AbsoluteExpiresAt time.Time   `json:"absolute_expires_at"`
 }
 
 func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (UserSession, error) {
@@ -76,8 +76,8 @@ SELECT EXISTS (
 `
 
 type DeviceSeenRecentlyParams struct {
-	UserID     uuid.UUID
-	DeviceHash []byte
+	UserID     uuid.UUID `json:"user_id"`
+	DeviceHash []byte    `json:"device_hash"`
 }
 
 func (q *Queries) DeviceSeenRecently(ctx context.Context, arg DeviceSeenRecentlyParams) (bool, error) {
@@ -195,9 +195,9 @@ RETURNING id, user_id, token_hash, ip, user_agent, device_hash, amr, auth_time, 
 `
 
 type ReauthenticateSessionParams struct {
-	ID    uuid.UUID
-	Amr   []string
-	MfaAt *time.Time
+	ID    uuid.UUID  `json:"id"`
+	Amr   []string   `json:"amr"`
+	MfaAt *time.Time `json:"mfa_at"`
 }
 
 // Step-up / re-login: refresh auth_time, replace amr, record MFA time.
@@ -231,9 +231,9 @@ RETURNING id
 `
 
 type RevokeOtherSessionsParams struct {
-	UserID       uuid.UUID
-	ID           uuid.UUID
-	RevokeReason *string
+	UserID       uuid.UUID `json:"user_id"`
+	ID           uuid.UUID `json:"id"`
+	RevokeReason *string   `json:"revoke_reason"`
 }
 
 // Revokes all of a user's sessions except keep_id (pass uuid.Nil to revoke all).
@@ -264,9 +264,9 @@ RETURNING id
 `
 
 type RevokeSessionParams struct {
-	ID           uuid.UUID
-	UserID       uuid.UUID
-	RevokeReason *string
+	ID           uuid.UUID `json:"id"`
+	UserID       uuid.UUID `json:"user_id"`
+	RevokeReason *string   `json:"revoke_reason"`
 }
 
 func (q *Queries) RevokeSession(ctx context.Context, arg RevokeSessionParams) (uuid.UUID, error) {
@@ -283,10 +283,10 @@ WHERE id = $1
 `
 
 type TouchSessionParams struct {
-	ID            uuid.UUID
-	IdleExpiresAt time.Time
-	Ip            *netip.Addr
-	UserAgent     string
+	ID            uuid.UUID   `json:"id"`
+	IdleExpiresAt time.Time   `json:"idle_expires_at"`
+	Ip            *netip.Addr `json:"ip"`
+	UserAgent     string      `json:"user_agent"`
 }
 
 func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {

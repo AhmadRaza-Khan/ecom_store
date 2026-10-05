@@ -14,6 +14,7 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
@@ -66,6 +67,7 @@ func run() error {
 	river.AddWorker(workers, &identity.SendEmailWorker{Mailer: smtp})
 	river.AddWorker(workers, &identity.LoginAttemptPartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &oauth.CleanupWorker{Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &audit.PartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	// Module workers are registered here as they are built.
 
 	client, err := jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -74,6 +76,7 @@ func run() error {
 			jobs.HeartbeatPeriodicJob(),
 			identity.LoginAttemptPartitionsJob(),
 			oauth.CleanupJob(),
+			audit.PartitionsJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 	})

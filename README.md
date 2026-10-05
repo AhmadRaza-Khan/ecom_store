@@ -64,6 +64,17 @@ Then import `caddy-root.crt` as a trusted authority:
 - Turnstile is skipped locally when `TURNSTILE_SECRET` is empty; it is required in staging and production.
 - Google/Apple sign-in turn on when their `GOOGLE_*` / `APPLE_*` variables are set.
 
+## Authorization & audit (module 03)
+
+- Every Admin API route is registered through `authz.Router` with a `Decl` (permission,
+  `AnyMember` or `Authenticated`). `TestRouteCoverage` fails for any route without one.
+- Services call `authz.Require(ctx, perm)` / `RequireOn(ctx, perm, locationID)` themselves, not only
+  the router. Repositories use `authz.LocationScope(ctx)` for location-scoped staff.
+- Mutating store routes must write `audit.Write(ctx, tx, …)` in the same transaction; a successful
+  mutating request without one is logged as an error.
+- Permissions are cached for 5 minutes under a per-store version number (epoch); call
+  `authz.Service.Invalidate` after any membership or role change.
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

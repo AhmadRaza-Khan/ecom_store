@@ -27,5 +27,13 @@
   "email.mfa_change.totp_removed": "authenticator app removed",
   "email.mfa_change.recovery_regenerated": "recovery codes regenerated",
   "email.mfa_change.key_added": "security key or passkey added",
-  "email.mfa_change.key_removed": "security key or passkey removed"
+  "email.mfa_change.key_removed": "security key or passkey removed",
+  "email.staff_invitation.subject": "You're invited to {store} on ecom",
+  "email.staff_invitation.body": "{inviter} invited you to help manage {store} on ecom. The invitation expires in 7 days. Sign in or create an account with this email address to accept.",
+  "email.staff_invitation.action": "Accept invitation",
+  "email.ownership_transfer_request.subject": "Accept ownership of {store}",
+  "email.ownership_transfer_request.body": "{from} wants to transfer ownership of {store} to you. As owner you will be responsible for billing and payouts. The request expires in 72 hours.",
+  "email.ownership_transfer_request.action": "Review transfer",
+  "email.ownership_transferred.subject": "Ownership of {store} was transferred",
+  "email.ownership_transferred.body": "Ownership of {store} was transferred to {to}. For security, payout settings are locked for 48 hours. If you did not expect this, contact support immediately."
 }

@@ -17,10 +17,10 @@ INSERT INTO oauth_access_tokens (signature, request_id, request, expires_at) VAL
 `
 
 type CreateAccessTokenParams struct {
-	Signature string
-	RequestID string
-	Request   []byte
-	ExpiresAt time.Time
+	Signature string    `json:"signature"`
+	RequestID string    `json:"request_id"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) CreateAccessToken(ctx context.Context, arg CreateAccessTokenParams) error {
@@ -38,10 +38,10 @@ INSERT INTO oauth_auth_codes (signature, request_id, request, expires_at) VALUES
 `
 
 type CreateAuthCodeParams struct {
-	Signature string
-	RequestID string
-	Request   []byte
-	ExpiresAt time.Time
+	Signature string    `json:"signature"`
+	RequestID string    `json:"request_id"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) CreateAuthCode(ctx context.Context, arg CreateAuthCodeParams) error {
@@ -59,9 +59,9 @@ INSERT INTO oauth_oidc (signature, request, expires_at) VALUES ($1, $2, $3)
 `
 
 type CreateOIDCParams struct {
-	Signature string
-	Request   []byte
-	ExpiresAt time.Time
+	Signature string    `json:"signature"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) CreateOIDC(ctx context.Context, arg CreateOIDCParams) error {
@@ -74,9 +74,9 @@ INSERT INTO oauth_par (request_uri, request, expires_at) VALUES ($1, $2, $3)
 `
 
 type CreatePARParams struct {
-	RequestUri string
-	Request    []byte
-	ExpiresAt  time.Time
+	RequestUri string    `json:"request_uri"`
+	Request    []byte    `json:"request"`
+	ExpiresAt  time.Time `json:"expires_at"`
 }
 
 func (q *Queries) CreatePAR(ctx context.Context, arg CreatePARParams) error {
@@ -89,9 +89,9 @@ INSERT INTO oauth_pkce (signature, request, expires_at) VALUES ($1, $2, $3)
 `
 
 type CreatePKCEParams struct {
-	Signature string
-	Request   []byte
-	ExpiresAt time.Time
+	Signature string    `json:"signature"`
+	Request   []byte    `json:"request"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) CreatePKCE(ctx context.Context, arg CreatePKCEParams) error {
@@ -106,15 +106,15 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type CreateRefreshTokenParams struct {
-	Signature         string
-	RequestID         string
-	AccessSignature   string
-	Request           []byte
-	ClientID          string
-	UserID            *uuid.UUID
-	SessionID         *uuid.UUID
-	ExpiresAt         time.Time
-	AbsoluteExpiresAt time.Time
+	Signature         string     `json:"signature"`
+	RequestID         string     `json:"request_id"`
+	AccessSignature   string     `json:"access_signature"`
+	Request           []byte     `json:"request"`
+	ClientID          string     `json:"client_id"`
+	UserID            *uuid.UUID `json:"user_id"`
+	SessionID         *uuid.UUID `json:"session_id"`
+	ExpiresAt         time.Time  `json:"expires_at"`
+	AbsoluteExpiresAt time.Time  `json:"absolute_expires_at"`
 }
 
 func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshTokenParams) error {
@@ -280,8 +280,8 @@ SELECT user_id, client_id, scopes, granted_at, revoked_at FROM oauth_consents WH
 `
 
 type GetConsentParams struct {
-	UserID   uuid.UUID
-	ClientID string
+	UserID   uuid.UUID `json:"user_id"`
+	ClientID string    `json:"client_id"`
 }
 
 func (q *Queries) GetConsent(ctx context.Context, arg GetConsentParams) (OauthConsent, error) {
@@ -360,8 +360,8 @@ ON CONFLICT (jti) DO UPDATE SET expires_at = excluded.expires_at
 `
 
 type InsertJTIParams struct {
-	Jti       string
-	ExpiresAt time.Time
+	Jti       string    `json:"jti"`
+	ExpiresAt time.Time `json:"expires_at"`
 }
 
 func (q *Queries) InsertJTI(ctx context.Context, arg InsertJTIParams) error {
@@ -374,10 +374,10 @@ INSERT INTO oauth_signing_keys (kid, alg, private_key_encrypted, public_jwk) VAL
 `
 
 type InsertSigningKeyParams struct {
-	Kid                 string
-	Alg                 string
-	PrivateKeyEncrypted []byte
-	PublicJwk           []byte
+	Kid                 string `json:"kid"`
+	Alg                 string `json:"alg"`
+	PrivateKeyEncrypted []byte `json:"private_key_encrypted"`
+	PublicJwk           []byte `json:"public_jwk"`
 }
 
 func (q *Queries) InsertSigningKey(ctx context.Context, arg InsertSigningKeyParams) error {
@@ -538,19 +538,19 @@ ON CONFLICT (id) DO UPDATE SET
 `
 
 type UpsertClientParams struct {
-	ID                     string
-	Name                   string
-	ClientType             string
-	SecretHash             *string
-	RedirectUris           []string
-	PostLogoutRedirectUris []string
-	GrantTypes             []string
-	ResponseTypes          []string
-	Scopes                 []string
-	Audience               []string
-	FirstParty             bool
-	RequirePar             bool
-	OwnerStoreID           *uuid.UUID
+	ID                     string     `json:"id"`
+	Name                   string     `json:"name"`
+	ClientType             string     `json:"client_type"`
+	SecretHash             *string    `json:"secret_hash"`
+	RedirectUris           []string   `json:"redirect_uris"`
+	PostLogoutRedirectUris []string   `json:"post_logout_redirect_uris"`
+	GrantTypes             []string   `json:"grant_types"`
+	ResponseTypes          []string   `json:"response_types"`
+	Scopes                 []string   `json:"scopes"`
+	Audience               []string   `json:"audience"`
+	FirstParty             bool       `json:"first_party"`
+	RequirePar             bool       `json:"require_par"`
+	OwnerStoreID           *uuid.UUID `json:"owner_store_id"`
 }
 
 func (q *Queries) UpsertClient(ctx context.Context, arg UpsertClientParams) error {
@@ -578,9 +578,9 @@ ON CONFLICT (user_id, client_id) DO UPDATE SET scopes = excluded.scopes, granted
 `
 
 type UpsertConsentParams struct {
-	UserID   uuid.UUID
-	ClientID string
-	Scopes   []string
+	UserID   uuid.UUID `json:"user_id"`
+	ClientID string    `json:"client_id"`
+	Scopes   []string  `json:"scopes"`
 }
 
 func (q *Queries) UpsertConsent(ctx context.Context, arg UpsertConsentParams) error {

@@ -40,7 +40,7 @@ func tenantTables(t *testing.T, conn *pgx.Conn) []string {
 		SELECT c.relname FROM pg_class c
 		  JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
 		  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'store_id' AND NOT a.attisdropped
-		 WHERE c.relkind IN ('r', 'p') ORDER BY 1`)
+		 WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition ORDER BY 1`)
 	require.NoError(t, err)
 	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	require.NoError(t, err)
@@ -110,6 +110,10 @@ func TestTenantIsolation(t *testing.T) {
 				require.NoError(t, err, "seed fixture row")
 			}
 
+			// Append-only tables (audit log) deny UPDATE/DELETE outright, which is stricter.
+			var canModify bool
+			require.NoError(t, owner.QueryRow(ctx, `SELECT has_table_privilege('ecom_app', $1, 'UPDATE')`, table).Scan(&canModify))
+
 			// Reads: only own rows, even with no WHERE store_id clause.
 			require.NoError(t, app.WithStore(ctx, storeA, func(tx db.TenantTx) error {
 				var total, foreign int
@@ -118,6 +122,9 @@ func TestTenantIsolation(t *testing.T) {
 				assert.Equal(t, 1, total, "store A sees only its own row")
 				assert.Equal(t, 0, foreign, "store B rows invisible to store A")
 
+				if !canModify {
+					return nil
+				}
 				// Updates/deletes cannot reach store B rows.
 				tag, err := tx.Exec(ctx, "UPDATE "+tbl+" SET store_id = store_id WHERE store_id = $1", storeB)
 				require.NoError(t, err)
@@ -136,7 +143,7 @@ func TestTenantIsolation(t *testing.T) {
 			})
 			assert.True(t, isRLSViolation(err), "insert of store B row from store A: want RLS violation, got %v", err)
 
-			// Moving an own row to store B fails WITH CHECK.
+			// Moving an own row to store B fails WITH CHECK (or is not permitted at all).
 			err = app.WithStore(ctx, storeA, func(tx db.TenantTx) error {
 				_, err := tx.Exec(ctx, "UPDATE "+tbl+" SET store_id = $1", storeB)
 				return err
@@ -164,6 +171,23 @@ func TestGlobalTablesNotReadableByApp(t *testing.T) {
 		_, err := conn.Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1")
 		assert.True(t, isRLSViolation(err), "%s readable by ecom_app: %v", table, err)
 	}
+}
+
+// Partitions carry no RLS of their own; the app must not reach them directly.
+func TestPartitionsNotDirectlyAccessible(t *testing.T) {
+	ctx := context.Background()
+	tdb := pgtest.New(t)
+	owner, err := pgx.Connect(ctx, tdb.OwnerURL)
+	require.NoError(t, err)
+	defer owner.Close(ctx)
+	var part string
+	require.NoError(t, owner.QueryRow(ctx, `SELECT c.relname FROM pg_inherits i JOIN pg_class c ON c.oid = i.inhrelid
+		JOIN pg_class p ON p.oid = i.inhparent WHERE p.relname = 'audit_events' LIMIT 1`).Scan(&part))
+	app, err := pgx.Connect(ctx, tdb.AppURL)
+	require.NoError(t, err)
+	defer app.Close(ctx)
+	_, err = app.Exec(ctx, "SELECT 1 FROM "+pgx.Identifier{part}.Sanitize()+" LIMIT 1")
+	assert.True(t, isRLSViolation(err), "partition %s readable by ecom_app: %v", part, err)
 }
 
 func TestWithStoreRequiresStore(t *testing.T) {

@@ -19,8 +19,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/ecom-platform/ecom/internal/adminapi"
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/auth"
+	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
@@ -31,6 +33,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
+	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
 type cfg struct {
@@ -104,9 +107,9 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	rec := audit.LogRecorder{Log: b.Log}
 	local := c.Env == config.EnvLocal || c.Env == config.EnvTest
 	platformPool := b.Platform.Pool()
+	rec := audit.PlatformRecorder{Pool: platformPool, Log: b.Log}
 
 	var breaches identity.BreachChecker
 	if c.HIBPEnabled {
@@ -157,8 +160,12 @@ func run() error {
 	oauthSrv.Routes(accounts)
 	accountsWeb.Routes(accounts)
 
-	api := chi.NewRouter()
-	auth.MountAdminAPI(api, oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log), ids)
+	authzSvc := authz.NewService(authz.Config{AdminURL: c.AdminURL}, b.Tenant, b.Cache, ids, jobClient, nil, b.Log)
+	verifier := oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log)
+	api := adminapi.NewRouter(adminapi.Deps{
+		Authenticate: verifier.Authenticate, Stores: tenancy.NewResolver(b.DB, b.Cache, b.Log),
+		Authz: authzSvc, Identity: ids, Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
+	})
 
 	admin := chi.NewRouter()
 	admin.Use(auth.SecurityHeaders)

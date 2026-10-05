@@ -34,7 +34,10 @@ func CheckRLS(ctx context.Context, conn interface {
 		       coalesce(pg_get_expr(p.polwithcheck, p.polrelid), ''),
 		       p.polcmd::text, coalesce(p.polpermissive, true),
 		       (SELECT count(*) FROM pg_policy o
-		         WHERE o.polrelid = c.oid AND o.polname <> 'tenant_isolation' AND o.polpermissive)
+		         WHERE o.polrelid = c.oid AND o.polname <> 'tenant_isolation' AND o.polpermissive),
+		       c.relispartition,
+		       has_table_privilege('ecom_app', c.oid, 'SELECT,INSERT,UPDATE,DELETE')
+		         OR has_table_privilege('ecom_readonly', c.oid, 'SELECT')
 		  FROM pg_class c
 		  JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
 		  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'store_id' AND NOT a.attisdropped
@@ -50,15 +53,23 @@ func CheckRLS(ctx context.Context, conn interface {
 	for rows.Next() {
 		var table, using, check string
 		var cmd *string
-		var enabled, forced, permissive bool
+		var enabled, forced, permissive, partition, appAccess bool
 		var otherPermissive int
-		if err := rows.Scan(&table, &enabled, &forced, &using, &check, &cmd, &permissive, &otherPermissive); err != nil {
+		if err := rows.Scan(&table, &enabled, &forced, &using, &check, &cmd, &permissive, &otherPermissive, &partition, &appAccess); err != nil {
 			return nil, fmt.Errorf("rls lint: %w", err)
 		}
 		if GlobalTablesWithStoreID[table] {
 			continue
 		}
 		add := func(reason string) { out = append(out, RLSViolation{Table: table, Reason: reason}) }
+		// Partitions are reached through their RLS-protected parent; the app
+		// roles must have no direct access to them (RLS is not inherited).
+		if partition {
+			if appAccess {
+				add("partition is directly accessible to app roles (REVOKE ALL; access via the parent only)")
+			}
+			continue
+		}
 		if !enabled {
 			add("ROW LEVEL SECURITY not enabled")
 		}

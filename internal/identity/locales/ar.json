@@ -27,5 +27,13 @@
   "email.mfa_change.totp_removed": "تمت إزالة تطبيق المصادقة",
   "email.mfa_change.recovery_regenerated": "تم إنشاء رموز استرداد جديدة",
   "email.mfa_change.key_added": "تمت إضافة مفتاح أمان أو مفتاح مرور",
-  "email.mfa_change.key_removed": "تمت إزالة مفتاح أمان أو مفتاح مرور"
+  "email.mfa_change.key_removed": "تمت إزالة مفتاح أمان أو مفتاح مرور",
+  "email.staff_invitation.subject": "تمت دعوتك إلى {store} على ecom",
+  "email.staff_invitation.body": "دعاك {inviter} للمساعدة في إدارة {store} على ecom. تنتهي صلاحية الدعوة خلال 7 أيام. سجّل الدخول أو أنشئ حسابًا بهذا البريد الإلكتروني لقبولها.",
+  "email.staff_invitation.action": "قبول الدعوة",
+  "email.ownership_transfer_request.subject": "قبول ملكية {store}",
+  "email.ownership_transfer_request.body": "يرغب {from} في نقل ملكية {store} إليك. بصفتك المالك ستكون مسؤولًا عن الفواتير والمدفوعات. تنتهي صلاحية الطلب خلال 72 ساعة.",
+  "email.ownership_transfer_request.action": "مراجعة النقل",
+  "email.ownership_transferred.subject": "تم نقل ملكية {store}",
+  "email.ownership_transferred.body": "تم نقل ملكية {store} إلى {to}. لأسباب أمنية، تُقفل إعدادات المدفوعات لمدة 48 ساعة. إذا لم تكن تتوقع ذلك، تواصل مع الدعم فورًا."
 }
