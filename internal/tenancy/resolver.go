@@ -131,8 +131,12 @@ func (r *Resolver) store(ctx context.Context, sc StoreContext) {
 func (r *Resolver) query(ctx context.Context, sql string, arg any) (StoreContext, error) {
 	var sc StoreContext
 	var status string
+	var orgID *uuid.UUID
 	err := r.pool.QueryRow(ctx, sql, arg).Scan(
-		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale)
+		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development)
+	if orgID != nil {
+		sc.OrgID = *orgID
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return StoreContext{}, ErrStoreNotFound
 	}

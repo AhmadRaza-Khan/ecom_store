@@ -101,6 +101,8 @@ func (b *BFF) login(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Query().Get("step_up") == "1" {
 		q.Set("prompt", "login")
+	} else if r.URL.Query().Get("signup") == "1" {
+		q.Set("prompt", "create")
 	}
 	http.Redirect(w, r, b.Issuer+"/oauth/authorize?"+q.Encode(), http.StatusFound)
 }

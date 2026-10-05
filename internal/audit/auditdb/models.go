@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type AssetKind string
@@ -180,6 +181,175 @@ func (e AuthTokenPurpose) Valid() bool {
 	return false
 }
 
+type BulkJobStatus string
+
+const (
+	BulkJobStatusQueued    BulkJobStatus = "queued"
+	BulkJobStatusRunning   BulkJobStatus = "running"
+	BulkJobStatusSucceeded BulkJobStatus = "succeeded"
+	BulkJobStatusFailed    BulkJobStatus = "failed"
+	BulkJobStatusCancelled BulkJobStatus = "cancelled"
+)
+
+func (e *BulkJobStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = BulkJobStatus(s)
+	case string:
+		*e = BulkJobStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for BulkJobStatus: %T", src)
+	}
+	return nil
+}
+
+type NullBulkJobStatus struct {
+	BulkJobStatus BulkJobStatus `json:"bulk_job_status"`
+	Valid         bool          `json:"valid"` // Valid is true if BulkJobStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullBulkJobStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.BulkJobStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.BulkJobStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullBulkJobStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.BulkJobStatus), nil
+}
+
+func (e BulkJobStatus) Valid() bool {
+	switch e {
+	case BulkJobStatusQueued,
+		BulkJobStatusRunning,
+		BulkJobStatusSucceeded,
+		BulkJobStatusFailed,
+		BulkJobStatusCancelled:
+		return true
+	}
+	return false
+}
+
+type CollabStatus string
+
+const (
+	CollabStatusPending  CollabStatus = "pending"
+	CollabStatusApproved CollabStatus = "approved"
+	CollabStatusDeclined CollabStatus = "declined"
+	CollabStatusExpired  CollabStatus = "expired"
+	CollabStatusRevoked  CollabStatus = "revoked"
+)
+
+func (e *CollabStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CollabStatus(s)
+	case string:
+		*e = CollabStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CollabStatus: %T", src)
+	}
+	return nil
+}
+
+type NullCollabStatus struct {
+	CollabStatus CollabStatus `json:"collab_status"`
+	Valid        bool         `json:"valid"` // Valid is true if CollabStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCollabStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.CollabStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CollabStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCollabStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CollabStatus), nil
+}
+
+func (e CollabStatus) Valid() bool {
+	switch e {
+	case CollabStatusPending,
+		CollabStatusApproved,
+		CollabStatusDeclined,
+		CollabStatusExpired,
+		CollabStatusRevoked:
+		return true
+	}
+	return false
+}
+
+type EarningStatus string
+
+const (
+	EarningStatusAccrued  EarningStatus = "accrued"
+	EarningStatusPayable  EarningStatus = "payable"
+	EarningStatusPaid     EarningStatus = "paid"
+	EarningStatusReversed EarningStatus = "reversed"
+)
+
+func (e *EarningStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = EarningStatus(s)
+	case string:
+		*e = EarningStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for EarningStatus: %T", src)
+	}
+	return nil
+}
+
+type NullEarningStatus struct {
+	EarningStatus EarningStatus `json:"earning_status"`
+	Valid         bool          `json:"valid"` // Valid is true if EarningStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullEarningStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.EarningStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.EarningStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullEarningStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.EarningStatus), nil
+}
+
+func (e EarningStatus) Valid() bool {
+	switch e {
+	case EarningStatusAccrued,
+		EarningStatusPayable,
+		EarningStatusPaid,
+		EarningStatusReversed:
+		return true
+	}
+	return false
+}
+
 type MemberKind string
 
 const (
@@ -284,6 +454,226 @@ func (e MemberStatus) Valid() bool {
 	return false
 }
 
+type MessageStatus string
+
+const (
+	MessageStatusQueued     MessageStatus = "queued"
+	MessageStatusSent       MessageStatus = "sent"
+	MessageStatusDelivered  MessageStatus = "delivered"
+	MessageStatusBounced    MessageStatus = "bounced"
+	MessageStatusComplained MessageStatus = "complained"
+	MessageStatusFailed     MessageStatus = "failed"
+	MessageStatusSuppressed MessageStatus = "suppressed"
+)
+
+func (e *MessageStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MessageStatus(s)
+	case string:
+		*e = MessageStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MessageStatus: %T", src)
+	}
+	return nil
+}
+
+type NullMessageStatus struct {
+	MessageStatus MessageStatus `json:"message_status"`
+	Valid         bool          `json:"valid"` // Valid is true if MessageStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMessageStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.MessageStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MessageStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMessageStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MessageStatus), nil
+}
+
+func (e MessageStatus) Valid() bool {
+	switch e {
+	case MessageStatusQueued,
+		MessageStatusSent,
+		MessageStatusDelivered,
+		MessageStatusBounced,
+		MessageStatusComplained,
+		MessageStatusFailed,
+		MessageStatusSuppressed:
+		return true
+	}
+	return false
+}
+
+type OrgRole string
+
+const (
+	OrgRoleOwner   OrgRole = "owner"
+	OrgRoleAdmin   OrgRole = "admin"
+	OrgRoleBuilder OrgRole = "builder"
+	OrgRoleFinance OrgRole = "finance"
+)
+
+func (e *OrgRole) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrgRole(s)
+	case string:
+		*e = OrgRole(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrgRole: %T", src)
+	}
+	return nil
+}
+
+type NullOrgRole struct {
+	OrgRole OrgRole `json:"org_role"`
+	Valid   bool    `json:"valid"` // Valid is true if OrgRole is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrgRole) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrgRole, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrgRole.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrgRole) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrgRole), nil
+}
+
+func (e OrgRole) Valid() bool {
+	switch e {
+	case OrgRoleOwner,
+		OrgRoleAdmin,
+		OrgRoleBuilder,
+		OrgRoleFinance:
+		return true
+	}
+	return false
+}
+
+type OrgType string
+
+const (
+	OrgTypeMerchant OrgType = "merchant"
+	OrgTypePartner  OrgType = "partner"
+)
+
+func (e *OrgType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrgType(s)
+	case string:
+		*e = OrgType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrgType: %T", src)
+	}
+	return nil
+}
+
+type NullOrgType struct {
+	OrgType OrgType `json:"org_type"`
+	Valid   bool    `json:"valid"` // Valid is true if OrgType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrgType) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrgType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrgType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrgType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrgType), nil
+}
+
+func (e OrgType) Valid() bool {
+	switch e {
+	case OrgTypeMerchant,
+		OrgTypePartner:
+		return true
+	}
+	return false
+}
+
+type PartnerStatus string
+
+const (
+	PartnerStatusPending   PartnerStatus = "pending"
+	PartnerStatusApproved  PartnerStatus = "approved"
+	PartnerStatusSuspended PartnerStatus = "suspended"
+)
+
+func (e *PartnerStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PartnerStatus(s)
+	case string:
+		*e = PartnerStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PartnerStatus: %T", src)
+	}
+	return nil
+}
+
+type NullPartnerStatus struct {
+	PartnerStatus PartnerStatus `json:"partner_status"`
+	Valid         bool          `json:"valid"` // Valid is true if PartnerStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPartnerStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.PartnerStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PartnerStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPartnerStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PartnerStatus), nil
+}
+
+func (e PartnerStatus) Valid() bool {
+	switch e {
+	case PartnerStatusPending,
+		PartnerStatusApproved,
+		PartnerStatusSuspended:
+		return true
+	}
+	return false
+}
+
 type StoreStatus string
 
 const (
@@ -338,6 +728,120 @@ func (e StoreStatus) Valid() bool {
 		StoreStatusPaused,
 		StoreStatusFrozen,
 		StoreStatusClosed:
+		return true
+	}
+	return false
+}
+
+type SubscriptionStatus string
+
+const (
+	SubscriptionStatusTrialing  SubscriptionStatus = "trialing"
+	SubscriptionStatusActive    SubscriptionStatus = "active"
+	SubscriptionStatusPastDue   SubscriptionStatus = "past_due"
+	SubscriptionStatusFrozen    SubscriptionStatus = "frozen"
+	SubscriptionStatusPaused    SubscriptionStatus = "paused"
+	SubscriptionStatusCancelled SubscriptionStatus = "cancelled"
+)
+
+func (e *SubscriptionStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = SubscriptionStatus(s)
+	case string:
+		*e = SubscriptionStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for SubscriptionStatus: %T", src)
+	}
+	return nil
+}
+
+type NullSubscriptionStatus struct {
+	SubscriptionStatus SubscriptionStatus `json:"subscription_status"`
+	Valid              bool               `json:"valid"` // Valid is true if SubscriptionStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullSubscriptionStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.SubscriptionStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.SubscriptionStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullSubscriptionStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.SubscriptionStatus), nil
+}
+
+func (e SubscriptionStatus) Valid() bool {
+	switch e {
+	case SubscriptionStatusTrialing,
+		SubscriptionStatusActive,
+		SubscriptionStatusPastDue,
+		SubscriptionStatusFrozen,
+		SubscriptionStatusPaused,
+		SubscriptionStatusCancelled:
+		return true
+	}
+	return false
+}
+
+type TransferStatus string
+
+const (
+	TransferStatusPending   TransferStatus = "pending"
+	TransferStatusAccepted  TransferStatus = "accepted"
+	TransferStatusCancelled TransferStatus = "cancelled"
+	TransferStatusExpired   TransferStatus = "expired"
+)
+
+func (e *TransferStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TransferStatus(s)
+	case string:
+		*e = TransferStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TransferStatus: %T", src)
+	}
+	return nil
+}
+
+type NullTransferStatus struct {
+	TransferStatus TransferStatus `json:"transfer_status"`
+	Valid          bool           `json:"valid"` // Valid is true if TransferStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTransferStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.TransferStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TransferStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTransferStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TransferStatus), nil
+}
+
+func (e TransferStatus) Valid() bool {
+	switch e {
+	case TransferStatusPending,
+		TransferStatusAccepted,
+		TransferStatusCancelled,
+		TransferStatusExpired:
 		return true
 	}
 	return false
@@ -449,6 +953,26 @@ func (e UserStatus) Valid() bool {
 	return false
 }
 
+type AdminNotification struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	UserID     *uuid.UUID `json:"user_id"`
+	Type       string     `json:"type"`
+	Title      string     `json:"title"`
+	Body       string     `json:"body"`
+	Link       string     `json:"link"`
+	Severity   string     `json:"severity"`
+	Permission string     `json:"permission"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type AdminNotificationRead struct {
+	StoreID        uuid.UUID `json:"store_id"`
+	NotificationID uuid.UUID `json:"notification_id"`
+	UserID         uuid.UUID `json:"user_id"`
+	ReadAt         time.Time `json:"read_at"`
+}
+
 type Asset struct {
 	StoreID         uuid.UUID   `json:"store_id"`
 	ID              uuid.UUID   `json:"id"`
@@ -516,6 +1040,35 @@ type AuthToken struct {
 	CreatedAt time.Time        `json:"created_at"`
 }
 
+type BulkJob struct {
+	StoreID    uuid.UUID     `json:"store_id"`
+	ID         uuid.UUID     `json:"id"`
+	Kind       string        `json:"kind"`
+	Status     BulkJobStatus `json:"status"`
+	Progress   int32         `json:"progress"`
+	Total      int32         `json:"total"`
+	Params     []byte        `json:"params"`
+	Result     []byte        `json:"result"`
+	Error      *string       `json:"error"`
+	CreatedBy  *uuid.UUID    `json:"created_by"`
+	CreatedAt  time.Time     `json:"created_at"`
+	FinishedAt *time.Time    `json:"finished_at"`
+}
+
+type CollaboratorRequest struct {
+	ID                uuid.UUID    `json:"id"`
+	StoreID           uuid.UUID    `json:"store_id"`
+	PartnerOrgID      uuid.UUID    `json:"partner_org_id"`
+	RequestedByUserID uuid.UUID    `json:"requested_by_user_id"`
+	Permissions       []string     `json:"permissions"`
+	Message           string       `json:"message"`
+	Status            CollabStatus `json:"status"`
+	DecidedBy         *uuid.UUID   `json:"decided_by"`
+	DecidedAt         *time.Time   `json:"decided_at"`
+	ExpiresAt         time.Time    `json:"expires_at"`
+	CreatedAt         time.Time    `json:"created_at"`
+}
+
 type DomainsIndex struct {
 	Hostname  string    `json:"hostname"`
 	StoreID   uuid.UUID `json:"store_id"`
@@ -542,6 +1095,43 @@ type LoginAttempt struct {
 	Success   bool        `json:"success"`
 	Reason    string      `json:"reason"`
 	CreatedAt time.Time   `json:"created_at"`
+}
+
+type MerchantProfile struct {
+	UserID       uuid.UUID `json:"user_id"`
+	SellingNow   *bool     `json:"selling_now"`
+	SellingWhere []string  `json:"selling_where"`
+	RevenueBand  *string   `json:"revenue_band"`
+	Industry     *string   `json:"industry"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type Message struct {
+	StoreID     uuid.UUID     `json:"store_id"`
+	ID          uuid.UUID     `json:"id"`
+	Type        string        `json:"type"`
+	Channel     string        `json:"channel"`
+	Recipient   string        `json:"recipient"`
+	Locale      string        `json:"locale"`
+	Subject     string        `json:"subject"`
+	Provider    string        `json:"provider"`
+	ProviderID  *string       `json:"provider_id"`
+	Status      MessageStatus `json:"status"`
+	Error       *string       `json:"error"`
+	RelatedType string        `json:"related_type"`
+	RelatedID   string        `json:"related_id"`
+	EventID     string        `json:"event_id"`
+	CreatedAt   time.Time     `json:"created_at"`
+	SentAt      *time.Time    `json:"sent_at"`
+}
+
+type NotificationSetting struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	Type       string    `json:"type"`
+	Channel    string    `json:"channel"`
+	Enabled    bool      `json:"enabled"`
+	Recipients []byte    `json:"recipients"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type OauthAccessToken struct {
@@ -634,6 +1224,40 @@ type OauthSigningKey struct {
 	RetiredAt           *time.Time `json:"retired_at"`
 }
 
+type Organization struct {
+	ID            uuid.UUID      `json:"id"`
+	Type          OrgType        `json:"type"`
+	Name          string         `json:"name"`
+	Country       *string        `json:"country"`
+	BillingEmail  *string        `json:"billing_email"`
+	TaxID         *string        `json:"tax_id"`
+	Address       []byte         `json:"address"`
+	ReferralCode  string         `json:"referral_code"`
+	PartnerStatus *PartnerStatus `json:"partner_status"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
+	Version       int32          `json:"version"`
+}
+
+type OrganizationInvitation struct {
+	ID         uuid.UUID  `json:"id"`
+	OrgID      uuid.UUID  `json:"org_id"`
+	Email      string     `json:"email"`
+	Role       OrgRole    `json:"role"`
+	TokenHash  []byte     `json:"token_hash"`
+	InvitedBy  uuid.UUID  `json:"invited_by"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	AcceptedAt *time.Time `json:"accepted_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type OrganizationMember struct {
+	OrgID     uuid.UUID `json:"org_id"`
+	UserID    uuid.UUID `json:"user_id"`
+	Role      OrgRole   `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type OwnershipTransfer struct {
 	StoreID      uuid.UUID  `json:"store_id"`
 	ID           uuid.UUID  `json:"id"`
@@ -645,6 +1269,69 @@ type OwnershipTransfer struct {
 	CancelledAt  *time.Time `json:"cancelled_at"`
 	CoolingUntil *time.Time `json:"cooling_until"`
 	CreatedAt    time.Time  `json:"created_at"`
+}
+
+type PartnerEarning struct {
+	ID                uuid.UUID     `json:"id"`
+	PartnerOrgID      uuid.UUID     `json:"partner_org_id"`
+	StoreID           uuid.UUID     `json:"store_id"`
+	PlatformInvoiceID *uuid.UUID    `json:"platform_invoice_id"`
+	AmountMinor       int64         `json:"amount_minor"`
+	Currency          string        `json:"currency"`
+	Status            EarningStatus `json:"status"`
+	PayoutID          *uuid.UUID    `json:"payout_id"`
+	CreatedAt         time.Time     `json:"created_at"`
+}
+
+type PartnerPayout struct {
+	ID           uuid.UUID  `json:"id"`
+	PartnerOrgID uuid.UUID  `json:"partner_org_id"`
+	AmountMinor  int64      `json:"amount_minor"`
+	Currency     string     `json:"currency"`
+	Period       string     `json:"period"`
+	Status       string     `json:"status"`
+	Reference    *string    `json:"reference"`
+	PaidAt       *time.Time `json:"paid_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+}
+
+type PartnerProfile struct {
+	OrgID                  uuid.UUID   `json:"org_id"`
+	Website                *string     `json:"website"`
+	Services               []string    `json:"services"`
+	TeamSize               *string     `json:"team_size"`
+	AgreementVersion       string      `json:"agreement_version"`
+	AgreementAcceptedAt    time.Time   `json:"agreement_accepted_at"`
+	AgreementIp            *netip.Addr `json:"agreement_ip"`
+	PayoutDetailsEncrypted []byte      `json:"payout_details_encrypted"`
+	ApprovedByOps          *uuid.UUID  `json:"approved_by_ops"`
+	ApprovedAt             *time.Time  `json:"approved_at"`
+}
+
+type PartnerReferral struct {
+	ID           uuid.UUID      `json:"id"`
+	PartnerOrgID uuid.UUID      `json:"partner_org_id"`
+	StoreID      uuid.UUID      `json:"store_id"`
+	Source       string         `json:"source"`
+	SharePercent pgtype.Numeric `json:"share_percent"`
+	ShareMonths  int32          `json:"share_months"`
+	StartedAt    time.Time      `json:"started_at"`
+	EndsAt       time.Time      `json:"ends_at"`
+}
+
+type Plan struct {
+	ID            uuid.UUID `json:"id"`
+	Key           string    `json:"key"`
+	Name          string    `json:"name"`
+	Interval      string    `json:"interval"`
+	PriceMinor    int64     `json:"price_minor"`
+	Currency      string    `json:"currency"`
+	Features      []byte    `json:"features"`
+	Limits        []byte    `json:"limits"`
+	Active        bool      `json:"active"`
+	VisiblePublic bool      `json:"visible_public"`
+	Sort          int32     `json:"sort"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 type PlatformAuditEvent struct {
@@ -672,6 +1359,31 @@ type Role struct {
 	Version     int32     `json:"version"`
 }
 
+type SavedView struct {
+	StoreID     uuid.UUID `json:"store_id"`
+	ID          uuid.UUID `json:"id"`
+	Resource    string    `json:"resource"`
+	Name        string    `json:"name"`
+	Filters     []byte    `json:"filters"`
+	Sort        string    `json:"sort"`
+	Columns     []string  `json:"columns"`
+	IsShared    bool      `json:"is_shared"`
+	OwnerUserID uuid.UUID `json:"owner_user_id"`
+	Position    int32     `json:"position"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Version     int32     `json:"version"`
+}
+
+type SignupAttribution struct {
+	UserID        uuid.UUID  `json:"user_id"`
+	SignupType    OrgType    `json:"signup_type"`
+	Utm           []byte     `json:"utm"`
+	ReferralOrgID *uuid.UUID `json:"referral_org_id"`
+	LandingUrl    *string    `json:"landing_url"`
+	FirstSeenAt   time.Time  `json:"first_seen_at"`
+}
+
 type StorageUsage struct {
 	StoreID   uuid.UUID `json:"store_id"`
 	BytesUsed int64     `json:"bytes_used"`
@@ -679,19 +1391,27 @@ type StorageUsage struct {
 }
 
 type Store struct {
-	ID            uuid.UUID   `json:"id"`
-	CellID        string      `json:"cell_id"`
-	Handle        string      `json:"handle"`
-	Name          string      `json:"name"`
-	Status        StoreStatus `json:"status"`
-	Country       string      `json:"country"`
-	Currency      string      `json:"currency"`
-	Timezone      string      `json:"timezone"`
-	PrimaryLocale string      `json:"primary_locale"`
-	ClosedAt      *time.Time  `json:"closed_at"`
-	CreatedAt     time.Time   `json:"created_at"`
-	UpdatedAt     time.Time   `json:"updated_at"`
-	Version       int32       `json:"version"`
+	ID               uuid.UUID   `json:"id"`
+	CellID           string      `json:"cell_id"`
+	Handle           string      `json:"handle"`
+	Name             string      `json:"name"`
+	Status           StoreStatus `json:"status"`
+	Country          string      `json:"country"`
+	Currency         string      `json:"currency"`
+	Timezone         string      `json:"timezone"`
+	PrimaryLocale    string      `json:"primary_locale"`
+	ClosedAt         *time.Time  `json:"closed_at"`
+	CreatedAt        time.Time   `json:"created_at"`
+	UpdatedAt        time.Time   `json:"updated_at"`
+	Version          int32       `json:"version"`
+	OrgID            *uuid.UUID  `json:"org_id"`
+	IsDevelopment    bool        `json:"is_development"`
+	CreatedBy        *uuid.UUID  `json:"created_by"`
+	CurrencyLockedAt *time.Time  `json:"currency_locked_at"`
+	EnabledLocales   []string    `json:"enabled_locales"`
+	WeightUnit       string      `json:"weight_unit"`
+	UnitSystem       string      `json:"unit_system"`
+	LaunchedAt       *time.Time  `json:"launched_at"`
 }
 
 type StoreCell struct {
@@ -734,6 +1454,77 @@ type StoreMember struct {
 	Version     int32        `json:"version"`
 }
 
+type StoreProvisioning struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	Steps      []byte     `json:"steps"`
+	Params     []byte     `json:"params"`
+	StartedAt  time.Time  `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
+	Failures   int32      `json:"failures"`
+}
+
+type StoreSetting struct {
+	StoreID                uuid.UUID `json:"store_id"`
+	LegalName              string    `json:"legal_name"`
+	TaxRegistrationNo      string    `json:"tax_registration_no"`
+	Address                []byte    `json:"address"`
+	ContactEmail           *string   `json:"contact_email"`
+	SenderEmailName        string    `json:"sender_email_name"`
+	SupportPhone           string    `json:"support_phone"`
+	OrderPrefix            string    `json:"order_prefix"`
+	OrderSuffix            string    `json:"order_suffix"`
+	NextOrderNumber        int64     `json:"next_order_number"`
+	Industry               string    `json:"industry"`
+	Sells                  []string  `json:"sells"`
+	Brand                  []byte    `json:"brand"`
+	PasswordProtected      bool      `json:"password_protected"`
+	StorefrontPasswordHash *string   `json:"storefront_password_hash"`
+	CustomerAccounts       string    `json:"customer_accounts"`
+	SetupGuideDismissed    bool      `json:"setup_guide_dismissed"`
+	CreatedAt              time.Time `json:"created_at"`
+	UpdatedAt              time.Time `json:"updated_at"`
+	Version                int32     `json:"version"`
+}
+
+type StoreTransfer struct {
+	ID               uuid.UUID      `json:"id"`
+	StoreID          uuid.UUID      `json:"store_id"`
+	FromOrgID        uuid.UUID      `json:"from_org_id"`
+	ToEmail          string         `json:"to_email"`
+	ToOrgID          *uuid.UUID     `json:"to_org_id"`
+	TokenHash        []byte         `json:"token_hash"`
+	KeepCollaborator bool           `json:"keep_collaborator"`
+	Status           TransferStatus `json:"status"`
+	ExpiresAt        time.Time      `json:"expires_at"`
+	CreatedAt        time.Time      `json:"created_at"`
+	AcceptedAt       *time.Time     `json:"accepted_at"`
+}
+
+type Subscription struct {
+	ID                 uuid.UUID          `json:"id"`
+	StoreID            uuid.UUID          `json:"store_id"`
+	PlanID             uuid.UUID          `json:"plan_id"`
+	Status             SubscriptionStatus `json:"status"`
+	CurrentPeriodStart time.Time          `json:"current_period_start"`
+	CurrentPeriodEnd   time.Time          `json:"current_period_end"`
+	TrialEndsAt        *time.Time         `json:"trial_ends_at"`
+	TrialRemindersSent int32              `json:"trial_reminders_sent"`
+	CancelAtPeriodEnd  bool               `json:"cancel_at_period_end"`
+	BillingCurrency    string             `json:"billing_currency"`
+	PartnerReferralID  *uuid.UUID         `json:"partner_referral_id"`
+	CreatedAt          time.Time          `json:"created_at"`
+	UpdatedAt          time.Time          `json:"updated_at"`
+	Version            int32              `json:"version"`
+}
+
+type Suppression struct {
+	ID        uuid.UUID  `json:"id"`
+	StoreID   *uuid.UUID `json:"store_id"`
+	Address   string     `json:"address"`
+	Reason    string     `json:"reason"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
 type Upload struct {
 	StoreID     uuid.UUID    `json:"store_id"`
 	ID          uuid.UUID    `json:"id"`
@@ -762,6 +1553,9 @@ type User struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 	Version         int32      `json:"version"`
+	Country         *string    `json:"country"`
+	Phone           *string    `json:"phone"`
+	OnboardedAt     *time.Time `json:"onboarded_at"`
 }
 
 type UserIdentity struct {
@@ -779,6 +1573,15 @@ type UserMfaTotp struct {
 	ConfirmedAt     *time.Time `json:"confirmed_at"`
 	LastUsedStep    int64      `json:"last_used_step"`
 	CreatedAt       time.Time  `json:"created_at"`
+}
+
+type UserNotificationPref struct {
+	StoreID uuid.UUID `json:"store_id"`
+	UserID  uuid.UUID `json:"user_id"`
+	Type    string    `json:"type"`
+	Email   bool      `json:"email"`
+	InApp   bool      `json:"in_app"`
+	Push    bool      `json:"push"`
 }
 
 type UserPassword struct {
@@ -811,6 +1614,12 @@ type UserSession struct {
 	AbsoluteExpiresAt time.Time   `json:"absolute_expires_at"`
 	RevokedAt         *time.Time  `json:"revoked_at"`
 	RevokeReason      *string     `json:"revoke_reason"`
+}
+
+type UserStoreVisit struct {
+	UserID       uuid.UUID `json:"user_id"`
+	StoreID      uuid.UUID `json:"store_id"`
+	LastOpenedAt time.Time `json:"last_opened_at"`
 }
 
 type UserWebauthnCredential struct {

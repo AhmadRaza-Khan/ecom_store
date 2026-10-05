@@ -19,9 +19,9 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/media/mediadb"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/ecom-platform/ecom/internal/platform/events"
 	"github.com/ecom-platform/ecom/internal/platform/ids"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
@@ -586,6 +586,5 @@ func (s *Service) DownloadURL(ctx context.Context, id uuid.UUID) (string, error)
 
 // Publish notifies admin clients (SSE, module 07) that an asset changed.
 func Publish(ctx context.Context, rc redis.Cmdable, storeID uuid.UUID, typ string, assetID uuid.UUID) {
-	msg, _ := json.Marshal(map[string]string{"type": typ, "id": assetID.String()})
-	_ = rc.Publish(ctx, cache.ForStore(storeID).Key("events"), msg).Err()
+	_ = events.Publish(ctx, rc, storeID, typ, map[string]string{"id": assetID.String()})
 }

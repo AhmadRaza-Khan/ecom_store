@@ -53,6 +53,9 @@ func NewWorkerClient(pool *pgxpool.Pool, log *slog.Logger, o WorkerOptions) (*Cl
 		PeriodicJobs: o.PeriodicJobs,
 		Queues:       queues,
 		JobTimeout:   5 * time.Minute,
+		// A job whose worker died (OOM, deploy) is retried after this; it must
+		// exceed the longest job timeout (provisioning: 5 min).
+		RescueStuckJobsAfter: 15 * time.Minute,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("jobs: worker client: %w", err)

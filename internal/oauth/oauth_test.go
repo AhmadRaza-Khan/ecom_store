@@ -50,6 +50,7 @@ func (f fakeAccounts) Current(r *http.Request) (identity.Session, identity.User,
 }
 func (fakeAccounts) LoginURL(rt string) string   { return "/login?return_to=" + url.QueryEscape(rt) }
 func (fakeAccounts) ConsentURL(rt string) string { return "/consent?return_to=" + url.QueryEscape(rt) }
+func (fakeAccounts) SignupURL(rt string) string  { return "/signup?return_to=" + url.QueryEscape(rt) }
 
 type env struct {
 	srv      *Server
@@ -313,6 +314,17 @@ func TestRevocationEndpoint(t *testing.T) {
 	assert.Equal(t, http.StatusOK, status)
 	status, _ = e.refresh(t, tok["refresh_token"].(string))
 	assert.Equal(t, http.StatusBadRequest, status)
+}
+
+func TestPromptCreateStartsAtSignup(t *testing.T) {
+	e := newEnv(t)
+	_, challenge := pkce()
+	resp := e.get(t, authorizeQuery("ecom-admin", adminCB, challenge, "S256", "&prompt=create"), "")
+	require.Equal(t, http.StatusFound, resp.StatusCode)
+	u, err := url.Parse(resp.Header.Get("Location"))
+	require.NoError(t, err)
+	assert.Equal(t, "/signup", u.Path)
+	assert.NotContains(t, u.Query().Get("return_to"), "prompt=create", "after sign-up the flow continues normally")
 }
 
 func TestPromptLoginForcesReauth(t *testing.T) {

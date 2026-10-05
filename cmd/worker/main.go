@@ -14,23 +14,31 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/ecom-platform/ecom/internal/app"
 	"github.com/ecom-platform/ecom/internal/audit"
+	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/media/mediaproc"
+	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
+	"github.com/ecom-platform/ecom/internal/partner"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
+	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/mailer"
 	"github.com/ecom-platform/ecom/internal/platform/netsafe"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
 type cfg struct {
 	config.Common
+	App     app.Config
 	Mail    mailer.Config
 	Storage storage.Config
 	// MEDIA_WORKERS bounds concurrent image/video jobs (CPU and memory heavy).
@@ -38,6 +46,11 @@ type cfg struct {
 	// The worker has no public listener; health, metrics and pprof are internal.
 	OpsAddr    string `env:"WORKER_OPS_ADDR" envDefault:"127.0.0.1:9082"`
 	MaxWorkers int    `env:"WORKER_MAX_WORKERS" envDefault:"50"`
+
+	// Identity is needed to look up recipients (owners, staff).
+	AccountsURL    string `env:"ACCOUNTS_URL,required"`
+	WebAuthnRPID   string `env:"WEBAUTHN_RP_ID,required"`
+	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"`
 }
 
 func main() {
@@ -79,11 +92,32 @@ func run() error {
 	if err := mediaproc.StartVips(); err != nil {
 		return fmt.Errorf("libvips: %w", err)
 	}
-	store := storage.New(c.Storage)
-	b.Health.Add("storage", store.Ping)
-	processor := &mediaproc.Processor{TDB: b.Tenant, Store: store, RC: b.Cache, Fetcher: netsafe.New(netsafe.Options{}), Log: b.Log}
+	objects := storage.New(c.Storage)
+	b.Health.Add("storage", objects.Ping)
+	processor := &mediaproc.Processor{TDB: b.Tenant, Store: objects, RC: b.Cache, Fetcher: netsafe.New(netsafe.Options{}), Log: b.Log}
 	processor.Register(workers)
-	river.AddWorker(workers, &mediaproc.CleanupWorker{Pool: b.Platform.Pool(), Store: store, Log: b.Log})
+	river.AddWorker(workers, &mediaproc.CleanupWorker{Pool: b.Platform.Pool(), Store: objects, Log: b.Log})
+
+	keyring, err := crypto.ParseKeyring(c.EncryptionKeys)
+	if err != nil {
+		return err
+	}
+	inserter, err := jobs.NewInsertClient(b.DB, b.Log) // services enqueue follow-up jobs
+	if err != nil {
+		return err
+	}
+	ids, err := identity.New(identity.Config{AccountsURL: c.AccountsURL, WebAuthnRPID: c.WebAuthnRPID, WebAuthnOrigins: []string{c.AccountsURL}},
+		identity.Deps{DB: b.Platform, Cache: b.Cache, Jobs: inserter, Audit: audit.PlatformRecorder{Pool: b.Platform.Pool(), Log: b.Log},
+			Keyring: keyring, Log: b.Log})
+	if err != nil {
+		return err
+	}
+	svc := app.Build(c.App, app.Deps{Platform: b.Platform.Pool(), Tenant: b.Tenant, Cache: b.Cache, Jobs: inserter,
+		Identity: ids, Resolver: tenancy.NewResolver(b.DB, b.Cache, b.Log), Log: b.Log})
+	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
+	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
+	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
+	river.AddWorker(workers, &partner.ExpireTransfersWorker{Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err := jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -94,6 +128,8 @@ func run() error {
 			oauth.CleanupJob(),
 			audit.PartitionsJob(),
 			mediaproc.CleanupJob(),
+			billing.TrialRemindersJob(),
+			partner.ExpireTransfersJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers},

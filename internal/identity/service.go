@@ -12,6 +12,7 @@ import (
 	"net/mail"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -1050,3 +1051,34 @@ func (s *Service) UserByEmail(ctx context.Context, email string) (User, error) {
 	}
 	return u, err
 }
+
+type OnboardingInput struct {
+	Name    string
+	Country string // ISO 3166-1 alpha-2
+	Phone   string // E.164, optional
+	Locale  string
+}
+
+// UpdateOnboarding stores the join-flow profile (specs 05 §2 step 2).
+func (s *Service) UpdateOnboarding(ctx context.Context, userID uuid.UUID, in OnboardingInput) (User, error) {
+	name := strings.TrimSpace(in.Name)
+	if name == "" || len(name) > 255 {
+		return User{}, errs.Invalid("invalid_name", "Enter your name.", errs.FieldError{Field: "name", Code: "required", Message: "Enter your name."})
+	}
+	country := strings.ToUpper(strings.TrimSpace(in.Country))
+	if len(country) != 2 {
+		return User{}, errs.Invalid("invalid_country", "Choose your country.", errs.FieldError{Field: "country", Code: "invalid"})
+	}
+	var phone *string
+	if p := strings.ReplaceAll(strings.TrimSpace(in.Phone), " ", ""); p != "" {
+		if !e164.MatchString(p) {
+			return User{}, errs.Invalid("invalid_phone", "Enter the phone number in international format, e.g. +97455551234.",
+				errs.FieldError{Field: "phone", Code: "invalid"})
+		}
+		phone = &p
+	}
+	return s.q.UpdateOnboarding(ctx, identitydb.UpdateOnboardingParams{ID: userID, Name: name, Country: &country,
+		Phone: phone, Locale: i18n.Negotiate(in.Locale, "")})
+}
+
+var e164 = regexp.MustCompile(`^\+[1-9][0-9]{6,14}$`)

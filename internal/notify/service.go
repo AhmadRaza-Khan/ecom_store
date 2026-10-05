@@ -1,0 +1,292 @@
+// Package notify delivers store notifications (specs 23): transactional email
+// through the outbox with a message log, suppressions and provider webhooks,
+// plus in-app notifications pushed to the admin in real time.
+package notify
+
+import (
+	"bytes"
+	"context"
+	"embed"
+	"errors"
+	"fmt"
+	"html/template"
+	"log/slog"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+	"github.com/riverqueue/river"
+
+	"github.com/ecom-platform/ecom/internal/authz"
+	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/notify/notifydb"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/platform/events"
+	"github.com/ecom-platform/ecom/internal/platform/i18n"
+	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/platform/mailer"
+)
+
+//go:embed locales/*.json
+var localesFS embed.FS
+
+// Messages is the store notification catalog. Merchant-editable Liquid
+// templates replace these defaults with module 18.
+var Messages = i18n.MustLoad(localesFS, "locales")
+
+// StoreInfo is what templates need about the sending store (module 06).
+type StoreInfo struct {
+	Name         string
+	PrimaryColor string // #rrggbb
+	ContactEmail string
+	Locale       string
+	AdminURL     string // link to the store's admin home
+}
+
+type StoreDirectory interface {
+	Info(ctx context.Context, storeID uuid.UUID) (StoreInfo, error)
+}
+
+type Service struct {
+	tdb      *db.TenantDB
+	platform *pgxpool.Pool // suppressions (span stores)
+	jobs     *jobs.Client
+	rc       redis.Cmdable
+	ids      *identity.Service
+	authz    *authz.Service
+	stores   StoreDirectory
+	log      *slog.Logger
+}
+
+func NewService(tdb *db.TenantDB, platform *pgxpool.Pool, jc *jobs.Client, rc redis.Cmdable, ids *identity.Service, az *authz.Service, log *slog.Logger) *Service {
+	return &Service{tdb: tdb, platform: platform, jobs: jc, rc: rc, ids: ids, authz: az, log: log}
+}
+
+// SetStores wires the store directory (module 06, constructed later).
+func (s *Service) SetStores(d StoreDirectory) { s.stores = d }
+
+// Email is one email to queue.
+type Email struct {
+	Type        string // template key, e.g. "trial_ending"
+	To          string // address
+	Name        string // recipient display name (greeting)
+	Locale      string // recipient locale; store locale if empty
+	EventID     string // idempotency key of the triggering event
+	RelatedType string // e.g. "store", "order"
+	RelatedID   string
+	Vars        map[string]string // template placeholders
+	Link        string            // action button
+}
+
+// SendArgs is the outbox job; vars travel with the job (bodies are not stored).
+type SendArgs struct {
+	jobs.Store
+	MessageID uuid.UUID         `json:"message_id"`
+	Type      string            `json:"type"`
+	Locale    string            `json:"locale"`
+	Name      string            `json:"name"`
+	Vars      map[string]string `json:"vars"`
+	Link      string            `json:"link"`
+}
+
+func (SendArgs) Kind() string { return "notify.send" }
+func (SendArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{MaxAttempts: 8} // exponential backoff spans ~a day
+}
+
+// Send logs and queues an email inside tx. It is idempotent per
+// (event, type, recipient) and respects the store's per-type switch.
+func (s *Service) Send(ctx context.Context, tx db.TenantTx, e Email) error {
+	q := notifydb.New(tx)
+	enabled, err := q.NotificationEnabled(ctx, e.Type)
+	if err != nil {
+		return err
+	}
+	if !enabled {
+		return nil
+	}
+	locale := i18n.Negotiate(e.Locale, "")
+	subject := Messages.T(locale, e.Type+".subject", flatten(e.Vars)...)
+	msg, err := q.InsertMessage(ctx, notifydb.InsertMessageParams{
+		StoreID: tx.StoreID(), ID: ids.New(), Type: e.Type, Recipient: strings.ToLower(e.To), Locale: locale,
+		Subject: subject, RelatedType: e.RelatedType, RelatedID: e.RelatedID, EventID: e.EventID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // already sent for this event
+	}
+	if err != nil {
+		return err
+	}
+	_, err = jobs.InsertForStore(ctx, s.jobs, tx, SendArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg.ID,
+		Type: e.Type, Locale: locale, Name: e.Name, Vars: e.Vars, Link: e.Link}, nil)
+	return err
+}
+
+func flatten(vars map[string]string) []string {
+	out := make([]string, 0, len(vars)*2)
+	for k, v := range vars {
+		out = append(out, k, v)
+	}
+	return out
+}
+
+// NotifyOwner emails the store owner and adds an in-app notification
+// (implements billing.Notifier). Idempotent per type+event via EventID.
+func (s *Service) NotifyOwner(ctx context.Context, storeID uuid.UUID, typ string, vars map[string]string) error {
+	ownerID, err := s.authz.OwnerID(ctx, storeID)
+	if err != nil {
+		return err
+	}
+	owner, err := s.ids.UserByID(ctx, ownerID)
+	if err != nil {
+		return err
+	}
+	info, err := s.info(ctx, storeID)
+	if err != nil {
+		return err
+	}
+	if vars == nil {
+		vars = map[string]string{}
+	}
+	if _, ok := vars["store"]; !ok {
+		vars["store"] = info.Name
+	}
+	eventID := typ + ":" + vars["event"]
+	return s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		if err := s.Send(ctx, tx, Email{Type: typ, To: owner.Email, Name: owner.Name, Locale: owner.Locale, EventID: eventID,
+			RelatedType: "store", RelatedID: storeID.String(), Vars: vars, Link: info.AdminURL}); err != nil {
+			return err
+		}
+		return s.addAdmin(ctx, tx, AdminNotification{Type: typ, UserID: &ownerID,
+			Title: Messages.T(info.Locale, typ+".title", flatten(vars)...), Link: info.AdminURL, Severity: severityOf(typ)})
+	})
+}
+
+func severityOf(typ string) string {
+	switch typ {
+	case "trial_ended":
+		return "critical"
+	case "trial_ending":
+		return "warning"
+	case "store_welcome", "collaborator_approved":
+		return "success"
+	}
+	return "info"
+}
+
+func (s *Service) info(ctx context.Context, storeID uuid.UUID) (StoreInfo, error) {
+	if s.stores == nil {
+		return StoreInfo{Name: "ecom", Locale: "en"}, nil
+	}
+	return s.stores.Info(ctx, storeID)
+}
+
+// ---------- in-app ----------
+
+type AdminNotification struct {
+	Type       string
+	UserID     *uuid.UUID // nil: every staff member holding Permission
+	Title      string
+	Body       string
+	Link       string
+	Severity   string
+	Permission authz.Permission
+}
+
+// Notify adds an in-app notification in tx and pushes it to open admins.
+func (s *Service) Notify(ctx context.Context, tx db.TenantTx, n AdminNotification) error {
+	return s.addAdmin(ctx, tx, n)
+}
+
+func (s *Service) addAdmin(ctx context.Context, tx db.TenantTx, n AdminNotification) error {
+	if n.Severity == "" {
+		n.Severity = "info"
+	}
+	row, err := notifydb.New(tx).InsertAdminNotification(ctx, notifydb.InsertAdminNotificationParams{
+		StoreID: tx.StoreID(), ID: ids.New(), UserID: n.UserID, Type: n.Type, Title: n.Title, Body: n.Body,
+		Link: n.Link, Severity: n.Severity, Permission: string(n.Permission),
+	})
+	if err != nil {
+		return err
+	}
+	// Best effort: the row is the source of truth; the push only refreshes open admins.
+	if err := events.Publish(ctx, s.rc, tx.StoreID(), "notification.created", map[string]string{"id": row.ID.String()}); err != nil {
+		s.log.InfoContext(ctx, "notification push failed", slog.Any("error", err))
+	}
+	return nil
+}
+
+// ---------- rendering ----------
+
+var layout = template.Must(template.New("email").Parse(`<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>{{.Subject}}</title></head>
+<body style="margin:0;padding:24px;background:#f5f5f4;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;color:#1c1917">
+<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#fff;border-radius:8px;border-top:4px solid {{.Color}}">
+<tr><td style="padding:28px 32px 8px;font-size:18px;font-weight:700;text-align:start">{{.Store}}</td></tr>
+<tr><td style="padding:8px 32px 32px;text-align:start">
+<p style="margin:0 0 16px">{{.Greeting}}</p>
+<p style="margin:0 0 24px;line-height:1.6">{{.Body}}</p>
+{{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:{{.Color}};color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
+<p style="margin:0 0 24px;font-size:13px;color:#57534e">{{.Fallback}}<br><span dir="ltr" style="word-break:break-all">{{.Link}}</span></p>{{end}}
+<p style="margin:0;font-size:12px;color:#78716c">{{.Footer}}</p>
+</td></tr></table></body></html>`))
+
+// Render builds the localized message. A missing template is an error the
+// sender records as a failure; it never blocks the business action.
+func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
+	loc := args.Locale
+	vars := flatten(args.Vars)
+	if args.Vars["store"] == "" {
+		vars = append(vars, "store", info.Name)
+	}
+	key := args.Type + ".subject"
+	if Messages.T(loc, key) == key {
+		return mailer.Message{}, fmt.Errorf("notify: unknown template %q", args.Type)
+	}
+	t := func(k string) string { return Messages.T(loc, k, vars...) }
+	color := info.PrimaryColor
+	if !validColor(color) {
+		color = "#1c1917"
+	}
+	name := args.Name
+	if name == "" {
+		name = info.Name
+	}
+	d := struct {
+		Lang, Dir, Subject, Store, Greeting, Body, Action, Link, Fallback, Footer string
+		Color                                                                     template.CSS
+	}{
+		Lang: loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
+		Greeting: Messages.T(loc, "layout.greeting", "name", name), Body: t(args.Type + ".body"),
+		Link: args.Link, Fallback: t("layout.fallback"), Footer: t("layout.footer"), Color: template.CSS(color), //nolint:gosec // validated #rrggbb
+	}
+	if d.Link != "" {
+		d.Action = t(args.Type + ".action")
+	}
+	var html bytes.Buffer
+	if err := layout.Execute(&html, d); err != nil {
+		return mailer.Message{}, err
+	}
+	text := d.Greeting + "\n\n" + d.Body + "\n\n"
+	if d.Link != "" {
+		text += d.Action + ": " + d.Link + "\n\n"
+	}
+	text += "--\n" + d.Footer + "\n"
+	return mailer.Message{FromName: info.Name, ReplyTo: info.ContactEmail, Subject: d.Subject, Text: text, HTML: html.String()}, nil
+}
+
+func validColor(c string) bool {
+	if len(c) != 7 || c[0] != '#' {
+		return false
+	}
+	for _, r := range c[1:] {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+			return false
+		}
+	}
+	return true
+}

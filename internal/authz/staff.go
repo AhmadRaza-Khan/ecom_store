@@ -3,6 +3,7 @@ package authz
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -317,6 +318,20 @@ func (s *Service) Invite(ctx context.Context, in InviteInput) (Invitation, error
 		perms, err := s.validateGrant(ctx, q, in.Access, authzdb.MemberKindStaff)
 		if err != nil {
 			return err
+		}
+		if s.plans != nil {
+			seats, err := s.plans.StaffSeats(ctx, sc.ID)
+			if err != nil {
+				return err
+			}
+			used, err := q.CountSeatsUsed(ctx)
+			if err != nil {
+				return err
+			}
+			if int(used) >= seats {
+				return errs.Forbidden("plan_limit_staff", fmt.Sprintf(
+					"Your plan includes %d staff account(s), all in use. Remove someone or upgrade your plan.", seats))
+			}
 		}
 		if existing, err := s.ids.UserByEmail(ctx, email); err == nil {
 			if _, err := q.GetMember(ctx, existing.ID); err == nil {

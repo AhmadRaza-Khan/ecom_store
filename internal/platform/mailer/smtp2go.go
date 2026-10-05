@@ -57,29 +57,36 @@ type smtp2goResponse struct {
 	} `json:"data"`
 }
 
-func (s *SMTP2GO) Send(ctx context.Context, m Message) error {
+func (s *SMTP2GO) Send(ctx context.Context, m Message) (string, error) {
 	to, err := mail.ParseAddress(m.To)
 	if err != nil {
-		return fmt.Errorf("%w: recipient: %w", ErrPermanent, err)
+		return "", fmt.Errorf("%w: recipient: %w", ErrPermanent, err)
 	}
-	body := smtp2goRequest{Sender: s.from.String(), To: []string{to.String()}, Subject: m.Subject,
+	sender := s.from
+	if m.FromName != "" {
+		sender = &mail.Address{Name: m.FromName, Address: s.from.Address}
+	}
+	body := smtp2goRequest{Sender: sender.String(), To: []string{to.String()}, Subject: m.Subject,
 		TextBody: m.Text, HTMLBody: m.HTML}
+	if m.ReplyTo != "" {
+		body.CustomHeaders = append(body.CustomHeaders, smtp2goHeader{Header: "Reply-To", Value: m.ReplyTo})
+	}
 	for k, v := range m.Headers {
 		body.CustomHeaders = append(body.CustomHeaders, smtp2goHeader{Header: k, Value: v})
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {
-		return err
+		return "", err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.URL, bytes.NewReader(raw))
 	if err != nil {
-		return err
+		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Smtp2go-Api-Key", s.apiKey)
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("mailer: smtp2go: %w", err) // network: retry
+		return "", fmt.Errorf("mailer: smtp2go: %w", err) // network: retry
 	}
 	defer resp.Body.Close()
 	var out smtp2goResponse
@@ -87,15 +94,15 @@ func (s *SMTP2GO) Send(ctx context.Context, m Message) error {
 
 	switch {
 	case resp.StatusCode == http.StatusOK && out.Data.Succeeded > 0:
-		return nil
+		return out.Data.EmailID, nil
 	case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500:
-		return fmt.Errorf("mailer: smtp2go: status %d (retrying)", resp.StatusCode)
+		return "", fmt.Errorf("mailer: smtp2go: status %d (retrying)", resp.StatusCode)
 	default:
 		msg := out.Data.Error
 		if msg == "" && len(out.Data.Failures) > 0 {
 			msg = out.Data.Failures[0]
 		}
-		return fmt.Errorf("%w: smtp2go status %d %s: %s (request %s)", ErrPermanent, resp.StatusCode, out.Data.ErrorCode, msg, out.RequestID)
+		return "", fmt.Errorf("%w: smtp2go status %d %s: %s (request %s)", ErrPermanent, resp.StatusCode, out.Data.ErrorCode, msg, out.RequestID)
 	}
 }
 

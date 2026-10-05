@@ -21,6 +21,7 @@ type Decl struct {
 	Permission    Permission // store routes: required permission
 	AnyMember     bool       // store routes open to every member (e.g. /me/permissions)
 	Authenticated bool       // non-store routes: any signed-in user (e.g. accept invitation)
+	Public        bool       // no authentication (public catalog data, e.g. plans)
 	// NoAudit marks a mutating route that intentionally writes no store audit row
 	// (it audits elsewhere, e.g. platform events). Needs a reason in Why.
 	NoAudit bool
@@ -36,6 +37,9 @@ func (d Decl) valid() bool {
 		n++
 	}
 	if d.Authenticated {
+		n++
+	}
+	if d.Public {
 		n++
 	}
 	return n == 1 && (d.Permission == "" || d.Permission.Valid()) && (!d.NoAudit || d.Why != "")

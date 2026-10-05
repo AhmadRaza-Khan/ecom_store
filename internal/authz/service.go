@@ -61,6 +61,7 @@ func (e Effective) Has(p Permission) bool {
 // custom roles only on Grow+). Nil means everything is allowed.
 type PlanFeatures interface {
 	CustomRolesAllowed(ctx context.Context, storeID uuid.UUID) (bool, error)
+	StaffSeats(ctx context.Context, storeID uuid.UUID) (int, error)
 }
 
 type Config struct {
@@ -334,4 +335,34 @@ func actorFor(ctx context.Context, e Effective) audit.Actor {
 	a := audit.ActorFrom(ctx)
 	a.Type, a.ID, a.Name = "user", e.UserID.String(), e.ActorName
 	return a
+}
+
+// OwnerID returns the store owner's user id (notifications, billing).
+func (s *Service) OwnerID(ctx context.Context, storeID uuid.UUID) (uuid.UUID, error) {
+	var id uuid.UUID
+	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		m, err := authzdb.New(tx).GetOwner(ctx)
+		id = m.UserID
+		return err
+	})
+	return id, err
+}
+
+// MembersWith returns active members holding permission p (owner included).
+func (s *Service) MembersWith(ctx context.Context, storeID uuid.UUID, p Permission) ([]uuid.UUID, error) {
+	var members []authzdb.StoreMember
+	if err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		var err error
+		members, err = authzdb.New(tx).ListMembers(ctx)
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	var out []uuid.UUID
+	for _, m := range members {
+		if e, err := s.Effective(ctx, storeID, m.UserID); err == nil && e.Has(p) {
+			out = append(out, m.UserID)
+		}
+	}
+	return out, nil
 }

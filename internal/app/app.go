@@ -1,0 +1,60 @@
+// Package app assembles the domain services shared by cmd/api and cmd/worker,
+// so both processes wire modules (and their cross-module hooks) identically.
+package app
+
+import (
+	"log/slog"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/ecom-platform/ecom/internal/authz"
+	"github.com/ecom-platform/ecom/internal/billing"
+	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/notify"
+	"github.com/ecom-platform/ecom/internal/partner"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/ecom-platform/ecom/internal/tenancy"
+)
+
+// Config is shared by api and worker (env).
+type Config struct {
+	AdminURL string `env:"ADMIN_URL,required"`
+	// STOREFRONT_DOMAIN: stores live at {handle}.{domain} (myecom.com).
+	StorefrontDomain string `env:"STOREFRONT_DOMAIN,required"`
+	// TRIAL_ALLOWS_LAUNCH lets trial stores remove their password (specs 06 §5).
+	TrialAllowsLaunch bool `env:"TRIAL_ALLOWS_LAUNCH" envDefault:"false"`
+}
+
+type Deps struct {
+	Platform *pgxpool.Pool // ecom_platform
+	Tenant   *db.TenantDB
+	Cache    redis.Cmdable
+	Jobs     *jobs.Client
+	Identity *identity.Service
+	Resolver *tenancy.Resolver
+	Log      *slog.Logger
+}
+
+type Services struct {
+	Billing *billing.Service
+	Authz   *authz.Service
+	Notify  *notify.Service
+	Stores  *store.Service
+	Partner *partner.Service
+}
+
+func Build(c Config, d Deps) *Services {
+	bill := billing.NewService(d.Platform, d.Cache, d.Log)
+	az := authz.NewService(authz.Config{AdminURL: c.AdminURL}, d.Tenant, d.Cache, d.Identity, d.Jobs, bill, d.Log)
+	n := notify.NewService(d.Tenant, d.Platform, d.Jobs, d.Cache, d.Identity, az, d.Log)
+	st := store.NewService(store.Config{StorefrontDomain: c.StorefrontDomain, AdminURL: c.AdminURL, TrialAllowsLaunch: c.TrialAllowsLaunch},
+		d.Platform, d.Tenant, d.Cache, d.Jobs, d.Identity, bill, n, d.Resolver, d.Log)
+	p := partner.NewService(d.Platform, d.Tenant, d.Jobs, d.Identity, az, bill, n, st, d.Resolver, c.AdminURL, d.Log)
+	bill.SetNotifier(n)
+	n.SetStores(st)
+	st.SetOrgs(p)
+	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p}
+}

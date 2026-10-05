@@ -109,7 +109,7 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (id, email, name, locale, timezone, email_verified_at)
 VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version
+RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version, country, phone, onboarded_at
 `
 
 type CreateUserParams struct {
@@ -143,6 +143,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Country,
+		&i.Phone,
+		&i.OnboardedAt,
 	)
 	return i, err
 }
@@ -182,7 +185,7 @@ func (q *Queries) GetPassword(ctx context.Context, userID uuid.UUID) (UserPasswo
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version FROM users WHERE email = $1
+SELECT id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version, country, phone, onboarded_at FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -200,12 +203,15 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Country,
+		&i.Phone,
+		&i.OnboardedAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version FROM users WHERE id = $1
+SELECT id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version, country, phone, onboarded_at FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -223,6 +229,9 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Country,
+		&i.Phone,
+		&i.OnboardedAt,
 	)
 	return i, err
 }
@@ -323,10 +332,53 @@ func (q *Queries) SetUserStatus(ctx context.Context, arg SetUserStatusParams) er
 	return err
 }
 
+const updateOnboarding = `-- name: UpdateOnboarding :one
+UPDATE users SET name = $2, country = $3, phone = $4, locale = $5, onboarded_at = coalesce(onboarded_at, now()),
+  version = version + 1
+WHERE id = $1
+RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version, country, phone, onboarded_at
+`
+
+type UpdateOnboardingParams struct {
+	ID      uuid.UUID `json:"id"`
+	Name    string    `json:"name"`
+	Country *string   `json:"country"`
+	Phone   *string   `json:"phone"`
+	Locale  string    `json:"locale"`
+}
+
+func (q *Queries) UpdateOnboarding(ctx context.Context, arg UpdateOnboardingParams) (User, error) {
+	row := q.db.QueryRow(ctx, updateOnboarding,
+		arg.ID,
+		arg.Name,
+		arg.Country,
+		arg.Phone,
+		arg.Locale,
+	)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.EmailVerifiedAt,
+		&i.Name,
+		&i.Locale,
+		&i.Timezone,
+		&i.AvatarAssetID,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Version,
+		&i.Country,
+		&i.Phone,
+		&i.OnboardedAt,
+	)
+	return i, err
+}
+
 const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE users SET name = $2, locale = $3, timezone = $4, version = version + 1
 WHERE id = $1 AND version = $5
-RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version
+RETURNING id, email, email_verified_at, name, locale, timezone, avatar_asset_id, status, created_at, updated_at, version, country, phone, onboarded_at
 `
 
 type UpdateUserProfileParams struct {
@@ -358,6 +410,9 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Country,
+		&i.Phone,
+		&i.OnboardedAt,
 	)
 	return i, err
 }

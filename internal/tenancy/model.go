@@ -80,6 +80,8 @@ type StoreContext struct {
 	Currency      string    `json:"currency"`
 	Timezone      string    `json:"timezone"`
 	PrimaryLocale string    `json:"primary_locale"`
+	OrgID         uuid.UUID `json:"org_id"`
+	Development   bool      `json:"is_development"`
 }
 
 func (sc StoreContext) StorefrontMode() StorefrontMode {

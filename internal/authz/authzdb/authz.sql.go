@@ -88,6 +88,20 @@ func (q *Queries) CountRoleMembers(ctx context.Context, roleID *uuid.UUID) (int6
 	return count, err
 }
 
+const countSeatsUsed = `-- name: CountSeatsUsed :one
+SELECT (SELECT count(*) FROM store_members WHERE kind = 'staff')
+     + (SELECT count(*) FROM store_invitations WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now())
+`
+
+// Staff seats: active/suspended staff plus pending invitations. Owner and
+// collaborators don't use seats.
+func (q *Queries) CountSeatsUsed(ctx context.Context) (int32, error) {
+	row := q.db.QueryRow(ctx, countSeatsUsed)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteMember = `-- name: DeleteMember :one
 DELETE FROM store_members WHERE user_id = $1 AND kind <> 'owner' RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version
 `

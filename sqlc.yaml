@@ -74,3 +74,38 @@ sql:
         <<: *go
         package: mediadb
         out: internal/media/mediadb
+  - <<: *base
+    queries: db/queries/billing
+    gen:
+      go:
+        <<: *go
+        package: billingdb
+        out: internal/billing/billingdb
+  - <<: *base
+    queries: db/queries/notify
+    gen:
+      go:
+        <<: *go
+        package: notifydb
+        out: internal/notify/notifydb
+  - <<: *base
+    queries: db/queries/store
+    gen:
+      go:
+        <<: *go
+        package: storedb
+        out: internal/store/storedb
+  - <<: *base
+    queries: db/queries/partner
+    gen:
+      go:
+        <<: *go
+        package: partnerdb
+        out: internal/partner/partnerdb
+  - <<: *base
+    queries: db/queries/shell
+    gen:
+      go:
+        <<: *go
+        package: shelldb
+        out: internal/shell/shelldb

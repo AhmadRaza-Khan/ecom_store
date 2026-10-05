@@ -37,6 +37,7 @@ const (
 	EmailStaffInvitation      = "staff_invitation"
 	EmailOwnershipTransferReq = "ownership_transfer_request"
 	EmailOwnershipTransferred = "ownership_transferred"
+	EmailOrgInvitation        = "org_invitation"
 )
 
 // SendEmailArgs is enqueued in the same transaction as the change it reports.
@@ -65,7 +66,7 @@ func (w *SendEmailWorker) Work(ctx context.Context, job *river.Job[SendEmailArgs
 	if err != nil {
 		return river.JobCancel(err) // a bad template never succeeds on retry
 	}
-	if err := w.Mailer.Send(ctx, msg); err != nil {
+	if _, err := w.Mailer.Send(ctx, msg); err != nil {
 		if errors.Is(err, mailer.ErrPermanent) {
 			return river.JobCancel(err) // bad address or sender: retrying won't help
 		}

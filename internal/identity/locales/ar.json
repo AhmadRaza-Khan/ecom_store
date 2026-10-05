@@ -35,5 +35,8 @@
   "email.ownership_transfer_request.body": "يرغب {from} في نقل ملكية {store} إليك. بصفتك المالك ستكون مسؤولًا عن الفواتير والمدفوعات. تنتهي صلاحية الطلب خلال 72 ساعة.",
   "email.ownership_transfer_request.action": "مراجعة النقل",
   "email.ownership_transferred.subject": "تم نقل ملكية {store}",
-  "email.ownership_transferred.body": "تم نقل ملكية {store} إلى {to}. لأسباب أمنية، تُقفل إعدادات المدفوعات لمدة 48 ساعة. إذا لم تكن تتوقع ذلك، تواصل مع الدعم فورًا."
+  "email.ownership_transferred.body": "تم نقل ملكية {store} إلى {to}. لأسباب أمنية، تُقفل إعدادات المدفوعات لمدة 48 ساعة. إذا لم تكن تتوقع ذلك، تواصل مع الدعم فورًا.",
+  "email.org_invitation.subject": "انضم إلى {org} على ecom",
+  "email.org_invitation.body": "دعاك {inviter} للانضمام إلى فريق {org} على ecom بدور {role}. تنتهي صلاحية الدعوة خلال 7 أيام.",
+  "email.org_invitation.action": "قبول الدعوة"
 }

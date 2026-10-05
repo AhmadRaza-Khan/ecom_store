@@ -66,6 +66,7 @@ func (c *Config) defaults() {
 type Accounts interface {
 	Current(r *http.Request) (identity.Session, identity.User, bool)
 	LoginURL(returnTo string) string
+	SignupURL(returnTo string) string
 	ConsentURL(returnTo string) string
 }
 
@@ -173,6 +174,12 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 	if !signedIn {
 		if promptNone {
 			s.provider.WriteAuthorizeError(ctx, w, ar, fosite.ErrLoginRequired)
+			return
+		}
+		// prompt=create (OIDC Prompt Create): start at sign-up; the request
+		// continues without the prompt once the account exists.
+		if slices.Contains(prompts, "create") {
+			http.Redirect(w, r, s.accounts.SignupURL(withoutParam(requestURL(r), "prompt", "create")), http.StatusFound) //nolint:gosec // G710: relative signup URL on this host
 			return
 		}
 		http.Redirect(w, r, s.accounts.LoginURL(requestURL(r)), http.StatusFound) //nolint:gosec // G710: relative login URL on this host
@@ -479,7 +486,7 @@ func (s *Server) discovery(w http.ResponseWriter, _ *http.Request) {
 		"token_endpoint_auth_methods_supported":          []string{"client_secret_basic", "client_secret_post", "none"},
 		"scopes_supported":                               FirstPartyScopes,
 		"claims_supported":                               []string{"sub", "email", "email_verified", "name", "locale", "zoneinfo", "auth_time", "amr", "sid"},
-		"prompt_values_supported":                        []string{"none", "login", "consent"},
+		"prompt_values_supported":                        []string{"none", "login", "consent", "create"},
 		"require_pushed_authorization_requests":          false,
 		"authorization_response_iss_parameter_supported": false,
 	})

@@ -149,6 +149,10 @@ func (h *Handler) LoginURL(returnTo string) string {
 	return "/login?" + url.Values{"return_to": {returnTo}}.Encode()
 }
 
+func (h *Handler) SignupURL(returnTo string) string {
+	return "/signup?" + url.Values{"return_to": {returnTo}}.Encode()
+}
+
 func (h *Handler) ConsentURL(returnTo string) string {
 	return "/consent?" + url.Values{"return_to": {returnTo}}.Encode()
 }

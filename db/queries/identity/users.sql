@@ -59,3 +59,9 @@ WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL;
 -- name: InsertLoginAttempt :exec
 INSERT INTO login_attempts (id, email, user_id, ip, success, reason)
 VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: UpdateOnboarding :one
+UPDATE users SET name = $2, country = $3, phone = $4, locale = $5, onboarded_at = coalesce(onboarded_at, now()),
+  version = version + 1
+WHERE id = $1
+RETURNING *;

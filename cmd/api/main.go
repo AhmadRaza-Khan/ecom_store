@@ -20,11 +20,13 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/ecom-platform/ecom/internal/adminapi"
+	"github.com/ecom-platform/ecom/internal/app"
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/auth"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media"
+	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
@@ -35,11 +37,13 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/shell"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
 type cfg struct {
 	config.Common
+	App      app.Config
 	HTTPAddr string `env:"API_HTTP_ADDR" envDefault:":8081"`
 	OpsAddr  string `env:"API_OPS_ADDR" envDefault:"127.0.0.1:9081"`
 
@@ -57,6 +61,9 @@ type cfg struct {
 	TurnstileSecret  string               `env:"TURNSTILE_SECRET"`
 	HIBPEnabled      bool                 `env:"HIBP_ENABLED" envDefault:"true"`
 	Argon2           identity.Argon2Params
+	// SMTP2GO_WEBHOOK_TOKEN: secret path segment of the SMTP2GO webhook URL
+	// (https://api.../hooks/smtp2go/{token}); empty disables the endpoint.
+	SMTP2GOWebhookToken string `env:"SMTP2GO_WEBHOOK_TOKEN"`
 	Storage          storage.Config
 	Google           auth.GoogleConfig
 	Apple            auth.AppleConfig
@@ -163,15 +170,22 @@ func run() error {
 	oauthSrv.Routes(accounts)
 	accountsWeb.Routes(accounts)
 
-	authzSvc := authz.NewService(authz.Config{AdminURL: c.AdminURL}, b.Tenant, b.Cache, ids, jobClient, nil, b.Log)
+	resolver := tenancy.NewResolver(b.DB, b.Cache, b.Log)
+	svc := app.Build(c.App, app.Deps{Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient,
+		Identity: ids, Resolver: resolver, Log: b.Log})
 	store := storage.New(c.Storage)
 	b.Health.Add("storage", store.Ping)
-	mediaSvc := media.NewService(b.Tenant, store, jobClient, b.Cache, nil, b.Log)
+	mediaSvc := media.NewService(b.Tenant, store, jobClient, b.Cache, svc.Billing, b.Log)
 	verifier := oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log)
-	api := adminapi.NewRouter(adminapi.Deps{
-		Authenticate: verifier.Authenticate, Stores: tenancy.NewResolver(b.DB, b.Cache, b.Log),
-		Authz: authzSvc, Identity: ids, Media: mediaSvc, Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
-	})
+	api := chi.NewRouter()
+	api.Use(httpx.CORS(c.AdminURL))
+	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
+	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
+		Authenticate: verifier.Authenticate, Stores: resolver,
+		Authz: svc.Authz, Identity: ids, Media: mediaSvc, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
+		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
+	}))
 
 	admin := chi.NewRouter()
 	admin.Use(auth.SecurityHeaders)

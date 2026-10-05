@@ -12,7 +12,17 @@ import (
 // store_id column (specs 02 §6). Adding to this list needs review: these tables
 // are only reachable through ecom_platform or SECURITY DEFINER lookups.
 var GlobalTablesWithStoreID = map[string]bool{
-	"domains_index": true,
+	"domains_index": true, // hostname -> store routing (02)
+	// Platform-owned records about a store, managed by ecom (05, 29), never
+	// merchant-editable data:
+	"subscriptions":         true,
+	"collaborator_requests": true,
+	"store_transfers":       true,
+	"partner_referrals":     true,
+	"partner_earnings":      true,
+	"user_store_visits":     true,
+	// Mixes per-store and global (store_id NULL) rows; platform-managed (23).
+	"suppressions": true,
 }
 
 type RLSViolation struct {

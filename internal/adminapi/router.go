@@ -10,17 +10,23 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/ecom-platform/ecom/internal/authz"
+	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media"
+	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
+	"github.com/ecom-platform/ecom/internal/partner"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/shell"
+	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
 const (
-	Prefix      = "/admin/v1"
-	StorePrefix = Prefix + "/stores/{store_id}"
+	PublicPrefix = "/public/v1"
+	Prefix       = "/admin/v1"
+	StorePrefix  = Prefix + "/stores/{store_id}"
 )
 
 type Deps struct {
@@ -31,6 +37,11 @@ type Deps struct {
 	Authz        *authz.Service
 	Identity     *identity.Service
 	Media        *media.Service
+	Billing      *billing.Service
+	Notify       *notify.Service
+	Store        *store.Service
+	Partner      *partner.Service
+	Shell        *shell.Service
 	Registry     *authz.Registry
 	IPSource     httpx.ClientIPSource
 	Log          *slog.Logger
@@ -39,22 +50,41 @@ type Deps struct {
 func NewRouter(d Deps) chi.Router {
 	r := chi.NewRouter()
 	r.Use(authz.RequestActor(d.IPSource))
+	r.Route(PublicPrefix, func(r chi.Router) {
+		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
+		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
+	})
 	r.Route(Prefix, func(r chi.Router) {
-		r.Use(d.Authenticate("admin"))
-
-		user := d.Registry.Router(r, Prefix, d.Identity, d.Log)
-		user.Get("/me", authz.Decl{Authenticated: true}, me(d.Identity))
-		d.Authz.UserRoutes(user)
-
-		r.Route("/stores/{store_id}", func(r chi.Router) {
-			r.Use(tenancy.AdminMiddleware(d.Stores, d.Authz), d.Authz.Load)
-			store := d.Registry.Router(r, StorePrefix, d.Identity, d.Log)
-			d.Authz.StoreRoutes(store)
-			d.Media.StoreRoutes(store)
-			// Later modules mount their store routes here.
+		r.Group(func(r chi.Router) { // ticket-authenticated SSE stream
+			d.Shell.PublicRoutes(d.Registry.Router(r, Prefix, d.Identity, d.Log))
+		})
+		r.Group(func(r chi.Router) {
+			r.Use(d.Authenticate("admin"))
+			authenticated(r, d)
 		})
 	})
 	return r
+}
+
+func authenticated(r chi.Router, d Deps) {
+	user := d.Registry.Router(r, Prefix, d.Identity, d.Log)
+	user.Get("/me", authz.Decl{Authenticated: true}, me(d.Identity))
+	d.Authz.UserRoutes(user)
+	d.Store.UserRoutes(user)
+	d.Partner.UserRoutes(user, d.IPSource)
+
+	r.Route("/stores/{store_id}", func(r chi.Router) {
+		r.Use(tenancy.AdminMiddleware(d.Stores, d.Authz), d.Authz.Load)
+		store := d.Registry.Router(r, StorePrefix, d.Identity, d.Log)
+		d.Authz.StoreRoutes(store)
+		d.Media.StoreRoutes(store)
+		d.Store.StoreRoutes(store)
+		d.Notify.StoreRoutes(store)
+		d.Partner.StoreRoutes(store)
+		d.Billing.StoreRoutes(store)
+		d.Shell.StoreRoutes(store)
+		// Later modules mount their store routes here.
+	})
 }
 
 func me(ids *identity.Service) http.HandlerFunc {

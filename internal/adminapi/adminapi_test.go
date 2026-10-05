@@ -18,9 +18,11 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	appsvc "github.com/ecom-platform/ecom/internal/app"
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
@@ -32,6 +34,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/ids"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/shell"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
 	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
@@ -74,6 +77,8 @@ type env struct {
 	reg     *authz.Registry
 	ids     *identity.Service
 	az      *authz.Service
+	svc     *appsvc.Services
+	rc      *redis.Client
 	owner   *pgx.Conn
 	storeID uuid.UUID
 	ownerID uuid.UUID
@@ -105,19 +110,27 @@ func newEnv(t *testing.T) *env {
 		WebAuthnRPID: "ecom.test", WebAuthnOrigins: []string{"https://accounts.ecom.test"}},
 		identity.Deps{DB: db.NewPlatformDB(plat), Cache: rc, Jobs: jc, Audit: &audit.Memory{}, Keyring: kr, Log: log})
 	require.NoError(t, err)
-	az := authz.NewService(authz.Config{AdminURL: "https://admin.ecom.test"}, db.NewTenantDB(app), rc, idsvc, jc, nil, log)
+	resolver := tenancy.NewResolver(app, rc, log)
+	svc := appsvc.Build(appsvc.Config{AdminURL: "https://admin.ecom.test", StorefrontDomain: "myecom.test"}, appsvc.Deps{
+		Platform: plat, Tenant: db.NewTenantDB(app), Cache: rc, Jobs: jc, Identity: idsvc, Resolver: resolver, Log: log})
+	az := svc.Authz
 	reg := authz.NewRegistry()
-	mediaSvc := media.NewService(db.NewTenantDB(app), storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), jc, rc, nil, log)
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: tenancy.NewResolver(app, rc, log), Authz: az, Identity: idsvc, Media: mediaSvc,
+	mediaSvc := media.NewService(db.NewTenantDB(app), storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), jc, rc, svc.Billing, log)
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: mediaSvc,
+		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 
-	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, owner: owner, logs: logs}
+	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs}
 	e.ownerID = e.user("owner@example.com", true)
 	e.storeID = ids.New()
 	_, err = owner.Exec(ctx, `INSERT INTO stores (id, handle, name, status, country, currency) VALUES ($1, 'shop', 'Shop', 'active', 'QA', 'QAR')`, e.storeID)
 	require.NoError(t, err)
 	_, err = owner.Exec(ctx, `INSERT INTO store_members (store_id, user_id, kind) VALUES ($1, $2, 'owner')`, e.storeID, e.ownerID)
 	require.NoError(t, err)
+	// Grow: custom roles and enough staff seats for the authz tests.
+	require.NoError(t, pgx.BeginFunc(ctx, plat, func(tx pgx.Tx) error {
+		return svc.Billing.StartSubscription(ctx, tx, e.storeID, "grow", false)
+	}))
 	return e
 }
 

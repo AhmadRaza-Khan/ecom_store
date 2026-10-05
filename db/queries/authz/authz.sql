@@ -94,3 +94,9 @@ SELECT store_of_invitation($1)::uuid;
 
 -- name: StoreOfOwnershipTransfer :one
 SELECT store_of_ownership_transfer($1)::uuid;
+
+-- name: CountSeatsUsed :one
+-- Staff seats: active/suspended staff plus pending invitations. Owner and
+-- collaborators don't use seats.
+SELECT (SELECT count(*) FROM store_members WHERE kind = 'staff')
+     + (SELECT count(*) FROM store_invitations WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now());

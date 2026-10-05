@@ -157,6 +157,17 @@ CREATE TABLE partner_payouts (
   created_at     timestamptz NOT NULL DEFAULT now()
 );
 
+-- Store chooser: memberships by user (05 §3: < 300ms p95 for 500 stores).
+CREATE INDEX store_members_user_idx ON store_members (user_id);
+
+-- Store chooser "last opened" (05 §3).
+CREATE TABLE user_store_visits (
+  user_id        uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  store_id       uuid NOT NULL REFERENCES stores (id),
+  last_opened_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, store_id)
+);
+
 -- ---------- billing (specs 29) ----------
 CREATE TABLE plans (
   id             uuid PRIMARY KEY,
@@ -213,12 +224,14 @@ INSERT INTO plans (id, key, name, interval, price_minor, features, limits, sort,
 
 REVOKE ALL ON organizations, organization_members, organization_invitations, partner_profiles, merchant_profiles,
   signup_attribution, collaborator_requests, store_transfers, partner_referrals, partner_earnings, partner_payouts,
-  subscriptions FROM ecom_app, ecom_readonly;
+  subscriptions, user_store_visits FROM ecom_app, ecom_readonly;
 -- Plans are public catalogue data.
 GRANT SELECT ON plans TO ecom_app, ecom_readonly;
 REVOKE INSERT, UPDATE, DELETE ON plans FROM ecom_app;
 
 -- +goose Down
+DROP INDEX store_members_user_idx;
+DROP TABLE user_store_visits;
 DROP TABLE subscriptions;
 DROP TYPE subscription_status;
 DROP TABLE plans;

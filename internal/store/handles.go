@@ -1,0 +1,127 @@
+package store
+
+import (
+	"strings"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
+)
+
+// Handles become {handle}.myecom.com: DNS labels, 3–63 chars.
+const (
+	minHandle = 3
+	maxHandle = 63
+)
+
+// reserved handles (specs 06 §3) plus platform hostnames.
+var reserved = map[string]bool{
+	"admin": true, "api": true, "www": true, "mail": true, "shop": true, "store": true, "stores": true, "help": true,
+	"support": true, "status": true, "cdn": true, "docs": true, "accounts": true, "account": true, "partners": true,
+	"partner": true, "app": true, "apps": true, "checkout": true, "billing": true, "ops": true, "static": true,
+	"assets": true, "media": true, "s3": true, "smtp": true, "ftp": true, "blog": true, "dev": true, "staging": true,
+	"test": true, "demo": true, "login": true, "signup": true, "root": true, "null": true, "undefined": true,
+	"myecom": true, "ecomstatic": true, "security": true, "abuse": true, "postmaster": true, "webmaster": true,
+}
+
+// blocked fragments: ecom* impersonation and a minimal profanity list (the
+// full list is maintained by trust & safety, module 31).
+var blockedPrefixes = []string{"ecom", "xn--"}
+var blockedWords = []string{"fuck", "shit", "porn", "nazi"}
+
+// arabicToLatin is a simple, readable transliteration for handle suggestions.
+var arabicToLatin = map[rune]string{
+	'ا': "a", 'أ': "a", 'إ': "i", 'آ': "a", 'ء': "", 'ؤ': "o", 'ئ': "e", 'ب': "b", 'ت': "t", 'ث': "th", 'ج': "j",
+	'ح': "h", 'خ': "kh", 'د': "d", 'ذ': "th", 'ر': "r", 'ز': "z", 'س': "s", 'ش': "sh", 'ص': "s", 'ض': "d",
+	'ط': "t", 'ظ': "z", 'ع': "a", 'غ': "gh", 'ف': "f", 'ق': "q", 'ك': "k", 'ل': "l", 'م': "m", 'ن': "n",
+	'ه': "h", 'ة': "a", 'و': "w", 'ي': "y", 'ى': "a",
+	'٠': "0", '١': "1", '٢': "2", '٣': "3", '٤': "4", '٥': "5", '٦': "6", '٧': "7", '٨': "8", '٩': "9",
+}
+
+// Slugify turns a store name (English or Arabic) into a handle candidate.
+func Slugify(name string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range norm.NFKD.String(strings.ToLower(name)) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+			dash = false
+		case arabicToLatin[r] != "":
+			b.WriteString(arabicToLatin[r])
+			dash = false
+		case unicode.Is(unicode.Mn, r), r == '\'', r == '’': // accents, Arabic diacritics, apostrophes
+		default:
+			if !dash && b.Len() > 0 {
+				b.WriteByte('-')
+				dash = true
+			}
+		}
+	}
+	s := strings.Trim(b.String(), "-")
+	if len(s) > maxHandle {
+		s = strings.TrimRight(s[:maxHandle], "-")
+	}
+	return s
+}
+
+// HandleProblem returns why a handle can't be used ("" when it is valid).
+// Availability (uniqueness) is checked separately against the database.
+func HandleProblem(h string) string {
+	if len(h) < minHandle || len(h) > maxHandle {
+		return "length"
+	}
+	for i := 0; i < len(h); i++ {
+		c := h[i]
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '-') {
+			return "characters"
+		}
+	}
+	if h[0] == '-' || h[len(h)-1] == '-' || strings.Contains(h, "--") {
+		return "characters"
+	}
+	if reserved[h] {
+		return "reserved"
+	}
+	for _, p := range blockedPrefixes {
+		if strings.HasPrefix(h, p) {
+			return "reserved"
+		}
+	}
+	for _, w := range blockedWords {
+		if strings.Contains(h, w) {
+			return "not_allowed"
+		}
+	}
+	return ""
+}
+
+// CountryDefaults derives currency, time zone and languages from the country
+// (specs 06 §1 step 2: Arabic + English by default for the GCC).
+type CountryDefaults struct {
+	Currency string
+	Timezone string
+	Locales  []string
+}
+
+var countries = map[string]CountryDefaults{
+	"QA": {"QAR", "Asia/Qatar", []string{"ar", "en"}},
+	"AE": {"AED", "Asia/Dubai", []string{"ar", "en"}},
+	"SA": {"SAR", "Asia/Riyadh", []string{"ar", "en"}},
+	"KW": {"KWD", "Asia/Kuwait", []string{"ar", "en"}},
+	"BH": {"BHD", "Asia/Bahrain", []string{"ar", "en"}},
+	"OM": {"OMR", "Asia/Muscat", []string{"ar", "en"}},
+	"JO": {"JOD", "Asia/Amman", []string{"ar", "en"}},
+	"EG": {"EGP", "Africa/Cairo", []string{"ar", "en"}},
+	"US": {"USD", "America/New_York", []string{"en"}},
+	"GB": {"GBP", "Europe/London", []string{"en"}},
+}
+
+func DefaultsFor(country string) (CountryDefaults, bool) {
+	d, ok := countries[strings.ToUpper(country)]
+	return d, ok
+}
+
+// SupportedCountries lists countries stores can be created in at launch.
+func SupportedCountries() []string {
+	return []string{"QA", "AE", "SA", "KW", "BH", "OM", "JO", "EG", "US", "GB"}
+}

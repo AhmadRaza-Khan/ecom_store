@@ -25,6 +25,9 @@ func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
 
 // Before lists prerequisites for tables with foreign keys to other tenant tables.
 var Before = map[string]Prereq{
+	"admin_notification_reads": func(s uuid.UUID, n int) (string, map[string]any) {
+		return "admin_notifications", map[string]any{"store_id": s, "id": fixedID(s, n, "notif"), "type": "test", "title": "t"}
+	},
 	"asset_references": func(s uuid.UUID, n int) (string, map[string]any) {
 		return "assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
 			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}
@@ -62,6 +65,34 @@ var Rows = map[string]RowFunc{
 	},
 	"storage_usage": func(s uuid.UUID, _ int) map[string]any {
 		return map[string]any{"store_id": s, "bytes_used": 1}
+	},
+	"store_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s, "legal_name": "Test LLC"}
+	},
+	"store_provisioning": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"messages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "type": "test", "recipient": fmt.Sprintf("r%d@example.com", n),
+			"locale": "en", "event_id": fmt.Sprintf("e%d", n)}
+	},
+	"notification_settings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "type": fmt.Sprintf("type_%d", n)}
+	},
+	"admin_notifications": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "type": "test", "title": "t"}
+	},
+	"admin_notification_reads": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "notification_id": fixedID(s, n, "notif"), "user_id": uuid.New()}
+	},
+	"user_notification_prefs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "user_id": uuid.New(), "type": fmt.Sprintf("type_%d", n)}
+	},
+	"saved_views": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "resource": "orders", "name": fmt.Sprintf("View %d", n), "owner_user_id": uuid.New()}
+	},
+	"bulk_jobs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "kind": fmt.Sprintf("test_%d", n)}
 	},
 	"audit_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "actor_type": "system", "action": fmt.Sprintf("test.event_%d", n)}

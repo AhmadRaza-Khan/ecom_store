@@ -35,5 +35,8 @@
   "email.ownership_transfer_request.body": "{from} wants to transfer ownership of {store} to you. As owner you will be responsible for billing and payouts. The request expires in 72 hours.",
   "email.ownership_transfer_request.action": "Review transfer",
   "email.ownership_transferred.subject": "Ownership of {store} was transferred",
-  "email.ownership_transferred.body": "Ownership of {store} was transferred to {to}. For security, payout settings are locked for 48 hours. If you did not expect this, contact support immediately."
+  "email.ownership_transferred.body": "Ownership of {store} was transferred to {to}. For security, payout settings are locked for 48 hours. If you did not expect this, contact support immediately.",
+  "email.org_invitation.subject": "Join {org} on ecom",
+  "email.org_invitation.body": "{inviter} invited you to join the {org} team on ecom as {role}. The invitation expires in 7 days.",
+  "email.org_invitation.action": "Accept invitation"
 }

@@ -22,16 +22,22 @@ import (
 )
 
 type Message struct {
-	To      string
-	Subject string
-	Text    string
-	HTML    string
+	// FromName overrides the display name of the (verified) sender address,
+	// e.g. the store name for store emails.
+	FromName string
+	ReplyTo  string
+	To       string
+	Subject  string
+	Text     string
+	HTML     string
 	// Headers are extra headers, e.g. List-Unsubscribe or Reply-To.
 	Headers map[string]string
 }
 
+// Mailer sends a message and returns the provider's message id (used to match
+// delivery/bounce webhooks back to the message log).
 type Mailer interface {
-	Send(ctx context.Context, m Message) error
+	Send(ctx context.Context, m Message) (string, error)
 }
 
 type SMTPConfig struct {
@@ -60,15 +66,20 @@ func NewSMTP(cfg SMTPConfig) (*SMTP, error) {
 	return &SMTP{cfg: cfg, from: from}, nil
 }
 
-func (s *SMTP) Send(ctx context.Context, m Message) error {
+func (s *SMTP) Send(ctx context.Context, m Message) (string, error) {
 	to, err := mail.ParseAddress(m.To)
 	if err != nil {
-		return fmt.Errorf("mailer: recipient: %w", err)
+		return "", fmt.Errorf("%w: recipient: %w", ErrPermanent, err)
 	}
-	raw, err := s.build(to, m)
+	msgID := crypto.NewToken() + "@" + domainOf(s.from.Address)
+	raw, err := s.build(to, m, msgID)
 	if err != nil {
-		return err
+		return "", err
 	}
+	return msgID, s.deliver(ctx, to, raw)
+}
+
+func (s *SMTP) deliver(ctx context.Context, to *mail.Address, raw []byte) error {
 
 	addr := net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port))
 	d := net.Dialer{Timeout: 10 * time.Second}
@@ -118,7 +129,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 
 // build renders a multipart/alternative message. Header values are Q-encoded
 // (Arabic subjects) and CR/LF are rejected to prevent header injection.
-func (s *SMTP) build(to *mail.Address, m Message) ([]byte, error) {
+func (s *SMTP) build(to *mail.Address, m Message, msgID string) ([]byte, error) {
 	var buf bytes.Buffer
 	hdr := func(k, v string) error {
 		if bytes.ContainsAny([]byte(v), "\r\n") {
@@ -130,14 +141,17 @@ func (s *SMTP) build(to *mail.Address, m Message) ([]byte, error) {
 	mw := multipart.NewWriter(&buf)
 	headers := make([][2]string, 0, 7+len(m.Headers))
 	headers = append(headers, [][2]string{
-		{"From", s.from.String()},
+		{"From", s.sender(m).String()},
 		{"To", to.String()},
 		{"Subject", mime.QEncoding.Encode("utf-8", m.Subject)},
 		{"Date", time.Now().UTC().Format(time.RFC1123Z)},
-		{"Message-ID", "<" + crypto.NewToken() + "@" + domainOf(s.from.Address) + ">"},
+		{"Message-ID", "<" + msgID + ">"},
 		{"MIME-Version", "1.0"},
 		{"Content-Type", "multipart/alternative; boundary=" + mw.Boundary()},
 	}...)
+	if m.ReplyTo != "" {
+		headers = append(headers, [2]string{"Reply-To", m.ReplyTo})
+	}
 	for k, v := range m.Headers {
 		headers = append(headers, [2]string{k, v})
 	}
@@ -169,6 +183,13 @@ func (s *SMTP) build(to *mail.Address, m Message) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func (s *SMTP) sender(m Message) *mail.Address {
+	if m.FromName == "" {
+		return s.from
+	}
+	return &mail.Address{Name: m.FromName, Address: s.from.Address}
+}
+
 func domainOf(addr string) string {
 	for i := len(addr) - 1; i >= 0; i-- {
 		if addr[i] == '@' {
@@ -183,7 +204,7 @@ type Recorder struct {
 	Sent []Message
 }
 
-func (r *Recorder) Send(_ context.Context, m Message) error {
+func (r *Recorder) Send(_ context.Context, m Message) (string, error) {
 	r.Sent = append(r.Sent, m)
-	return nil
+	return fmt.Sprintf("rec-%d", len(r.Sent)), nil
 }
