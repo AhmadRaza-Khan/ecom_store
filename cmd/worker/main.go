@@ -18,7 +18,9 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/idempotency"
 	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/inventory"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/media/mediaproc"
 	"github.com/ecom-platform/ecom/internal/notify"
@@ -132,7 +134,13 @@ func run() error {
 	bus := outbox.NewBus()
 	svc.Catalog.Subscribe(bus, resolver)
 	bus.Register(workers, b.Tenant, clientFn, b.Log)
-	svc.Catalog.RegisterWorkers(workers, resolver, clientFn, shell.Runner{TDB: b.Tenant, RC: b.Cache})
+	runner := shell.Runner{TDB: b.Tenant, RC: b.Cache}
+	svc.Catalog.RegisterWorkers(workers, resolver, clientFn, runner)
+	river.AddWorker(workers, &inventory.ExpireReservationsWorker{Inventory: svc.Inventory})
+	river.AddWorker(workers, &inventory.VerifyWorker{Inventory: svc.Inventory})
+	river.AddWorker(workers, &inventory.DigestWorker{Inventory: svc.Inventory, Notify: svc.Notify})
+	river.AddWorker(workers, &inventory.ImportWorker{Inventory: svc.Inventory, Runner: runner, Stores: resolver})
+	river.AddWorker(workers, &idempotency.CleanupWorker{Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -147,6 +155,10 @@ func run() error {
 			partner.ExpireTransfersJob(),
 			catalog.PublishScheduledJob(),
 			catalog.ReconcileAllJob(),
+			inventory.ExpireReservationsJob(),
+			inventory.VerifyJob(),
+			inventory.DigestJob(),
+			idempotency.CleanupJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

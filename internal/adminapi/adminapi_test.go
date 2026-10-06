@@ -118,7 +118,7 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()

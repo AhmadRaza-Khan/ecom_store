@@ -335,7 +335,7 @@ func (s *Service) List(ctx context.Context, f ListFilter) ([]Row, PageInfo, erro
 		LEFT JOIN (inventory_levels lv JOIN locations loc ON loc.store_id = lv.store_id AND loc.id = lv.location_id AND %s)
 		  ON lv.store_id = i.store_id AND lv.inventory_item_id = i.id
 		WHERE %s
-		GROUP BY i.id, v.id, p.id, st.low_stock_threshold%s
+		GROUP BY i.store_id, i.id, v.store_id, v.id, p.store_id, p.id, st.low_stock_threshold%s
 		ORDER BY lower(p.title), v.position, v.id LIMIT %d`, levelWhere, strings.Join(where, " AND "), havingSQL, limit+1)
 
 	var out []Row

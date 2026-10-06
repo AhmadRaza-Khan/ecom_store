@@ -180,7 +180,7 @@ func run() error {
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
 		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))

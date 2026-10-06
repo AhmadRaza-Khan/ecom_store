@@ -69,6 +69,14 @@ func WithCounter(ctx context.Context) context.Context {
 }
 
 // Count returns how many audit rows were written in this request.
+// Replayed marks the request as covered by an earlier audited request (an
+// idempotent replay writes nothing new).
+func Replayed(ctx context.Context) {
+	if c, ok := ctx.Value(counterKey{}).(*atomic.Int64); ok {
+		c.Add(1)
+	}
+}
+
 func Count(ctx context.Context) int64 {
 	if c, ok := ctx.Value(counterKey{}).(*atomic.Int64); ok {
 		return c.Load()

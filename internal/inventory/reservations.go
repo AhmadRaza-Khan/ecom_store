@@ -162,7 +162,7 @@ func (e *Engine) CommitDirect(ctx context.Context, tx db.TenantTx, orderID uuid.
 
 // Fulfil removes shipped units (committed -> out of the building).
 func (e *Engine) Fulfil(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, lines []Line) error {
-	var changes []Change
+	changes := make([]Change, 0, len(lines))
 	for _, l := range lines {
 		changes = append(changes, Change{ItemID: l.ItemID, LocationID: l.LocationID, State: Committed, Delta: -l.Qty, Reason: "fulfillment",
 			RefType: "order", RefID: orderID.String()})
@@ -173,7 +173,7 @@ func (e *Engine) Fulfil(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, 
 
 // CancelCommitted returns committed units to available (order cancelled).
 func (e *Engine) CancelCommitted(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, lines []Line) error {
-	var changes []Change
+	changes := make([]Change, 0, 2*len(lines))
 	for _, l := range lines {
 		changes = append(changes,
 			Change{ItemID: l.ItemID, LocationID: l.LocationID, State: Committed, Delta: -l.Qty, Reason: "reservation_release", RefType: "order", RefID: orderID.String()},
@@ -185,7 +185,7 @@ func (e *Engine) CancelCommitted(ctx context.Context, tx db.TenantTx, orderID uu
 
 // Restock adds returned units back to available.
 func (e *Engine) Restock(ctx context.Context, tx db.TenantTx, refType, refID string, lines []Line) error {
-	var changes []Change
+	changes := make([]Change, 0, len(lines))
 	for _, l := range lines {
 		changes = append(changes, Change{ItemID: l.ItemID, LocationID: l.LocationID, State: Available, Delta: l.Qty, Reason: "return_restock",
 			RefType: refType, RefID: refID})
@@ -210,7 +210,9 @@ if tonumber(v) < tonumber(ARGV[1]) then return 0 end
 redis.call('DECRBY', KEYS[1], ARGV[1])
 return 1`)
 
-func hotKey(storeID, itemID uuid.UUID) string { return cache.ForStore(storeID).Key("hot_stock", itemID.String()) }
+func hotKey(storeID, itemID uuid.UUID) string {
+	return cache.ForStore(storeID).Key("hot_stock", itemID.String())
+}
 
 // Seed sets the counter from the DB's available (when an item becomes hot).
 func (g HotGuard) Seed(ctx context.Context, storeID, itemID uuid.UUID, available int, ttl time.Duration) error {
@@ -226,7 +228,7 @@ func (g HotGuard) Take(ctx context.Context, storeID, itemID uuid.UUID, qty int) 
 	r, err := takeScript.Run(ctx, g.RC, []string{hotKey(storeID, itemID)}, qty).Int()
 	switch {
 	case err != nil:
-		return false, nil // guard unavailable: the DB decides
+		return false, nil //nolint:nilerr // guard unavailable: the DB decides
 	case r == 0:
 		return false, ErrSoldOut
 	}

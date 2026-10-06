@@ -664,7 +664,10 @@ func (s *Service) PurchaseOrderPDF(ctx context.Context, id uuid.UUID) ([]byte, s
 	if loc, err := s.Location(ctx, po.DestinationID); err == nil {
 		data["Dest"] = loc.Address
 	}
-	type row struct{ Title, SKU, Cost, Total string; Qty int32 }
+	type row struct {
+		Title, SKU, Cost, Total string
+		Qty                     int32
+	}
 	var rows []row
 	for _, l := range po.Lines {
 		title := l.ProductTitle

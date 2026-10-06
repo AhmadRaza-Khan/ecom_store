@@ -348,7 +348,10 @@ func (s *Service) runImport(ctx context.Context, a ImportArgs, progress func(int
 			res.Updated += len(part)
 		} else {
 			for _, r := range part {
-				err := s.inStore(ctx, func(tx db.TenantTx, _ *inventorydb.Queries) error { _, err := s.Apply(ctx, tx, []Change{r.change}); return err })
+				err := s.inStore(ctx, func(tx db.TenantTx, _ *inventorydb.Queries) error {
+					_, err := s.Apply(ctx, tx, []Change{r.change})
+					return err
+				})
 				if err != nil {
 					res.Failed++
 					msg := "Couldn't apply this row."

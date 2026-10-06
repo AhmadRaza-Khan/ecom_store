@@ -100,14 +100,18 @@ func (l *Level) col(s State) *int {
 }
 
 // on_hand = available + committed + reserved + damaged + safety_stock + quality_control (specs 09 §1).
-func (l *Level) computeOnHand() { l.OnHand = l.Available + l.Committed + l.Reserved + l.Damaged + l.Safety + l.QC }
+func (l *Level) computeOnHand() {
+	l.OnHand = l.Available + l.Committed + l.Reserved + l.Damaged + l.Safety + l.QC
+}
 
 // InsufficientError names the items that would oversell.
 type InsufficientError struct {
 	Items []uuid.UUID
 }
 
-func (e *InsufficientError) Error() string { return fmt.Sprintf("inventory: insufficient stock for %d item(s)", len(e.Items)) }
+func (e *InsufficientError) Error() string {
+	return fmt.Sprintf("inventory: insufficient stock for %d item(s)", len(e.Items))
+}
 
 // AsProblem converts to the API error.
 func (e *InsufficientError) AsProblem() error {
@@ -133,17 +137,18 @@ func keyLess(a, b key) int {
 }
 
 type itemInfo struct {
-	tracked  bool
+	tracked       bool
 	allowNegative bool
 }
 
 // Apply is the only way quantities change (specs 09 §3). In tx it:
-//  a) merges and sorts changes by (item, location) so concurrent
-//     transactions lock rows in the same order (no deadlocks),
-//  b) locks the level rows FOR UPDATE (creating missing rows first),
-//  c) validates: no state below zero, available below zero only when
-//     selling a "continue selling" variant,
-//  d) writes levels and ledger rows, and emits stock events.
+//
+//	a) merges and sorts changes by (item, location) so concurrent
+//	   transactions lock rows in the same order (no deadlocks),
+//	b) locks the level rows FOR UPDATE (creating missing rows first),
+//	c) validates: no state below zero, available below zero only when
+//	   selling a "continue selling" variant,
+//	d) writes levels and ledger rows, and emits stock events.
 //
 // Untracked items are skipped for sales flows (Reserve/Commit/Fulfil) and
 // rejected for manual adjustments.
@@ -270,7 +275,8 @@ func (e *Engine) Apply(ctx context.Context, tx db.TenantTx, changes []Change) (m
 			continue
 		}
 		*col += delta
-		if *col < 0 && (c.State != Available || !(ii.allowNegative && sellingReasons[c.Reason])) {
+		mayGoNegative := c.State == Available && ii.allowNegative && sellingReasons[c.Reason]
+		if *col < 0 && !mayGoNegative {
 			if !slices.Contains(short, c.ItemID) {
 				short = append(short, c.ItemID)
 			}
@@ -331,13 +337,13 @@ func (e *Engine) Apply(ctx context.Context, tx db.TenantTx, changes []Change) (m
 }
 
 type ledgerRow struct {
-	id, item, loc   uuid.UUID
-	state           State
-	delta, after    int
-	reason          Reason
-	refType, refID  string
-	note            string
-	at              time.Time
+	id, item, loc  uuid.UUID
+	state          State
+	delta, after   int
+	reason         Reason
+	refType, refID string
+	note           string
+	at             time.Time
 }
 
 func snapshot(levels map[key]*Level) map[key]Level {

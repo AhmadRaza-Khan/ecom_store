@@ -17,6 +17,8 @@ const sections: { to: string; label: Key; hint: Key; perm?: string }[] = [
   { to: "/general", label: "settings.general", hint: "settings.general_hint", perm: "settings.general" },
   { to: "/plan", label: "settings.plan", hint: "settings.plan_hint", perm: "billing.view" },
   { to: "/users", label: "settings.users", hint: "settings.users_hint", perm: "staff.view" },
+  { to: "/locations", label: "settings.locations", hint: "settings.locations_hint", perm: "settings.general" },
+  { to: "/inventory", label: "settings.inventory", hint: "settings.inventory_hint", perm: "inventory.view" },
   { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", perm: "settings.notifications" },
   { to: "/files", label: "settings.files", hint: "settings.files_hint" },
   { to: "/custom-data", label: "settings.custom_data", hint: "settings.custom_data_hint", perm: "products.view" },

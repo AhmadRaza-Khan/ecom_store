@@ -1,4 +1,4 @@
-import { accessToken, redirectToLogin, SignedOut } from "./auth";
+import { accessToken, redirectToLogin, SignedOut, withRetry } from "./auth";
 
 export const API_URL = import.meta.env.VITE_API_URL as string;
 export const ACCOUNTS_URL = import.meta.env.VITE_ACCOUNTS_URL as string;
@@ -18,9 +18,13 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: string; body?: unknown; signal?: AbortSignal };
+type Options = { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> };
+
+// newKey makes an Idempotency-Key for stock- and money-moving requests.
+export const newKey = () => crypto.randomUUID();
 
 export async function api<T = unknown>(path: string, opts: Options = {}): Promise<T> {
+  const method = opts.method ?? (opts.body === undefined ? "GET" : "POST");
   const send = async (force: boolean) => {
     let tok: string;
     try {
@@ -29,15 +33,19 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
       if (e instanceof SignedOut) redirectToLogin();
       throw e;
     }
-    return fetch(API_URL + path, {
-      method: opts.method ?? (opts.body === undefined ? "GET" : "POST"),
+    const doFetch = () => fetch(API_URL + path, {
+      method,
       headers: {
         Authorization: `Bearer ${tok}`,
         ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...opts.headers,
       },
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
       signal: opts.signal,
     });
+    // Reads (and requests carrying an Idempotency-Key) are safe to retry
+    // while the api restarts; other writes are not retried automatically.
+    return method === "GET" || opts.headers?.["Idempotency-Key"] ? withRetry(doFetch) : doFetch();
   };
   const read = async (res: Response) => {
     const text = await res.text();
@@ -64,3 +72,19 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
 }
 
 export const storePath = (storeId: string, path = "") => `/admin/v1/stores/${storeId}${path}`;
+
+// download fetches an authenticated file (CSV, PDF) and saves it.
+export async function download(path: string, fallbackName: string) {
+  const res = await fetch(API_URL + path, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new ApiError(res.status, text ? JSON.parse(text) : {});
+  }
+  const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name ? decodeURIComponent(name) : fallbackName });
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

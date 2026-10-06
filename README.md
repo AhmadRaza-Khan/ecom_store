@@ -118,6 +118,22 @@ import/export in Shopify's product CSV layout (a Shopify export imports unchange
   `internal/catalog/taxonomy/names_ar.json`; deeper levels fall back to English.
 - Money in the API is decimal strings in the store currency (`"12.50"`), stored as minor units.
 
+## Inventory (phase 2: module 09)
+
+Admin → Products → Inventory: quantities per location (edit inline), state breakdown and adjustment
+history, low/out-of-stock filters, CSV import/export (SKU or barcode + location). Also Transfers,
+Purchase orders (suppliers, receiving with weighted-average cost, PDF via Gotenberg), Stock counts
+(barcode scanner or camera), and Settings → Locations / Inventory.
+
+- `internal/inventory`: every quantity change goes through `Engine.Apply` (sorted row locks, no
+  oversell for "deny" variants, levels + ledger in one transaction). The checkout/order flow
+  (Reserve → Commit → Fulfil, Release, CancelCommitted, Restock) and the Valkey `HotGuard` are ready
+  for modules 11 and 13. A nightly job verifies ledger sums against levels.
+- `internal/idempotency`: `Idempotency-Key` handling for stock-moving POSTs (replays the stored
+  response for 24h).
+- Existing stores got a "Main location" and inventory items for existing variants in the migration;
+  new stores get theirs during provisioning.
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

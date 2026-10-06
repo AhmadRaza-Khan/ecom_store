@@ -13,12 +13,20 @@
 	header_up X-Request-Id {http.request.uuid}
 }
 
+# The api restarts on every code change (air): while it's down or starting,
+# hold requests for up to 15s instead of answering 503 straight away.
+(api_upstream) {
+	import app_headers
+	health_uri /readyz
+	health_interval 2s
+	lb_try_duration 15s
+	lb_try_interval 250ms
+}
+
 api.ecom.test, accounts.ecom.test {
 	# Metrics and pprof live on the ops listener, never exposed here.
 	reverse_proxy host.docker.internal:8081 {
-		import app_headers
-		health_uri /readyz
-		health_interval 5s
+		import api_upstream
 	}
 }
 
@@ -26,16 +34,14 @@ admin.ecom.test {
 	# The BFF (OAuth code flow + refresh-token cookie) lives in the api binary.
 	handle /bff/* {
 		reverse_proxy host.docker.internal:8081 {
-			import app_headers
-			health_uri /readyz
-			health_interval 5s
+			import api_upstream
 		}
 	}
 	# The Admin API, same-origin for the SPA (no CORS preflights, no second
 	# certificate for the browser to trust). Routed to the api host inside the app.
 	handle_path /api/* {
 		reverse_proxy host.docker.internal:8081 {
-			import app_headers
+			import api_upstream
 			header_up Host api.ecom.test
 		}
 	}

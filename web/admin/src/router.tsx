@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter, Outlet, redirect } from "@tanstack/react-router";
+import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from "@tanstack/react-router";
 import { Chooser } from "./routes/Chooser";
 import { Onboarding } from "./routes/Onboarding";
 import { CreateStore } from "./routes/CreateStore";
@@ -6,18 +6,34 @@ import { Home, ComingSoon } from "./routes/Home";
 import { PartnerDashboard } from "./routes/Partner";
 import { Accept } from "./routes/Accept";
 import { StoreLayout } from "./components/Shell";
-import { GeneralSettings, PlanSettings, SettingsHub, StoreStatus } from "./routes/settings/Settings";
-import { UsersSettings } from "./routes/settings/Users";
-import { NotificationSettings } from "./routes/settings/Notifications";
-import { FilesSettings } from "./routes/settings/Files";
-import { ActivitySettings } from "./routes/settings/Activity";
-import { CustomDataSettings, MetaobjectEntries } from "./routes/settings/CustomData";
-import { ProductList } from "./routes/products/ProductList";
-import { ProductEditor } from "./routes/products/ProductEditor";
-import { CollectionEditor, CollectionList } from "./routes/products/Collections";
+
+// Feature pages load on demand (specs 07 §9: route-level code splitting).
+const GeneralSettings = lazyRouteComponent(() => import("./routes/settings/Settings"), "GeneralSettings");
+const PlanSettings = lazyRouteComponent(() => import("./routes/settings/Settings"), "PlanSettings");
+const SettingsHub = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsHub");
+const StoreStatus = lazyRouteComponent(() => import("./routes/settings/Settings"), "StoreStatus");
+const UsersSettings = lazyRouteComponent(() => import("./routes/settings/Users"), "UsersSettings");
+const NotificationSettings = lazyRouteComponent(() => import("./routes/settings/Notifications"), "NotificationSettings");
+const FilesSettings = lazyRouteComponent(() => import("./routes/settings/Files"), "FilesSettings");
+const ActivitySettings = lazyRouteComponent(() => import("./routes/settings/Activity"), "ActivitySettings");
+const CustomDataSettings = lazyRouteComponent(() => import("./routes/settings/CustomData"), "CustomDataSettings");
+const MetaobjectEntries = lazyRouteComponent(() => import("./routes/settings/CustomData"), "MetaobjectEntries");
+const ProductList = lazyRouteComponent(() => import("./routes/products/ProductList"), "ProductList");
+const ProductEditor = lazyRouteComponent(() => import("./routes/products/ProductEditor"), "ProductEditor");
+const CollectionEditor = lazyRouteComponent(() => import("./routes/products/Collections"), "CollectionEditor");
+const CollectionList = lazyRouteComponent(() => import("./routes/products/Collections"), "CollectionList");
+const InventoryPage = lazyRouteComponent(() => import("./routes/inventory/InventoryPage"), "InventoryPage");
+const TransferDetail = lazyRouteComponent(() => import("./routes/inventory/Transfers"), "TransferDetail");
+const TransferList = lazyRouteComponent(() => import("./routes/inventory/Transfers"), "TransferList");
+const PurchaseOrderDetail = lazyRouteComponent(() => import("./routes/inventory/PurchaseOrders"), "PurchaseOrderDetail");
+const PurchaseOrderList = lazyRouteComponent(() => import("./routes/inventory/PurchaseOrders"), "PurchaseOrderList");
+const CountDetail = lazyRouteComponent(() => import("./routes/inventory/Counts"), "CountDetail");
+const CountList = lazyRouteComponent(() => import("./routes/inventory/Counts"), "CountList");
+const InventorySettings = lazyRouteComponent(() => import("./routes/settings/Locations"), "InventorySettings");
+const LocationsSettings = lazyRouteComponent(() => import("./routes/settings/Locations"), "LocationsSettings");
 
 const root = createRootRoute({ component: Outlet });
-const r = (path: string, component: () => React.ReactNode, parent: typeof root | typeof store = root) =>
+const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store = root) =>
   createRoute({ getParentRoute: () => parent, path, component });
 
 const index = createRoute({ getParentRoute: () => root, path: "/", beforeLoad: () => { throw redirect({ to: "/stores" }); } });
@@ -54,6 +70,15 @@ const routeTree = root.addChildren([
     r("/collections", CollectionList, store),
     r("/collections/$collectionId", CollectionEditor, store),
     r("/content/metaobjects/$type", MetaobjectEntries, store),
+    r("/inventory", InventoryPage, store),
+    r("/inventory/counts", CountList, store),
+    r("/inventory/counts/$countId", CountDetail, store),
+    r("/transfers", TransferList, store),
+    r("/transfers/$transferId", TransferDetail, store),
+    r("/purchase-orders", PurchaseOrderList, store),
+    r("/purchase-orders/$poId", PurchaseOrderDetail, store),
+    r("/settings/locations", LocationsSettings, store),
+    r("/settings/inventory", InventorySettings, store),
     r("$", ComingSoon, store), // modules not built yet
   ]),
 ]);

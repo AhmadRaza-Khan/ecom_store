@@ -335,8 +335,9 @@ func (s *Service) runImport(ctx context.Context, a ImportArgs, progress func(int
 		}
 		p.rows, p.rowNums = append(p.rows, rec), append(p.rowNums, rowNum)
 	}
-	if _, ok := col["inventory_qty"]; ok {
-		res.Notes = append(res.Notes, "Inventory quantities are imported once inventory tracking is available.")
+	_, hasQty := col["inventory_qty"]
+	if hasQty && s.inventoryHooks() == nil {
+		res.Notes = append(res.Notes, "Inventory quantities were not imported (inventory tracking is unavailable).")
 	}
 	var allErrors []rowError
 	fail := func(p *csvProduct, msg string) {
@@ -348,7 +349,7 @@ func (s *Service) runImport(ctx context.Context, a ImportArgs, progress func(int
 		if err != nil {
 			fail(p, err.Error())
 		} else {
-			created, updated, n, err := s.upsertImported(ctx, in, images, a.Input.UpdateExisting)
+			pid, created, updated, n, err := s.upsertImported(ctx, in, images, a.Input.UpdateExisting)
 			switch {
 			case err != nil:
 				fail(p, errMessage(err))
@@ -361,6 +362,11 @@ func (s *Service) runImport(ctx context.Context, a ImportArgs, progress func(int
 				allErrors = append(allErrors, rowError{Row: p.firstRow, Handle: p.handle, Message: "A product with this handle already exists (skipped)."})
 			}
 			res.Images += n
+			if hasQty && (created || updated) {
+				if err := s.importStock(ctx, pid, p, get); err != nil {
+					fail(p, "Product saved, but its stock couldn't be set: "+errMessage(err))
+				}
+			}
 		}
 		if (i+1)%25 == 0 || i == len(order)-1 {
 			if err := progress(i + 1); err != nil {
@@ -378,6 +384,60 @@ func (s *Service) runImport(ctx context.Context, a ImportArgs, progress func(int
 		}
 	}
 	return res, nil
+}
+
+// importStock sets each imported variant's available quantity at the first
+// location ("Variant Inventory Qty"), matching variants by option values.
+func (s *Service) importStock(ctx context.Context, productID uuid.UUID, p *csvProduct, get func([]string, string) string) error {
+	h := s.inventoryHooks()
+	if h == nil {
+		return nil
+	}
+	names := []string{get(p.rows[0], "option1_name"), get(p.rows[0], "option2_name"), get(p.rows[0], "option3_name")}
+	noOptions := names[0] == "" || (strings.EqualFold(names[0], "Title") && strings.EqualFold(get(p.rows[0], "option1_value"), "Default Title"))
+	qty := map[string]int{}
+	for _, rec := range p.rows {
+		raw := get(rec, "inventory_qty")
+		if raw == "" {
+			continue
+		}
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 {
+			continue
+		}
+		key := ""
+		if !noOptions {
+			key = strings.ToLower(strings.Join([]string{get(rec, "option1_value"), get(rec, "option2_value"), get(rec, "option3_value")}, "\x00"))
+		}
+		qty[key] = n
+	}
+	if len(qty) == 0 {
+		return nil
+	}
+	return s.inStore(ctx, func(tx db.TenantTx, q *catalogdb.Queries) error {
+		vs, err := q.ProductVariants(ctx, productID)
+		if err != nil {
+			return err
+		}
+		for _, v := range vs {
+			key := ""
+			if !noOptions {
+				parts := []string{"", "", ""}
+				for i, o := range []*string{v.Option1, v.Option2, v.Option3} {
+					if o != nil {
+						parts[i] = *o
+					}
+				}
+				key = strings.ToLower(strings.Join(parts, "\x00"))
+			}
+			if n, ok := qty[key]; ok {
+				if err := h.SetInitialStock(ctx, tx, v.ID, n); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
 }
 
 func errMessage(err error) string {
@@ -524,7 +584,7 @@ func (s *Service) categoryByName(ctx context.Context, name string) (string, bool
 }
 
 // upsertImported creates or updates one product (its own transaction).
-func (s *Service) upsertImported(ctx context.Context, in ProductInput, images []importImage, update bool) (created, updated bool, imagesQueued int, err error) {
+func (s *Service) upsertImported(ctx context.Context, in ProductInput, images []importImage, update bool) (pid uuid.UUID, created, updated bool, imagesQueued int, err error) {
 	var existing *catalogdb.Product
 	if in.Handle != "" {
 		err := s.inStore(ctx, func(_ db.TenantTx, q *catalogdb.Queries) error {
@@ -538,23 +598,22 @@ func (s *Service) upsertImported(ctx context.Context, in ProductInput, images []
 			return err
 		})
 		if err != nil {
-			return false, false, 0, err
+			return uuid.Nil, false, false, 0, err
 		}
 	}
-	var pid uuid.UUID
 	switch {
 	case existing == nil:
 		p, err := s.Create(ctx, in)
 		if err != nil {
-			return false, false, 0, err
+			return uuid.Nil, false, false, 0, err
 		}
 		pid, created = p.ID, true
 	case !update:
-		return false, false, 0, nil
+		return uuid.Nil, false, false, 0, nil
 	default:
 		cur, err := s.Get(ctx, existing.ID)
 		if err != nil {
-			return false, false, 0, err
+			return uuid.Nil, false, false, 0, err
 		}
 		// Keep variant ids (and inventory) by matching option values.
 		byTitle := map[string]uuid.UUID{}
@@ -569,7 +628,7 @@ func (s *Service) upsertImported(ctx context.Context, in ProductInput, images []
 		}
 		in.Version = cur.Version
 		if _, err := s.Update(ctx, existing.ID, in); err != nil {
-			return false, false, 0, err
+			return uuid.Nil, false, false, 0, err
 		}
 		pid, updated = existing.ID, true
 		if len(cur.Media) > 0 {
@@ -596,7 +655,7 @@ func (s *Service) upsertImported(ctx context.Context, in ProductInput, images []
 			imagesQueued++
 		}
 	}
-	return created, updated, imagesQueued, nil
+	return pid, created, updated, imagesQueued, nil
 }
 
 func (s *Service) writeErrorsFile(ctx context.Context, key string, rows []rowError) error {

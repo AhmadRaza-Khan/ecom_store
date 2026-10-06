@@ -58,6 +58,8 @@ var (
 type InventoryHooks interface {
 	VariantsCreated(ctx context.Context, tx db.TenantTx, variants []VariantRef) error
 	VariantsDeleted(ctx context.Context, tx db.TenantTx, inventoryItemIDs []uuid.UUID) error
+	// SetInitialStock sets available at the first location (CSV imports).
+	SetInitialStock(ctx context.Context, tx db.TenantTx, variantID uuid.UUID, qty int) error
 }
 
 type VariantRef struct {

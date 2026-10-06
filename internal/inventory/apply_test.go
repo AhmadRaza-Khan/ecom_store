@@ -150,7 +150,10 @@ func TestReservationLifecycle(t *testing.T) {
 		require.Equal(t, e.loc, lines[0].LocationID, "allocation picks the location with stock")
 		return err
 	})
-	in(func(tx db.TenantTx) error { _, err := e.engine.Reserve(e.ctx, tx, co2, []Line{{ItemID: item, LocationID: e.loc, Qty: 2}}, time.Minute); return err })
+	in(func(tx db.TenantTx) error {
+		_, err := e.engine.Reserve(e.ctx, tx, co2, []Line{{ItemID: item, LocationID: e.loc, Qty: 2}}, time.Minute)
+		return err
+	})
 	assert.Equal(t, Level{Available: 5, Reserved: 5}, e.level(item, e.loc))
 
 	in(func(tx db.TenantTx) error { return e.engine.Commit(e.ctx, tx, co1, order) })
@@ -158,9 +161,15 @@ func TestReservationLifecycle(t *testing.T) {
 	in(func(tx db.TenantTx) error { return e.engine.Release(e.ctx, tx, co2) }) // idempotent
 	assert.Equal(t, Level{Available: 7, Committed: 3}, e.level(item, e.loc))
 
-	in(func(tx db.TenantTx) error { return e.engine.Fulfil(e.ctx, tx, order, []Line{{ItemID: item, LocationID: e.loc, Qty: 2}}) })
-	in(func(tx db.TenantTx) error { return e.engine.CancelCommitted(e.ctx, tx, order, []Line{{ItemID: item, LocationID: e.loc, Qty: 1}}) })
-	in(func(tx db.TenantTx) error { return e.engine.Restock(e.ctx, tx, "return", "r1", []Line{{ItemID: item, LocationID: e.loc, Qty: 1}}) })
+	in(func(tx db.TenantTx) error {
+		return e.engine.Fulfil(e.ctx, tx, order, []Line{{ItemID: item, LocationID: e.loc, Qty: 2}})
+	})
+	in(func(tx db.TenantTx) error {
+		return e.engine.CancelCommitted(e.ctx, tx, order, []Line{{ItemID: item, LocationID: e.loc, Qty: 1}})
+	})
+	in(func(tx db.TenantTx) error {
+		return e.engine.Restock(e.ctx, tx, "return", "r1", []Line{{ItemID: item, LocationID: e.loc, Qty: 1}})
+	})
 	assert.Equal(t, Level{Available: 9}, e.level(item, e.loc))
 	e.ledgerMatches()
 

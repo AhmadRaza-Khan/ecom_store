@@ -505,8 +505,9 @@ func (s *Service) httpPOPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/pdf")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Disposition", storage.Attachment(name))
-	_, _ = w.Write(body)
+	_, _ = w.Write(body) //nolint:gosec // G705: a PDF rendered by Gotenberg, served as an attachment with nosniff
 }
 
 // ---------- counts ----------

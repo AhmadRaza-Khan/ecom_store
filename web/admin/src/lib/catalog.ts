@@ -5,6 +5,7 @@ export type Variant = {
   id?: string; title?: string; options: string[]; sku: string; barcode: string; price: string; compare_at_price: string | null;
   cost?: string | null; taxable: boolean; tax_code: string; requires_shipping: boolean; weight: number; weight_unit: string;
   inventory_policy: string; image_media_id: string | null; hs_code: string; country_of_origin: string | null; inventory_item_id?: string | null;
+  inventory_tracked?: boolean;
 };
 
 export type Media = { id: string; kind: string; asset_id?: string; external_url?: string; alt: string; position: number; url?: string; preview?: string; status?: string };

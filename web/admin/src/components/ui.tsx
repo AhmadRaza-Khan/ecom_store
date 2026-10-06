@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
 import { useBlocker } from "@tanstack/react-router";
 import { useI18n } from "../lib/i18n";
 import { ApiError } from "../lib/api";
@@ -104,7 +104,7 @@ export function Field({ label, hint, error, children, optional }: { label: React
 }
 
 const inputCls = "block w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm shadow-xs focus:border-stone-500 focus:outline-none focus:ring-2 focus:ring-stone-200 disabled:bg-stone-50";
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
+export function Input(props: ComponentProps<"input">) {
   return <input {...props} className={cx(inputCls, props.className)} />;
 }
 export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {

@@ -22,8 +22,8 @@ export function regenerate(options: ProductOption[], old: Variant[]): Variant[] 
   });
 }
 
-export function VariantsCard({ options, variants, currency, onChange }: {
-  options: ProductOption[]; variants: Variant[]; currency: string;
+export function VariantsCard({ options, variants, currency, onChange, stock }: {
+  options: ProductOption[]; variants: Variant[]; currency: string; stock?: Record<string, number>;
   onChange: (options: ProductOption[], variants: Variant[]) => void;
 }) {
   const { t } = useI18n();
@@ -91,6 +91,7 @@ export function VariantsCard({ options, variants, currency, onChange }: {
                   <th className="px-2 py-2 text-start font-medium">{t("product.price")} ({currency})</th>
                   <th className="px-2 py-2 text-start font-medium">{t("product.sku")}</th>
                   <th className="px-2 py-2 text-start font-medium">{t("product.barcode")}</th>
+                  {stock && <th className="px-4 py-2 text-end font-medium">{t("inv.col.available")}</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
@@ -100,6 +101,7 @@ export function VariantsCard({ options, variants, currency, onChange }: {
                     <td className="px-2 py-1.5"><Input inputMode="decimal" dir="ltr" className="w-28" value={v.price} onChange={(e) => setVariant(i, { price: e.target.value })} aria-label={`${t("product.price")} ${v.options.join(" / ")}`} /></td>
                     <td className="px-2 py-1.5"><Input dir="ltr" className="w-32" value={v.sku} onChange={(e) => setVariant(i, { sku: e.target.value })} aria-label={`${t("product.sku")} ${v.options.join(" / ")}`} /></td>
                     <td className="px-2 py-1.5"><Input dir="ltr" className="w-36" value={v.barcode} onChange={(e) => setVariant(i, { barcode: e.target.value })} aria-label={`${t("product.barcode")} ${v.options.join(" / ")}`} /></td>
+                    {stock && <td className="px-4 py-1.5 text-end">{v.inventory_item_id && stock[v.inventory_item_id] !== undefined ? stock[v.inventory_item_id] : "—"}</td>}
                   </tr>
                 ))}
               </tbody>

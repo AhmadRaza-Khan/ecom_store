@@ -22,8 +22,27 @@ export function redirectToLogin(opts: { signup?: boolean; stepUp?: boolean } = {
   throw new SignedOut();
 }
 
+// Transient: the api is restarting (dev hot reload, deploys) or a proxy hiccup.
+export const transient = (status: number) => status === 502 || status === 503 || status === 504;
+
+// withRetry retries network errors and transient statuses with backoff
+// (0.5s, 1s, 2s, 4s, 4s: ~11.5s), then gives up with the last result.
+export async function withRetry(send: () => Promise<Response>): Promise<Response> {
+  let delay = 500;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await send();
+      if (!transient(res.status) || attempt >= 5) return res;
+    } catch (e) {
+      if (attempt >= 5) throw e;
+    }
+    await new Promise((r) => setTimeout(r, delay));
+    delay = Math.min(delay * 2, 4000);
+  }
+}
+
 async function refresh(): Promise<string> {
-  const res = await fetch("/bff/token", { method: "POST", headers: bffHeaders, credentials: "same-origin" });
+  const res = await withRetry(() => fetch("/bff/token", { method: "POST", headers: bffHeaders, credentials: "same-origin" }));
   if (res.status === 401) throw new SignedOut();
   if (!res.ok) throw new Error(`token refresh failed (${res.status})`);
   const body = (await res.json()) as { access_token: string; expires_in: number };

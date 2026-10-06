@@ -169,7 +169,7 @@ func severityOf(typ string) string {
 	switch typ {
 	case "trial_ended":
 		return "critical"
-	case "trial_ending":
+	case "trial_ending", "inventory_low_stock":
 		return "warning"
 	case "store_welcome", "collaborator_approved":
 		return "success"

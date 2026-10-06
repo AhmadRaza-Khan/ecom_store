@@ -1,8 +1,10 @@
 import type { Key } from "./en";
 import catalogAr from "./catalog.ar";
+import inventoryAr from "./inventory.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
+  ...inventoryAr,
   "app.name": "ecom",
   "common.save": "حفظ",
   "common.discard": "تجاهل",

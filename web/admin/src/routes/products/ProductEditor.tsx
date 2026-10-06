@@ -12,6 +12,7 @@ import { MediaCard } from "./MediaCard";
 import { CategoryPicker } from "./CategoryPicker";
 import { draftOf, metaKey, MetafieldsCard, toValue, type MetaDrafts } from "./MetafieldsCard";
 import { statusTone } from "./ProductList";
+import { StockEditor, useItemLevels } from "./InventoryCard";
 import type { Key } from "../../locales/en";
 
 const RichText = lazy(() => import("../../components/RichText"));
@@ -145,6 +146,14 @@ export function ProductEditor() {
     onError: (e) => toast(e.message, true),
   });
 
+  const itemIds = (product.data?.variants ?? []).map((v) => v.inventory_item_id).filter((x): x is string => !!x);
+  const levels = useItemLevels(form.options.length > 0 ? itemIds : []);
+  const stock = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const [item, ls] of Object.entries(levels.data ?? {})) out[item] = ls.reduce((s, l) => s + l.available, 0);
+    return out;
+  }, [levels.data]);
+
   const margin = useMemo(() => {
     const p = Number(v0.price), c = Number(v0.cost);
     if (!v0.cost || !p) return null;
@@ -222,7 +231,8 @@ export function ProductEditor() {
                   <Field label={t("product.barcode")} optional><Input dir="ltr" value={v0.barcode} disabled={disabled} onChange={(e) => setV0({ barcode: e.target.value })} /></Field>
                 </div>
                 <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.inventory_policy === "continue"} disabled={disabled} onChange={(e) => setV0({ inventory_policy: e.target.checked ? "continue" : "deny" })} />{t("product.continue_selling")}</label>
-                <p className="mt-2 text-xs text-stone-500">{t("product.inventory_soon")}</p>
+                {v0.inventory_item_id ? <StockEditor itemId={v0.inventory_item_id} tracked={product.data?.variants[0]?.inventory_tracked ?? !form.gift_card} />
+                  : <p className="mt-2 text-xs text-stone-500">{t("product.media_save_first")}</p>}
               </Card>
               <Card title={t("product.shipping")}>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.requires_shipping} disabled={disabled} onChange={(e) => setV0({ requires_shipping: e.target.checked })} />{t("product.physical")}</label>
@@ -242,7 +252,7 @@ export function ProductEditor() {
             </>
           )}
 
-          <VariantsCard options={form.options} variants={form.variants} currency={currency}
+          <VariantsCard options={form.options} variants={form.variants} currency={currency} stock={stock}
             onChange={(options, variants) => setForm((f) => ({ ...f, options, variants }))} />
 
           {(definitions.data?.data.length ?? 0) > 0 && <MetafieldsCard definitions={definitions.data!.data} drafts={meta} onChange={setMeta} />}

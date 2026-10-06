@@ -12,6 +12,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
 	"github.com/ecom-platform/ecom/internal/identity"
+	"github.com/ecom-platform/ecom/internal/inventory"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/partner"
@@ -31,6 +32,8 @@ type Config struct {
 	TrialAllowsLaunch bool `env:"TRIAL_ALLOWS_LAUNCH" envDefault:"false"`
 	// STOREFRONT_PUBLIC_PORT: local only (Caddy listens on 8443).
 	StorefrontPort string `env:"STOREFRONT_PUBLIC_PORT"`
+	// GOTENBERG_URL renders PDFs (purchase orders, later invoices).
+	GotenbergURL string `env:"GOTENBERG_URL"`
 }
 
 type Deps struct {
@@ -45,13 +48,14 @@ type Deps struct {
 }
 
 type Services struct {
-	Billing *billing.Service
-	Authz   *authz.Service
-	Notify  *notify.Service
-	Stores  *store.Service
-	Partner *partner.Service
-	Media   *media.Service
-	Catalog *catalog.Service
+	Billing   *billing.Service
+	Authz     *authz.Service
+	Notify    *notify.Service
+	Stores    *store.Service
+	Partner   *partner.Service
+	Media     *media.Service
+	Catalog   *catalog.Service
+	Inventory *inventory.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -67,6 +71,9 @@ func Build(c Config, d Deps) *Services {
 	bill.SetNotifier(n)
 	n.SetStores(st)
 	st.SetOrgs(p)
+	inv := inventory.NewService(inventory.Config{GotenbergURL: c.GotenbergURL}, d.Tenant, d.Platform, d.Jobs, d.Cache, bill, ms, d.Log)
+	cat.SetInventory(inv)
+	st.RegisterStep(inv.ProvisioningStep())
 	st.RegisterGuideCheck("add_product", cat.HasProducts)
-	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat}
+	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv}
 }

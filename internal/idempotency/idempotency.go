@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
@@ -113,6 +114,7 @@ func Wrap(tdb *db.TenantDB, required bool, next http.HandlerFunc) http.HandlerFu
 			return
 		}
 		if replay != nil {
+			audit.Replayed(ctx) // the original request was audited
 			w.Header().Set("Idempotent-Replayed", "true")
 			if len(replay.body) > 0 && string(replay.body) != "null" {
 				w.Header().Set("Content-Type", "application/json")
@@ -168,4 +170,3 @@ func CleanupJob() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Hour),
 		func() (river.JobArgs, *river.InsertOpts) { return CleanupArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})
 }
-

@@ -101,6 +101,7 @@ type VariantView struct {
 	WeightUnit       string     `json:"weight_unit"`
 	WeightGrams      int32      `json:"weight_grams"`
 	InventoryItemID  *uuid.UUID `json:"inventory_item_id"`
+	InventoryTracked *bool      `json:"inventory_tracked,omitempty"`
 	InventoryPolicy  string     `json:"inventory_policy"`
 	ImageMediaID     *uuid.UUID `json:"image_media_id"`
 	Position         int32      `json:"position"`
@@ -605,6 +606,25 @@ func (s *Service) writeChildren(ctx context.Context, tx db.TenantTx, q *catalogd
 	for _, v := range existing {
 		byID[v.ID] = v
 	}
+	// Variants leaving the product: inventory writes their stock off in the
+	// ledger first (deleting the variant cascades to its inventory item).
+	kept := map[uuid.UUID]bool{}
+	for _, id := range n.inputIDs {
+		if id != nil {
+			kept[*id] = true
+		}
+	}
+	var leaving []uuid.UUID
+	for _, v := range existing {
+		if !kept[v.ID] && v.InventoryItemID != nil {
+			leaving = append(leaving, *v.InventoryItemID)
+		}
+	}
+	if h := s.inventoryHooks(); h != nil && len(leaving) > 0 {
+		if err := h.VariantsDeleted(ctx, tx, leaving); err != nil {
+			return err
+		}
+	}
 	if len(existing) > 0 {
 		if err := q.ClearVariantOptions(ctx, p.ID); err != nil {
 			return err
@@ -643,26 +663,12 @@ func (s *Service) writeChildren(ctx context.Context, tx db.TenantTx, q *catalogd
 		keep = append(keep, vid)
 		created = append(created, VariantRef{VariantID: vid, ProductID: p.ID, SKU: v.Sku, Tracked: !n.in.GiftCard})
 	}
-	removed, err := q.DeleteVariantsExcept(ctx, catalogdb.DeleteVariantsExceptParams{ProductID: p.ID, Keep: keep})
-	if err != nil {
+	if _, err := q.DeleteVariantsExcept(ctx, catalogdb.DeleteVariantsExceptParams{ProductID: p.ID, Keep: keep}); err != nil {
 		return err
 	}
-	if h := s.inventoryHooks(); h != nil {
-		if len(created) > 0 {
-			if err := h.VariantsCreated(ctx, tx, created); err != nil {
-				return err
-			}
-		}
-		var items []uuid.UUID
-		for _, r := range removed {
-			if r.InventoryItemID != nil {
-				items = append(items, *r.InventoryItemID)
-			}
-		}
-		if len(items) > 0 {
-			if err := h.VariantsDeleted(ctx, tx, items); err != nil {
-				return err
-			}
+	if h := s.inventoryHooks(); h != nil && len(created) > 0 {
+		if err := h.VariantsCreated(ctx, tx, created); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -729,8 +735,25 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries
 		return out, err
 	}
 	cost := canSeeCost(ctx)
+	tracked := map[uuid.UUID]bool{}
+	if rows, err := tx.Query(ctx, `SELECT id, tracked FROM inventory_items WHERE variant_id = ANY(SELECT id FROM variants WHERE product_id = $1)`, p.ID); err == nil {
+		for rows.Next() {
+			var id uuid.UUID
+			var t bool
+			if rows.Scan(&id, &t) == nil {
+				tracked[id] = t
+			}
+		}
+		rows.Close()
+	}
 	for _, v := range vs {
-		out.Variants = append(out.Variants, variantView(v, currency, cost))
+		vv := variantView(v, currency, cost)
+		if v.InventoryItemID != nil {
+			if t, ok := tracked[*v.InventoryItemID]; ok {
+				vv.InventoryTracked = &t
+			}
+		}
+		out.Variants = append(out.Variants, vv)
 	}
 	if out.Media, err = s.mediaViews(ctx, tx, q, p.ID); err != nil {
 		return out, err
