@@ -116,3 +116,10 @@ sql:
         <<: *go
         package: catalogdb
         out: internal/catalog/catalogdb
+  - <<: *base
+    queries: db/queries/inventory
+    gen:
+      go:
+        <<: *go
+        package: inventorydb
+        out: internal/inventory/inventorydb

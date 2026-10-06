@@ -51,6 +51,9 @@ type Event struct {
 type DispatchArgs struct {
 	jobs.Store
 	Event Event `json:"event"`
+	// DedupeKey identifies debounced events (EmitDebounced): only this field
+	// counts for uniqueness, so one event per key and period is dispatched.
+	DedupeKey string `json:"dedupe_key,omitempty" river:"unique"`
 }
 
 func (DispatchArgs) Kind() string { return "event.dispatch" }
@@ -89,10 +92,27 @@ func (e Emitter) Emit(ctx context.Context, tx db.TenantTx, typ string, res Resou
 		}
 		raw = b
 	}
+	_, err := jobs.InsertForStore(ctx, e.Jobs, tx, DispatchArgs{Store: jobs.Store{ID: tx.StoreID()}, Event: e.event(ctx, tx, typ, res, raw)}, nil)
+	return err
+}
+
+func (Emitter) event(ctx context.Context, tx db.TenantTx, typ string, res Resource, raw json.RawMessage) Event {
 	a := audit.ActorFrom(ctx)
-	ev := Event{ID: ids.New(), Type: typ, StoreID: tx.StoreID(), OccurredAt: time.Now().UTC(),
-		Actor: Actor{Type: a.Type, ID: a.ID}, Resource: res, Data: raw}
-	_, err := jobs.InsertForStore(ctx, e.Jobs, tx, DispatchArgs{Store: jobs.Store{ID: tx.StoreID()}, Event: ev}, nil)
+	return Event{ID: ids.New(), Type: typ, StoreID: tx.StoreID(), OccurredAt: time.Now().UTC(),
+		Actor: Actor{Type: a.Type, ID: a.ID}, Resource: res}.withData(raw)
+}
+
+func (e Event) withData(raw json.RawMessage) Event { e.Data = raw; return e }
+
+// EmitDebounced emits at most one event per resource and type within period
+// (specs 09 §7: inventory_level.updated debounced per item per 2s). Later
+// events in the window are dropped, so subscribers must reload current state.
+func (e Emitter) EmitDebounced(ctx context.Context, tx db.TenantTx, typ string, res Resource, period time.Duration) error {
+	args := DispatchArgs{Store: jobs.Store{ID: tx.StoreID()}, Event: e.event(ctx, tx, typ, res, nil),
+		DedupeKey: tx.StoreID().String() + "/" + typ + "/" + res.Type + "/" + res.ID}
+	opts := args.InsertOpts()
+	opts.UniqueOpts = river.UniqueOpts{ByArgs: true, ByPeriod: period}
+	_, err := jobs.InsertForStore(ctx, e.Jobs, tx, args, &opts)
 	return err
 }
 

@@ -515,6 +515,201 @@ func (e InventoryPolicy) Valid() bool {
 	return false
 }
 
+type InventoryReason string
+
+const (
+	InventoryReasonReceived           InventoryReason = "received"
+	InventoryReasonCorrection         InventoryReason = "correction"
+	InventoryReasonSale               InventoryReason = "sale"
+	InventoryReasonReturnRestock      InventoryReason = "return_restock"
+	InventoryReasonDamaged            InventoryReason = "damaged"
+	InventoryReasonShrinkage          InventoryReason = "shrinkage"
+	InventoryReasonTransferOut        InventoryReason = "transfer_out"
+	InventoryReasonTransferIn         InventoryReason = "transfer_in"
+	InventoryReasonReservation        InventoryReason = "reservation"
+	InventoryReasonReservationRelease InventoryReason = "reservation_release"
+	InventoryReasonFulfillment        InventoryReason = "fulfillment"
+	InventoryReasonCycleCount         InventoryReason = "cycle_count"
+	InventoryReasonPromotion          InventoryReason = "promotion"
+	InventoryReasonMovement           InventoryReason = "movement"
+	InventoryReasonOther              InventoryReason = "other"
+)
+
+func (e *InventoryReason) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = InventoryReason(s)
+	case string:
+		*e = InventoryReason(s)
+	default:
+		return fmt.Errorf("unsupported scan type for InventoryReason: %T", src)
+	}
+	return nil
+}
+
+type NullInventoryReason struct {
+	InventoryReason InventoryReason `json:"inventory_reason"`
+	Valid           bool            `json:"valid"` // Valid is true if InventoryReason is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullInventoryReason) Scan(value interface{}) error {
+	if value == nil {
+		ns.InventoryReason, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.InventoryReason.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullInventoryReason) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.InventoryReason), nil
+}
+
+func (e InventoryReason) Valid() bool {
+	switch e {
+	case InventoryReasonReceived,
+		InventoryReasonCorrection,
+		InventoryReasonSale,
+		InventoryReasonReturnRestock,
+		InventoryReasonDamaged,
+		InventoryReasonShrinkage,
+		InventoryReasonTransferOut,
+		InventoryReasonTransferIn,
+		InventoryReasonReservation,
+		InventoryReasonReservationRelease,
+		InventoryReasonFulfillment,
+		InventoryReasonCycleCount,
+		InventoryReasonPromotion,
+		InventoryReasonMovement,
+		InventoryReasonOther:
+		return true
+	}
+	return false
+}
+
+type InventoryState string
+
+const (
+	InventoryStateAvailable      InventoryState = "available"
+	InventoryStateCommitted      InventoryState = "committed"
+	InventoryStateReserved       InventoryState = "reserved"
+	InventoryStateIncoming       InventoryState = "incoming"
+	InventoryStateDamaged        InventoryState = "damaged"
+	InventoryStateSafetyStock    InventoryState = "safety_stock"
+	InventoryStateQualityControl InventoryState = "quality_control"
+)
+
+func (e *InventoryState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = InventoryState(s)
+	case string:
+		*e = InventoryState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for InventoryState: %T", src)
+	}
+	return nil
+}
+
+type NullInventoryState struct {
+	InventoryState InventoryState `json:"inventory_state"`
+	Valid          bool           `json:"valid"` // Valid is true if InventoryState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullInventoryState) Scan(value interface{}) error {
+	if value == nil {
+		ns.InventoryState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.InventoryState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullInventoryState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.InventoryState), nil
+}
+
+func (e InventoryState) Valid() bool {
+	switch e {
+	case InventoryStateAvailable,
+		InventoryStateCommitted,
+		InventoryStateReserved,
+		InventoryStateIncoming,
+		InventoryStateDamaged,
+		InventoryStateSafetyStock,
+		InventoryStateQualityControl:
+		return true
+	}
+	return false
+}
+
+type InventoryTransferStatus string
+
+const (
+	InventoryTransferStatusDraft             InventoryTransferStatus = "draft"
+	InventoryTransferStatusInTransit         InventoryTransferStatus = "in_transit"
+	InventoryTransferStatusPartiallyReceived InventoryTransferStatus = "partially_received"
+	InventoryTransferStatusReceived          InventoryTransferStatus = "received"
+	InventoryTransferStatusCancelled         InventoryTransferStatus = "cancelled"
+)
+
+func (e *InventoryTransferStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = InventoryTransferStatus(s)
+	case string:
+		*e = InventoryTransferStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for InventoryTransferStatus: %T", src)
+	}
+	return nil
+}
+
+type NullInventoryTransferStatus struct {
+	InventoryTransferStatus InventoryTransferStatus `json:"inventory_transfer_status"`
+	Valid                   bool                    `json:"valid"` // Valid is true if InventoryTransferStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullInventoryTransferStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.InventoryTransferStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.InventoryTransferStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullInventoryTransferStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.InventoryTransferStatus), nil
+}
+
+func (e InventoryTransferStatus) Valid() bool {
+	switch e {
+	case InventoryTransferStatusDraft,
+		InventoryTransferStatusInTransit,
+		InventoryTransferStatusPartiallyReceived,
+		InventoryTransferStatusReceived,
+		InventoryTransferStatusCancelled:
+		return true
+	}
+	return false
+}
+
 type MemberKind string
 
 const (
@@ -1000,6 +1195,118 @@ func (e ProductStatus) Valid() bool {
 	return false
 }
 
+type PurchaseOrderStatus string
+
+const (
+	PurchaseOrderStatusDraft             PurchaseOrderStatus = "draft"
+	PurchaseOrderStatusOrdered           PurchaseOrderStatus = "ordered"
+	PurchaseOrderStatusPartiallyReceived PurchaseOrderStatus = "partially_received"
+	PurchaseOrderStatusReceived          PurchaseOrderStatus = "received"
+	PurchaseOrderStatusClosed            PurchaseOrderStatus = "closed"
+	PurchaseOrderStatusCancelled         PurchaseOrderStatus = "cancelled"
+)
+
+func (e *PurchaseOrderStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PurchaseOrderStatus(s)
+	case string:
+		*e = PurchaseOrderStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PurchaseOrderStatus: %T", src)
+	}
+	return nil
+}
+
+type NullPurchaseOrderStatus struct {
+	PurchaseOrderStatus PurchaseOrderStatus `json:"purchase_order_status"`
+	Valid               bool                `json:"valid"` // Valid is true if PurchaseOrderStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPurchaseOrderStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.PurchaseOrderStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PurchaseOrderStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPurchaseOrderStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PurchaseOrderStatus), nil
+}
+
+func (e PurchaseOrderStatus) Valid() bool {
+	switch e {
+	case PurchaseOrderStatusDraft,
+		PurchaseOrderStatusOrdered,
+		PurchaseOrderStatusPartiallyReceived,
+		PurchaseOrderStatusReceived,
+		PurchaseOrderStatusClosed,
+		PurchaseOrderStatusCancelled:
+		return true
+	}
+	return false
+}
+
+type StockCountStatus string
+
+const (
+	StockCountStatusOpen      StockCountStatus = "open"
+	StockCountStatusApplied   StockCountStatus = "applied"
+	StockCountStatusCancelled StockCountStatus = "cancelled"
+)
+
+func (e *StockCountStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = StockCountStatus(s)
+	case string:
+		*e = StockCountStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for StockCountStatus: %T", src)
+	}
+	return nil
+}
+
+type NullStockCountStatus struct {
+	StockCountStatus StockCountStatus `json:"stock_count_status"`
+	Valid            bool             `json:"valid"` // Valid is true if StockCountStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullStockCountStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.StockCountStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.StockCountStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullStockCountStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.StockCountStatus), nil
+}
+
+func (e StockCountStatus) Valid() bool {
+	switch e {
+	case StockCountStatusOpen,
+		StockCountStatusApplied,
+		StockCountStatusCancelled:
+		return true
+	}
+	return false
+}
+
 type StoreStatus string
 
 const (
@@ -1441,6 +1748,113 @@ type IdempotencyKey struct {
 	ExpiresAt    time.Time `json:"expires_at"`
 }
 
+type InventoryAdjustment struct {
+	StoreID         uuid.UUID       `json:"store_id"`
+	ID              uuid.UUID       `json:"id"`
+	InventoryItemID uuid.UUID       `json:"inventory_item_id"`
+	LocationID      uuid.UUID       `json:"location_id"`
+	State           InventoryState  `json:"state"`
+	Delta           int32           `json:"delta"`
+	QuantityAfter   int32           `json:"quantity_after"`
+	Reason          InventoryReason `json:"reason"`
+	ReferenceType   string          `json:"reference_type"`
+	ReferenceID     string          `json:"reference_id"`
+	ActorType       string          `json:"actor_type"`
+	ActorID         string          `json:"actor_id"`
+	ActorName       string          `json:"actor_name"`
+	Note            string          `json:"note"`
+	CreatedAt       time.Time       `json:"created_at"`
+}
+
+type InventoryItem struct {
+	StoreID           uuid.UUID `json:"store_id"`
+	ID                uuid.UUID `json:"id"`
+	VariantID         uuid.UUID `json:"variant_id"`
+	Tracked           bool      `json:"tracked"`
+	LowStockThreshold *int32    `json:"low_stock_threshold"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+type InventoryLevel struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	InventoryItemID uuid.UUID `json:"inventory_item_id"`
+	LocationID      uuid.UUID `json:"location_id"`
+	Available       int32     `json:"available"`
+	Committed       int32     `json:"committed"`
+	Reserved        int32     `json:"reserved"`
+	Incoming        int32     `json:"incoming"`
+	Damaged         int32     `json:"damaged"`
+	SafetyStock     int32     `json:"safety_stock"`
+	QualityControl  int32     `json:"quality_control"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}
+
+type InventoryReservation struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	ID              uuid.UUID `json:"id"`
+	CheckoutID      uuid.UUID `json:"checkout_id"`
+	InventoryItemID uuid.UUID `json:"inventory_item_id"`
+	LocationID      uuid.UUID `json:"location_id"`
+	Qty             int32     `json:"qty"`
+	ExpiresAt       time.Time `json:"expires_at"`
+	CreatedAt       time.Time `json:"created_at"`
+}
+
+type InventorySetting struct {
+	StoreID            uuid.UUID `json:"store_id"`
+	ReserveAt          string    `json:"reserve_at"`
+	ReservationMinutes int32     `json:"reservation_minutes"`
+	LowStockThreshold  int32     `json:"low_stock_threshold"`
+	LowStockDigest     bool      `json:"low_stock_digest"`
+	UpdatedAt          time.Time `json:"updated_at"`
+	Version            int32     `json:"version"`
+}
+
+type InventoryTransfer struct {
+	StoreID               uuid.UUID               `json:"store_id"`
+	ID                    uuid.UUID               `json:"id"`
+	Number                int64                   `json:"number"`
+	OriginLocationID      uuid.UUID               `json:"origin_location_id"`
+	DestinationLocationID uuid.UUID               `json:"destination_location_id"`
+	Status                InventoryTransferStatus `json:"status"`
+	ExpectedAt            pgtype.Date             `json:"expected_at"`
+	Reference             string                  `json:"reference"`
+	Notes                 string                  `json:"notes"`
+	ShippedAt             *time.Time              `json:"shipped_at"`
+	CreatedBy             *uuid.UUID              `json:"created_by"`
+	CreatedAt             time.Time               `json:"created_at"`
+	UpdatedAt             time.Time               `json:"updated_at"`
+	Version               int32                   `json:"version"`
+}
+
+type InventoryTransferLine struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	ID              uuid.UUID `json:"id"`
+	TransferID      uuid.UUID `json:"transfer_id"`
+	InventoryItemID uuid.UUID `json:"inventory_item_id"`
+	Qty             int32     `json:"qty"`
+	ReceivedQty     int32     `json:"received_qty"`
+	RejectedQty     int32     `json:"rejected_qty"`
+	Position        int32     `json:"position"`
+}
+
+type Location struct {
+	StoreID             uuid.UUID `json:"store_id"`
+	ID                  uuid.UUID `json:"id"`
+	Name                string    `json:"name"`
+	Address             []byte    `json:"address"`
+	Phone               string    `json:"phone"`
+	FulfilsOnlineOrders bool      `json:"fulfils_online_orders"`
+	PickupEnabled       bool      `json:"pickup_enabled"`
+	PickupInstructions  string    `json:"pickup_instructions"`
+	PickupReadyTime     string    `json:"pickup_ready_time"`
+	IsActive            bool      `json:"is_active"`
+	Position            int32     `json:"position"`
+	CreatedAt           time.Time `json:"created_at"`
+	UpdatedAt           time.Time `json:"updated_at"`
+	Version             int32     `json:"version"`
+}
+
 type LoginAttempt struct {
 	ID        uuid.UUID   `json:"id"`
 	Email     string      `json:"email"`
@@ -1827,6 +2241,38 @@ type Publication struct {
 	PublishedAt  time.Time `json:"published_at"`
 }
 
+type PurchaseOrder struct {
+	StoreID               uuid.UUID           `json:"store_id"`
+	ID                    uuid.UUID           `json:"id"`
+	Number                int64               `json:"number"`
+	SupplierID            *uuid.UUID          `json:"supplier_id"`
+	DestinationLocationID uuid.UUID           `json:"destination_location_id"`
+	Status                PurchaseOrderStatus `json:"status"`
+	Currency              string              `json:"currency"`
+	PaymentTerms          string              `json:"payment_terms"`
+	ExpectedAt            pgtype.Date         `json:"expected_at"`
+	ShippingCost          int64               `json:"shipping_cost"`
+	Reference             string              `json:"reference"`
+	Notes                 string              `json:"notes"`
+	OrderedAt             *time.Time          `json:"ordered_at"`
+	CreatedBy             *uuid.UUID          `json:"created_by"`
+	CreatedAt             time.Time           `json:"created_at"`
+	UpdatedAt             time.Time           `json:"updated_at"`
+	Version               int32               `json:"version"`
+}
+
+type PurchaseOrderLine struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	ID              uuid.UUID `json:"id"`
+	PurchaseOrderID uuid.UUID `json:"purchase_order_id"`
+	InventoryItemID uuid.UUID `json:"inventory_item_id"`
+	Qty             int32     `json:"qty"`
+	Cost            int64     `json:"cost"`
+	ReceivedQty     int32     `json:"received_qty"`
+	RejectedQty     int32     `json:"rejected_qty"`
+	Position        int32     `json:"position"`
+}
+
 type Role struct {
 	StoreID     uuid.UUID `json:"store_id"`
 	ID          uuid.UUID `json:"id"`
@@ -1860,6 +2306,28 @@ type SignupAttribution struct {
 	ReferralOrgID *uuid.UUID `json:"referral_org_id"`
 	LandingUrl    *string    `json:"landing_url"`
 	FirstSeenAt   time.Time  `json:"first_seen_at"`
+}
+
+type StockCount struct {
+	StoreID    uuid.UUID        `json:"store_id"`
+	ID         uuid.UUID        `json:"id"`
+	Number     int64            `json:"number"`
+	LocationID uuid.UUID        `json:"location_id"`
+	Name       string           `json:"name"`
+	Status     StockCountStatus `json:"status"`
+	CreatedBy  *uuid.UUID       `json:"created_by"`
+	AppliedAt  *time.Time       `json:"applied_at"`
+	CreatedAt  time.Time        `json:"created_at"`
+	UpdatedAt  time.Time        `json:"updated_at"`
+}
+
+type StockCountLine struct {
+	StoreID         uuid.UUID  `json:"store_id"`
+	StockCountID    uuid.UUID  `json:"stock_count_id"`
+	InventoryItemID uuid.UUID  `json:"inventory_item_id"`
+	Expected        int32      `json:"expected"`
+	Counted         *int32     `json:"counted"`
+	CountedAt       *time.Time `json:"counted_at"`
 }
 
 type StorageUsage struct {
@@ -1896,6 +2364,12 @@ type StoreCell struct {
 	ID          string    `json:"id"`
 	Description string    `json:"description"`
 	CreatedAt   time.Time `json:"created_at"`
+}
+
+type StoreCounter struct {
+	StoreID uuid.UUID `json:"store_id"`
+	Kind    string    `json:"kind"`
+	Value   int64     `json:"value"`
 }
 
 type StoreInvitation struct {
@@ -1993,6 +2467,19 @@ type Subscription struct {
 	CreatedAt          time.Time          `json:"created_at"`
 	UpdatedAt          time.Time          `json:"updated_at"`
 	Version            int32              `json:"version"`
+}
+
+type Supplier struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Contact   []byte    `json:"contact"`
+	Address   []byte    `json:"address"`
+	Currency  string    `json:"currency"`
+	Notes     string    `json:"notes"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int32     `json:"version"`
 }
 
 type Suppression struct {

@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"encoding/csv"
@@ -13,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -22,6 +20,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/catalog/catalogdb"
+	"github.com/ecom-platform/ecom/internal/platform/csvx"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/ids"
@@ -64,31 +63,14 @@ var exportHeader = []string{"Handle", "Title", "Body (HTML)", "Vendor", "Product
 	"Variant Requires Shipping", "Variant Taxable", "Variant Barcode", "Image Src", "Image Position", "Image Alt Text",
 	"Gift Card", "SEO Title", "SEO Description", "Variant Image", "Variant Weight Unit", "Variant Tax Code", "Cost per item", "Status"}
 
-func normHeader(h string) string {
-	return strings.ToLower(strings.Join(strings.Fields(strings.TrimPrefix(h, "\ufeff")), " "))
-}
+func normHeader(h string) string { return csvx.NormHeader(h) }
 
-// newCSVReader handles the UTF-8 BOM and ; separators (Excel in some locales).
 func newCSVReader(r io.Reader) (*csv.Reader, error) {
-	br := bufio.NewReaderSize(r, 64<<10)
-	peek, _ := br.Peek(4096)
-	head := append([]byte(nil), peek...) // Peek's slice is invalidated by Discard
-	if bom := []byte("\ufeff"); bytes.HasPrefix(head, bom) {
-		_, _ = br.Discard(len(bom))
-		head = head[len(bom):]
-	}
-	if !validUTF8Prefix(head) {
+	cr, err := csvx.NewReader(r)
+	if errors.Is(err, csvx.ErrEncoding) {
 		return nil, errs.Invalid("invalid_encoding", "Save the file as CSV UTF-8.")
 	}
-	cr := csv.NewReader(br)
-	firstLine, _, _ := bytes.Cut(head, []byte("\n"))
-	if bytes.Count(firstLine, []byte(";")) > bytes.Count(firstLine, []byte(",")) {
-		cr.Comma = ';'
-	}
-	cr.FieldsPerRecord = -1
-	cr.LazyQuotes = true
-	cr.ReuseRecord = false
-	return cr, nil
+	return cr, err
 }
 
 // ---------- preview ----------
@@ -183,17 +165,6 @@ func (s *Service) PreviewImport(ctx context.Context, assetID uuid.UUID) (ImportP
 	}
 	out.Products = len(handles)
 	return out, nil
-}
-
-// validUTF8Prefix: a peeked buffer may end mid-character.
-func validUTF8Prefix(b []byte) bool {
-	for i := 0; i < 4 && len(b) > 0; i++ {
-		if utf8.Valid(b) {
-			return true
-		}
-		b = b[:len(b)-1]
-	}
-	return utf8.Valid(b)
 }
 
 func cell(rec []string, i int) string {
