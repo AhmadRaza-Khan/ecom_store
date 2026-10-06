@@ -11,12 +11,14 @@ import (
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/customers"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/inventory"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/partner"
 	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
 	"github.com/ecom-platform/ecom/internal/store"
@@ -44,6 +46,8 @@ type Deps struct {
 	Identity *identity.Service
 	Resolver *tenancy.Resolver
 	Storage  *storage.Store
+	Argon2   identity.Argon2Params // customer passwords (storefront realm)
+	IPSource httpx.ClientIPSource
 	Log      *slog.Logger
 }
 
@@ -56,6 +60,7 @@ type Services struct {
 	Media     *media.Service
 	Catalog   *catalog.Service
 	Inventory *inventory.Service
+	Customers *customers.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -75,5 +80,8 @@ func Build(c Config, d Deps) *Services {
 	cat.SetInventory(inv)
 	st.RegisterStep(inv.ProvisioningStep())
 	st.RegisterGuideCheck("add_product", cat.HasProducts)
-	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv}
+	cust := customers.NewService(customers.Config{StorefrontURL: st.StorefrontURL, Argon2: d.Argon2, ClientIPSource: d.IPSource},
+		d.Tenant, d.Platform, d.Jobs, d.Cache, cat, ms, n, d.Identity, d.Log)
+	st.RegisterStep(cust.ProvisioningStep())
+	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust}
 }

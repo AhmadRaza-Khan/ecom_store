@@ -134,6 +134,31 @@ Purchase orders (suppliers, receiving with weighted-average cost, PDF via Gotenb
 - Existing stores got a "Main location" and inventory items for existing variants in the migration;
   new stores get theirs during provisioning.
 
+## Customers (phase 2: module 10)
+
+Admin → Customers: list with segment tabs, search (name, email, phone digits), tag/subscription/
+account filters; customer page with stats, timeline and staff comments, contact, addresses (per-country
+forms: Qatar zone/street/building, KSA national address, UAE emirate, ...), marketing consent with
+history, tags, notes, tax exemption, metafields, duplicates + merge, data export and erasure.
+Also Segments (query language with a live count and a condition builder), Privacy requests, CSV
+import/export (Shopify columns) and Settings → Customer accounts.
+
+- `internal/customers`: customers, addresses, consents (append-only history), timeline, merge
+  (the merged id keeps resolving), erasure (row kept for orders, personal data removed), privacy
+  requests, CSV jobs, and the storefront account realm (email code or password, `__ecom_cs` session
+  cookie, invites, resets) at `https://{store}/account/api/*` on the storefront binary.
+- `internal/customers/segmentql`: the segment language (`number_of_orders >= 3 AND
+  last_order_date > -90d`) parsed to an AST and compiled to parameterized SQL; fuzzed
+  (`go test ./internal/customers/segmentql -fuzz FuzzCompile`). Large segments are snapshotted
+  nightly. `ECOM_PERF=1 go test ./internal/customers -run TestSegmentPerformance` checks the 2s
+  budget on 1M customers (takes a few minutes).
+- `internal/platform/phone` (E.164 via libphonenumber) and `internal/platform/address` (country
+  schemas, validation, printing) are shared with checkout and shipping later.
+- Orders arrive with module 13: order stats, `products_purchased(...)` and abandoned checkouts in
+  segments, and the account order pages stay empty until then.
+- Staff without `customers.view_pii` see masked emails, phones and addresses; exports of more than
+  1,000 customers and erasure need a recent two-step sign-in.
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

@@ -38,7 +38,7 @@ export function CollectionList() {
   return (
     <Page title={t("collections.title")} actions={add}>
       <Card>
-        <div className="-m-4">
+        <div className="-m-5">
           <div className="border-b border-stone-200 p-3"><Input type="search" placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
             <ul className="divide-y divide-stone-100">

@@ -1,9 +1,11 @@
 import catalogEn from "./catalog.en";
 import inventoryEn from "./inventory.en";
+import customersEn from "./customers.en";
 
 const en = {
   ...catalogEn,
   ...inventoryEn,
+  ...customersEn,
   "app.name": "ecom",
   "common.save": "Save",
   "common.discard": "Discard",

@@ -26,7 +26,7 @@ export function LocationsSettings() {
     <Page title={t("loc.title")} back={<BackToSettings />} narrow actions={manage && <Button variant="primary" onClick={() => setEditing("new")}>{t("loc.add")}</Button>}>
       <Card>
         {locations.isPending ? <Skeleton /> : (
-          <ul className="-m-4 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-stone-100">
             {locations.data?.map((l) => (
               <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
                 <button type="button" className="min-w-0 flex-1 text-start" onClick={() => manage && setEditing(l)}>

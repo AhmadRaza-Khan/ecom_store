@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
@@ -14,6 +15,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/platform/i18n"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
@@ -73,9 +75,17 @@ func (s *Service) httpList(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, errs.Internal(err))
 		return
 	}
+	// Render in the viewer's language (the admin sends Accept-Language);
+	// rows from before vars were stored keep their saved text.
+	locale := i18n.Negotiate("", r.Header.Get("Accept-Language"))
 	out := make([]notificationView, len(rows))
 	for i, n := range rows {
-		out[i] = notificationView{ID: n.ID, Type: n.Type, Title: n.Title, Body: n.Body, Link: n.Link, Severity: n.Severity, Read: n.Read, CreatedAt: n.CreatedAt}
+		title := n.Title
+		var vars map[string]string
+		if key := n.Type + ".title"; json.Unmarshal(n.Vars, &vars) == nil && len(vars) > 0 && Messages.T(locale, key) != key {
+			title = Messages.T(locale, key, flatten(vars)...)
+		}
+		out[i] = notificationView{ID: n.ID, Type: n.Type, Title: title, Body: n.Body, Link: n.Link, Severity: n.Severity, Read: n.Read, CreatedAt: n.CreatedAt}
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "unread_count": unread})
 }

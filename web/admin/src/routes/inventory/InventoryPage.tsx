@@ -73,7 +73,7 @@ export function InventoryPage() {
     </>}>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setEdits({})} />
       <Card className="overflow-hidden">
-        <div className="-m-4">
+        <div className="-m-5">
           <div className="space-y-2 border-b border-stone-200 p-3">
             <div className="flex flex-wrap gap-2">
               <Select className="w-auto" value={loc} onChange={(e) => setLoc(e.target.value)} aria-label={t("count.location")}>

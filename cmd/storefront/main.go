@@ -16,12 +16,18 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/ecom-platform/ecom/internal/customers"
+	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media/mediaproc"
+	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
@@ -34,6 +40,12 @@ type cfg struct {
 	MediaHost       string `env:"MEDIA_TRANSFORM_HOST,required"`
 	MediaSigningKey string `env:"MEDIA_SIGNING_KEY,required"`
 	OpsAddr         string `env:"STOREFRONT_OPS_ADDR" envDefault:"127.0.0.1:9080"`
+	// Customer accounts (module 10): links in buyer emails, password hashing,
+	// rate limits by client IP.
+	StorefrontDomain string               `env:"STOREFRONT_DOMAIN,required"`
+	StorefrontPort   string               `env:"STOREFRONT_PUBLIC_PORT"`
+	ClientIPSource   httpx.ClientIPSource `env:"CLIENT_IP_SOURCE" envDefault:"remote_addr"`
+	Argon2           identity.Argon2Params
 }
 
 func main() {
@@ -68,9 +80,22 @@ func run() error {
 	images := chi.NewRouter()
 	(&mediaproc.TransformHandler{TDB: b.Tenant, Store: storage.New(c.Storage), Signer: mediaproc.Signer{Key: signingKey}}).Routes(images)
 
+	jobClient, err := jobs.NewInsertClient(b.DB, b.Log) // buyer emails go through the outbox
+	if err != nil {
+		return err
+	}
+	accounts := customers.NewService(customers.Config{
+		StorefrontURL: func(handle string) string {
+			return store.StorefrontURLFor(c.StorefrontDomain, c.StorefrontPort, handle)
+		},
+		Argon2:         c.Argon2,
+		ClientIPSource: c.ClientIPSource,
+	}, b.Tenant, nil, jobClient, b.Cache, nil, nil, notify.NewService(b.Tenant, nil, jobClient, b.Cache, nil, nil, b.Log), nil, b.Log)
+
 	shop := chi.NewRouter()
 	shop.Group(func(r chi.Router) {
 		r.Use(tenancy.StorefrontMiddleware(stores))
+		accounts.StorefrontRoutes(r, ratelimit.New(b.Cache))
 		// Placeholder until the Liquid renderer (module 17) is mounted here.
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 			sc, _ := tenancy.FromContext(r.Context())

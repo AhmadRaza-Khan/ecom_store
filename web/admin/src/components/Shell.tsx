@@ -3,7 +3,7 @@ import {
   ArrowLeftRight, Bell as BellIcon, ChevronsUpDown, ClipboardList, ExternalLink, FileText, House, Inbox, Layers, Megaphone, Menu,
   Package, Percent, Settings, Store, Tag, TrendingUp, Users,
 } from "lucide-react";
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, storePath } from "../lib/api";
 import { logout } from "../lib/auth";
@@ -22,7 +22,9 @@ const nav: NavItem[] = [
   { to: "/inventory", label: "nav.inventory", icon: Package, perm: "inventory.view", sub: true },
   { to: "/transfers", label: "nav.transfers", icon: ArrowLeftRight, perm: "inventory.view", sub: true },
   { to: "/purchase-orders", label: "nav.purchase_orders", icon: ClipboardList, perm: "purchase_orders.manage", sub: true },
-  { to: "/customers", label: "nav.customers", icon: Users, perm: "customers.view", soon: true },
+  { to: "/customers", label: "nav.customers", icon: Users, perm: "customers.view" },
+  { to: "/customers/segments", label: "nav.segments", icon: Users, perm: "customers.view", sub: true },
+  { to: "/customers/privacy", label: "nav.privacy_requests", icon: Users, perm: "customers.view", sub: true },
   { to: "/content", label: "nav.content", icon: FileText, perm: "online_store.content", soon: true },
   { to: "/analytics", label: "nav.analytics", icon: TrendingUp, perm: "analytics.view", soon: true },
   { to: "/marketing", label: "nav.marketing", icon: Megaphone, perm: "marketing.view", soon: true },
@@ -69,11 +71,11 @@ function UserMenu() {
 type Notification = { id: string; type: string; title: string; body: string; link: string; severity: string; read: boolean; created_at: string };
 
 function Bell({ storeId }: { storeId: string }) {
-  const { t, relative } = useI18n();
+  const { t, relative, locale } = useI18n();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const key = ["store", storeId, "/notifications"];
+  const key = ["store", storeId, "/notifications", locale];
   const list = useQuery({ queryKey: key, queryFn: () => api<{ data: Notification[]; unread_count: number }>(storePath(storeId, "/notifications")) });
   const readAll = useMutation({
     mutationFn: () => api(storePath(storeId, "/notifications/read-all"), { method: "POST" }),
@@ -158,6 +160,7 @@ export function StoreLayout() {
   const qc = useQueryClient();
   const toast = useToast();
   const [menu, setMenu] = useState(false);
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
 
   useEffect(() => {
     if (id) api(`/admin/v1/me/stores/${id}/visit`, { method: "POST" }).catch(() => {});
@@ -180,13 +183,17 @@ export function StoreLayout() {
   if (lookup.isError) return (<><TopBar /><div className="p-6"><ErrorState error={lookup.error} /></div></>);
   const s = summary.data;
   const visible = nav.filter((n) => !n.perm || can(n.perm));
+  // Highlight only the most specific item: /customers/segments is Segments, not also Customers.
+  const rel = pathname.slice(`/store/${handle}`.length).replace(/\/$/, "");
+  const activeTo = visible.map((n) => n.to).filter((to) => (to === "" ? rel === "" : rel === to || rel.startsWith(to + "/")))
+    .sort((a, b) => b.length - a.length)[0];
 
   const navList = (
     <nav className="flex h-full flex-col gap-px p-3 text-sm" aria-label={t("nav.menu")}>
       {visible.map((n) => (
         <Link key={n.to} to={`/store/$handle${n.to}`} params={{ handle }} onClick={() => setMenu(false)}
-          activeOptions={{ exact: n.to === "" }} activeProps={navActive}
-          className={cx(navItemCls, n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500")}>
+          aria-current={activeTo === n.to ? "page" : undefined}
+          className={cx(navItemCls, n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500", activeTo === n.to && navActive.className)}>
           {!n.sub && <n.icon className="size-4 shrink-0" aria-hidden />}
           <span className="flex-1 truncate">{t(n.label)}</span>
           {n.soon && <span className="rounded-full border border-stone-200 px-1.5 text-[10px] leading-4 text-stone-500">{t("common.coming_soon")}</span>}

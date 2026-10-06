@@ -27,7 +27,9 @@ var (
 	keyRe       = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 	// Owner types whose values can be edited today (others arrive with their modules).
 	editableOwners = map[string]authz.Permission{"product": authz.ProductsEdit, "variant": authz.ProductsEdit,
-		"collection": authz.ProductsEdit, "store": authz.SettingsGeneral}
+		"collection": authz.ProductsEdit, "store": authz.SettingsGeneral, "customer": authz.CustomersEdit}
+	viewableOwners = map[string]authz.Permission{"product": authz.ProductsView, "variant": authz.ProductsView,
+		"collection": authz.ProductsView, "customer": authz.CustomersView} // store: any member
 	ErrDefinitionNotFound = errs.NotFound("definition_not_found", "Definition not found.")
 )
 
@@ -238,6 +240,8 @@ func (s *Service) ownerExists(ctx context.Context, q *catalogdb.Queries, tx db.T
 		if id != tx.StoreID() {
 			err = pgx.ErrNoRows
 		}
+	case "customer":
+		err = tx.QueryRow(ctx, "SELECT id FROM customers WHERE id = $1 AND deleted_at IS NULL", id).Scan(&id)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errs.NotFound("owner_not_found", "The resource doesn't exist.")
@@ -249,8 +253,10 @@ func (s *Service) Metafields(ctx context.Context, ownerType string, ownerID uuid
 	if _, ok := editableOwners[ownerType]; !ok {
 		return nil, errs.Invalid("unsupported_owner", "Metafields for this resource arrive with its module.")
 	}
-	if err := authz.Require(ctx, authz.ProductsView); err != nil && ownerType != "store" {
-		return nil, err
+	if perm, ok := viewableOwners[ownerType]; ok {
+		if err := authz.Require(ctx, perm); err != nil {
+			return nil, err
+		}
 	}
 	out := []Metafield{}
 	err := s.inStore(ctx, func(tx db.TenantTx, q *catalogdb.Queries) error {
@@ -331,3 +337,48 @@ func (s *Service) SetMetafields(ctx context.Context, ownerType string, ownerID u
 }
 
 func itoa(i int) string { return strconv.Itoa(i) }
+
+// MoveOwnerMetafields moves metafields between owners of one type (customer
+// merge). A key both owners have keeps the target's value unless it is in
+// preferSource ("namespace.key").
+func (s *Service) MoveOwnerMetafields(ctx context.Context, tx db.TenantTx, ownerType string, from, to uuid.UUID, preferSource []string) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM metafields t USING metafields f
+		WHERE t.owner_type = $1 AND t.owner_id = $2 AND f.owner_type = $1 AND f.owner_id = $3
+		  AND f.namespace = t.namespace AND f.key = t.key AND (t.namespace || '.' || t.key) = ANY($4::text[])`,
+		ownerType, to, from, preferSource); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE metafields f SET owner_id = $2
+		WHERE f.owner_type = $1 AND f.owner_id = $3
+		  AND NOT EXISTS (SELECT 1 FROM metafields t WHERE t.owner_type = $1 AND t.owner_id = $2 AND t.namespace = f.namespace AND t.key = f.key)`,
+		ownerType, to, from); err != nil {
+		return err
+	}
+	return s.DeleteOwnerMetafields(ctx, tx, ownerType, from)
+}
+
+// DeleteOwnerMetafields removes every metafield of an owner (erasure).
+func (s *Service) DeleteOwnerMetafields(ctx context.Context, tx db.TenantTx, ownerType string, owner uuid.UUID) error {
+	_, err := tx.Exec(ctx, "DELETE FROM metafields WHERE owner_type = $1 AND owner_id = $2", ownerType, owner)
+	return err
+}
+
+// OwnerMetafieldValues returns "namespace.key" -> value for an owner, inside
+// tx (merge previews, data exports). No permission check: callers check.
+func (s *Service) OwnerMetafieldValues(ctx context.Context, tx db.TenantTx, ownerType string, owner uuid.UUID) (map[string]json.RawMessage, error) {
+	rows, err := tx.Query(ctx, "SELECT namespace || '.' || key, value FROM metafields WHERE owner_type = $1 AND owner_id = $2 ORDER BY 1", ownerType, owner)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]json.RawMessage{}
+	for rows.Next() {
+		var k string
+		var v []byte
+		if err := rows.Scan(&k, &v); err != nil {
+			return nil, err
+		}
+		out[k] = v
+	}
+	return out, rows.Err()
+}

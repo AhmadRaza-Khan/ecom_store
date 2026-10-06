@@ -124,8 +124,10 @@ func TestTenantIsolation(t *testing.T) {
 			}
 
 			// Append-only tables (audit log) deny UPDATE/DELETE outright, which is stricter.
-			var canModify bool
-			require.NoError(t, owner.QueryRow(ctx, `SELECT has_table_privilege('ecom_app', $1, 'UPDATE')`, table).Scan(&canModify))
+			// Some tables allow UPDATE but not DELETE (customers are never hard-deleted).
+			var canModify, canDelete bool
+			require.NoError(t, owner.QueryRow(ctx, `SELECT has_table_privilege('ecom_app', $1, 'UPDATE'), has_table_privilege('ecom_app', $1, 'DELETE')`,
+				table).Scan(&canModify, &canDelete))
 
 			// Reads: only own rows, even with no WHERE store_id clause. (Other
 			// subtests' prerequisite rows may exist, so compare with the truth.)
@@ -145,6 +147,9 @@ func TestTenantIsolation(t *testing.T) {
 				tag, err := tx.Exec(ctx, "UPDATE "+tbl+" SET store_id = store_id WHERE store_id = $1", storeB)
 				require.NoError(t, err)
 				assert.Zero(t, tag.RowsAffected(), "update reached store B")
+				if !canDelete {
+					return nil
+				}
 				tag, err = tx.Exec(ctx, "DELETE FROM "+tbl+" WHERE store_id = $1", storeB)
 				require.NoError(t, err)
 				assert.Zero(t, tag.RowsAffected(), "delete reached store B")

@@ -60,9 +60,9 @@ func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (Message, error)
 }
 
 const insertAdminNotification = `-- name: InsertAdminNotification :one
-INSERT INTO admin_notifications (store_id, id, user_id, type, title, body, link, severity, permission)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING store_id, id, user_id, type, title, body, link, severity, permission, created_at
+INSERT INTO admin_notifications (store_id, id, user_id, type, title, body, link, severity, permission, vars)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING store_id, id, user_id, type, title, body, link, severity, permission, created_at, vars
 `
 
 type InsertAdminNotificationParams struct {
@@ -75,6 +75,7 @@ type InsertAdminNotificationParams struct {
 	Link       string     `json:"link"`
 	Severity   string     `json:"severity"`
 	Permission string     `json:"permission"`
+	Vars       []byte     `json:"vars"`
 }
 
 func (q *Queries) InsertAdminNotification(ctx context.Context, arg InsertAdminNotificationParams) (AdminNotification, error) {
@@ -88,6 +89,7 @@ func (q *Queries) InsertAdminNotification(ctx context.Context, arg InsertAdminNo
 		arg.Link,
 		arg.Severity,
 		arg.Permission,
+		arg.Vars,
 	)
 	var i AdminNotification
 	err := row.Scan(
@@ -101,6 +103,7 @@ func (q *Queries) InsertAdminNotification(ctx context.Context, arg InsertAdminNo
 		&i.Severity,
 		&i.Permission,
 		&i.CreatedAt,
+		&i.Vars,
 	)
 	return i, err
 }
@@ -199,7 +202,7 @@ func (q *Queries) IsSuppressed(ctx context.Context, arg IsSuppressedParams) (boo
 }
 
 const listAdminNotifications = `-- name: ListAdminNotifications :many
-SELECT n.store_id, n.id, n.user_id, n.type, n.title, n.body, n.link, n.severity, n.permission, n.created_at, (r.user_id IS NOT NULL)::boolean AS read
+SELECT n.store_id, n.id, n.user_id, n.type, n.title, n.body, n.link, n.severity, n.permission, n.created_at, n.vars, (r.user_id IS NOT NULL)::boolean AS read
 FROM admin_notifications n
 LEFT JOIN admin_notification_reads r ON r.notification_id = n.id AND r.user_id = $1
 WHERE (n.user_id IS NULL OR n.user_id = $1)
@@ -225,6 +228,7 @@ type ListAdminNotificationsRow struct {
 	Severity   string     `json:"severity"`
 	Permission string     `json:"permission"`
 	CreatedAt  time.Time  `json:"created_at"`
+	Vars       []byte     `json:"vars"`
 	Read       bool       `json:"read"`
 }
 
@@ -249,6 +253,7 @@ func (q *Queries) ListAdminNotifications(ctx context.Context, arg ListAdminNotif
 			&i.Severity,
 			&i.Permission,
 			&i.CreatedAt,
+			&i.Vars,
 			&i.Read,
 		); err != nil {
 			return nil, err

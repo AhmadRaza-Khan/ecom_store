@@ -48,6 +48,8 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     const doFetch = () => fetch(API_URL + path, {
       method,
       headers: {
+        // The UI language: server-rendered text (notifications) follows it.
+        "Accept-Language": document.documentElement.lang || "en",
         Authorization: `Bearer ${tok}`,
         ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
         ...opts.headers,

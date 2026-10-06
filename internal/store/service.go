@@ -89,9 +89,15 @@ func (s *Service) StorefrontHost(handle string) string { return handle + "." + s
 
 // StorefrontURL is the link merchants open (with the dev port when set).
 func (s *Service) StorefrontURL(handle string) string {
-	u := "https://" + s.StorefrontHost(handle)
-	if s.cfg.StorefrontPort != "" {
-		u += ":" + s.cfg.StorefrontPort
+	return StorefrontURLFor(s.cfg.StorefrontDomain, s.cfg.StorefrontPort, handle)
+}
+
+// StorefrontURLFor builds https://{handle}.{domain}[:port] (processes
+// without a store.Service, like the storefront).
+func StorefrontURLFor(domain, port, handle string) string {
+	u := "https://" + handle + "." + domain
+	if port != "" {
+		u += ":" + port
 	}
 	return u
 }

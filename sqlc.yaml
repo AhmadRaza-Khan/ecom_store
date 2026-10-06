@@ -123,3 +123,10 @@ sql:
         <<: *go
         package: inventorydb
         out: internal/inventory/inventorydb
+  - <<: *base
+    queries: db/queries/customers
+    gen:
+      go:
+        <<: *go
+        package: customersdb
+        out: internal/customers/customersdb

@@ -31,6 +31,12 @@ const CountDetail = lazyRouteComponent(() => import("./routes/inventory/Counts")
 const CountList = lazyRouteComponent(() => import("./routes/inventory/Counts"), "CountList");
 const InventorySettings = lazyRouteComponent(() => import("./routes/settings/Locations"), "InventorySettings");
 const LocationsSettings = lazyRouteComponent(() => import("./routes/settings/Locations"), "LocationsSettings");
+const CustomerAccountsSettings = lazyRouteComponent(() => import("./routes/settings/CustomerAccounts"), "CustomerAccountsSettings");
+const CustomerList = lazyRouteComponent(() => import("./routes/customers/CustomerList"), "CustomerList");
+const CustomerDetail = lazyRouteComponent(() => import("./routes/customers/CustomerDetail"), "CustomerDetail");
+const SegmentList = lazyRouteComponent(() => import("./routes/customers/Segments"), "SegmentList");
+const SegmentEditor = lazyRouteComponent(() => import("./routes/customers/Segments"), "SegmentEditor");
+const PrivacyRequests = lazyRouteComponent(() => import("./routes/customers/Privacy"), "PrivacyRequests");
 
 const root = createRootRoute({ component: Outlet });
 const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store = root) =>
@@ -79,6 +85,13 @@ const routeTree = root.addChildren([
     r("/purchase-orders/$poId", PurchaseOrderDetail, store),
     r("/settings/locations", LocationsSettings, store),
     r("/settings/inventory", InventorySettings, store),
+    r("/settings/customer-accounts", CustomerAccountsSettings, store),
+    createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
+      validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
+    r("/customers/segments", SegmentList, store),
+    r("/customers/segments/$segmentId", SegmentEditor, store),
+    r("/customers/privacy", PrivacyRequests, store),
+    r("/customers/$customerId", CustomerDetail, store),
     r("$", ComingSoon, store), // modules not built yet
   ]),
 ]);

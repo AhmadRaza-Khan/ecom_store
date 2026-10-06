@@ -25,7 +25,7 @@ export function CountList() {
     <Page title={t("count.title")} back={<Link to="/store/$handle/inventory" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>} actions={add}>
       <Card>
         {list.isPending ? <Skeleton /> : list.isError ? <ErrorState error={list.error} /> : list.data.data.length === 0 ? <EmptyState title={t("count.title")} body={t("count.empty")} action={add} /> : (
-          <ul className="-m-4 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-stone-100">
             {list.data.data.map((c) => (
               <li key={c.id}>
                 <button type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-start text-sm hover:bg-stone-50"
@@ -131,7 +131,7 @@ export function CountDetail() {
         </Card>
       )}
       <Card>
-        <div className="-m-4">
+        <div className="-m-5">
           <div className="flex gap-2 border-b border-stone-200 p-3">
             {(["", "uncounted", "variance"] as const).map((f) => (
               <button key={f} type="button" onClick={() => setFilter(f)} className={cx("rounded-full px-3 py-1 text-sm", filter === f ? "bg-stone-800 text-white" : "bg-stone-100 hover:bg-stone-200")}>

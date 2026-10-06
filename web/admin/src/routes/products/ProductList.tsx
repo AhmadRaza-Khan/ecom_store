@@ -110,7 +110,7 @@ export function ProductList() {
   return (
     <Page title={t("products.title")} actions={actions}>
       <Card className="overflow-hidden">
-        <div className="-m-4">
+        <div className="-m-5">
           <div className="flex gap-1 overflow-x-auto border-b border-stone-200 px-2 pt-2">
             {tabs.map((s) => (
               <button key={s} onClick={() => setF({ ...f, status: s })}

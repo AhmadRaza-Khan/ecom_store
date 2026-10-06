@@ -52,6 +52,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         } catch {
           /* storage unavailable */
         }
+        // Set now, not in the effect: queries refetching for the new
+        // language send it as Accept-Language (lib/api).
+        document.documentElement.lang = l;
         setLocaleState(l);
       },
       t: (key, vars) => {

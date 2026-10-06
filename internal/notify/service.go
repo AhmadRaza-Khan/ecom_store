@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
@@ -161,7 +162,7 @@ func (s *Service) NotifyOwner(ctx context.Context, storeID uuid.UUID, typ string
 			return err
 		}
 		return s.addAdmin(ctx, tx, AdminNotification{Type: typ, UserID: &ownerID,
-			Title: Messages.T(info.Locale, typ+".title", flatten(vars)...), Link: info.AdminURL, Severity: severityOf(typ)})
+			Title: Messages.T(info.Locale, typ+".title", flatten(vars)...), Link: info.AdminURL, Severity: severityOf(typ), Vars: vars})
 	})
 }
 
@@ -194,6 +195,8 @@ type AdminNotification struct {
 	Link       string
 	Severity   string
 	Permission authz.Permission
+	// Vars re-render Title in each viewer's language (template <type>.title).
+	Vars map[string]string
 }
 
 // Notify adds an in-app notification in tx and pushes it to open admins.
@@ -205,9 +208,13 @@ func (s *Service) addAdmin(ctx context.Context, tx db.TenantTx, n AdminNotificat
 	if n.Severity == "" {
 		n.Severity = "info"
 	}
+	vars, err := json.Marshal(n.Vars)
+	if err != nil || n.Vars == nil {
+		vars = []byte("{}")
+	}
 	row, err := notifydb.New(tx).InsertAdminNotification(ctx, notifydb.InsertAdminNotificationParams{
 		StoreID: tx.StoreID(), ID: ids.New(), UserID: n.UserID, Type: n.Type, Title: n.Title, Body: n.Body,
-		Link: n.Link, Severity: n.Severity, Permission: string(n.Permission),
+		Link: n.Link, Severity: n.Severity, Permission: string(n.Permission), Vars: vars,
 	})
 	if err != nil {
 		return err
@@ -263,6 +270,10 @@ func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
 		Lang: loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
 		Greeting: Messages.T(loc, "layout.greeting", "name", name), Body: t(args.Type + ".body"),
 		Link: args.Link, Fallback: t("layout.fallback"), Footer: t("layout.footer"), Color: template.CSS(color), //nolint:gosec // validated #rrggbb
+	}
+	// Buyer emails carry their own footer (they don't manage the store).
+	if k := args.Type + ".footer"; Messages.T(loc, k) != k {
+		d.Footer = t(k)
 	}
 	if d.Link != "" {
 		d.Action = t(args.Type + ".action")

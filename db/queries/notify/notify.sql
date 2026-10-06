@@ -22,8 +22,8 @@ ORDER BY created_at DESC
 LIMIT sqlc.arg('lim');
 
 -- name: InsertAdminNotification :one
-INSERT INTO admin_notifications (store_id, id, user_id, type, title, body, link, severity, permission)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO admin_notifications (store_id, id, user_id, type, title, body, link, severity, permission, vars)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING *;
 
 -- name: ListAdminNotifications :many

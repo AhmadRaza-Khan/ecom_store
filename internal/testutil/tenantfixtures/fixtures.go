@@ -33,6 +33,18 @@ func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
 
 // Before lists prerequisites for tables with foreign keys to other tenant tables.
 var Before = map[string]Prereq{
+	"customer_tags":               customerPrereq,
+	"customer_addresses":          customerPrereq,
+	"customer_marketing_consents": customerPrereq,
+	"customer_events":             customerPrereq,
+	"privacy_requests":            customerPrereq,
+	"customer_credentials":        customerPrereq,
+	"customer_sessions":           customerPrereq,
+	"customer_identities":         customerPrereq,
+	"customer_tokens":             customerPrereq,
+	"segment_members": func(s uuid.UUID, n int) []Row {
+		return []Row{{"segments", map[string]any{"store_id": s, "id": fixedID(s, n, "segment"), "name": fmt.Sprintf("Seg %d", n), "query": "tax_exempt = true"}}}
+	},
 	"admin_notification_reads": func(s uuid.UUID, n int) []Row {
 		return []Row{{"admin_notifications", map[string]any{"store_id": s, "id": fixedID(s, n, "notif"), "type": "test", "title": "t"}}}
 	},
@@ -85,6 +97,11 @@ var Before = map[string]Prereq{
 	},
 }
 
+// customerPrereq is the customer every customer child table hangs off.
+func customerPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"customers", map[string]any{"store_id": s, "id": fixedID(s, n, "customer"), "email": fmt.Sprintf("c%d@example.com", n), "currency": "QAR"}}}
+}
+
 // productPrereq is the product every product child table hangs off.
 func productPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"products", map[string]any{"store_id": s, "id": fixedID(s, n, "product"), "title": "P", "handle": fmt.Sprintf("p-%d", n)}}}
@@ -110,6 +127,53 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
+	"customers": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "email": fmt.Sprintf("fixture%d@example.com", n), "currency": "QAR"}
+	},
+	"customer_tags": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "customer_id": fixedID(s, n, "customer"), "tag": "vip"}
+	},
+	"customer_addresses": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "country_code": "QA"}
+	},
+	"customer_marketing_consents": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "channel": "email",
+			"state": "subscribed", "source": "admin"}
+	},
+	"customer_events": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "kind": "event", "verb": "test"}
+	},
+	"segments": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Fixture %d", n), "query": "tax_exempt = true"}
+	},
+	"segment_members": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "segment_id": fixedID(s, n, "segment"), "customer_id": uuid.New()}
+	},
+	"privacy_requests": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "kind": "export", "source": "customer"}
+	},
+	"customer_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"customer_credentials": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "customer_id": fixedID(s, n, "customer"), "password_hash": "x"}
+	},
+	"customer_otp_challenges": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "email": fmt.Sprintf("o%d@example.com", n), "code_hash": "\\x00",
+			"expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"customer_sessions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "token_hash": fmt.Sprintf("\\x%02x", n),
+			"expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"customer_identities": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "provider": "google",
+			"provider_subject": fmt.Sprintf("sub-%d", n)}
+	},
+	"customer_tokens": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "purpose": "activate",
+			"token_hash": fmt.Sprintf("\\x%02x", n), "expires_at": "2030-01-01T00:00:00Z"}
+	},
 	"locations": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Fixture %d", n)}
 	},

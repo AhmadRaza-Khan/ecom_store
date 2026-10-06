@@ -195,7 +195,7 @@ export function MetaobjectEntries() {
       actions={<Button variant="primary" onClick={() => setEditing("new")}>{t("custom.add_entry")}</Button>} narrow>
       <Card>
         {entries.isPending ? <Skeleton /> : entries.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("custom.no_entries")}</p> : (
-          <ul className="-m-4 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-stone-100">
             {entries.data?.data.map((e) => (
               <li key={e.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                 <button type="button" className="min-w-0 flex-1 text-start" onClick={() => setEditing(e)}>
@@ -235,7 +235,7 @@ function EntryModal({ def, entry, onClose }: { def: MODef; entry: Entry | null; 
     <Modal open title={entry?.display_name ?? t("custom.add_entry")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {save.error && <Banner tone="critical">{save.error.message}</Banner>}
-      <div className="-m-4"><MetafieldsCard definitions={asDefs} drafts={drafts} onChange={setDrafts} /></div>
+      <div className="-m-5"><MetafieldsCard definitions={asDefs} drafts={drafts} onChange={setDrafts} /></div>
       <Field label={t("custom.handle")} optional><Input dir="ltr" value={handleV} onChange={(e) => setHandle(e.target.value)} /></Field>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft} onChange={(e) => setDraft(e.target.checked)} />{t("status.draft")}</label>
     </Modal>

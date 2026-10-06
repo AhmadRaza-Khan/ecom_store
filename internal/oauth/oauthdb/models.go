@@ -409,6 +409,61 @@ func (e CollectionSort) Valid() bool {
 	return false
 }
 
+type CustomerState string
+
+const (
+	CustomerStateEnabled  CustomerState = "enabled"
+	CustomerStateDisabled CustomerState = "disabled"
+	CustomerStateInvited  CustomerState = "invited"
+	CustomerStateDeclined CustomerState = "declined"
+)
+
+func (e *CustomerState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CustomerState(s)
+	case string:
+		*e = CustomerState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CustomerState: %T", src)
+	}
+	return nil
+}
+
+type NullCustomerState struct {
+	CustomerState CustomerState `json:"customer_state"`
+	Valid         bool          `json:"valid"` // Valid is true if CustomerState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCustomerState) Scan(value interface{}) error {
+	if value == nil {
+		ns.CustomerState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CustomerState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCustomerState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CustomerState), nil
+}
+
+func (e CustomerState) Valid() bool {
+	switch e {
+	case CustomerStateEnabled,
+		CustomerStateDisabled,
+		CustomerStateInvited,
+		CustomerStateDeclined:
+		return true
+	}
+	return false
+}
+
 type EarningStatus string
 
 const (
@@ -1597,6 +1652,7 @@ type AdminNotification struct {
 	Severity   string     `json:"severity"`
 	Permission string     `json:"permission"`
 	CreatedAt  time.Time  `json:"created_at"`
+	Vars       []byte     `json:"vars"`
 }
 
 type AdminNotificationRead struct {
@@ -1728,6 +1784,153 @@ type CollectionProduct struct {
 	CollectionID uuid.UUID `json:"collection_id"`
 	ProductID    uuid.UUID `json:"product_id"`
 	Position     int32     `json:"position"`
+}
+
+type Customer struct {
+	StoreID               uuid.UUID     `json:"store_id"`
+	ID                    uuid.UUID     `json:"id"`
+	Email                 *string       `json:"email"`
+	Phone                 *string       `json:"phone"`
+	FirstName             string        `json:"first_name"`
+	LastName              string        `json:"last_name"`
+	Locale                string        `json:"locale"`
+	State                 CustomerState `json:"state"`
+	Note                  string        `json:"note"`
+	TaxExempt             bool          `json:"tax_exempt"`
+	TaxExemptions         []string      `json:"tax_exemptions"`
+	EmailMarketingState   string        `json:"email_marketing_state"`
+	EmailOptInLevel       string        `json:"email_opt_in_level"`
+	EmailConsentUpdatedAt *time.Time    `json:"email_consent_updated_at"`
+	SmsMarketingState     string        `json:"sms_marketing_state"`
+	SmsOptInLevel         string        `json:"sms_opt_in_level"`
+	SmsConsentUpdatedAt   *time.Time    `json:"sms_consent_updated_at"`
+	OrdersCount           int32         `json:"orders_count"`
+	TotalSpent            int64         `json:"total_spent"`
+	Currency              string        `json:"currency"`
+	FirstOrderAt          *time.Time    `json:"first_order_at"`
+	LastOrderAt           *time.Time    `json:"last_order_at"`
+	MergedIntoID          *uuid.UUID    `json:"merged_into_id"`
+	ErasedAt              *time.Time    `json:"erased_at"`
+	CreatedAt             time.Time     `json:"created_at"`
+	UpdatedAt             time.Time     `json:"updated_at"`
+	DeletedAt             *time.Time    `json:"deleted_at"`
+	Version               int32         `json:"version"`
+	SearchText            *string       `json:"search_text"`
+}
+
+type CustomerAddress struct {
+	StoreID      uuid.UUID      `json:"store_id"`
+	ID           uuid.UUID      `json:"id"`
+	CustomerID   uuid.UUID      `json:"customer_id"`
+	FirstName    string         `json:"first_name"`
+	LastName     string         `json:"last_name"`
+	Company      string         `json:"company"`
+	Address1     string         `json:"address1"`
+	Address2     string         `json:"address2"`
+	City         string         `json:"city"`
+	ProvinceCode string         `json:"province_code"`
+	Zip          string         `json:"zip"`
+	CountryCode  string         `json:"country_code"`
+	Phone        string         `json:"phone"`
+	Extra        []byte         `json:"extra"`
+	Latitude     pgtype.Numeric `json:"latitude"`
+	Longitude    pgtype.Numeric `json:"longitude"`
+	IsDefault    bool           `json:"is_default"`
+	CreatedAt    time.Time      `json:"created_at"`
+	UpdatedAt    time.Time      `json:"updated_at"`
+}
+
+type CustomerCredential struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	CustomerID   uuid.UUID `json:"customer_id"`
+	PasswordHash string    `json:"password_hash"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type CustomerEvent struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	CustomerID uuid.UUID  `json:"customer_id"`
+	Kind       string     `json:"kind"`
+	Verb       string     `json:"verb"`
+	Message    string     `json:"message"`
+	Data       []byte     `json:"data"`
+	AuthorType string     `json:"author_type"`
+	AuthorID   string     `json:"author_id"`
+	AuthorName string     `json:"author_name"`
+	CreatedAt  time.Time  `json:"created_at"`
+	EditedAt   *time.Time `json:"edited_at"`
+}
+
+type CustomerIdentity struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	ID              uuid.UUID `json:"id"`
+	CustomerID      uuid.UUID `json:"customer_id"`
+	Provider        string    `json:"provider"`
+	ProviderSubject string    `json:"provider_subject"`
+	CreatedAt       time.Time `json:"created_at"`
+}
+
+type CustomerMarketingConsent struct {
+	StoreID    uuid.UUID   `json:"store_id"`
+	ID         uuid.UUID   `json:"id"`
+	CustomerID uuid.UUID   `json:"customer_id"`
+	Channel    string      `json:"channel"`
+	State      string      `json:"state"`
+	OptInLevel string      `json:"opt_in_level"`
+	Source     string      `json:"source"`
+	Ip         *netip.Addr `json:"ip"`
+	Actor      string      `json:"actor"`
+	CreatedAt  time.Time   `json:"created_at"`
+}
+
+type CustomerOtpChallenge struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	Email      string     `json:"email"`
+	CodeHash   []byte     `json:"code_hash"`
+	Attempts   int32      `json:"attempts"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	ConsumedAt *time.Time `json:"consumed_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type CustomerSession struct {
+	StoreID    uuid.UUID   `json:"store_id"`
+	ID         uuid.UUID   `json:"id"`
+	CustomerID uuid.UUID   `json:"customer_id"`
+	TokenHash  []byte      `json:"token_hash"`
+	Ip         *netip.Addr `json:"ip"`
+	UserAgent  string      `json:"user_agent"`
+	CreatedAt  time.Time   `json:"created_at"`
+	LastSeenAt time.Time   `json:"last_seen_at"`
+	ExpiresAt  time.Time   `json:"expires_at"`
+	RevokedAt  *time.Time  `json:"revoked_at"`
+}
+
+type CustomerSetting struct {
+	StoreID     uuid.UUID `json:"store_id"`
+	Accounts    string    `json:"accounts"`
+	LoginMethod string    `json:"login_method"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Version     int32     `json:"version"`
+}
+
+type CustomerTag struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+	Tag        string    `json:"tag"`
+}
+
+type CustomerToken struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	CustomerID uuid.UUID  `json:"customer_id"`
+	Purpose    string     `json:"purpose"`
+	TokenHash  []byte     `json:"token_hash"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	UsedAt     *time.Time `json:"used_at"`
+	CreatedAt  time.Time  `json:"created_at"`
 }
 
 type DomainsIndex struct {
@@ -2175,6 +2378,18 @@ type PlatformAuditEvent struct {
 	Security     bool        `json:"security"`
 }
 
+type PrivacyRequest struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	ID          uuid.UUID  `json:"id"`
+	CustomerID  uuid.UUID  `json:"customer_id"`
+	Kind        string     `json:"kind"`
+	Status      string     `json:"status"`
+	Source      string     `json:"source"`
+	Result      []byte     `json:"result"`
+	RequestedAt time.Time  `json:"requested_at"`
+	CompletedAt *time.Time `json:"completed_at"`
+}
+
 type Product struct {
 	StoreID        uuid.UUID     `json:"store_id"`
 	ID             uuid.UUID     `json:"id"`
@@ -2297,6 +2512,27 @@ type SavedView struct {
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 	Version     int32     `json:"version"`
+}
+
+type Segment struct {
+	StoreID        uuid.UUID  `json:"store_id"`
+	ID             uuid.UUID  `json:"id"`
+	Name           string     `json:"name"`
+	Query          string     `json:"query"`
+	Ast            []byte     `json:"ast"`
+	DefaultKey     *string    `json:"default_key"`
+	LastCount      *int32     `json:"last_count"`
+	LastComputedAt *time.Time `json:"last_computed_at"`
+	MaterializedAt *time.Time `json:"materialized_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	Version        int32      `json:"version"`
+}
+
+type SegmentMember struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	SegmentID  uuid.UUID `json:"segment_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
 }
 
 type SignupAttribution struct {

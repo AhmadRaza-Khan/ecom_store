@@ -40,7 +40,7 @@ func NewResolver(pool *pgxpool.Pool, rc redis.Cmdable, log *slog.Logger) *Resolv
 	return &Resolver{pool: pool, rc: rc, log: log, TTL: 5 * time.Minute, NegTTL: 30 * time.Second}
 }
 
-func storeCacheKey(id uuid.UUID) string { return cache.ForStore(id).Key("store", "ctx") }
+func storeCacheKey(id uuid.UUID) string { return cache.ForStore(id).Key("store", "ctx2") } // ctx2: + country
 func hostKey(host string) string        { return cache.GlobalKey("host", host) }
 func (r *Resolver) warn(ctx context.Context, msg string, err error) {
 	r.log.WarnContext(ctx, msg, slog.Any("error", err))
@@ -133,7 +133,7 @@ func (r *Resolver) query(ctx context.Context, sql string, arg any) (StoreContext
 	var status string
 	var orgID *uuid.UUID
 	err := r.pool.QueryRow(ctx, sql, arg).Scan(
-		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development)
+		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development, &sc.Country)
 	if orgID != nil {
 		sc.OrgID = *orgID
 	}

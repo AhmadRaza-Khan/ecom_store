@@ -29,7 +29,7 @@ export function TransferList() {
     <Page title={t("tr.title")} actions={add}>
       <Card>
         {list.isPending ? <Skeleton /> : list.isError ? <ErrorState error={list.error} /> : list.data.data.length === 0 ? <EmptyState title={t("tr.title")} body={t("tr.empty")} action={add} /> : (
-          <ul className="-m-4 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-stone-100">
             {list.data.data.map((tr) => (
               <li key={tr.id}>
                 <button type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-start text-sm hover:bg-stone-50"

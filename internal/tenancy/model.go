@@ -82,6 +82,7 @@ type StoreContext struct {
 	PrimaryLocale string    `json:"primary_locale"`
 	OrgID         uuid.UUID `json:"org_id"`
 	Development   bool      `json:"is_development"`
+	Country       string    `json:"country"` // ISO 3166-1 alpha-2
 }
 
 func (sc StoreContext) StorefrontMode() StorefrontMode {

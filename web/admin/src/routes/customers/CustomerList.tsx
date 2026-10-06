@@ -1,0 +1,189 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Download, Upload, UserPlus, Users } from "lucide-react";
+import { api, storePath } from "../../lib/api";
+import { useI18n } from "../../lib/i18n";
+import { useStore } from "../../lib/store";
+import { initials, placeOf, useSegments, type Customer } from "../../lib/customers";
+import type { Page as PageT } from "../../lib/catalog";
+import { Badge, Button, Card, cx, EmptyState, ErrorState, Input, Page, Skeleton } from "../../components/ui";
+import { FilterPill, MenuButton } from "../../components/FilterPill";
+import { useDebounced } from "../products/ProductList";
+import { CustomerExportDialog, CustomerImportDialog } from "./ImportExport";
+import type { Key } from "../../locales/en";
+
+const sorts = ["-created_at", "created_at", "-updated_at", "name", "-amount_spent", "-orders_count"] as const;
+
+type Filter = { q: string; tag: string; email_marketing: string; state: string; sort: string; segment_id: string };
+
+function query(f: Filter, after = "") {
+  const q = new URLSearchParams({ limit: "50", sort: f.sort });
+  for (const k of ["q", "tag", "email_marketing", "state", "segment_id"] as const) if (f[k]) q.set(k, f[k]);
+  if (after) q.set("after", after);
+  return q.toString();
+}
+
+export function Avatar({ c, size = "md" }: { c: Pick<Customer, "first_name" | "last_name" | "display_name">; size?: "md" | "lg" }) {
+  return (
+    <div className={cx("flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-stone-100 to-stone-300 font-semibold text-stone-700 ring-1 ring-stone-200",
+      size === "lg" ? "size-12 text-base" : "size-8 text-xs")} aria-hidden>{initials(c)}</div>
+  );
+}
+
+export function SubscriptionBadge({ c }: { c: Customer }) {
+  const { t } = useI18n();
+  const s = c.email_marketing.state;
+  return <Badge tone={s === "subscribed" ? "success" : s === "pending" ? "info" : "neutral"}>{t(`cust.sub.${s}` as Key)}</Badge>;
+}
+
+export function CustomerList() {
+  const { t, money, num, locale } = useI18n();
+  const { id, handle, can } = useStore();
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as { segment?: string };
+  const [f, setF] = useState<Filter>({ q: "", tag: "", email_marketing: "", state: "", sort: "-created_at", segment_id: search.segment ?? "" });
+  const [text, setText] = useState("");
+  const q = useDebounced(text);
+  useEffect(() => setF((x) => ({ ...x, q })), [q]);
+  useEffect(() => setF((x) => ({ ...x, segment_id: search.segment ?? "" })), [search.segment]);
+  const [dialog, setDialog] = useState<"" | "import" | "export">("");
+
+  const segments = useSegments(id);
+  const tags = useQuery({
+    queryKey: ["store", id, "customers", "tags"], enabled: !!id,
+    queryFn: () => api<{ data: { tag: string; customers: number }[] }>(storePath(id!, "/customers/tags")).then((r) => r.data),
+  });
+  const list = useInfiniteQuery({
+    queryKey: ["store", id, "customers", "list", f], enabled: !!id, initialPageParam: "",
+    queryFn: ({ pageParam }) => api<PageT<Customer>>(storePath(id!, `/customers?${query(f, pageParam)}`)),
+    getNextPageParam: (last) => (last.page_info.has_next_page ? last.page_info.end_cursor : undefined),
+  });
+  const count = useQuery({
+    queryKey: ["store", id, "customers", "count", f], enabled: !!id,
+    queryFn: () => api<{ count: number }>(storePath(id!, `/customers/count?${query(f)}`)).then((r) => r.count),
+  });
+  const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
+  const filtered = !!(f.q || f.tag || f.email_marketing || f.state || f.segment_id);
+  const setSegment = (segment: string) => navigate({ to: "/store/$handle/customers", params: { handle }, search: segment ? { segment } : {} });
+
+  const actions = (
+    <>
+      {can("customers.edit") && <Button onClick={() => setDialog("import")}><Upload className="size-4" />{t("cust.import")}</Button>}
+      {can("customers.export") && <Button onClick={() => setDialog("export")}><Download className="size-4" />{t("cust.export")}</Button>}
+      {can("customers.edit") && <Link to="/store/$handle/customers/$customerId" params={{ handle, customerId: "new" }}><Button variant="primary"><UserPlus className="size-4" />{t("cust.add")}</Button></Link>}
+    </>
+  );
+  const dialogs = (
+    <>
+      {dialog === "import" && <CustomerImportDialog onClose={() => setDialog("")} />}
+      {dialog === "export" && <CustomerExportDialog filter={filtered ? f : null} count={count.data} onClose={() => setDialog("")} />}
+    </>
+  );
+
+  if (list.isSuccess && rows.length === 0 && !filtered) {
+    return (
+      <Page title={t("cust.title")} actions={actions}>
+        <Card><EmptyState icon={<Users className="size-5" />} title={t("cust.empty_title")} body={t("cust.empty_body")}
+          action={can("customers.edit") && <div className="flex gap-2">
+            <Link to="/store/$handle/customers/$customerId" params={{ handle, customerId: "new" }}><Button variant="primary">{t("cust.add")}</Button></Link>
+            <Button onClick={() => setDialog("import")}>{t("cust.import")}</Button></div>} /></Card>
+        {dialogs}
+      </Page>
+    );
+  }
+
+  const tab = (key: string, label: string, n?: number | null) => (
+    <button key={key} onClick={() => setSegment(key)}
+      className={cx("flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors",
+        f.segment_id === key ? "border-stone-900 font-medium text-stone-900" : "border-transparent text-stone-500 hover:text-stone-900")}>
+      {label}{n != null && <span className="rounded-full bg-stone-100 px-1.5 text-xs tabular text-stone-600">{num(n)}</span>}
+    </button>
+  );
+
+  return (
+    <Page title={t("cust.title")} actions={actions}>
+      <Card className="overflow-hidden">
+        <div className="-m-5">
+          <div className="flex items-center overflow-x-auto border-b border-stone-200 px-2">
+            {tab("", t("cust.all"))}
+            {(segments.data ?? []).filter((s) => s.default_key !== "abandoned_checkouts").slice(0, 6).map((s) =>
+              tab(s.id, s.default_key ? t(`seg.default.${s.default_key}` as Key) : s.name, s.count))}
+            <div className="flex-1" />
+            <Link to="/store/$handle/customers/segments" params={{ handle }} className="shrink-0 px-3 py-2.5 text-sm text-blue-600 hover:underline">{t("seg.all")}</Link>
+          </div>
+          <div className="space-y-2 border-b border-stone-200 p-3">
+            <div className="flex gap-2">
+              <Input type="search" className="flex-1" placeholder={t("cust.search")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("cust.search")} />
+              <MenuButton label={<>⇅ <span className="hidden sm:inline">{t(`cust.sort.${f.sort}` as Key)}</span></>}>
+                {(close) => sorts.map((s) => (
+                  <label key={s} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-stone-50">
+                    <input type="radio" name="sort" checked={f.sort === s} onChange={() => { setF({ ...f, sort: s }); close(); }} />
+                    {t(`cust.sort.${s}` as Key)}
+                  </label>
+                ))}
+              </MenuButton>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <FilterPill label={t("cust.filter.tag")} value={f.tag} onChange={(v) => setF({ ...f, tag: v })}
+                options={(tags.data ?? []).map((x) => ({ value: x.tag }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
+              <FilterPill label={t("cust.filter.email")} value={f.email_marketing} onChange={(v) => setF({ ...f, email_marketing: v })}
+                options={["subscribed", "not_subscribed", "pending", "unsubscribed"].map((v) => ({ value: v, label: t(`cust.sub.${v}` as Key) }))}
+                searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
+              <FilterPill label={t("cust.filter.state")} value={f.state} onChange={(v) => setF({ ...f, state: v })}
+                options={["enabled", "disabled", "invited", "declined"].map((v) => ({ value: v, label: t(`cust.state.${v}` as Key) }))}
+                searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
+              {(f.tag || f.email_marketing || f.state || text) && (
+                <button type="button" className="text-sm text-blue-600 hover:underline" onClick={() => { setText(""); setF({ ...f, tag: "", email_marketing: "", state: "", q: "" }); }}>
+                  {t("products.filter.clear_all")}
+                </button>
+              )}
+              <div className="flex-1" />
+              {count.data != null && <span className="text-xs text-stone-500">{t("cust.count", { n: num(count.data) })}</span>}
+            </div>
+          </div>
+
+          {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
+            <p className="p-8 text-center text-sm text-stone-500">{t("cust.none_match")}</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
+                <tr>
+                  <th className="px-4 py-2 text-start font-medium">{t("cust.col.name")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("cust.col.subscription")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("cust.col.location")}</th>
+                  <th className="px-3 py-2 text-end font-medium">{t("cust.col.orders")}</th>
+                  <th className="px-4 py-2 text-end font-medium">{t("cust.col.spent")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {rows.map((c) => (
+                  <tr key={c.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/customers/$customerId", params: { handle, customerId: c.id } })}>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <Avatar c={c} />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 truncate font-medium">
+                            {c.display_name || t("cust.no_name")}
+                            {c.state !== "enabled" && <Badge tone={c.state === "disabled" ? "critical" : "info"}>{t(`cust.state.${c.state}` as Key)}</Badge>}
+                          </div>
+                          <div className="truncate text-xs text-stone-500" dir="ltr">{c.email ?? c.phone}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="hidden px-3 py-2.5 md:table-cell"><SubscriptionBadge c={c} /></td>
+                    <td className="hidden px-3 py-2.5 text-stone-600 md:table-cell">{placeOf(c.default_address, locale)}</td>
+                    <td className="hidden px-3 py-2.5 text-end text-stone-600 md:table-cell">{num(c.orders_count)}</td>
+                    <td className="px-4 py-2.5 text-end font-medium">{money(Number(c.amount_spent), c.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {list.hasNextPage && <div className="border-t border-stone-200 p-3 text-center"><Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>{t("products.load_more")}</Button></div>}
+        </div>
+      </Card>
+      {dialogs}
+    </Page>
+  );
+}

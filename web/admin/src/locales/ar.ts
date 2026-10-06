@@ -1,10 +1,12 @@
 import type { Key } from "./en";
 import catalogAr from "./catalog.ar";
 import inventoryAr from "./inventory.ar";
+import customersAr from "./customers.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
   ...inventoryAr,
+  ...customersAr,
   "app.name": "ecom",
   "common.save": "حفظ",
   "common.discard": "تجاهل",

@@ -18,6 +18,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/customers"
 	"github.com/ecom-platform/ecom/internal/idempotency"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/inventory"
@@ -122,7 +123,7 @@ func run() error {
 	}
 	resolver := tenancy.NewResolver(b.DB, b.Cache, b.Log)
 	svc := app.Build(c.App, app.Deps{Platform: b.Platform.Pool(), Tenant: b.Tenant, Cache: b.Cache, Jobs: inserter,
-		Identity: ids, Resolver: resolver, Storage: objects, Log: b.Log})
+		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, Log: b.Log})
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
@@ -133,6 +134,7 @@ func run() error {
 	clientFn := func() *jobs.Client { return client }
 	bus := outbox.NewBus()
 	svc.Catalog.Subscribe(bus, resolver)
+	svc.Customers.Subscribe(bus)
 	bus.Register(workers, b.Tenant, clientFn, b.Log)
 	runner := shell.Runner{TDB: b.Tenant, RC: b.Cache}
 	svc.Catalog.RegisterWorkers(workers, resolver, clientFn, runner)
@@ -141,6 +143,11 @@ func run() error {
 	river.AddWorker(workers, &inventory.DigestWorker{Inventory: svc.Inventory, Notify: svc.Notify})
 	river.AddWorker(workers, &inventory.ImportWorker{Inventory: svc.Inventory, Runner: runner, Stores: resolver})
 	river.AddWorker(workers, &idempotency.CleanupWorker{Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &customers.ImportWorker{Customers: svc.Customers, Runner: runner, Stores: resolver})
+	river.AddWorker(workers, &customers.ExportWorker{Customers: svc.Customers, Runner: runner, Stores: resolver})
+	river.AddWorker(workers, &customers.PrivacyExportWorker{Customers: svc.Customers, Stores: resolver})
+	river.AddWorker(workers, &customers.SegmentsNightlyWorker{Customers: svc.Customers, Stores: resolver})
+	river.AddWorker(workers, &customers.CleanupWorker{Customers: svc.Customers})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -159,6 +166,8 @@ func run() error {
 			inventory.VerifyJob(),
 			inventory.DigestJob(),
 			idempotency.CleanupJob(),
+			customers.SegmentsNightlyJob(),
+			customers.CleanupJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},
