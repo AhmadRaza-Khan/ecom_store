@@ -194,6 +194,59 @@ func (q *Queries) GetAssetAny(ctx context.Context, id uuid.UUID) (Asset, error) 
 	return i, err
 }
 
+const getAssetsByIDs = `-- name: GetAssetsByIDs :many
+SELECT store_id, id, kind, purpose, filename, content_type, size_bytes, width, height, duration_ms, alt, alt_translations, focal_x, focal_y, dominant_color, blurhash, public, staging_key, storage_key, variants, status, error, checksum_sha256, created_by, created_at, updated_at, deleted_at, version FROM assets WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL
+`
+
+func (q *Queries) GetAssetsByIDs(ctx context.Context, ids []uuid.UUID) ([]Asset, error) {
+	rows, err := q.db.Query(ctx, getAssetsByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Asset{}
+	for rows.Next() {
+		var i Asset
+		if err := rows.Scan(
+			&i.StoreID,
+			&i.ID,
+			&i.Kind,
+			&i.Purpose,
+			&i.Filename,
+			&i.ContentType,
+			&i.SizeBytes,
+			&i.Width,
+			&i.Height,
+			&i.DurationMs,
+			&i.Alt,
+			&i.AltTranslations,
+			&i.FocalX,
+			&i.FocalY,
+			&i.DominantColor,
+			&i.Blurhash,
+			&i.Public,
+			&i.StagingKey,
+			&i.StorageKey,
+			&i.Variants,
+			&i.Status,
+			&i.Error,
+			&i.ChecksumSha256,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getUploadForUpdate = `-- name: GetUploadForUpdate :one
 SELECT store_id, id, purpose, filename, content_type, size_bytes, storage_key, status, asset_id, replaces_id, created_by, expires_at, created_at FROM uploads WHERE id = $1 FOR UPDATE
 `

@@ -87,7 +87,7 @@ func TestMerchantStoreCreation(t *testing.T) {
 
 	status, out := e.do(plain(m), http.MethodPost, "/admin/v1/onboarding/profile", map[string]any{
 		"type": "merchant", "name": "Mariam", "country": "QA", "phone": "+97450000000",
-		"merchant": map[string]any{"selling_now": false, "industry": "fashion"},
+		"merchant":    map[string]any{"selling_now": false, "industry": "fashion"},
 		"attribution": map[string]any{"utm": map[string]string{"utm_source": "ads"}, "landing_url": "https://ecom.test/"}})
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, "create_store", out["next"])
@@ -153,7 +153,7 @@ func TestMerchantStoreCreation(t *testing.T) {
 
 func TestPublicPlans(t *testing.T) {
 	e := newEnv(t)
-	req := httptest.NewRequest(http.MethodGet, "/public/v1/plans", nil)
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/public/v1/plans", nil)
 	rec := httptest.NewRecorder()
 	e.router.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
@@ -387,7 +387,7 @@ func TestBounceWebhookSuppresses(t *testing.T) {
 	(&notify.WebhookHandler{Notify: e.svc.Notify, Token: "s3cret", Log: slog.Default()}).Routes(r)
 	post := func(token, body string) int {
 		rec := httptest.NewRecorder()
-		r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/hooks/smtp2go/"+token, strings.NewReader(body)))
+		r.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/hooks/smtp2go/"+token, strings.NewReader(body)))
 		return rec.Code
 	}
 	assert.Equal(t, http.StatusNotFound, post("wrong", `{}`))
@@ -410,4 +410,32 @@ func TestBounceWebhookSuppresses(t *testing.T) {
 	require.NoError(t, e.owner.QueryRow(context.Background(),
 		`SELECT status FROM messages WHERE store_id = $1 AND type = 'trial_ending'`, sid).Scan(&status))
 	assert.Equal(t, "suppressed", status)
+}
+
+// The 3-trial cap holds even while earlier stores are still provisioning.
+func TestTrialCapCountsProvisioningStores(t *testing.T) {
+	e := newEnv(t)
+	m := e.user("cap@example.com", true)
+	for i, h := range []string{"cap-one", "cap-two", "cap-three", "cap-four"} {
+		status, out := e.do(plain(m), http.MethodPost, "/admin/v1/stores",
+			map[string]any{"name": h, "handle": h, "country": "QA", "currency": "QAR", "locales": []string{"ar", "en"}, "color": "#1c1917"})
+		if i < 3 {
+			require.Equal(t, http.StatusAccepted, status, "%v", out)
+			continue
+		}
+		assert.Equal(t, http.StatusForbidden, status)
+		assert.Equal(t, "trial_limit", out["code"])
+	}
+}
+
+// Empty lists are [] in JSON, never null (the admin UI reads .length).
+func TestEmptyListsAreArrays(t *testing.T) {
+	e := newEnv(t)
+	for _, path := range []string{"/staff", "/staff/invitations", "/roles", "/collaborator-requests", "/notifications", "/messages", "/views?resource=orders", "/jobs", "/files", "/audit-events"} {
+		status, out := e.do(plain(e.ownerID), http.MethodGet, e.store(path), nil)
+		require.Equal(t, http.StatusOK, status, "%s %v", path, out)
+		for k, v := range out {
+			assert.NotNil(t, v, "%s: %q is null", path, k)
+		}
+	}
 }

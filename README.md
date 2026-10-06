@@ -5,11 +5,11 @@ start with `00_architecture_and_conventions.txt` and `00_build_order.txt`.
 
 ## Quick start
 
-Requirements: Go (any recent version; the pinned toolchain downloads automatically), Docker, and
-libvips for the image pipeline (`sudo apt install libvips-dev`; ffmpeg optional, for video posters).
+Requirements: Go (any recent version; the pinned toolchain downloads automatically), Docker,
+Node 22+ (admin SPA), and libvips for the image pipeline (`sudo apt install libvips-dev`; ffmpeg optional, for video posters).
 
 ```sh
-make dev        # start dependencies, run migrations, hot-reload api/storefront/worker
+make dev        # start dependencies, run migrations, hot-reload api/storefront/worker + admin SPA
 ```
 
 `make help` lists all targets.
@@ -26,7 +26,7 @@ make dev        # start dependencies, run migrations, hot-reload api/storefront/
 | Mailpit           | http://localhost:58025                                   |
 | Gotenberg         | http://localhost:53000                                   |
 | Accounts (login)  | https://accounts.ecom.test:8443 (signup, login, MFA, /account, OAuth/OIDC) |
-| Admin             | https://admin.ecom.test:8443 (BFF at /bff/*, SPA arrives with module 07) |
+| Admin             | https://admin.ecom.test:8443 (React SPA from `make admin-dev`; BFF at /bff/*, API proxied at /api/*) |
 | Admin API         | https://api.ecom.test:8443/admin/v1/me (Bearer token) |
 | Storefronts       | https://{handle}.myecom.test:8443 |
 | Media CDN         | https://cdn.ecom.test:8443 (public files, `/t/...` image transforms) |
@@ -85,6 +85,38 @@ Then import `caddy-root.crt` as a trusted authority:
 - `internal/media` (no cgo) holds the service and API; `internal/media/mediaproc` holds the libvips
   pipeline and the `/t/…` transform handler, so only `storefront` and `worker` need libvips.
 - Images: EXIF/GPS stripped, auto-rotated, sRGB, WebP widths immediately, AVIF in a follow-up job.
+
+## Merchant journey (phase 1: modules 05, 06, 07, 23, 29)
+
+Open https://admin.ecom.test:8443: sign up (or "Create account" sends `prompt=create`), answer the
+onboarding questions (merchant or partner), create a store in the 3-step wizard and watch it provision
+live (SSE). The store lands in a 14-day trial; the admin has Home with the setup guide and Settings
+(General, Plan, Users & permissions, Notifications with email log, Files, Activity log, Store status).
+Partners get a dashboard at `/partners/{org}`: development stores, collaborator requests and transfers
+to clients (the client accepts at `/transfers/accept`). The UI is English/Arabic with full RTL.
+
+- `internal/partner`: organizations, onboarding, chooser, collaborator requests, transfers.
+- `internal/store`: handles, creation, resumable provisioning (`store.provision` job), setup guide, launch.
+- `internal/billing`: plans (`GET /public/v1/plans`), trials, trial reminders. Charging arrives in phase 4.
+- `internal/notify`: message log + outbox, suppressions, SMTP2GO webhook (`SMTP2GO_WEBHOOK_TOKEN`), in-app notifications.
+- `internal/shell`: event stream (`/stores/{id}/events/stream?ticket=`), saved views, bulk jobs.
+- `web/admin`: Vite + React 19 + TanStack Router/Query + Tailwind v4.
+
+## Catalog (phase 2: module 08)
+
+Admin → Products: list with tabs, filters, sort, bulk actions (≤50 synchronous; "select all matching"
+runs as a background job), product editor (options and variant matrix, media, rich-text description,
+SEO, category, collections, tags, metafields), collections (manual, and smart with conditions kept up to
+date by domain events), Settings → Custom data (metafield definitions, metaobjects), and CSV
+import/export in Shopify's product CSV layout (a Shopify export imports unchanged).
+
+- `internal/catalog`: products, variants, media, collections and rules, metafields/metaobjects, CSV.
+- `internal/outbox`: domain events written in the same transaction as the change; the worker fans them
+  out to subscribers on the `events` queue (`EVENT_WORKERS`).
+- Taxonomy: Shopify's open product taxonomy (MIT, ~14.6k categories) is embedded and loaded by
+  `migrate up`. Shopify publishes no Arabic edition: the top two levels are translated in
+  `internal/catalog/taxonomy/names_ar.json`; deeper levels fall back to English.
+- Money in the API is decimal strings in the store currency (`"12.50"`), stored as minor units.
 
 ## Database
 

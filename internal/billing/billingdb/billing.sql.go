@@ -58,10 +58,13 @@ func (q *Queries) ChangeSubscriptionPlan(ctx context.Context, arg ChangeSubscrip
 }
 
 const countActiveTrialsOfOrg = `-- name: CountActiveTrialsOfOrg :one
-SELECT count(*) FROM subscriptions s JOIN stores st ON st.id = s.store_id
-WHERE st.org_id = $1 AND s.status = 'trialing' AND NOT st.is_development
+SELECT count(*) FROM stores st LEFT JOIN subscriptions s ON s.store_id = st.id
+WHERE st.org_id = $1 AND NOT st.is_development
+  AND (s.status = 'trialing' OR (s.id IS NULL AND st.status IN ('provisioning', 'trial')))
 `
 
+// Trialing stores, plus stores still provisioning (their subscription is
+// created by the provisioning job, so they have none yet).
 func (q *Queries) CountActiveTrialsOfOrg(ctx context.Context, orgID *uuid.UUID) (int64, error) {
 	row := q.db.QueryRow(ctx, countActiveTrialsOfOrg, orgID)
 	var count int64
@@ -227,6 +230,17 @@ func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockOrgForTrial = `-- name: LockOrgForTrial :exec
+SELECT id FROM organizations WHERE id = $1 FOR UPDATE
+`
+
+// Serializes concurrent store creation in one organization, so two requests
+// can't both see room under the trial cap.
+func (q *Queries) LockOrgForTrial(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockOrgForTrial, id)
+	return err
 }
 
 const setTrialReminders = `-- name: SetTrialReminders :exec

@@ -110,10 +110,11 @@ func TestTenantIsolation(t *testing.T) {
 					s uuid.UUID
 					n int
 				}{{storeA, 1}, {storeB, 1}, {storeB, 2}, {storeA, 3}} {
-					pt, row := pre(c.s, c.n)
-					q, raw := insertSQL(pt, row)
-					_, err := owner.Exec(ctx, q, raw)
-					require.NoError(t, err, "seed prerequisite")
+					for _, r := range pre(c.s, c.n) {
+						q, raw := insertSQL(r.Table, r.Values)
+						_, err := owner.Exec(ctx, q+" ON CONFLICT DO NOTHING", raw)
+						require.NoError(t, err, "seed prerequisite")
+					}
 				}
 			}
 			for _, s := range []uuid.UUID{storeA, storeB} {

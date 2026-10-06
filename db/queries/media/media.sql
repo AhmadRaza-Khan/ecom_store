@@ -100,3 +100,6 @@ DELETE FROM assets WHERE store_id = $1 AND id = $2;
 
 -- name: StoresWithAssets :many
 SELECT DISTINCT store_id FROM assets;
+
+-- name: GetAssetsByIDs :many
+SELECT * FROM assets WHERE id = ANY(sqlc.arg(ids)::uuid[]) AND deleted_at IS NULL;

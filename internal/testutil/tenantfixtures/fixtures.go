@@ -15,8 +15,16 @@ import (
 // (bytea as "\\x..." hex strings).
 type RowFunc func(storeID uuid.UUID, n int) map[string]any
 
-// Prereq is a row (table, values) that must exist before a fixture row.
-type Prereq func(storeID uuid.UUID, n int) (string, map[string]any)
+// Row is one prerequisite row.
+type Row struct {
+	Table  string
+	Values map[string]any
+}
+
+// Prereq lists rows (in insertion order) that must exist before a fixture row.
+// They are inserted with ON CONFLICT DO NOTHING, so tables may share
+// prerequisites (e.g. a product) by using the same fixedID kinds.
+type Prereq func(storeID uuid.UUID, n int) []Row
 
 // fixedID is a deterministic id so a fixture and its prerequisite agree.
 func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
@@ -25,16 +33,174 @@ func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
 
 // Before lists prerequisites for tables with foreign keys to other tenant tables.
 var Before = map[string]Prereq{
-	"admin_notification_reads": func(s uuid.UUID, n int) (string, map[string]any) {
-		return "admin_notifications", map[string]any{"store_id": s, "id": fixedID(s, n, "notif"), "type": "test", "title": "t"}
+	"admin_notification_reads": func(s uuid.UUID, n int) []Row {
+		return []Row{{"admin_notifications", map[string]any{"store_id": s, "id": fixedID(s, n, "notif"), "type": "test", "title": "t"}}}
 	},
-	"asset_references": func(s uuid.UUID, n int) (string, map[string]any) {
-		return "assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
-			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}
+	"product_tags":    productPrereq,
+	"product_options": productPrereq,
+	"variants":        productPrereq,
+	"product_media":   productPrereq,
+	"collection_products": func(s uuid.UUID, n int) []Row {
+		return append(productPrereq(s, n), Row{"collections", map[string]any{"store_id": s, "id": fixedID(s, n, "collection"),
+			"kind": "manual", "title": "C", "handle": fmt.Sprintf("c-%d", n)}})
+	},
+	"product_option_values": func(s uuid.UUID, n int) []Row {
+		return append(productPrereq(s, n), Row{"product_options", map[string]any{"store_id": s, "id": fixedID(s, n, "option"),
+			"product_id": fixedID(s, n, "product"), "position": 1, "name": "Size"}})
+	},
+	"metaobjects": func(s uuid.UUID, n int) []Row {
+		return []Row{{"metaobject_definitions", map[string]any{"store_id": s, "id": fixedID(s, n, "mo_def"),
+			"type": fmt.Sprintf("type_%d", n), "name": "T"}}}
+	},
+	"inventory_items": func(s uuid.UUID, n int) []Row {
+		return []Row{
+			{"products", map[string]any{"store_id": s, "id": fixedID(s, n, "product_i"), "title": "PI", "handle": fmt.Sprintf("pi-%d", n)}},
+			{"variants", map[string]any{"store_id": s, "id": fixedID(s, n, "variant_i"), "product_id": fixedID(s, n, "product_i"),
+				"title": "Default Title", "price": 100, "position": 1}},
+		}
+	},
+	"inventory_levels": func(s uuid.UUID, n int) []Row { return append(itemPrereq(s, n), locationPrereq(s, n)...) },
+	"purchase_orders":  locationPrereq,
+	"purchase_order_lines": func(s uuid.UUID, n int) []Row {
+		return append(append(itemPrereq(s, n), locationPrereq(s, n)...), Row{"purchase_orders", map[string]any{"store_id": s,
+			"id": fixedID(s, n, "po"), "number": 9000 + n, "destination_location_id": fixedID(s, n, "location"), "currency": "QAR"}})
+	},
+	"inventory_transfers": func(s uuid.UUID, n int) []Row {
+		return append(locationPrereq(s, n), Row{"locations", map[string]any{"store_id": s, "id": fixedID(s, n, "location2"), "name": fmt.Sprintf("Second %d", n)}})
+	},
+	"inventory_transfer_lines": func(s uuid.UUID, n int) []Row {
+		return append(append(itemPrereq(s, n), locationPrereq(s, n)...),
+			Row{"locations", map[string]any{"store_id": s, "id": fixedID(s, n, "location2"), "name": fmt.Sprintf("Second %d", n)}},
+			Row{"inventory_transfers", map[string]any{"store_id": s, "id": fixedID(s, n, "transfer"), "number": 9000 + n,
+				"origin_location_id": fixedID(s, n, "location"), "destination_location_id": fixedID(s, n, "location2")}})
+	},
+	"stock_counts": locationPrereq,
+	"stock_count_lines": func(s uuid.UUID, n int) []Row {
+		return append(append(itemPrereq(s, n), locationPrereq(s, n)...), Row{"stock_counts", map[string]any{"store_id": s,
+			"id": fixedID(s, n, "count"), "number": 9000 + n, "location_id": fixedID(s, n, "location")}})
+	},
+	"asset_references": func(s uuid.UUID, n int) []Row {
+		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
+			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}}}
 	},
 }
 
+// productPrereq is the product every product child table hangs off.
+func productPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"products", map[string]any{"store_id": s, "id": fixedID(s, n, "product"), "title": "P", "handle": fmt.Sprintf("p-%d", n)}}}
+}
+
+// variantPrereq: a product + variant of its own (variants are unique per
+// product option combination, so they can't share the plain product prereq).
+func variantPrereq(s uuid.UUID, n int) []Row {
+	return []Row{
+		{"products", map[string]any{"store_id": s, "id": fixedID(s, n, "product_v"), "title": "PV", "handle": fmt.Sprintf("pv-%d", n)}},
+		{"variants", map[string]any{"store_id": s, "id": fixedID(s, n, "variant"), "product_id": fixedID(s, n, "product_v"),
+			"title": "Default Title", "price": 100, "position": 1}},
+	}
+}
+
+func itemPrereq(s uuid.UUID, n int) []Row {
+	return append(variantPrereq(s, n), Row{"inventory_items", map[string]any{"store_id": s, "id": fixedID(s, n, "item"),
+		"variant_id": fixedID(s, n, "variant")}})
+}
+
+func locationPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"locations", map[string]any{"store_id": s, "id": fixedID(s, n, "location"), "name": fmt.Sprintf("Location %d", n)}}}
+}
+
 var Rows = map[string]RowFunc{
+	"locations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Fixture %d", n)}
+	},
+	"inventory_items": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "variant_id": fixedID(s, n, "variant_i")}
+	},
+	"inventory_levels": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "inventory_item_id": fixedID(s, n, "item"), "location_id": fixedID(s, n, "location"), "available": 3}
+	},
+	"inventory_adjustments": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "inventory_item_id": uuid.New(), "location_id": uuid.New(),
+			"state": "available", "delta": n, "quantity_after": n, "reason": "correction", "actor_type": "system"}
+	},
+	"inventory_reservations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "checkout_id": uuid.New(), "inventory_item_id": uuid.New(),
+			"location_id": uuid.New(), "qty": n, "expires_at": "2099-01-01T00:00:00Z"}
+	},
+	"store_counters": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "kind": fmt.Sprintf("fixture_%d", n), "value": n}
+	},
+	"inventory_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"suppliers": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Supplier %d", n), "currency": "QAR"}
+	},
+	"purchase_orders": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "number": n, "destination_location_id": fixedID(s, n, "location"), "currency": "QAR"}
+	},
+	"purchase_order_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "purchase_order_id": fixedID(s, n, "po"), "inventory_item_id": fixedID(s, n, "item"),
+			"qty": 1, "position": 1}
+	},
+	"inventory_transfers": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "number": n, "origin_location_id": fixedID(s, n, "location"),
+			"destination_location_id": fixedID(s, n, "location2")}
+	},
+	"inventory_transfer_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "transfer_id": fixedID(s, n, "transfer"), "inventory_item_id": fixedID(s, n, "item"),
+			"qty": 1, "position": 1}
+	},
+	"stock_counts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "number": n, "location_id": fixedID(s, n, "location")}
+	},
+	"stock_count_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "stock_count_id": fixedID(s, n, "count"), "inventory_item_id": fixedID(s, n, "item"), "expected": 0}
+	},
+	"products": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "title": "Fixture", "handle": fmt.Sprintf("fixture-%d", n)}
+	},
+	"product_tags": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "product_id": fixedID(s, n, "product"), "tag": "fixture"}
+	},
+	"product_options": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "product_id": fixedID(s, n, "product"), "position": 2, "name": "Color"}
+	},
+	"product_option_values": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "option_id": fixedID(s, n, "option"), "position": 1, "value": "S"}
+	},
+	"variants": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "product_id": fixedID(s, n, "product"), "title": "Default Title",
+			"price": 1000, "position": 1}
+	},
+	"product_media": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "product_id": fixedID(s, n, "product"), "kind": "external_video",
+			"external_url": "https://www.youtube.com/watch?v=x", "position": 1}
+	},
+	"collections": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "kind": "manual", "title": "Fixture", "handle": fmt.Sprintf("fixture-%d", n)}
+	},
+	"collection_products": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "collection_id": fixedID(s, n, "collection"), "product_id": fixedID(s, n, "product")}
+	},
+	"publications": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s, "resource_type": "product", "resource_id": uuid.New(), "channel": "online_store"}
+	},
+	"metafield_definitions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "owner_type": "product", "namespace": "custom",
+			"key": fmt.Sprintf("k%d", n), "name": "K", "type": "single_line_text"}
+	},
+	"metafields": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "owner_type": "product", "owner_id": uuid.New(),
+			"namespace": "custom", "key": fmt.Sprintf("k%d", n), "type": "single_line_text", "value": "x"}
+	},
+	"metaobject_definitions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "type": fmt.Sprintf("fixture_%d", n), "name": "F"}
+	},
+	"metaobjects": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "definition_id": fixedID(s, n, "mo_def"), "type": fmt.Sprintf("type_%d", n),
+			"handle": fmt.Sprintf("m-%d", n)}
+	},
 	"idempotency_keys": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "key": fmt.Sprintf("key-%d", n), "request_hash": "\\x00"}
 	},

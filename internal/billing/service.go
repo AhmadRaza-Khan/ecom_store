@@ -100,6 +100,9 @@ type Subscription struct {
 
 // CanStartTrial enforces max concurrent trials per organization (specs 06 §7).
 func (s *Service) CanStartTrial(ctx context.Context, q *billingdb.Queries, orgID uuid.UUID) error {
+	if err := q.LockOrgForTrial(ctx, orgID); err != nil {
+		return err
+	}
 	n, err := q.CountActiveTrialsOfOrg(ctx, &orgID)
 	if err != nil {
 		return err

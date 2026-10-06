@@ -366,7 +366,7 @@ func (s *Service) ListInvitations(ctx context.Context) ([]Invitation, error) {
 	if err := Require(ctx, StaffView); err != nil {
 		return nil, err
 	}
-	var out []Invitation
+	out := []Invitation{}
 	err := s.withStoreTx(ctx, false, func(ctx context.Context, _ db.TenantTx, q *authzdb.Queries) error {
 		rows, err := q.ListPendingInvitations(ctx)
 		for _, r := range rows {

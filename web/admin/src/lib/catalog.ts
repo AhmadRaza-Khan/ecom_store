@@ -1,0 +1,58 @@
+export type OptionValue = { value: string; swatch_color?: string | null; swatch_asset_id?: string | null };
+export type ProductOption = { id?: string; name: string; values: OptionValue[] };
+
+export type Variant = {
+  id?: string; title?: string; options: string[]; sku: string; barcode: string; price: string; compare_at_price: string | null;
+  cost?: string | null; taxable: boolean; tax_code: string; requires_shipping: boolean; weight: number; weight_unit: string;
+  inventory_policy: string; image_media_id: string | null; hs_code: string; country_of_origin: string | null; inventory_item_id?: string | null;
+};
+
+export type Media = { id: string; kind: string; asset_id?: string; external_url?: string; alt: string; position: number; url?: string; preview?: string; status?: string };
+
+export type Product = {
+  id: string; title: string; handle: string; body_html: string; status: string; product_type: string; vendor: string;
+  category_id: string | null; template_suffix: string; seo_title: string; seo_description: string; published: boolean;
+  publish_at: string | null; gift_card: boolean; tags: string[]; options: ProductOption[]; variants: Variant[]; media: Media[];
+  collections: { id: string; title: string; handle: string; kind: string }[]; channels: string[]; currency: string;
+  created_at: string; updated_at: string; version: number;
+};
+
+export type ProductSummary = {
+  id: string; title: string; handle: string; status: string; vendor: string; product_type: string; published: boolean; tags: string[];
+  image?: string; image_alt?: string; variants_count: number; price_min: string; price_max: string; updated_at: string;
+};
+
+export type Rule = { column: string; relation: string; condition: string; metafield?: string };
+export type Collection = {
+  id: string; kind: "manual" | "smart"; title: string; handle: string; body_html: string; image_asset_id: string | null; image_url?: string;
+  sort_order: string; rules: Rule[]; disjunctive: boolean; template_suffix: string; seo_title: string; seo_description: string;
+  published: boolean; products_count: number; updated_at: string; version: number;
+};
+
+export type Page<T> = { data: T[]; page_info: { has_next_page: boolean; end_cursor?: string } };
+
+export type Category = { id: string; parent_id: string | null; level: number; name: string; full_name: string };
+
+export type Definition = {
+  id: string; owner_type: string; namespace: string; key: string; name: string; description: string; type: string;
+  validations: { min?: number; max?: number; regex?: string; choices?: string[] }; pinned_position: number | null;
+  storefront_access: boolean; version: number;
+};
+export type Metafield = { id: string; namespace: string; key: string; type: string; value: unknown };
+
+export const metafieldTypes = [
+  "single_line_text", "multi_line_text", "number_integer", "number_decimal", "boolean", "date", "date_time", "url", "color",
+  "money", "weight", "dimension", "volume", "rating", "json", "file_reference", "product_reference", "variant_reference",
+  "collection_reference", "metaobject_reference", "list.single_line_text", "list.product_reference", "list.collection_reference",
+  "list.file_reference", "list.color", "list.url",
+] as const;
+
+// cartesian builds every option combination (variant matrix generator, specs 08 §2).
+export function cartesian(options: ProductOption[]): string[][] {
+  return options.reduce<string[][]>((acc, o) => acc.flatMap((combo) => o.values.map((v) => [...combo, v.value])), [[]]);
+}
+
+export const emptyVariant = (options: string[] = []): Variant => ({
+  options, sku: "", barcode: "", price: "0.00", compare_at_price: null, cost: null, taxable: true, tax_code: "",
+  requires_shipping: true, weight: 0, weight_unit: "kg", inventory_policy: "deny", image_media_id: null, hs_code: "", country_of_origin: null,
+});

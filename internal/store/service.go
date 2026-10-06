@@ -53,6 +53,9 @@ type Config struct {
 	StorefrontDomain  string // myecom.com: stores live at {handle}.{StorefrontDomain}
 	AdminURL          string
 	TrialAllowsLaunch bool // business switch (specs 06 §5)
+	// StorefrontPort is appended to storefront links when set (local dev
+	// behind Caddy on :8443); production uses the default HTTPS port.
+	StorefrontPort string
 }
 
 type Service struct {
@@ -84,6 +87,15 @@ func (s *Service) SetOrgs(o Orgs) { s.orgs = o }
 
 func (s *Service) StorefrontHost(handle string) string { return handle + "." + s.cfg.StorefrontDomain }
 
+// StorefrontURL is the link merchants open (with the dev port when set).
+func (s *Service) StorefrontURL(handle string) string {
+	u := "https://" + s.StorefrontHost(handle)
+	if s.cfg.StorefrontPort != "" {
+		u += ":" + s.cfg.StorefrontPort
+	}
+	return u
+}
+
 func (s *Service) adminURL(handle string) string {
 	return strings.TrimRight(s.cfg.AdminURL, "/") + "/store/" + handle
 }
@@ -108,7 +120,7 @@ func (s *Service) CheckHandle(ctx context.Context, handle, name string) (HandleC
 		}
 	}
 	handle = strings.ToLower(strings.TrimSpace(handle))
-	out := HandleCheck{Handle: handle, URL: "https://" + s.StorefrontHost(handle)}
+	out := HandleCheck{Handle: handle, URL: s.StorefrontURL(handle)}
 	if p := HandleProblem(handle); p != "" {
 		out.Reason = p
 		return out, nil
@@ -124,7 +136,7 @@ func (s *Service) CheckHandle(ctx context.Context, handle, name string) (HandleC
 			return out, err
 		}
 		if !taken {
-			out.Handle, out.Available, out.URL = candidate, true, "https://"+s.StorefrontHost(candidate)
+			out.Handle, out.Available, out.URL = candidate, true, s.StorefrontURL(candidate)
 			out.Reason = ""
 			return out, nil
 		}
@@ -293,7 +305,7 @@ func validColor(c string) bool {
 		return false
 	}
 	for _, r := range c[1:] {
-		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') && (r < 'A' || r > 'F') {
 			return false
 		}
 	}

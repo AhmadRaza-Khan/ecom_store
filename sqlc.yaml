@@ -109,3 +109,10 @@ sql:
         <<: *go
         package: shelldb
         out: internal/shell/shelldb
+  - <<: *base
+    queries: db/queries/catalog
+    gen:
+      go:
+        <<: *go
+        package: catalogdb
+        out: internal/catalog/catalogdb

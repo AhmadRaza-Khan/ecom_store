@@ -1,0 +1,217 @@
+import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api, ApiError, storePath } from "../../lib/api";
+import { useI18n } from "../../lib/i18n";
+import { useStore, useStoreQuery, type Plan, type Subscription } from "../../lib/store";
+import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, useToast } from "../../components/ui";
+import type { Key } from "../../locales/en";
+
+export function BackToSettings() {
+  const { handle } = useStore();
+  const { dir } = useI18n();
+  return <Link to="/store/$handle/settings" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label="Settings">{dir === "rtl" ? "→" : "←"}</Link>;
+}
+
+const sections: { to: string; label: Key; hint: Key; perm?: string }[] = [
+  { to: "/general", label: "settings.general", hint: "settings.general_hint", perm: "settings.general" },
+  { to: "/plan", label: "settings.plan", hint: "settings.plan_hint", perm: "billing.view" },
+  { to: "/users", label: "settings.users", hint: "settings.users_hint", perm: "staff.view" },
+  { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", perm: "settings.notifications" },
+  { to: "/files", label: "settings.files", hint: "settings.files_hint" },
+  { to: "/custom-data", label: "settings.custom_data", hint: "settings.custom_data_hint", perm: "products.view" },
+  { to: "/activity", label: "settings.activity", hint: "settings.activity_hint", perm: "settings.general" },
+  { to: "/store-status", label: "settings.status", hint: "settings.status_hint", perm: "settings.general" },
+];
+
+export function SettingsHub() {
+  const { t } = useI18n();
+  const { handle, can } = useStore();
+  return (
+    <Page title={t("settings.title")} narrow>
+      <Card>
+        <ul className="-m-2 divide-y divide-stone-100">
+          {sections.filter((s) => !s.perm || can(s.perm)).map((s) => (
+            <li key={s.to}>
+              <Link to={`/store/$handle/settings${s.to}`} params={{ handle }} className="block rounded-lg p-3 hover:bg-stone-50">
+                <div className="text-sm font-medium">{t(s.label)}</div>
+                <div className="text-sm text-stone-600">{t(s.hint)}</div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <p className="text-sm text-stone-500">{t("settings.other")}</p>
+    </Page>
+  );
+}
+
+// ---------- General ----------
+
+type General = {
+  name: string; handle: string; country: string; currency: string; timezone: string; weight_unit: string; unit_system: string;
+  legal_name: string; tax_registration_no: string; contact_email: string; sender_name: string; support_phone: string;
+  order_prefix: string; order_suffix: string; store_version: number; settings_version: number;
+  address: unknown; brand: unknown;
+};
+
+export function GeneralSettings() {
+  const { t } = useI18n();
+  const { id } = useStore();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const q = useStoreQuery<General>(id, "/settings/general");
+  const [form, setForm] = useState<General | null>(null);
+  useEffect(() => { if (q.data) setForm(q.data); }, [q.data]);
+  const dirty = !!form && !!q.data && JSON.stringify(form) !== JSON.stringify(q.data);
+
+  const save = useMutation({
+    mutationFn: (g: General) => api<General>(storePath(id!, "/settings/general"), { method: "PATCH", body: g }),
+    onSuccess: (g) => {
+      qc.setQueryData(["store", id, "/settings/general"], g);
+      qc.invalidateQueries({ queryKey: ["store", id, "summary"] });
+      toast(t("common.saved"));
+    },
+  });
+
+  if (q.isPending || !form) return <Page title={t("settings.general")} back={<BackToSettings />} narrow><Card><Skeleton lines={6} /></Card></Page>;
+  if (q.isError) return <ErrorState error={q.error} />;
+  const set = <K extends keyof General>(k: K) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  const err = save.error;
+  const conflict = err instanceof ApiError && err.status === 409;
+
+  return (
+    <Page title={t("settings.general")} back={<BackToSettings />} narrow>
+      <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate(form)} onDiscard={() => setForm(q.data!)} />
+      {conflict ? <Banner tone="critical" action={<Button onClick={() => q.refetch()}>{t("common.retry")}</Button>}>{t("general.conflict")}</Banner>
+        : err && <Banner tone="critical">{err.message}</Banner>}
+      <Card title={t("general.details")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("general.name")} error={fieldError(err, "name")}><Input value={form.name} onChange={set("name")} /></Field>
+          <Field label={t("general.legal_name")} error={fieldError(err, "legal_name")}><Input value={form.legal_name} onChange={set("legal_name")} /></Field>
+          <Field label={t("general.contact_email")} error={fieldError(err, "contact_email")}><Input type="email" dir="ltr" value={form.contact_email} onChange={set("contact_email")} /></Field>
+          <Field label={t("general.sender_name")}><Input value={form.sender_name} onChange={set("sender_name")} /></Field>
+          <Field label={t("general.phone")} optional error={fieldError(err, "support_phone")}><Input type="tel" dir="ltr" value={form.support_phone} onChange={set("support_phone")} /></Field>
+          <Field label={t("general.tax_no")} optional><Input value={form.tax_registration_no} onChange={set("tax_registration_no")} /></Field>
+        </div>
+      </Card>
+      <Card title={t("general.formats")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("general.timezone")} error={fieldError(err, "timezone")}><Input dir="ltr" value={form.timezone} onChange={set("timezone")} /></Field>
+          <Field label={t("general.currency")}><Input value={form.currency} disabled /></Field>
+          <Field label={t("general.unit_system")}>
+            <Select value={form.unit_system} onChange={set("unit_system")}>
+              <option value="metric">{t("general.metric")}</option><option value="imperial">{t("general.imperial")}</option>
+            </Select>
+          </Field>
+          <Field label={t("general.weight_unit")}>
+            <Select value={form.weight_unit} onChange={set("weight_unit")}>{["kg", "g", "lb", "oz"].map((u) => <option key={u}>{u}</option>)}</Select>
+          </Field>
+        </div>
+      </Card>
+      <Card title={t("general.order_ids")}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("general.prefix")}><Input dir="ltr" value={form.order_prefix} onChange={set("order_prefix")} /></Field>
+          <Field label={t("general.suffix")}><Input dir="ltr" value={form.order_suffix} onChange={set("order_suffix")} /></Field>
+        </div>
+        <p className="mt-2 text-sm text-stone-500" dir="ltr">{form.order_prefix}1001{form.order_suffix}</p>
+      </Card>
+    </Page>
+  );
+}
+
+// ---------- Plan ----------
+
+export function PlanSettings() {
+  const { t, money, date } = useI18n();
+  const { id } = useStore();
+  const q = useStoreQuery<{ subscription: Subscription; plans: Plan[] }>(id, "/billing/subscription");
+  if (q.isPending) return <Page title={t("settings.plan")} back={<BackToSettings />}><Card><Skeleton /></Card></Page>;
+  if (q.isError) return <ErrorState error={q.error} />;
+  const { subscription: sub, plans } = q.data;
+  const price = (p: Plan) => money(p.price_minor / 100, p.currency);
+  return (
+    <Page title={t("settings.plan")} back={<BackToSettings />}>
+      <Card title={t("plan.current")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-lg font-semibold">{sub.plan.name}</span>
+          <Badge tone={sub.status === "trialing" ? "warning" : "success"}>{sub.status}</Badge>
+        </div>
+        {sub.plan.key === "development" ? <p className="text-sm text-stone-600">{t("plan.development")}</p>
+          : sub.trial_ends_at && <p className="text-sm text-stone-600">{t("plan.trial_until", { date: date(sub.trial_ends_at) })}</p>}
+      </Card>
+      <Banner tone="info">{t("plan.paid_soon")}</Banner>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {plans.map((p) => (
+          <Card key={p.id} className={p.id === sub.plan.id ? "ring-2 ring-stone-900" : ""}>
+            <div className="space-y-2">
+              <div className="font-semibold">{p.name}</div>
+              <div className="text-sm">{t("plan.per_month", { price: price(p) })}</div>
+              <ul className="space-y-1 text-sm text-stone-600">
+                {p.limits.staff_seats !== undefined && <li>{t("plan.staff", { n: p.limits.staff_seats })}</li>}
+                {p.limits.files_gb !== undefined && <li>{t("plan.storage", { n: p.limits.files_gb })}</li>}
+              </ul>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+// ---------- Store status (launch) ----------
+
+export function StoreStatus() {
+  const { t } = useI18n();
+  const { id, summary } = useStore();
+  const qc = useQueryClient();
+  const q = useStoreQuery<{ ready: boolean; blockers: string[] }>(id, "/launch");
+  const launch = useMutation({
+    mutationFn: () => api(storePath(id!, "/launch"), { method: "POST" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["store", id] }),
+  });
+  return (
+    <Page title={t("settings.status")} back={<BackToSettings />} narrow>
+      <Card title={t("launch.title")}>
+        {q.isPending ? <Skeleton /> : q.data?.ready ? (
+          <div className="space-y-3">
+            <p className="text-sm">{t("launch.ready")}</p>
+            <Button variant="primary" loading={launch.isPending} onClick={() => launch.mutate()}>{t("launch.button")}</Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm">{t("launch.blocked")}</p>
+            <ul className="list-disc space-y-1 ps-5 text-sm text-stone-700">
+              {q.data?.blockers.map((b) => <li key={b}>{t(`launch.blocker.${b}` as Key)}</li>)}
+            </ul>
+          </div>
+        )}
+        {launch.error && <div className="mt-3"><Banner tone="critical">{launch.error.message}</Banner></div>}
+      </Card>
+      {summary.data?.is_development && summary.data.me.owner && <TransferCard />}
+    </Page>
+  );
+}
+
+function TransferCard() {
+  const { t } = useI18n();
+  const { id } = useStore();
+  const toast = useToast();
+  const [email, setEmail] = useState("");
+  const [keep, setKeep] = useState(true);
+  const send = useMutation({
+    mutationFn: () => api(storePath(id!, "/transfers"), { body: { email, keep_collaborator: keep } }),
+    onSuccess: () => { toast(t("users.transfer_sent")); setEmail(""); },
+  });
+  return (
+    <Card title={t("users.transfer")}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
+        <p className="text-sm text-stone-600">{t("users.transfer_hint")}</p>
+        {send.error && <Banner tone="critical">{send.error.message}</Banner>}
+        <Field label={t("users.transfer_email")}><Input type="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />{t("users.transfer_keep")}</label>
+        <Button variant="primary" type="submit" loading={send.isPending}>{t("users.transfer")}</Button>
+      </form>
+    </Card>
+  );
+}

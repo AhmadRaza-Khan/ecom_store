@@ -25,7 +25,6 @@ import (
 	"github.com/ecom-platform/ecom/internal/auth"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
@@ -64,9 +63,9 @@ type cfg struct {
 	// SMTP2GO_WEBHOOK_TOKEN: secret path segment of the SMTP2GO webhook URL
 	// (https://api.../hooks/smtp2go/{token}); empty disables the endpoint.
 	SMTP2GOWebhookToken string `env:"SMTP2GO_WEBHOOK_TOKEN"`
-	Storage          storage.Config
-	Google           auth.GoogleConfig
-	Apple            auth.AppleConfig
+	Storage             storage.Config
+	Google              auth.GoogleConfig
+	Apple               auth.AppleConfig
 }
 
 func (c cfg) Validate() error {
@@ -171,18 +170,17 @@ func run() error {
 	accountsWeb.Routes(accounts)
 
 	resolver := tenancy.NewResolver(b.DB, b.Cache, b.Log)
+	objects := storage.New(c.Storage)
+	b.Health.Add("storage", objects.Ping)
 	svc := app.Build(c.App, app.Deps{Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient,
-		Identity: ids, Resolver: resolver, Log: b.Log})
-	store := storage.New(c.Storage)
-	b.Health.Add("storage", store.Ping)
-	mediaSvc := media.NewService(b.Tenant, store, jobClient, b.Cache, svc.Billing, b.Log)
+		Identity: ids, Resolver: resolver, Storage: objects, Log: b.Log})
 	verifier := oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log)
 	api := chi.NewRouter()
 	api.Use(httpx.CORS(c.AdminURL))
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: mediaSvc, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
 		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))

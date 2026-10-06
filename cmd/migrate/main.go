@@ -1,7 +1,7 @@
 // Command migrate applies database migrations as ecom_owner. It runs as a CI deploy
 // step, never on app boot.
 //
-//	migrate up       apply pending migrations (schema, then River)
+//	migrate up       apply pending migrations (schema, then River), then reference data
 //	migrate status   list migrations and whether they are applied
 //	migrate down     roll back the latest migration (refused in production)
 //	migrate lint-rls fail if any tenant table lacks the RLS pattern (specs 02 §3)
@@ -15,6 +15,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/ecom-platform/ecom/internal/catalog/taxonomy"
 	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/db/migrate"
@@ -57,7 +60,23 @@ func run(args []string) error {
 
 	switch args[0] {
 	case "up":
-		return m.Up(ctx)
+		if err := m.Up(ctx); err != nil {
+			return err
+		}
+		// Reference data shipped with the code (idempotent).
+		conn, err := pgx.Connect(ctx, c.OwnerURL)
+		if err != nil {
+			return err
+		}
+		defer conn.Close(ctx)
+		n, err := taxonomy.Load(ctx, conn)
+		if err != nil {
+			return fmt.Errorf("taxonomy: %w", err)
+		}
+		if n > 0 {
+			log.Info("taxonomy loaded", "categories", n)
+		}
+		return nil
 	case "down":
 		if c.Env == config.EnvProduction || c.Env == config.EnvStaging {
 			return errors.New("down is disabled outside local/test: migrations are forward-only (expand/contract)")

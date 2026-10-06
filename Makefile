@@ -23,10 +23,22 @@ help: ## Show targets
 .PHONY: dev
 dev: .env up migrate ## Start dependencies, migrate, and run api/storefront/worker with hot reload
 	@test -x "$(AIR)" || go install github.com/air-verse/air@latest
-	@$(MAKE) --no-print-directory -j3 dev-api dev-storefront dev-worker
+	@test -d web/admin/node_modules || npm --prefix web/admin ci
+	@$(MAKE) --no-print-directory -j4 dev-api dev-storefront dev-worker admin-dev
 
+.PHONY: admin-dev admin-build admin-check
+admin-dev: ## Run the admin SPA dev server (served at https://admin.ecom.test:8443 via Caddy)
+	@mkdir -p tmp/logs && npm --prefix web/admin run dev 2>&1 | tee tmp/logs/admin.log
+
+admin-build: ## Type-check and build the admin SPA into web/admin/dist
+	@npm --prefix web/admin run build
+
+admin-check: ## Type-check the admin SPA
+	@npm --prefix web/admin run typecheck
+
+# Output also goes to tmp/logs/<service>.log for later inspection.
 dev-%:
-	@$(AIR) -c .air/$*.toml
+	@mkdir -p tmp/logs && $(AIR) -c .air/$*.toml 2>&1 | tee tmp/logs/$*.log
 
 .PHONY: up
 up: ## Start local dependencies (postgres, valkey, meili, s3, mailpit, gotenberg, caddy)

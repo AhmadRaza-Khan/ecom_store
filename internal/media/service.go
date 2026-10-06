@@ -287,25 +287,44 @@ func (s *Service) ImportURL(ctx context.Context, rawURL, purpose string) (Asset,
 	if !strings.HasPrefix(rawURL, "http://") && !strings.HasPrefix(rawURL, "https://") {
 		return Asset{}, errs.Invalid("invalid_url", "Enter an http(s) URL.")
 	}
-	e, _ := authz.FromContext(ctx)
-	var out mediadb.Asset
-	err := s.inStore(ctx, func(tx db.TenantTx, q *mediadb.Queries) error {
+	var out Asset
+	err := s.inStore(ctx, func(tx db.TenantTx, _ *mediadb.Queries) error {
 		var err error
-		out, err = q.InsertAsset(ctx, mediadb.InsertAssetParams{
-			StoreID: tx.StoreID(), ID: ids.New(), Kind: mediadb.AssetKindImage, Purpose: p.Key,
-			Filename: cleanFilename(path.Base(rawURL)), ContentType: "application/octet-stream",
-			Public: p.Public, Status: mediadb.AssetStatusUploading, CreatedBy: &e.UserID,
-		})
-		if err != nil {
-			return err
-		}
-		if _, err := jobs.InsertForStore(ctx, s.jobs, tx, ImportArgs{Store: jobs.Store{ID: tx.StoreID()}, AssetID: out.ID, URL: rawURL}, nil); err != nil {
-			return err
-		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "asset.import_requested", ResourceType: "asset", ResourceID: out.ID.String(),
-			Metadata: map[string]any{"url": rawURL}})
+		out, err = s.ImportURLTx(ctx, tx, rawURL, p.Key)
+		return err
+	})
+	return out, err
+}
+
+// ImportURLTx creates an asset fetched from rawURL in the background, inside
+// the caller's transaction. The caller has checked permissions (e.g. a product
+// CSV import job importing "Image Src" columns).
+func (s *Service) ImportURLTx(ctx context.Context, tx db.TenantTx, rawURL, purpose string) (Asset, error) {
+	p, ok := Purposes[purpose]
+	if !ok || !p.Public {
+		return Asset{}, errs.Invalid("invalid_purpose", "Unknown upload purpose.")
+	}
+	if !strings.HasPrefix(rawURL, "http://") && !strings.HasPrefix(rawURL, "https://") {
+		return Asset{}, errs.Invalid("invalid_url", "Enter an http(s) URL.")
+	}
+	var by *uuid.UUID
+	if e, ok := authz.FromContext(ctx); ok {
+		by = &e.UserID
+	}
+	q := mediadb.New(tx)
+	out, err := q.InsertAsset(ctx, mediadb.InsertAssetParams{
+		StoreID: tx.StoreID(), ID: ids.New(), Kind: mediadb.AssetKindImage, Purpose: p.Key,
+		Filename: cleanFilename(path.Base(strings.SplitN(rawURL, "?", 2)[0])), ContentType: "application/octet-stream",
+		Public: p.Public, Status: mediadb.AssetStatusUploading, CreatedBy: by,
 	})
 	if err != nil {
+		return Asset{}, err
+	}
+	if _, err := jobs.InsertForStore(ctx, s.jobs, tx, ImportArgs{Store: jobs.Store{ID: tx.StoreID()}, AssetID: out.ID, URL: rawURL}, nil); err != nil {
+		return Asset{}, err
+	}
+	if err := audit.Write(ctx, tx, audit.Entry{Action: "asset.import_requested", ResourceType: "asset", ResourceID: out.ID.String(),
+		Metadata: map[string]any{"url": rawURL}}); err != nil {
 		return Asset{}, err
 	}
 	return s.view(out), nil
@@ -499,7 +518,7 @@ func (s *Service) Usage(ctx context.Context, id uuid.UUID) ([]Reference, error) 
 	if err := requireLibrary(ctx); err != nil {
 		return nil, err
 	}
-	var out []Reference
+	out := []Reference{}
 	err := s.inStore(ctx, func(_ db.TenantTx, q *mediadb.Queries) error {
 		rows, err := q.ListAssetReferences(ctx, id)
 		for _, r := range rows {

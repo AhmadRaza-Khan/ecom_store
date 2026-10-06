@@ -37,6 +37,14 @@ LIMIT 500;
 -- name: SetTrialReminders :exec
 UPDATE subscriptions SET trial_reminders_sent = $2 WHERE id = $1;
 
+-- name: LockOrgForTrial :exec
+-- Serializes concurrent store creation in one organization, so two requests
+-- can't both see room under the trial cap.
+SELECT id FROM organizations WHERE id = $1 FOR UPDATE;
+
 -- name: CountActiveTrialsOfOrg :one
-SELECT count(*) FROM subscriptions s JOIN stores st ON st.id = s.store_id
-WHERE st.org_id = $1 AND s.status = 'trialing' AND NOT st.is_development;
+-- Trialing stores, plus stores still provisioning (their subscription is
+-- created by the provisioning job, so they have none yet).
+SELECT count(*) FROM stores st LEFT JOIN subscriptions s ON s.store_id = st.id
+WHERE st.org_id = $1 AND NOT st.is_development
+  AND (s.status = 'trialing' OR (s.id IS NULL AND st.status IN ('provisioning', 'trial')));

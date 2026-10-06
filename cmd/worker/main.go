@@ -17,11 +17,13 @@ import (
 	"github.com/ecom-platform/ecom/internal/app"
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/billing"
+	"github.com/ecom-platform/ecom/internal/catalog"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/media/mediaproc"
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
+	"github.com/ecom-platform/ecom/internal/outbox"
 	"github.com/ecom-platform/ecom/internal/partner"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
@@ -32,6 +34,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/mailer"
 	"github.com/ecom-platform/ecom/internal/platform/netsafe"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/shell"
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
@@ -43,6 +46,8 @@ type cfg struct {
 	Storage storage.Config
 	// MEDIA_WORKERS bounds concurrent image/video jobs (CPU and memory heavy).
 	MediaWorkers int `env:"MEDIA_WORKERS" envDefault:"2"`
+	// EVENT_WORKERS bounds concurrent domain-event deliveries.
+	EventWorkers int `env:"EVENT_WORKERS" envDefault:"10"`
 	// The worker has no public listener; health, metrics and pprof are internal.
 	OpsAddr    string `env:"WORKER_OPS_ADDR" envDefault:"127.0.0.1:9082"`
 	MaxWorkers int    `env:"WORKER_MAX_WORKERS" envDefault:"50"`
@@ -51,6 +56,7 @@ type cfg struct {
 	AccountsURL    string `env:"ACCOUNTS_URL,required"`
 	WebAuthnRPID   string `env:"WEBAUTHN_RP_ID,required"`
 	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"`
+	Argon2         identity.Argon2Params
 }
 
 func main() {
@@ -106,21 +112,30 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	ids, err := identity.New(identity.Config{AccountsURL: c.AccountsURL, WebAuthnRPID: c.WebAuthnRPID, WebAuthnOrigins: []string{c.AccountsURL}},
+	ids, err := identity.New(identity.Config{AccountsURL: c.AccountsURL, Argon2: c.Argon2, WebAuthnRPID: c.WebAuthnRPID, WebAuthnOrigins: []string{c.AccountsURL}},
 		identity.Deps{DB: b.Platform, Cache: b.Cache, Jobs: inserter, Audit: audit.PlatformRecorder{Pool: b.Platform.Pool(), Log: b.Log},
 			Keyring: keyring, Log: b.Log})
 	if err != nil {
 		return err
 	}
+	resolver := tenancy.NewResolver(b.DB, b.Cache, b.Log)
 	svc := app.Build(c.App, app.Deps{Platform: b.Platform.Pool(), Tenant: b.Tenant, Cache: b.Cache, Jobs: inserter,
-		Identity: ids, Resolver: tenancy.NewResolver(b.DB, b.Cache, b.Log), Log: b.Log})
+		Identity: ids, Resolver: resolver, Storage: objects, Log: b.Log})
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &partner.ExpireTransfersWorker{Pool: b.Platform.Pool()})
+
+	// Domain events (specs 00 §9): subscribers per module.
+	var client *jobs.Client
+	clientFn := func() *jobs.Client { return client }
+	bus := outbox.NewBus()
+	svc.Catalog.Subscribe(bus, resolver)
+	bus.Register(workers, b.Tenant, clientFn, b.Log)
+	svc.Catalog.RegisterWorkers(workers, resolver, clientFn, shell.Runner{TDB: b.Tenant, RC: b.Cache})
 	// Module workers are registered here as they are built.
 
-	client, err := jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
+	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
 		Workers: workers,
 		PeriodicJobs: []*river.PeriodicJob{
 			jobs.HeartbeatPeriodicJob(),
@@ -130,9 +145,11 @@ func run() error {
 			mediaproc.CleanupJob(),
 			billing.TrialRemindersJob(),
 			partner.ExpireTransfersJob(),
+			catalog.PublishScheduledJob(),
+			catalog.ReconcileAllJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
-		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers},
+		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},
 	})
 	if err != nil {
 		return err

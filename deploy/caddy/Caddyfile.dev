@@ -31,9 +31,18 @@ admin.ecom.test {
 			health_interval 5s
 		}
 	}
-	# The admin SPA (module 07) will be served here.
+	# The Admin API, same-origin for the SPA (no CORS preflights, no second
+	# certificate for the browser to trust). Routed to the api host inside the app.
+	handle_path /api/* {
+		reverse_proxy host.docker.internal:8081 {
+			import app_headers
+			header_up Host api.ecom.test
+		}
+	}
+	# The admin SPA (module 07): Vite dev server (`make admin-dev`), with HMR
+	# over this same host. Production serves the built web/admin/dist.
 	handle {
-		respond "ecom admin: the SPA arrives with module 07" 200
+		reverse_proxy host.docker.internal:5173
 	}
 }
 

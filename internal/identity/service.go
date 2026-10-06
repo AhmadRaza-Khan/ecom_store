@@ -75,6 +75,9 @@ type Config struct {
 }
 
 func (c *Config) defaults() {
+	if c.Argon2.MemoryKiB == 0 || c.Argon2.Iterations == 0 || c.Argon2.Parallelism == 0 {
+		c.Argon2 = Argon2Params{MemoryKiB: 65536, Iterations: 3, Parallelism: 2} // production defaults
+	}
 	if c.SessionIdle == 0 {
 		c.SessionIdle = 30 * 24 * time.Hour
 	}

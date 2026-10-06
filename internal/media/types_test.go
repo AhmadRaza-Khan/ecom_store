@@ -75,3 +75,13 @@ func TestSanitizeSVG(t *testing.T) {
 	_, err = SanitizeSVG([]byte("<note>not svg</note>"))
 	assert.Error(t, err)
 }
+
+// A wide CSV whose header row is longer than the sniffed prefix (Shopify
+// exports have ~50 columns) is still CSV.
+func TestSniffWideCSVHeader(t *testing.T) {
+	header := strings.Repeat("Variant Inventory Policy,", 40) + "Status\n"
+	require.Greater(t, len(header), sniffBytes)
+	assert.Equal(t, "text/csv", Sniff([]byte(header)[:sniffBytes]))
+	assert.Equal(t, "text/csv", Sniff([]byte("a;b;c")))
+	assert.Equal(t, "text/plain", Sniff([]byte("Just a sentence, really.")))
+}

@@ -1,0 +1,17 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwind from "@tailwindcss/vite";
+
+// Locally the SPA is reached through Caddy at https://admin.ecom.test:8443,
+// which proxies /bff/* to the api binary and everything else to this server.
+export default defineConfig({
+  plugins: [react(), tailwind()],
+  server: {
+    host: "0.0.0.0",
+    port: 5173,
+    strictPort: true,
+    allowedHosts: ["admin.ecom.test"],
+    hmr: { host: "admin.ecom.test", clientPort: 8443, protocol: "wss" },
+  },
+  build: { target: "es2022", sourcemap: true },
+});

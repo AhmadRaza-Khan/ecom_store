@@ -11,6 +11,7 @@ import (
 
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/billing"
+	"github.com/ecom-platform/ecom/internal/catalog"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
@@ -37,6 +38,7 @@ type Deps struct {
 	Authz        *authz.Service
 	Identity     *identity.Service
 	Media        *media.Service
+	Catalog      *catalog.Service
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -83,6 +85,7 @@ func authenticated(r chi.Router, d Deps) {
 		d.Partner.StoreRoutes(store)
 		d.Billing.StoreRoutes(store)
 		d.Shell.StoreRoutes(store)
+		d.Catalog.StoreRoutes(store)
 		// Later modules mount their store routes here.
 	})
 }

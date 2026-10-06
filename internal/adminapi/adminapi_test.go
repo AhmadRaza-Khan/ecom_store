@@ -26,8 +26,8 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/oauth"
+	"github.com/ecom-platform/ecom/internal/outbox"
 	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
@@ -79,6 +79,8 @@ type env struct {
 	az      *authz.Service
 	svc     *appsvc.Services
 	rc      *redis.Client
+	bus     *outbox.Bus
+	tdb     *db.TenantDB
 	owner   *pgx.Conn
 	storeID uuid.UUID
 	ownerID uuid.UUID
@@ -112,15 +114,21 @@ func newEnv(t *testing.T) *env {
 	require.NoError(t, err)
 	resolver := tenancy.NewResolver(app, rc, log)
 	svc := appsvc.Build(appsvc.Config{AdminURL: "https://admin.ecom.test", StorefrontDomain: "myecom.test"}, appsvc.Deps{
-		Platform: plat, Tenant: db.NewTenantDB(app), Cache: rc, Jobs: jc, Identity: idsvc, Resolver: resolver, Log: log})
+		Platform: plat, Tenant: db.NewTenantDB(app), Cache: rc, Jobs: jc, Identity: idsvc, Resolver: resolver,
+		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	mediaSvc := media.NewService(db.NewTenantDB(app), storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), jc, rc, svc.Billing, log)
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: mediaSvc,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
+	bus := outbox.NewBus()
+	svc.Catalog.Subscribe(bus, resolver)
 
-	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs}
+	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app)}
+	// Every mutating route must write an audit row (or declare NoAudit).
+	t.Cleanup(func() {
+		assert.NotContains(t, logs.String(), "mutating admin route succeeded without an audit event")
+	})
 	e.ownerID = e.user("owner@example.com", true)
 	e.storeID = ids.New()
 	_, err = owner.Exec(ctx, `INSERT INTO stores (id, handle, name, status, country, currency) VALUES ($1, 'shop', 'Shop', 'active', 'QA', 'QAR')`, e.storeID)

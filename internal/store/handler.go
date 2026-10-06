@@ -76,7 +76,7 @@ func (s *Service) httpSummary(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"id": st.ID, "handle": st.Handle, "name": st.Name, "status": st.Status, "is_development": st.IsDevelopment,
 		"country": st.Country, "currency": st.Currency, "timezone": st.Timezone, "primary_locale": st.PrimaryLocale,
-		"enabled_locales": st.EnabledLocales, "storefront_url": "https://" + s.StorefrontHost(st.Handle),
+		"enabled_locales": st.EnabledLocales, "storefront_url": s.StorefrontURL(st.Handle),
 		"launched": st.LaunchedAt != nil, "password_protected": set.PasswordProtected, "brand": set.Brand,
 		"subscription": sub,
 		"me":           map[string]any{"kind": e.Kind, "owner": e.Owner(), "permissions": e.Permissions, "location_ids": e.LocationIDs},

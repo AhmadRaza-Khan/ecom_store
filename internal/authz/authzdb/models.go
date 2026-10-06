@@ -295,6 +295,120 @@ func (e CollabStatus) Valid() bool {
 	return false
 }
 
+type CollectionKind string
+
+const (
+	CollectionKindManual CollectionKind = "manual"
+	CollectionKindSmart  CollectionKind = "smart"
+)
+
+func (e *CollectionKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CollectionKind(s)
+	case string:
+		*e = CollectionKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CollectionKind: %T", src)
+	}
+	return nil
+}
+
+type NullCollectionKind struct {
+	CollectionKind CollectionKind `json:"collection_kind"`
+	Valid          bool           `json:"valid"` // Valid is true if CollectionKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCollectionKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.CollectionKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CollectionKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCollectionKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CollectionKind), nil
+}
+
+func (e CollectionKind) Valid() bool {
+	switch e {
+	case CollectionKindManual,
+		CollectionKindSmart:
+		return true
+	}
+	return false
+}
+
+type CollectionSort string
+
+const (
+	CollectionSortManual      CollectionSort = "manual"
+	CollectionSortBestSelling CollectionSort = "best_selling"
+	CollectionSortTitleAsc    CollectionSort = "title_asc"
+	CollectionSortTitleDesc   CollectionSort = "title_desc"
+	CollectionSortPriceAsc    CollectionSort = "price_asc"
+	CollectionSortPriceDesc   CollectionSort = "price_desc"
+	CollectionSortCreatedDesc CollectionSort = "created_desc"
+	CollectionSortCreatedAsc  CollectionSort = "created_asc"
+)
+
+func (e *CollectionSort) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CollectionSort(s)
+	case string:
+		*e = CollectionSort(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CollectionSort: %T", src)
+	}
+	return nil
+}
+
+type NullCollectionSort struct {
+	CollectionSort CollectionSort `json:"collection_sort"`
+	Valid          bool           `json:"valid"` // Valid is true if CollectionSort is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCollectionSort) Scan(value interface{}) error {
+	if value == nil {
+		ns.CollectionSort, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CollectionSort.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCollectionSort) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CollectionSort), nil
+}
+
+func (e CollectionSort) Valid() bool {
+	switch e {
+	case CollectionSortManual,
+		CollectionSortBestSelling,
+		CollectionSortTitleAsc,
+		CollectionSortTitleDesc,
+		CollectionSortPriceAsc,
+		CollectionSortPriceDesc,
+		CollectionSortCreatedDesc,
+		CollectionSortCreatedAsc:
+		return true
+	}
+	return false
+}
+
 type EarningStatus string
 
 const (
@@ -345,6 +459,57 @@ func (e EarningStatus) Valid() bool {
 		EarningStatusPayable,
 		EarningStatusPaid,
 		EarningStatusReversed:
+		return true
+	}
+	return false
+}
+
+type InventoryPolicy string
+
+const (
+	InventoryPolicyDeny     InventoryPolicy = "deny"
+	InventoryPolicyContinue InventoryPolicy = "continue"
+)
+
+func (e *InventoryPolicy) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = InventoryPolicy(s)
+	case string:
+		*e = InventoryPolicy(s)
+	default:
+		return fmt.Errorf("unsupported scan type for InventoryPolicy: %T", src)
+	}
+	return nil
+}
+
+type NullInventoryPolicy struct {
+	InventoryPolicy InventoryPolicy `json:"inventory_policy"`
+	Valid           bool            `json:"valid"` // Valid is true if InventoryPolicy is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullInventoryPolicy) Scan(value interface{}) error {
+	if value == nil {
+		ns.InventoryPolicy, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.InventoryPolicy.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullInventoryPolicy) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.InventoryPolicy), nil
+}
+
+func (e InventoryPolicy) Valid() bool {
+	switch e {
+	case InventoryPolicyDeny,
+		InventoryPolicyContinue:
 		return true
 	}
 	return false
@@ -515,6 +680,57 @@ func (e MessageStatus) Valid() bool {
 	return false
 }
 
+type MetaobjectStatus string
+
+const (
+	MetaobjectStatusActive MetaobjectStatus = "active"
+	MetaobjectStatusDraft  MetaobjectStatus = "draft"
+)
+
+func (e *MetaobjectStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = MetaobjectStatus(s)
+	case string:
+		*e = MetaobjectStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for MetaobjectStatus: %T", src)
+	}
+	return nil
+}
+
+type NullMetaobjectStatus struct {
+	MetaobjectStatus MetaobjectStatus `json:"metaobject_status"`
+	Valid            bool             `json:"valid"` // Valid is true if MetaobjectStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullMetaobjectStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.MetaobjectStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.MetaobjectStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullMetaobjectStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.MetaobjectStatus), nil
+}
+
+func (e MetaobjectStatus) Valid() bool {
+	switch e {
+	case MetaobjectStatusActive,
+		MetaobjectStatusDraft:
+		return true
+	}
+	return false
+}
+
 type OrgRole string
 
 const (
@@ -669,6 +885,116 @@ func (e PartnerStatus) Valid() bool {
 	case PartnerStatusPending,
 		PartnerStatusApproved,
 		PartnerStatusSuspended:
+		return true
+	}
+	return false
+}
+
+type ProductMediaKind string
+
+const (
+	ProductMediaKindImage         ProductMediaKind = "image"
+	ProductMediaKindVideo         ProductMediaKind = "video"
+	ProductMediaKindModel3d       ProductMediaKind = "model3d"
+	ProductMediaKindExternalVideo ProductMediaKind = "external_video"
+)
+
+func (e *ProductMediaKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ProductMediaKind(s)
+	case string:
+		*e = ProductMediaKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ProductMediaKind: %T", src)
+	}
+	return nil
+}
+
+type NullProductMediaKind struct {
+	ProductMediaKind ProductMediaKind `json:"product_media_kind"`
+	Valid            bool             `json:"valid"` // Valid is true if ProductMediaKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullProductMediaKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.ProductMediaKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ProductMediaKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullProductMediaKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ProductMediaKind), nil
+}
+
+func (e ProductMediaKind) Valid() bool {
+	switch e {
+	case ProductMediaKindImage,
+		ProductMediaKindVideo,
+		ProductMediaKindModel3d,
+		ProductMediaKindExternalVideo:
+		return true
+	}
+	return false
+}
+
+type ProductStatus string
+
+const (
+	ProductStatusActive   ProductStatus = "active"
+	ProductStatusDraft    ProductStatus = "draft"
+	ProductStatusArchived ProductStatus = "archived"
+	ProductStatusUnlisted ProductStatus = "unlisted"
+)
+
+func (e *ProductStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ProductStatus(s)
+	case string:
+		*e = ProductStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ProductStatus: %T", src)
+	}
+	return nil
+}
+
+type NullProductStatus struct {
+	ProductStatus ProductStatus `json:"product_status"`
+	Valid         bool          `json:"valid"` // Valid is true if ProductStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullProductStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.ProductStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ProductStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullProductStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ProductStatus), nil
+}
+
+func (e ProductStatus) Valid() bool {
+	switch e {
+	case ProductStatusActive,
+		ProductStatusDraft,
+		ProductStatusArchived,
+		ProductStatusUnlisted:
 		return true
 	}
 	return false
@@ -1069,6 +1395,34 @@ type CollaboratorRequest struct {
 	CreatedAt         time.Time    `json:"created_at"`
 }
 
+type Collection struct {
+	StoreID        uuid.UUID      `json:"store_id"`
+	ID             uuid.UUID      `json:"id"`
+	Kind           CollectionKind `json:"kind"`
+	Title          string         `json:"title"`
+	Handle         string         `json:"handle"`
+	BodyHtml       string         `json:"body_html"`
+	ImageAssetID   *uuid.UUID     `json:"image_asset_id"`
+	SortOrder      CollectionSort `json:"sort_order"`
+	Rules          []byte         `json:"rules"`
+	Disjunctive    bool           `json:"disjunctive"`
+	TemplateSuffix string         `json:"template_suffix"`
+	SeoTitle       string         `json:"seo_title"`
+	SeoDescription string         `json:"seo_description"`
+	PublishedAt    *time.Time     `json:"published_at"`
+	ProductsCount  int32          `json:"products_count"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
+	Version        int32          `json:"version"`
+}
+
+type CollectionProduct struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	CollectionID uuid.UUID `json:"collection_id"`
+	ProductID    uuid.UUID `json:"product_id"`
+	Position     int32     `json:"position"`
+}
+
 type DomainsIndex struct {
 	Hostname  string    `json:"hostname"`
 	StoreID   uuid.UUID `json:"store_id"`
@@ -1123,6 +1477,64 @@ type Message struct {
 	EventID     string        `json:"event_id"`
 	CreatedAt   time.Time     `json:"created_at"`
 	SentAt      *time.Time    `json:"sent_at"`
+}
+
+type Metafield struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	OwnerType string    `json:"owner_type"`
+	OwnerID   uuid.UUID `json:"owner_id"`
+	Namespace string    `json:"namespace"`
+	Key       string    `json:"key"`
+	Type      string    `json:"type"`
+	Value     []byte    `json:"value"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type MetafieldDefinition struct {
+	StoreID          uuid.UUID `json:"store_id"`
+	ID               uuid.UUID `json:"id"`
+	OwnerType        string    `json:"owner_type"`
+	Namespace        string    `json:"namespace"`
+	Key              string    `json:"key"`
+	Name             string    `json:"name"`
+	Description      string    `json:"description"`
+	Type             string    `json:"type"`
+	Validations      []byte    `json:"validations"`
+	PinnedPosition   *int32    `json:"pinned_position"`
+	StorefrontAccess bool      `json:"storefront_access"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	Version          int32     `json:"version"`
+}
+
+type Metaobject struct {
+	StoreID      uuid.UUID        `json:"store_id"`
+	ID           uuid.UUID        `json:"id"`
+	DefinitionID uuid.UUID        `json:"definition_id"`
+	Type         string           `json:"type"`
+	Handle       string           `json:"handle"`
+	Fields       []byte           `json:"fields"`
+	Status       MetaobjectStatus `json:"status"`
+	CreatedAt    time.Time        `json:"created_at"`
+	UpdatedAt    time.Time        `json:"updated_at"`
+	Version      int32            `json:"version"`
+}
+
+type MetaobjectDefinition struct {
+	StoreID          uuid.UUID `json:"store_id"`
+	ID               uuid.UUID `json:"id"`
+	Type             string    `json:"type"`
+	Name             string    `json:"name"`
+	Description      string    `json:"description"`
+	Fields           []byte    `json:"fields"`
+	DisplayNameField string    `json:"display_name_field"`
+	Capabilities     []byte    `json:"capabilities"`
+	StorefrontAccess bool      `json:"storefront_access"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	Version          int32     `json:"version"`
 }
 
 type NotificationSetting struct {
@@ -1349,6 +1761,72 @@ type PlatformAuditEvent struct {
 	Security     bool        `json:"security"`
 }
 
+type Product struct {
+	StoreID        uuid.UUID     `json:"store_id"`
+	ID             uuid.UUID     `json:"id"`
+	Title          string        `json:"title"`
+	Handle         string        `json:"handle"`
+	BodyHtml       string        `json:"body_html"`
+	Status         ProductStatus `json:"status"`
+	ProductType    string        `json:"product_type"`
+	Vendor         string        `json:"vendor"`
+	CategoryID     *string       `json:"category_id"`
+	TemplateSuffix string        `json:"template_suffix"`
+	SeoTitle       string        `json:"seo_title"`
+	SeoDescription string        `json:"seo_description"`
+	PublishedAt    *time.Time    `json:"published_at"`
+	PublishAt      *time.Time    `json:"publish_at"`
+	GiftCard       bool          `json:"gift_card"`
+	Options        []byte        `json:"options"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
+	DeletedAt      *time.Time    `json:"deleted_at"`
+	Version        int32         `json:"version"`
+}
+
+type ProductMedium struct {
+	StoreID     uuid.UUID        `json:"store_id"`
+	ID          uuid.UUID        `json:"id"`
+	ProductID   uuid.UUID        `json:"product_id"`
+	AssetID     *uuid.UUID       `json:"asset_id"`
+	Kind        ProductMediaKind `json:"kind"`
+	ExternalUrl *string          `json:"external_url"`
+	Alt         string           `json:"alt"`
+	Position    int32            `json:"position"`
+}
+
+type ProductOption struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	ProductID uuid.UUID `json:"product_id"`
+	Position  int16     `json:"position"`
+	Name      string    `json:"name"`
+}
+
+type ProductOptionValue struct {
+	StoreID       uuid.UUID  `json:"store_id"`
+	ID            uuid.UUID  `json:"id"`
+	OptionID      uuid.UUID  `json:"option_id"`
+	Position      int32      `json:"position"`
+	Value         string     `json:"value"`
+	SwatchColor   *string    `json:"swatch_color"`
+	SwatchAssetID *uuid.UUID `json:"swatch_asset_id"`
+}
+
+type ProductTag struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ProductID uuid.UUID `json:"product_id"`
+	Tag       string    `json:"tag"`
+}
+
+type Publication struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	ResourceType string    `json:"resource_type"`
+	ResourceID   uuid.UUID `json:"resource_id"`
+	Channel      string    `json:"channel"`
+	PublishedAt  time.Time `json:"published_at"`
+}
+
 type Role struct {
 	StoreID     uuid.UUID `json:"store_id"`
 	ID          uuid.UUID `json:"id"`
@@ -1525,6 +2003,17 @@ type Suppression struct {
 	CreatedAt time.Time  `json:"created_at"`
 }
 
+type TaxonomyCategory struct {
+	ID         string  `json:"id"`
+	ParentID   *string `json:"parent_id"`
+	Level      int16   `json:"level"`
+	Position   int32   `json:"position"`
+	NameEn     string  `json:"name_en"`
+	NameAr     string  `json:"name_ar"`
+	FullNameEn string  `json:"full_name_en"`
+	FullNameAr string  `json:"full_name_ar"`
+}
+
 type Upload struct {
 	StoreID     uuid.UUID    `json:"store_id"`
 	ID          uuid.UUID    `json:"id"`
@@ -1632,4 +2121,33 @@ type UserWebauthnCredential struct {
 	IsPasskey    bool       `json:"is_passkey"`
 	LastUsedAt   *time.Time `json:"last_used_at"`
 	CreatedAt    time.Time  `json:"created_at"`
+}
+
+type Variant struct {
+	StoreID          uuid.UUID       `json:"store_id"`
+	ID               uuid.UUID       `json:"id"`
+	ProductID        uuid.UUID       `json:"product_id"`
+	Title            string          `json:"title"`
+	Option1          *string         `json:"option1"`
+	Option2          *string         `json:"option2"`
+	Option3          *string         `json:"option3"`
+	Sku              string          `json:"sku"`
+	Barcode          string          `json:"barcode"`
+	Price            int64           `json:"price"`
+	CompareAtPrice   *int64          `json:"compare_at_price"`
+	Cost             *int64          `json:"cost"`
+	Taxable          bool            `json:"taxable"`
+	TaxCode          string          `json:"tax_code"`
+	RequiresShipping bool            `json:"requires_shipping"`
+	WeightGrams      int32           `json:"weight_grams"`
+	WeightUnit       string          `json:"weight_unit"`
+	InventoryItemID  *uuid.UUID      `json:"inventory_item_id"`
+	InventoryPolicy  InventoryPolicy `json:"inventory_policy"`
+	ImageMediaID     *uuid.UUID      `json:"image_media_id"`
+	Position         int32           `json:"position"`
+	HsCode           string          `json:"hs_code"`
+	CountryOfOrigin  *string         `json:"country_of_origin"`
+	CreatedAt        time.Time       `json:"created_at"`
+	UpdatedAt        time.Time       `json:"updated_at"`
+	Version          int32           `json:"version"`
 }
