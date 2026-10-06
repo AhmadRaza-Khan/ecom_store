@@ -149,6 +149,12 @@ func (h *Handler) LoginURL(returnTo string) string {
 	return "/login?" + url.Values{"return_to": {returnTo}}.Encode()
 }
 
+// ReauthURL shows the password (and second factor) form even though a session
+// exists; plain LoginURL would bounce a signed-in user straight back.
+func (h *Handler) ReauthURL(returnTo string) string {
+	return "/login?" + url.Values{"reauth": {"1"}, "return_to": {returnTo}}.Encode()
+}
+
 func (h *Handler) SignupURL(returnTo string) string {
 	return "/signup?" + url.Values{"return_to": {returnTo}}.Encode()
 }

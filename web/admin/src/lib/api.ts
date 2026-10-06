@@ -18,6 +18,18 @@ export class ApiError extends Error {
   }
 }
 
+type AuthPromptCode = "step_up_required" | "mfa_required";
+const authPromptListeners = new Set<(code: AuthPromptCode) => void>();
+
+export function onAuthPrompt(fn: (code: AuthPromptCode) => void) {
+  authPromptListeners.add(fn);
+  return () => { authPromptListeners.delete(fn); };
+}
+
+// isAuthPrompt: errors already answered by the security dialog (callers
+// should not toast them too).
+export const isAuthPrompt = (e: unknown) => e instanceof ApiError && (e.code === "step_up_required" || e.code === "mfa_required");
+
 type Options = { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> };
 
 // newKey makes an Idempotency-Key for stock- and money-moving requests.
@@ -62,10 +74,9 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     const err = new ApiError(res.status, body);
-    if (err.code === "step_up_required") {
-      // Recent MFA is needed: re-authenticate and come back here.
-      if (confirm(err.message + "\n\nVerify now?")) redirectToLogin({ stepUp: true });
-    }
+    // Sensitive actions: the app shows a dialog to re-authenticate (or turn
+    // on two-step verification) and come back here.
+    if (isAuthPrompt(err)) authPromptListeners.forEach((fn) => fn(err.code as AuthPromptCode));
     throw err;
   }
   return body as T;

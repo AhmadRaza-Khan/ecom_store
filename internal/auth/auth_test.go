@@ -270,6 +270,39 @@ func TestOAuthThroughLoginPage(t *testing.T) {
 	assert.NotEmpty(t, loc.Query().Get("code"), loc.String())
 }
 
+// A step-up (prompt=login) for a signed-in user must show the password form;
+// it used to bounce /login -> /oauth/authorize -> /login forever.
+func TestOAuthStepUpShowsReauthForm(t *testing.T) {
+	ctx := context.Background()
+	e := newEnv(t)
+	cb := "https://admin.ecom.test/bff/callback"
+	require.NoError(t, e.oauth.UpsertClient(ctx, oauth.ClientSpec{ID: "ecom-admin", Name: "Admin", Public: true,
+		RedirectURIs: []string{cb}, GrantTypes: []string{"authorization_code", "refresh_token"},
+		Scopes: oauth.FirstPartyScopes, Audience: []string{"https://api.ecom.test"}, FirstParty: true}))
+	e.signup(t, "step@example.com")
+
+	sum := sha256.Sum256([]byte(base64.RawURLEncoding.EncodeToString(crypto.RandomBytes(32))))
+	authz := "/oauth/authorize?" + url.Values{"client_id": {"ecom-admin"}, "response_type": {"code"}, "redirect_uri": {cb},
+		"scope": {"openid offline_access admin"}, "state": {"state-123456789"}, "prompt": {"login"},
+		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}.Encode()
+
+	resp, _ := e.get(t, authz)
+	require.Equal(t, http.StatusFound, resp.StatusCode)
+	loginURL, err := url.Parse(resp.Header.Get("Location"))
+	require.NoError(t, err)
+	resp, body := e.get(t, loginURL.String())
+	require.Equal(t, http.StatusOK, resp.StatusCode, "the login page must not redirect a signed-in user back")
+	assert.Contains(t, body, `name="reauth" value="1"`)
+
+	returnTo := loginURL.Query().Get("return_to")
+	status, out := e.api(t, http.MethodPost, "/api/login", map[string]any{"email": "step@example.com", "password": pw, "return_to": returnTo, "reauth": "1"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	resp, _ = e.get(t, out["redirect"].(string))
+	loc, err := url.Parse(resp.Header.Get("Location"))
+	require.NoError(t, err)
+	assert.NotEmpty(t, loc.Query().Get("code"), "fresh sign-in completes the authorization: %s", loc)
+}
+
 func code(t *testing.T, secret string, at time.Time) string {
 	c, err := totp.GenerateCodeCustom(secret, at, totp.ValidateOpts{Period: 30, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1})
 	require.NoError(t, err)

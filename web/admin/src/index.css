@@ -1,19 +1,84 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Noto Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --color-brand-50: #f5f5f4;
-  --color-brand-600: #1c1917;
-  --color-brand-700: #0c0a09;
+  /* Self-hosted Geist (Latin, Vercel's typeface) + IBM Plex Sans Arabic.
+     Each script's glyphs download only when used (unicode-range). */
+  --font-sans: "Geist Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Type scale: 14px body, 13px secondary, 24px page titles. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+
+  /* Vercel light greys (replace Tailwind's warm stone everywhere). */
+  --color-stone-50: #fafafa;
+  --color-stone-100: #f2f2f2;
+  --color-stone-200: #ebebeb;
+  --color-stone-300: #e3e3e3;
+  --color-stone-400: #c9c9c9;
+  --color-stone-500: #8f8f8f;
+  --color-stone-600: #666666;
+  --color-stone-700: #4d4d4d;
+  --color-stone-800: #2e2e2e;
+  --color-stone-900: #171717;
+  --color-stone-950: #0a0a0a;
+
+  /* Accent and status colours (Geist palette). */
+  --color-blue-500: #3291ff;
+  --color-blue-600: #0070f3;
+  --color-blue-700: #0068d6;
+  --color-sky-50: #f0f7ff;
+  --color-sky-100: #e6f1fe;
+  --color-sky-800: #0062d1;
+  --color-emerald-50: #effbf2;
+  --color-emerald-100: #def7e5;
+  --color-emerald-600: #28a948;
+  --color-emerald-700: #1a7f37;
+  --color-emerald-800: #1a7f37;
+  --color-amber-50: #fff9eb;
+  --color-amber-100: #fff1d6;
+  --color-amber-400: #ffb224;
+  --color-amber-700: #a35200;
+  --color-amber-800: #a35200;
+  --color-red-50: #fff5f5;
+  --color-red-100: #ffe5e5;
+  --color-red-600: #e5484d;
+  --color-red-700: #cd2b31;
+
+  --radius-xl: 0.75rem;
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.08), 0 4px 8px -4px rgb(0 0 0 / 0.04), 0 16px 24px -8px rgb(0 0 0 / 0.06);
 }
 
 :root[lang="ar"] {
-  --font-sans: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Geist Variable", system-ui, Tahoma, sans-serif;
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-stone-100 text-stone-900 antialiased; }
-:focus-visible { @apply outline-2 outline-offset-2 outline-blue-600; }
+body { @apply bg-stone-50 text-sm text-stone-900 antialiased; }
+::selection { @apply bg-blue-600/15; }
+:focus-visible { @apply outline-none ring-2 ring-blue-600/40 ring-offset-1 ring-offset-white; }
+/* Numbers in tables and totals line up. */
+td, .tabular { font-variant-numeric: tabular-nums; }
+
+@layer components {
+  .surface { @apply rounded-xl border border-stone-200 bg-white; }
+  .btn-primary { @apply bg-stone-900 text-white hover:bg-stone-800 active:bg-stone-950; }
+  .btn-secondary { @apply border border-stone-200 bg-white text-stone-900 hover:border-stone-300 hover:bg-stone-50 active:bg-stone-100; }
+  .btn-critical { @apply bg-red-600 text-white hover:bg-red-700; }
+  .field {
+    @apply block w-full rounded-md border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-500
+      transition-shadow hover:border-stone-400 focus:border-stone-500 focus:outline-none focus:ring-4 focus:ring-stone-900/[0.06]
+      disabled:bg-stone-50 disabled:text-stone-500;
+  }
+}
 
 /* Rich text editor content */
 .prose-sm p { margin: 0.4em 0; }
@@ -22,6 +87,6 @@ body { @apply bg-stone-100 text-stone-900 antialiased; }
 .prose-sm h4 { font-weight: 600; }
 .prose-sm ul { list-style: disc; padding-inline-start: 1.5em; }
 .prose-sm ol { list-style: decimal; padding-inline-start: 1.5em; }
-.prose-sm blockquote { border-inline-start: 3px solid #d6d3d1; padding-inline-start: 0.8em; color: #57534e; }
-.prose-sm a { color: #1d4ed8; text-decoration: underline; }
-.prose-sm p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #a8a29e; float: inline-start; height: 0; pointer-events: none; }
+.prose-sm blockquote { border-inline-start: 3px solid #e3e3e3; padding-inline-start: 0.8em; color: #616161; }
+.prose-sm a { color: #005bd3; text-decoration: underline; }
+.prose-sm p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #8a8a8a; float: inline-start; height: 0; pointer-events: none; }

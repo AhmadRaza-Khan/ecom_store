@@ -6,7 +6,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
 import type { Collection, Page as PageT, ProductSummary, Rule } from "../../lib/catalog";
-import { Badge, Banner, Button, Card, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { useDebounced } from "./ProductList";
 import type { Key } from "../../locales/en";
 
@@ -218,7 +218,7 @@ export function CollectionEditor() {
             </div>
           </Card>
           <Card title={t("product.template")}><Input dir="ltr" value={form.template_suffix} disabled={disabled} onChange={(e) => set("template_suffix", e.target.value)} /></Card>
-          {!isNew && !disabled && <Button variant="critical" className="w-full" onClick={() => confirm(t("collections.delete_confirm", { title: base.title })) && remove.mutate()}>{t("common.delete")}</Button>}
+          {!isNew && !disabled && <Button variant="critical" className="w-full" onClick={async () => { if (await confirmDialog({ title: t("collections.delete_confirm", { title: base.title }), confirmLabel: t("common.delete"), tone: "critical" })) remove.mutate(); }}>{t("common.delete")}</Button>}
         </div>
       </div>
       {picker && <ProductPicker exclude={new Set(products.data?.data.map((p) => p.id))} onClose={() => setPicker(false)}

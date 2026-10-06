@@ -48,7 +48,10 @@ func (f fakeAccounts) Current(r *http.Request) (identity.Session, identity.User,
 	s, u, err := f.ids.SessionByToken(r.Context(), c.Value, identity.Client{})
 	return s, u, err == nil
 }
-func (fakeAccounts) LoginURL(rt string) string   { return "/login?return_to=" + url.QueryEscape(rt) }
+func (fakeAccounts) LoginURL(rt string) string { return "/login?return_to=" + url.QueryEscape(rt) }
+func (fakeAccounts) ReauthURL(rt string) string {
+	return "/login?reauth=1&return_to=" + url.QueryEscape(rt)
+}
 func (fakeAccounts) ConsentURL(rt string) string { return "/consent?return_to=" + url.QueryEscape(rt) }
 func (fakeAccounts) SignupURL(rt string) string  { return "/signup?return_to=" + url.QueryEscape(rt) }
 
@@ -337,6 +340,7 @@ func TestPromptLoginForcesReauth(t *testing.T) {
 	loginURL, err := url.Parse(resp.Header.Get("Location"))
 	require.NoError(t, err)
 	require.Equal(t, "/login", loginURL.Path)
+	assert.Equal(t, "1", loginURL.Query().Get("reauth"), "a signed-in user must see the form, not bounce back (redirect loop)")
 	returnTo := loginURL.Query().Get("return_to")
 	assert.NotContains(t, returnTo, "prompt=login")
 	assert.Contains(t, returnTo, "auth_after=")

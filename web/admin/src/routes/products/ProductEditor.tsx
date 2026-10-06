@@ -5,7 +5,7 @@ import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { emptyVariant, type Collection, type Definition, type Metafield, type Page as PageT, type Product, type ProductOption, type Variant } from "../../lib/catalog";
-import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
 import { VariantsCard } from "./VariantsCard";
 import { MediaCard } from "./MediaCard";
@@ -323,7 +323,7 @@ export function ProductEditor() {
           </Card>
           {!isNew && can("products.delete") && (
             <Button variant="critical" className="w-full" loading={remove.isPending}
-              onClick={() => confirm(t("product.delete_confirm", { title: base.title })) && remove.mutate()}>{t("product.delete")}</Button>
+              onClick={async () => { if (await confirmDialog({ title: t("product.delete_confirm", { title: base.title }), confirmLabel: t("product.delete"), tone: "critical" })) remove.mutate(); }}>{t("product.delete")}</Button>
           )}
         </div>
       </div>

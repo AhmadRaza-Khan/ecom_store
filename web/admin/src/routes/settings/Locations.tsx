@@ -4,7 +4,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { useLocations, type Location } from "../../lib/inventory";
-import { Badge, Banner, Button, Card, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 
 const readyTimes = ["1h", "2h", "4h", "24h", "2d", "5d"];
@@ -39,7 +39,7 @@ export function LocationsSettings() {
                   ? <Button variant="plain" onClick={() => act.mutate({ loc: l, path: "/deactivate" })}>{t("loc.deactivate")}</Button>
                   : <>
                     <Button variant="plain" onClick={() => act.mutate({ loc: l, path: "/activate" })}>{t("loc.activate")}</Button>
-                    <Button variant="plain" className="text-red-700" onClick={() => confirm(t("loc.delete_confirm", { name: l.name })) && act.mutate({ loc: l, path: "", method: "DELETE" })}>{t("common.delete")}</Button>
+                    <Button variant="plain" className="text-red-700" onClick={async () => { if (await confirmDialog({ title: t("loc.delete_confirm", { name: l.name }), confirmLabel: t("common.delete"), tone: "critical" })) act.mutate({ loc: l, path: "", method: "DELETE" }); }}>{t("common.delete")}</Button>
                   </>)}
               </li>
             ))}

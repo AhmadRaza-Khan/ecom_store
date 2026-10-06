@@ -5,7 +5,13 @@ import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
 import { I18nProvider } from "./lib/i18n";
 import { ApiError } from "./lib/api";
-import { ToastProvider } from "./components/ui";
+import { DialogProvider, ToastProvider } from "./components/ui";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "@fontsource/ibm-plex-sans-arabic/arabic-400.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
+import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./index.css";
 
 // Keep marketing attribution (utm_*, ref) from the first landing URL for onboarding.
@@ -31,7 +37,9 @@ createRoot(document.getElementById("root")!).render(
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <DialogProvider>
+            <RouterProvider router={router} />
+          </DialogProvider>
         </ToastProvider>
       </QueryClientProvider>
     </I18nProvider>

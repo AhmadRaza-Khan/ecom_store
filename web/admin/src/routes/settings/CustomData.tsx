@@ -5,7 +5,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { metafieldTypes, type Definition } from "../../lib/catalog";
-import { Badge, Banner, Button, Card, cx, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, cx, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { draftOf, MetafieldsCard, toValue, type MetaDrafts } from "../products/MetafieldsCard";
 import { BackToSettings } from "./Settings";
 import type { Key } from "../../locales/en";
@@ -59,7 +59,7 @@ export function CustomDataSettings() {
                 </div>
                 <Badge>{typeLabel(t, d.type)}</Badge>
                 {d.storefront_access && <Badge tone="info">Liquid</Badge>}
-                {manage && <Button variant="plain" aria-label={t("custom.delete_definition")} onClick={() => confirm(t("custom.delete_definition_confirm", { name: d.name })) && del.mutate(d)}>✕</Button>}
+                {manage && <Button variant="plain" aria-label={t("custom.delete_definition")} onClick={async () => { if (await confirmDialog({ title: t("custom.delete_definition_confirm", { name: d.name }), confirmLabel: t("common.delete"), tone: "critical" })) del.mutate(d); }}>✕</Button>}
               </li>
             ))}
           </ul>
@@ -202,7 +202,7 @@ export function MetaobjectEntries() {
                   <div className="font-medium">{e.display_name}</div><div className="text-xs text-stone-500" dir="ltr">{e.handle}</div>
                 </button>
                 {e.status === "draft" && <Badge>{t("status.draft")}</Badge>}
-                <Button variant="plain" aria-label={t("common.delete")} onClick={() => confirm(`${t("common.delete")} ${e.display_name}?`) && del.mutate(e)}>✕</Button>
+                <Button variant="plain" aria-label={t("common.delete")} onClick={async () => { if (await confirmDialog({ title: `${t("common.delete")} ${e.display_name}?`, confirmLabel: t("common.delete"), tone: "critical" })) del.mutate(e); }}>✕</Button>
               </li>
             ))}
           </ul>

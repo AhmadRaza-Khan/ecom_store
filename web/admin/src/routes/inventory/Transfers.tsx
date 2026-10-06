@@ -5,7 +5,7 @@ import { api, newKey, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { useLocations, variantLabel, type DocLine } from "../../lib/inventory";
-import { Badge, Banner, Button, Card, EmptyState, ErrorState, Field, Input, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, EmptyState, ErrorState, Field, Input, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { ItemPicker } from "./ItemPicker";
 import type { Key } from "../../locales/en";
 
@@ -156,7 +156,7 @@ export function TransferDetail() {
         {receivable && <Button variant="primary" loading={action.isPending} disabled={!Object.values(receive).some((r) => r.accepted + r.rejected > 0)}
           onClick={() => action.mutate({ path: "/receive", key: true, body: { lines: Object.entries(receive).filter(([, r]) => r.accepted + r.rejected > 0).map(([line_id, r]) => ({ line_id, ...r })) } })}>{t("tr.receive")}</Button>}
         {!isNew && ["draft", "in_transit", "partially_received"].includes(status) && can("inventory.transfer") && (
-          <Button variant="plain" className="text-red-700" onClick={() => confirm(t("tr.cancel_confirm")) && action.mutate({ path: "/cancel" })}>{t("tr.cancel")}</Button>
+          <Button variant="plain" className="text-red-700" onClick={async () => { if (await confirmDialog({ title: t("tr.cancel_confirm"), confirmLabel: t("tr.cancel"), tone: "critical" })) action.mutate({ path: "/cancel" }); }}>{t("tr.cancel")}</Button>
         )}
       </div>
       {picking && <ItemPicker locationId={draft.origin || undefined} exclude={new Set(draft.lines.map((l) => l.item))} onClose={() => setPicking(false)}

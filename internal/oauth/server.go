@@ -66,6 +66,8 @@ func (c *Config) defaults() {
 type Accounts interface {
 	Current(r *http.Request) (identity.Session, identity.User, bool)
 	LoginURL(returnTo string) string
+	// ReauthURL asks a signed-in user to sign in again (prompt=login, step-up).
+	ReauthURL(returnTo string) string
 	SignupURL(returnTo string) string
 	ConsentURL(returnTo string) string
 }
@@ -190,7 +192,7 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 			s.provider.WriteAuthorizeError(ctx, w, ar, fosite.ErrLoginRequired)
 			return
 		}
-		http.Redirect(w, r, s.accounts.LoginURL(reauthReturnURL(r)), http.StatusFound) //nolint:gosec // G710: relative login URL on this host
+		http.Redirect(w, r, s.accounts.ReauthURL(reauthReturnURL(r)), http.StatusFound) //nolint:gosec // G710: relative login URL on this host
 		return
 	}
 

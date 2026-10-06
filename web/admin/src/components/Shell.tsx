@@ -1,4 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import {
+  ArrowLeftRight, Bell as BellIcon, ChevronsUpDown, ClipboardList, ExternalLink, FileText, House, Inbox, Layers, Megaphone, Menu,
+  Package, Percent, Settings, Store, Tag, TrendingUp, Users,
+} from "lucide-react";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, storePath } from "../lib/api";
@@ -9,27 +13,30 @@ import { useStoreEvents } from "../lib/realtime";
 import { Banner, Button, cx, ErrorState, Skeleton, useToast } from "./ui";
 import type { Key } from "../locales/en";
 
-type NavItem = { to: string; label: Key; perm?: string; soon?: boolean; sub?: boolean };
+type NavItem = { to: string; label: Key; icon: ComponentType<{ className?: string }>; perm?: string; soon?: boolean; sub?: boolean };
 const nav: NavItem[] = [
-  { to: "", label: "nav.home" },
-  { to: "/orders", label: "nav.orders", perm: "orders.view", soon: true },
-  { to: "/products", label: "nav.products", perm: "products.view" },
-  { to: "/collections", label: "nav.collections", perm: "products.view", sub: true },
-  { to: "/inventory", label: "nav.inventory", perm: "inventory.view", sub: true },
-  { to: "/transfers", label: "nav.transfers", perm: "inventory.view", sub: true },
-  { to: "/purchase-orders", label: "nav.purchase_orders", perm: "purchase_orders.manage", sub: true },
-  { to: "/customers", label: "nav.customers", perm: "customers.view", soon: true },
-  { to: "/content", label: "nav.content", perm: "online_store.content", soon: true },
-  { to: "/analytics", label: "nav.analytics", perm: "analytics.view", soon: true },
-  { to: "/marketing", label: "nav.marketing", perm: "marketing.view", soon: true },
-  { to: "/discounts", label: "nav.discounts", perm: "discounts.view", soon: true },
-  { to: "/online-store/themes", label: "nav.online_store", perm: "online_store.themes.view", soon: true },
+  { to: "", label: "nav.home", icon: House },
+  { to: "/orders", label: "nav.orders", icon: Inbox, perm: "orders.view", soon: true },
+  { to: "/products", label: "nav.products", icon: Tag, perm: "products.view" },
+  { to: "/collections", label: "nav.collections", icon: Layers, perm: "products.view", sub: true },
+  { to: "/inventory", label: "nav.inventory", icon: Package, perm: "inventory.view", sub: true },
+  { to: "/transfers", label: "nav.transfers", icon: ArrowLeftRight, perm: "inventory.view", sub: true },
+  { to: "/purchase-orders", label: "nav.purchase_orders", icon: ClipboardList, perm: "purchase_orders.manage", sub: true },
+  { to: "/customers", label: "nav.customers", icon: Users, perm: "customers.view", soon: true },
+  { to: "/content", label: "nav.content", icon: FileText, perm: "online_store.content", soon: true },
+  { to: "/analytics", label: "nav.analytics", icon: TrendingUp, perm: "analytics.view", soon: true },
+  { to: "/marketing", label: "nav.marketing", icon: Megaphone, perm: "marketing.view", soon: true },
+  { to: "/discounts", label: "nav.discounts", icon: Percent, perm: "discounts.view", soon: true },
+  { to: "/online-store/themes", label: "nav.online_store", icon: Store, perm: "online_store.themes.view", soon: true },
 ];
+
+const navItemCls = "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900";
+const navActive = { className: "bg-stone-100 font-medium !text-stone-900" };
 
 export function LanguageSwitch({ className }: { className?: string }) {
   const { locale, setLocale } = useI18n();
   return (
-    <button className={cx("rounded-md px-2 py-1 text-sm hover:bg-stone-200/60", className)} onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
+    <button className={cx("h-8 rounded-md px-2.5 text-sm text-stone-600 hover:bg-stone-100 hover:text-stone-900", className)} onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
       {locale === "ar" ? "English" : "العربية"}
     </button>
   );
@@ -43,16 +50,16 @@ function UserMenu() {
   return (
     <div className="relative">
       <button aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
-        className="flex size-8 items-center justify-center rounded-full bg-stone-700 text-sm font-semibold text-white">{initials}</button>
+        className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-stone-200 to-stone-400 text-xs font-semibold text-stone-900 ring-1 ring-stone-200">{initials}</button>
       {open && (
-        <div role="menu" className="absolute end-0 z-30 mt-2 w-60 rounded-xl bg-white p-1 text-sm text-stone-800 shadow-lg ring-1 ring-stone-200" onMouseLeave={() => setOpen(false)}>
+        <div role="menu" className="absolute end-0 z-30 mt-2 w-60 rounded-xl bg-white p-1 text-sm text-stone-800 shadow-[var(--shadow-pop)]" onMouseLeave={() => setOpen(false)}>
           <div className="px-3 py-2">
             <div className="font-medium">{me.data?.name}</div>
             <div className="truncate text-stone-500">{me.data?.email}</div>
           </div>
-          <Link to="/stores" className="block rounded-lg px-3 py-2 hover:bg-stone-100">{t("user.stores")}</Link>
-          <a href={`${import.meta.env.VITE_ACCOUNTS_URL}/account`} className="block rounded-lg px-3 py-2 hover:bg-stone-100">{t("user.account")}</a>
-          <button onClick={logout} className="block w-full rounded-lg px-3 py-2 text-start hover:bg-stone-100">{t("user.logout")}</button>
+          <Link to="/stores" className="block rounded-md px-3 py-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900">{t("user.stores")}</Link>
+          <a href={`${import.meta.env.VITE_ACCOUNTS_URL}/account`} className="block rounded-md px-3 py-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900">{t("user.account")}</a>
+          <button onClick={logout} className="block w-full rounded-md px-3 py-2 text-start text-stone-600 hover:bg-stone-100 hover:text-stone-900">{t("user.logout")}</button>
         </div>
       )}
     </div>
@@ -86,12 +93,12 @@ function Bell({ storeId }: { storeId: string }) {
   const unread = list.data?.unread_count ?? 0;
   return (
     <div className="relative">
-      <button aria-label={t("bell.title")} onClick={() => setOpen(!open)} className="relative rounded-lg p-1.5 hover:bg-white/10">
-        <svg viewBox="0 0 20 20" className="size-5" fill="currentColor" aria-hidden><path d="M10 2a5 5 0 0 0-5 5v3.2L3.6 13a1 1 0 0 0 .9 1.5h11a1 1 0 0 0 .9-1.5L15 10.2V7a5 5 0 0 0-5-5Zm-2 14a2 2 0 1 0 4 0H8Z" /></svg>
-        {unread > 0 && <span className="absolute -end-0.5 -top-0.5 min-w-4 rounded-full bg-red-600 px-1 text-[10px] font-bold leading-4">{unread}</span>}
+      <button aria-label={t("bell.title")} onClick={() => setOpen(!open)} className="relative flex size-8 items-center justify-center rounded-full border border-stone-200 text-stone-600 hover:bg-stone-100 hover:text-stone-900">
+        <BellIcon className="size-4" aria-hidden />
+        {unread > 0 && <span className="absolute -end-1 -top-1 min-w-4 rounded-full bg-blue-600 px-1 text-[10px] font-semibold leading-4 text-white">{unread}</span>}
       </button>
       {open && (
-        <div className="absolute end-0 z-30 mt-2 w-80 rounded-xl bg-white text-stone-800 shadow-lg ring-1 ring-stone-200">
+        <div className="absolute end-0 z-30 mt-2 w-80 overflow-hidden rounded-xl bg-white text-stone-800 shadow-[var(--shadow-pop)]">
           <header className="flex items-center justify-between border-b border-stone-200 px-3 py-2">
             <span className="text-sm font-semibold">{t("bell.title")}</span>
             {unread > 0 && <Button variant="plain" onClick={() => readAll.mutate()}>{t("bell.mark_all")}</Button>}
@@ -100,7 +107,7 @@ function Bell({ storeId }: { storeId: string }) {
             {list.data?.data.length === 0 && <li className="p-4 text-sm text-stone-500">{t("bell.empty")}</li>}
             {list.data?.data.map((n) => (
               <li key={n.id}>
-                <button onClick={() => openItem(n)} className={cx("block w-full px-3 py-2 text-start text-sm hover:bg-stone-50", !n.read && "bg-sky-50/60")}>
+                <button onClick={() => openItem(n)} className={cx("block w-full px-3 py-2 text-start text-sm hover:bg-stone-50", !n.read && "bg-sky-50")}>
                   <div className={cx(!n.read && "font-semibold")}>{n.title}</div>
                   {n.body && <div className="text-stone-600">{n.body}</div>}
                   <div className="text-xs text-stone-500">{relative(n.created_at)}</div>
@@ -116,10 +123,13 @@ function Bell({ storeId }: { storeId: string }) {
 
 export function TopBar({ children }: { children?: ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 bg-stone-900 px-3 text-white">
-      <Link to="/stores" className="text-lg font-bold tracking-tight">ecom</Link>
-      <div className="flex flex-1 items-center gap-2">{children}</div>
-      <LanguageSwitch className="hover:bg-white/10" />
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-stone-200 bg-white/85 px-3 backdrop-blur sm:px-4">
+      <Link to="/stores" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-stone-900">
+        <span className="flex size-6 items-center justify-center rounded-md bg-stone-900 text-[11px] font-bold text-white" aria-hidden>e</span>
+        <span className="hidden sm:inline">ecom</span>
+      </Link>
+      <div className="flex flex-1 items-center gap-1">{children}</div>
+      <LanguageSwitch />
       <UserMenu />
     </header>
   );
@@ -172,36 +182,40 @@ export function StoreLayout() {
   const visible = nav.filter((n) => !n.perm || can(n.perm));
 
   const navList = (
-    <nav className="flex h-full flex-col gap-0.5 p-2 text-sm" aria-label={t("nav.menu")}>
+    <nav className="flex h-full flex-col gap-px p-3 text-sm" aria-label={t("nav.menu")}>
       {visible.map((n) => (
         <Link key={n.to} to={`/store/$handle${n.to}`} params={{ handle }} onClick={() => setMenu(false)}
-          activeOptions={{ exact: n.to === "" }}
-          activeProps={{ className: "bg-white font-semibold shadow-sm" }}
-          className={cx("flex items-center justify-between rounded-lg px-3 py-2 hover:bg-stone-200/70", n.sub && "ms-4 py-1.5 text-stone-700")}>
-          <span>{t(n.label)}</span>
-          {n.soon && <span className="text-[10px] uppercase text-stone-400">{t("common.coming_soon")}</span>}
+          activeOptions={{ exact: n.to === "" }} activeProps={navActive}
+          className={cx(navItemCls, n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500")}>
+          {!n.sub && <n.icon className="size-4 shrink-0" aria-hidden />}
+          <span className="flex-1 truncate">{t(n.label)}</span>
+          {n.soon && <span className="rounded-full border border-stone-200 px-1.5 text-[10px] leading-4 text-stone-500">{t("common.coming_soon")}</span>}
         </Link>
       ))}
       <div className="flex-1" />
-      <Link to="/store/$handle/settings" params={{ handle }} onClick={() => setMenu(false)}
-        activeProps={{ className: "bg-white font-semibold shadow-sm" }} className="rounded-lg px-3 py-2 hover:bg-stone-200/70">{t("nav.settings")}</Link>
+      <Link to="/store/$handle/settings" params={{ handle }} onClick={() => setMenu(false)} activeProps={navActive} className={navItemCls}>
+        <Settings className="size-4 shrink-0" aria-hidden /><span>{t("nav.settings")}</span>
+      </Link>
     </nav>
   );
 
   return (
     <div className="flex min-h-full flex-col">
       <TopBar>
-        <button className="rounded-lg p-1.5 hover:bg-white/10 md:hidden" aria-label={t("nav.menu")} onClick={() => setMenu(!menu)}>☰</button>
-        <Link to="/stores" className="truncate rounded-lg px-2 py-1 text-sm hover:bg-white/10" title={t("user.stores")}>{s?.name ?? lookup.data?.name ?? "…"} ▾</Link>
+        <button className="flex size-8 items-center justify-center rounded-md text-stone-600 hover:bg-stone-100 md:hidden" aria-label={t("nav.menu")} onClick={() => setMenu(!menu)}><Menu className="size-4" /></button>
+        <span className="hidden text-stone-300 sm:inline" aria-hidden>/</span>
+        <Link to="/stores" className="flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-stone-900 hover:bg-stone-100" title={t("user.stores")}>
+          <span className="truncate">{s?.name ?? lookup.data?.name ?? "…"}</span><ChevronsUpDown className="size-3.5 shrink-0 text-stone-500" aria-hidden />
+        </Link>
         <div className="flex-1" />
-        {s && <a href={s.storefront_url} target="_blank" rel="noreferrer" className="hidden rounded-lg px-2 py-1 text-sm hover:bg-white/10 sm:block">{t("nav.view_store")} ↗</a>}
+        {s && <a href={s.storefront_url} target="_blank" rel="noreferrer" className="hidden h-8 items-center gap-1.5 rounded-md border border-stone-200 px-2.5 text-sm text-stone-700 hover:bg-stone-50 hover:text-stone-900 sm:flex">{t("nav.view_store")}<ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden /></a>}
         {id && <Bell storeId={id} />}
       </TopBar>
       <div className="flex flex-1">
-        <aside className="hidden w-60 shrink-0 border-e border-stone-200 bg-stone-100 md:block">{navList}</aside>
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-60 shrink-0 overflow-y-auto border-e border-stone-200 bg-white md:block">{navList}</aside>
         {menu && (
-          <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={() => setMenu(false)}>
-            <aside className="h-full w-64 bg-stone-100" onClick={(e) => e.stopPropagation()}>{navList}</aside>
+          <div className="fixed inset-0 z-30 bg-white/60 backdrop-blur-[2px] md:hidden" onClick={() => setMenu(false)}>
+            <aside className="h-full w-64 border-e border-stone-200 bg-white" onClick={(e) => e.stopPropagation()}>{navList}</aside>
           </div>
         )}
         <main className="min-w-0 flex-1">

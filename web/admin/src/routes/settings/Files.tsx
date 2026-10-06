@@ -4,7 +4,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
-import { Badge, Banner, Button, Card, cx, EmptyState, Input, Page, Skeleton, Spinner, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, Input, Page, Skeleton, Spinner, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 
 type Asset = {
@@ -93,7 +93,7 @@ export function FilesSettings() {
                     </div>
                     <div className="flex gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
                       {a.url && <Button variant="plain" className="px-1.5 text-xs" onClick={() => navigator.clipboard.writeText(a.url!).then(() => toast(t("files.copied")))}>{t("files.copy_link")}</Button>}
-                      <Button variant="plain" className="px-1.5 text-xs text-red-700" onClick={() => confirm(t("files.delete_confirm", { name: a.filename })) && del.mutate(a)}>{t("common.delete")}</Button>
+                      <Button variant="plain" className="px-1.5 text-xs text-red-700" onClick={async () => { if (await confirmDialog({ title: t("files.delete_confirm", { name: a.filename }), confirmLabel: t("common.delete"), tone: "critical" })) del.mutate(a); }}>{t("common.delete")}</Button>
                     </div>
                   </div>
                 </li>

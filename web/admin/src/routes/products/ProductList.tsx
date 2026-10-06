@@ -5,7 +5,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Page as PageT, ProductSummary } from "../../lib/catalog";
-import { Badge, Button, Card, cx, EmptyState, ErrorState, Input, Page, Select, Skeleton, useToast } from "../../components/ui";
+import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Page, Select, Skeleton, useToast } from "../../components/ui";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { ImportDialog, ExportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
@@ -157,7 +157,7 @@ export function ProductList() {
                   e.target.value = "";
                   if (a === "add_tags" || a === "remove_tags") tagsAction(a);
                   else if (a.startsWith("status:")) bulk.mutate({ action: "set_status", status: a.slice(7) });
-                  else if (a === "delete") { if (confirm(t("products.bulk.delete_confirm", { n: count === Infinity ? "…" : count }))) bulk.mutate({ action: "delete" }); }
+                  else if (a === "delete") { void confirmDialog({ title: t("products.bulk.delete_confirm", { n: count === Infinity ? "…" : count }), confirmLabel: t("common.delete"), tone: "critical" }).then((ok) => ok && bulk.mutate({ action: "delete" })); }
                   else if (a) bulk.mutate({ action: a });
                 }}>
                   <option value="">…</option>

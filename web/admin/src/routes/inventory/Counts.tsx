@@ -5,7 +5,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { useLocations, variantLabel } from "../../lib/inventory";
-import { Badge, Banner, Button, Card, cx, EmptyState, ErrorState, Field, Input, Modal, Page, Select, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, Input, Modal, Page, Select, Skeleton, useToast } from "../../components/ui";
 import { statusTone } from "./Transfers";
 import type { Key } from "../../locales/en";
 
@@ -173,7 +173,7 @@ export function CountDetail() {
       {open && (
         <div className="flex justify-end gap-2">
           <Button variant="plain" className="text-red-700" onClick={() => action.mutate("/cancel")}>{t("count.cancel")}</Button>
-          <Button variant="primary" disabled={c.counted_count === 0} loading={action.isPending} onClick={() => confirm(t("count.apply_confirm")) && action.mutate("/apply")}>{t("count.apply")}</Button>
+          <Button variant="primary" disabled={c.counted_count === 0} loading={action.isPending} onClick={async () => { if (await confirmDialog({ title: t("count.apply_confirm"), confirmLabel: t("count.apply") })) action.mutate("/apply"); }}>{t("count.apply")}</Button>
         </div>
       )}
     </Page>

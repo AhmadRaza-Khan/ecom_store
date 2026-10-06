@@ -6,7 +6,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { currencies } from "../../lib/countries";
 import { useLocations, variantLabel, type DocLine } from "../../lib/inventory";
-import { Badge, Banner, Button, Card, EmptyState, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, EmptyState, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { ItemPicker } from "./ItemPicker";
 import { statusTone } from "./Transfers";
 import type { Key } from "../../locales/en";
@@ -190,7 +190,7 @@ export function PurchaseOrderDetail() {
               </>
             )}
             {!isNew && ["draft", "ordered", "partially_received"].includes(status) && (
-              <Button variant="plain" className="text-red-700" onClick={() => confirm(t("po.close_confirm")) && action.mutate({ path: "/close" })}>{t("po.close")}</Button>
+              <Button variant="plain" className="text-red-700" onClick={async () => { if (await confirmDialog({ title: t("po.close_confirm"), confirmLabel: t("po.close"), tone: "critical" })) action.mutate({ path: "/close" }); }}>{t("po.close")}</Button>
             )}
           </div>
         </div>
