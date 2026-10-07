@@ -103,6 +103,21 @@ func (s *Service) VariantsCreated(ctx context.Context, tx db.TenantTx, vs []cata
 		if err := q.EnsureLevelsForItem(ctx, inventorydb.EnsureLevelsForItemParams{StoreID: tx.StoreID(), ItemID: item.ID}); err != nil {
 			return err
 		}
+		var changes []Change
+		for _, iq := range v.Quantities {
+			// Starting stock is an inventory change: same rules as /inventory/adjust.
+			if err := authz.Require(ctx, authz.InventoryAdjust); err != nil {
+				return err
+			}
+			if err := requireLocation(ctx, iq.LocationID); err != nil {
+				return err
+			}
+			n := iq.Available
+			changes = append(changes, Change{ItemID: item.ID, LocationID: iq.LocationID, State: Available, Set: &n, Reason: "correction", Note: "initial stock"})
+		}
+		if _, err := s.Apply(ctx, tx, changes); err != nil {
+			return err
+		}
 	}
 	return nil
 }

@@ -26,6 +26,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Get("/customers/count", view, s.httpCount)
 	rt.Get("/customers/tags", view, s.httpTags)
 	rt.Post("/customers", edit, idem(s.httpCreate))
+	rt.Post("/customers/bulk", edit, s.httpBulk) // delete needs customers.delete: checked in the service
 	rt.Get("/customers/{id}", view, s.httpGet)
 	rt.Patch("/customers/{id}", edit, s.httpUpdate)
 	rt.Delete("/customers/{id}", del, s.httpDelete)
@@ -210,6 +211,15 @@ func (s *Service) httpUpdate(w http.ResponseWriter, r *http.Request) {
 		c, err := s.Update(r.Context(), id, in)
 		respond(w, r, http.StatusOK, c, err)
 	})(w, r)
+}
+
+func (s *Service) httpBulk(w http.ResponseWriter, r *http.Request) {
+	in, err := decode[BulkInput](w, r)
+	var out BulkResult
+	if err == nil {
+		out, err = s.Bulk(r.Context(), in)
+	}
+	respond(w, r, http.StatusOK, out, err)
 }
 
 func (s *Service) httpDelete(w http.ResponseWriter, r *http.Request) {

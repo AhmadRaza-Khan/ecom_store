@@ -63,10 +63,11 @@ type InventoryHooks interface {
 }
 
 type VariantRef struct {
-	VariantID uuid.UUID
-	ProductID uuid.UUID
-	SKU       string
-	Tracked   bool
+	VariantID  uuid.UUID
+	ProductID  uuid.UUID
+	SKU        string
+	Tracked    bool
+	Quantities []InventoryQuantity // starting available stock per location
 }
 
 type Service struct {

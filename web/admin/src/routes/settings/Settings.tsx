@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type ComponentType } from "react";
+import { Link, Outlet } from "@tanstack/react-router";
+import { BellRing, CreditCard, Database, History, Landmark, MapPin, Package, Power, ShieldCheck, Store, UserCog, UserRound } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
@@ -7,26 +8,69 @@ import { useStore, useStoreQuery, type Plan, type Subscription } from "../../lib
 import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, useToast } from "../../components/ui";
 import type { Key } from "../../locales/en";
 
+// On wide screens settings has its own side list (Shopify), so the back
+// arrow is only for phones, where each settings page is full screen.
 export function BackToSettings() {
   const { handle } = useStore();
   const { dir } = useI18n();
-  return <Link to="/store/$handle/settings" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label="Settings">{dir === "rtl" ? "→" : "←"}</Link>;
+  return <Link to="/store/$handle/settings" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200 md:hidden" aria-label="Settings">{dir === "rtl" ? "→" : "←"}</Link>;
 }
 
-const sections: { to: string; label: Key; hint: Key; perm?: string }[] = [
-  { to: "/general", label: "settings.general", hint: "settings.general_hint", perm: "settings.general" },
-  { to: "/plan", label: "settings.plan", hint: "settings.plan_hint", perm: "billing.view" },
-  { to: "/users", label: "settings.users", hint: "settings.users_hint", perm: "staff.view" },
-  { to: "/locations", label: "settings.locations", hint: "settings.locations_hint", perm: "settings.general" },
-  { to: "/inventory", label: "settings.inventory", hint: "settings.inventory_hint", perm: "inventory.view" },
-  { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", perm: "settings.taxes" },
-  { to: "/customer-accounts", label: "settings.customer_accounts", hint: "settings.customer_accounts_hint", perm: "customers.view" },
-  { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", perm: "settings.notifications" },
-  { to: "/files", label: "settings.files", hint: "settings.files_hint" },
-  { to: "/custom-data", label: "settings.custom_data", hint: "settings.custom_data_hint", perm: "products.view" },
-  { to: "/activity", label: "settings.activity", hint: "settings.activity_hint", perm: "settings.general" },
-  { to: "/store-status", label: "settings.status", hint: "settings.status_hint", perm: "settings.general" },
+// Shopify's settings order.
+const sections: { to: string; label: Key; hint: Key; icon: ComponentType<{ className?: string }>; perm?: string }[] = [
+  { to: "/general", label: "settings.general", hint: "settings.general_hint", icon: Store, perm: "settings.general" },
+  { to: "/plan", label: "settings.plan", hint: "settings.plan_hint", icon: CreditCard, perm: "billing.view" },
+  { to: "/users", label: "settings.users", hint: "settings.users_hint", icon: UserCog, perm: "staff.view" },
+  { to: "/customer-accounts", label: "settings.customer_accounts", hint: "settings.customer_accounts_hint", icon: UserRound, perm: "customers.view" },
+  { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", icon: Landmark, perm: "settings.taxes" },
+  { to: "/locations", label: "settings.locations", hint: "settings.locations_hint", icon: MapPin, perm: "settings.general" },
+  { to: "/inventory", label: "settings.inventory", hint: "settings.inventory_hint", icon: Package, perm: "inventory.view" },
+  { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", icon: BellRing, perm: "settings.notifications" },
+  { to: "/custom-data", label: "settings.custom_data", hint: "settings.custom_data_hint", icon: Database, perm: "products.view" },
+  { to: "/customer-privacy", label: "settings.customer_privacy", hint: "settings.customer_privacy_hint", icon: ShieldCheck, perm: "customers.view" },
+  { to: "/activity", label: "settings.activity", hint: "settings.activity_hint", icon: History, perm: "settings.general" },
+  { to: "/store-status", label: "settings.status", hint: "settings.status_hint", icon: Power, perm: "settings.general" },
 ];
+
+function useWide() {
+  const query = "(min-width: 768px)";
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const on = () => setWide(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+// SettingsLayout: the section list beside the open settings page.
+export function SettingsLayout() {
+  const { t } = useI18n();
+  const { handle, can } = useStore();
+  return (
+    <div className="flex min-h-full">
+      <aside className="sticky top-0 hidden w-60 shrink-0 self-start border-e border-stone-200 p-3 md:block">
+        <div className="px-2.5 pb-2 text-sm font-semibold">{t("settings.title")}</div>
+        <nav className="flex flex-col gap-px text-sm" aria-label={t("settings.title")}>
+          {sections.filter((s) => !s.perm || can(s.perm)).map((s) => (
+            <Link key={s.to} to={`/store/$handle/settings${s.to}`} params={{ handle }}
+              className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+              activeProps={{ className: "bg-stone-100 font-medium !text-stone-900" }}>
+              <s.icon className="size-4 shrink-0" aria-hidden /><span className="truncate">{t(s.label)}</span>
+            </Link>
+          ))}
+        </nav>
+      </aside>
+      <div className="min-w-0 flex-1"><Outlet /></div>
+    </div>
+  );
+}
+
+// /settings: the list on phones; General on wide screens (Shopify opens there).
+export function SettingsIndex() {
+  return useWide() ? <GeneralSettings /> : <SettingsHub />;
+}
 
 export function SettingsHub() {
   const { t } = useI18n();
@@ -37,9 +81,12 @@ export function SettingsHub() {
         <ul className="-m-2 divide-y divide-stone-100">
           {sections.filter((s) => !s.perm || can(s.perm)).map((s) => (
             <li key={s.to}>
-              <Link to={`/store/$handle/settings${s.to}`} params={{ handle }} className="block rounded-lg p-3 hover:bg-stone-50">
-                <div className="text-sm font-medium">{t(s.label)}</div>
-                <div className="text-sm text-stone-600">{t(s.hint)}</div>
+              <Link to={`/store/$handle/settings${s.to}`} params={{ handle }} className="flex items-start gap-3 rounded-lg p-3 hover:bg-stone-50">
+                <s.icon className="mt-0.5 size-4 shrink-0 text-stone-500" aria-hidden />
+                <div>
+                  <div className="text-sm font-medium">{t(s.label)}</div>
+                  <div className="text-sm text-stone-600">{t(s.hint)}</div>
+                </div>
               </Link>
             </li>
           ))}

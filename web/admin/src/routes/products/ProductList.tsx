@@ -4,18 +4,20 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
-import type { Page as PageT, ProductSummary } from "../../lib/catalog";
-import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Page, Select, Skeleton, useToast } from "../../components/ui";
+import type { Collection, Page as PageT, ProductSummary } from "../../lib/catalog";
+import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
+import { TagsInput } from "../../components/TagsInput";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { ImportDialog, ExportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
 
 const tabs = ["", "active", "draft", "archived"] as const;
-const sorts = ["-updated_at", "-created_at", "created_at", "title", "-title"] as const;
+// Shopify's product index sorts.
+const sorts = ["title", "-title", "-created_at", "created_at", "-updated_at", "updated_at", "inventory", "-inventory", "product_type", "-product_type", "vendor", "-vendor"] as const;
 
 export const statusTone = (s: string) => (s === "active" ? "success" : s === "draft" ? "info" : s === "archived" ? "neutral" : "warning") as "success";
 
-export type ListFilter = { status: string; q: string; vendor: string; product_type: string; tag: string; sort: string };
+export type ListFilter = { status: string; q: string; vendor: string; product_type: string; tag: string; collection_id: string; sort: string };
 
 export function useDebounced<T>(v: T, ms = 300) {
   const [d, setD] = useState(v);
@@ -28,29 +30,33 @@ export function useDebounced<T>(v: T, ms = 300) {
 
 function query(f: ListFilter, after = "") {
   const q = new URLSearchParams({ limit: "50", sort: f.sort });
-  for (const k of ["status", "q", "vendor", "product_type", "tag"] as const) if (f[k]) q.set(k, f[k]);
+  for (const k of ["status", "q", "vendor", "product_type", "tag", "collection_id"] as const) if (f[k]) q.set(k, f[k]);
   if (after) q.set("after", after);
   return q.toString();
 }
 
 export function ProductList() {
-  const { t, money } = useI18n();
-  const { id, handle, summary, can } = useStore();
+  const { t, num, locale } = useI18n();
+  const { id, handle, can } = useStore();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
-  const [f, setF] = useState<ListFilter>({ status: "", q: "", vendor: "", product_type: "", tag: "", sort: "-updated_at" });
+  const [f, setF] = useState<ListFilter>({ status: "", q: "", vendor: "", product_type: "", tag: "", collection_id: "", sort: "-updated_at" });
   const [search, setSearch] = useState("");
   const q = useDebounced(search);
   useEffect(() => setF((x) => ({ ...x, q })), [q]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
-  const [dialog, setDialog] = useState<"" | "import" | "export">("");
+  const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags" | "add_to_collections" | "remove_from_collections">("");
   useEffect(() => { setSelected(new Set()); setAllMatching(false); }, [f]);
 
   const facets = useQuery({
     queryKey: ["store", id, "products", "facets"], enabled: !!id,
     queryFn: () => api<{ vendors: string[]; product_types: string[]; tags: { tag: string }[] }>(storePath(id!, "/products/facets")),
+  });
+  const collections = useQuery({
+    queryKey: ["store", id, "collections", "all-for-filter"], enabled: !!id,
+    queryFn: () => api<PageT<Collection>>(storePath(id!, "/collections?limit=250")),
   });
   const list = useInfiniteQuery({
     queryKey: ["store", id, "products", f], enabled: !!id, initialPageParam: "",
@@ -58,13 +64,12 @@ export function ProductList() {
     getNextPageParam: (last) => (last.page_info.has_next_page ? last.page_info.end_cursor : undefined),
   });
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
-  const currency = summary.data?.currency ?? "QAR";
-  const filtered = !!(f.status || f.q || f.vendor || f.product_type || f.tag);
+  const filtered = !!(f.status || f.q || f.vendor || f.product_type || f.tag || f.collection_id);
 
   const bulk = useMutation({
     mutationFn: (body: Record<string, unknown>) => {
       const sel = allMatching
-        ? { filter: { status: f.status ? [f.status] : undefined, vendor: f.vendor || undefined, product_type: f.product_type || undefined, tag: f.tag || undefined, q: f.q || undefined } }
+        ? { filter: { status: f.status ? [f.status] : undefined, vendor: f.vendor || undefined, product_type: f.product_type || undefined, tag: f.tag || undefined, collection_id: f.collection_id || undefined, q: f.q || undefined } }
         : { ids: [...selected] };
       return api<{ updated?: number; job_id?: string }>(storePath(id!, "/products/bulk"), { body: { ...body, ...sel } });
     },
@@ -72,21 +77,22 @@ export function ProductList() {
       toast(r.job_id ? t("products.bulk.started") : t("products.bulk.done", { n: r.updated ?? 0 }));
       setSelected(new Set());
       setAllMatching(false);
+      setDialog("");
       qc.invalidateQueries({ queryKey: ["store", id, "products"] });
+      qc.invalidateQueries({ queryKey: ["store", id, "collections"] });
     },
     onError: (e) => toast(e.message, true),
   });
-  const tagsAction = (action: string) => {
-    const raw = prompt(t("products.bulk.tags_prompt"));
-    const tags = raw?.split(",").map((x) => x.trim()).filter(Boolean);
-    if (tags?.length) bulk.mutate({ action, tags });
-  };
   const count = allMatching ? Infinity : selected.size;
   const toggleAll = () => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)));
-  const priceRange = (p: ProductSummary) => {
-    const a = money(Number(p.price_min), currency), b = money(Number(p.price_max), currency);
-    return a === b ? a : `${a} – ${b}`;
+  // Shopify's inventory column.
+  const inventory = (p: ProductSummary) => {
+    if (p.tracked_variants === 0) return <span className="text-stone-500">{t("products.inv.untracked")}</span>;
+    const text = p.variants_count > 1 ? t("products.inv.for_variants", { n: num(p.total_inventory), v: p.tracked_variants }) : t("products.inv.in_stock", { n: num(p.total_inventory) });
+    return <span className={cx(p.total_inventory <= 0 && "text-red-700")}>{text}</span>;
   };
+  const category = (p: ProductSummary) => (p.category ? (locale === "ar" && p.category.name_ar ? p.category.name_ar : p.category.name) : "");
+  const manualCollections = (collections.data?.data ?? []).filter((c) => c.kind === "manual");
   const sel = useMemo(() => selected, [selected]);
 
   const actions = (
@@ -138,8 +144,10 @@ export function ProductList() {
                 options={(facets.data?.product_types ?? []).map((v) => ({ value: v }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
               <FilterPill label={t("products.filter.tag")} value={f.tag} onChange={(v) => setF({ ...f, tag: v })}
                 options={(facets.data?.tags ?? []).map((v) => ({ value: v.tag }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
-              {(f.vendor || f.product_type || f.tag || search) && (
-                <button type="button" className="text-sm text-blue-700 hover:underline" onClick={() => { setSearch(""); setF({ ...f, vendor: "", product_type: "", tag: "", q: "" }); }}>{t("products.filter.clear_all")}</button>
+              <FilterPill label={t("products.filter.collection")} value={f.collection_id} onChange={(v) => setF({ ...f, collection_id: v })}
+                options={(collections.data?.data ?? []).map((c) => ({ value: c.id, label: c.title }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
+              {(f.vendor || f.product_type || f.tag || f.collection_id || search) && (
+                <button type="button" className="text-sm text-blue-700 hover:underline" onClick={() => { setSearch(""); setF({ ...f, vendor: "", product_type: "", tag: "", collection_id: "", q: "" }); }}>{t("products.filter.clear_all")}</button>
               )}
             </div>
           </div>
@@ -152,24 +160,35 @@ export function ProductList() {
               )}
               <div className="flex-1" />
               {can("products.edit") && (
-                <Select className="w-auto" value="" disabled={bulk.isPending} onChange={(e) => {
-                  const a = e.target.value;
-                  e.target.value = "";
-                  if (a === "add_tags" || a === "remove_tags") tagsAction(a);
-                  else if (a.startsWith("status:")) bulk.mutate({ action: "set_status", status: a.slice(7) });
-                  else if (a === "delete") { void confirmDialog({ title: t("products.bulk.delete_confirm", { n: count === Infinity ? "…" : count }), confirmLabel: t("common.delete"), tone: "critical" }).then((ok) => ok && bulk.mutate({ action: "delete" })); }
-                  else if (a) bulk.mutate({ action: a });
-                }}>
-                  <option value="">…</option>
-                  <option value="add_tags">{t("products.bulk.add_tags")}</option>
-                  <option value="remove_tags">{t("products.bulk.remove_tags")}</option>
-                  <option value="status:active">{t("products.bulk.active")}</option>
-                  <option value="status:draft">{t("products.bulk.draft")}</option>
-                  <option value="status:archived">{t("products.bulk.archived")}</option>
-                  <option value="publish">{t("products.bulk.publish")}</option>
-                  <option value="unpublish">{t("products.bulk.unpublish")}</option>
-                  {can("products.delete") && <option value="delete">{t("products.bulk.delete")}</option>}
-                </Select>
+                <>
+                  <Button disabled={bulk.isPending} onClick={() => bulk.mutate({ action: "set_status", status: "active" })}>{t("products.bulk.active")}</Button>
+                  <Button disabled={bulk.isPending} onClick={() => bulk.mutate({ action: "set_status", status: "draft" })}>{t("products.bulk.draft")}</Button>
+                  <MenuButton label={t("products.bulk.more")}>
+                    {(close) => {
+                      const item = (label: string, run: () => void, critical = false) => (
+                        <button key={label} type="button" role="menuitem" className={cx("block w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-stone-50", critical && "text-red-700")}
+                          onClick={() => { close(); run(); }}>{label}</button>
+                      );
+                      return (
+                        <>
+                          {item(t("products.bulk.archived"), () => bulk.mutate({ action: "set_status", status: "archived" }))}
+                          {can("products.delete") && item(t("products.bulk.delete"), () => {
+                            void confirmDialog({ title: t("products.bulk.delete_confirm", { n: count === Infinity ? "…" : count }), confirmLabel: t("common.delete"), tone: "critical" })
+                              .then((ok) => ok && bulk.mutate({ action: "delete" }));
+                          }, true)}
+                          <div className="my-1 border-t border-stone-100" />
+                          {item(t("products.bulk.add_tags"), () => setDialog("add_tags"))}
+                          {item(t("products.bulk.remove_tags"), () => setDialog("remove_tags"))}
+                          {item(t("products.bulk.add_collections"), () => setDialog("add_to_collections"))}
+                          {item(t("products.bulk.remove_collections"), () => setDialog("remove_from_collections"))}
+                          <div className="my-1 border-t border-stone-100" />
+                          {item(t("products.bulk.publish"), () => bulk.mutate({ action: "publish" }))}
+                          {item(t("products.bulk.unpublish"), () => bulk.mutate({ action: "unpublish" }))}
+                        </>
+                      );
+                    }}
+                  </MenuButton>
+                </>
               )}
             </div>
           )}
@@ -183,8 +202,8 @@ export function ProductList() {
                   <th className="w-10 px-3 py-2"><input type="checkbox" aria-label="select all" checked={selected.size === rows.length || allMatching} onChange={toggleAll} /></th>
                   <th className="px-3 py-2 text-start font-medium">{t("products.col.product")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("products.col.status")}</th>
-                  <th className="px-3 py-2 text-start font-medium">{t("products.col.price")}</th>
-                  <th className="px-3 py-2 text-start font-medium">{t("products.col.variants")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("products.col.inventory")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("products.col.category")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("products.col.vendor")}</th>
                 </tr>
               </thead>
@@ -206,13 +225,13 @@ export function ProductList() {
                         </div>
                         <div className="min-w-0">
                           <div className="truncate font-medium">{p.title}</div>
-                          <div className="flex flex-wrap gap-1 md:hidden"><Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as Key)}</Badge><span className="text-xs text-stone-500">{priceRange(p)}</span></div>
+                          <div className="flex flex-wrap items-center gap-1 text-xs md:hidden"><Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as Key)}</Badge>{inventory(p)}</div>
                         </div>
                       </div>
                     </td>
                     <td className="hidden px-3 py-2 md:table-cell"><Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as Key)}</Badge></td>
-                    <td className="hidden whitespace-nowrap px-3 py-2 md:table-cell">{priceRange(p)}</td>
-                    <td className="hidden px-3 py-2 text-stone-600 md:table-cell">{t("products.variants_count", { n: p.variants_count })}</td>
+                    <td className="hidden px-3 py-2 md:table-cell">{inventory(p)}</td>
+                    <td className="hidden px-3 py-2 text-stone-600 md:table-cell">{category(p)}</td>
                     <td className="hidden px-3 py-2 text-stone-600 md:table-cell">{p.vendor}</td>
                   </tr>
                 ))}
@@ -224,6 +243,61 @@ export function ProductList() {
       </Card>
       {dialog === "import" && <ImportDialog onClose={() => setDialog("")} />}
       {dialog === "export" && <ExportDialog filter={filtered ? f : null} selected={[...selected]} onClose={() => setDialog("")} />}
+      {(dialog === "add_tags" || dialog === "remove_tags") && (
+        <BulkTagsModal remove={dialog === "remove_tags"} title={t(dialog === "remove_tags" ? "products.bulk.remove_tags_title" : "products.bulk.add_tags_title", { n: count === Infinity ? "…" : count })} suggestions={facets.data?.tags.map((x) => x.tag) ?? []} saving={bulk.isPending}
+          onClose={() => setDialog("")} onSave={(tags) => bulk.mutate({ action: dialog, tags })} />
+      )}
+      {(dialog === "add_to_collections" || dialog === "remove_from_collections") && (
+        <BulkCollectionsModal remove={dialog === "remove_from_collections"} count={count} collections={manualCollections} saving={bulk.isPending}
+          onClose={() => setDialog("")} onSave={(ids) => bulk.mutate({ action: dialog, collection_ids: ids })} />
+      )}
     </Page>
+  );
+}
+
+export function BulkTagsModal({ remove, title, suggestions, saving, onClose, onSave }: {
+  remove: boolean; title: string; suggestions: string[]; saving: boolean; onClose: () => void; onSave: (tags: string[]) => void;
+}) {
+  const { t } = useI18n();
+  const [tags, setTags] = useState<string[]>([]);
+  return (
+    <Modal open size="sm" title={title} onClose={onClose}
+      footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant={remove ? "critical" : "primary"} disabled={tags.length === 0} loading={saving} onClick={() => onSave(tags)}>{t(remove ? "products.bulk.remove_tags" : "products.bulk.add_tags")}</Button></>}>
+      <p className="text-sm text-stone-600">{t(remove ? "products.bulk.remove_tags_hint" : "products.bulk.add_tags_hint")}</p>
+      <TagsInput value={tags} onChange={setTags} suggestions={suggestions} />
+    </Modal>
+  );
+}
+
+function BulkCollectionsModal({ remove, count, collections, saving, onClose, onSave }: {
+  remove: boolean; count: number; collections: Collection[]; saving: boolean; onClose: () => void; onSave: (ids: string[]) => void;
+}) {
+  const { t } = useI18n();
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const n = count === Infinity ? "…" : count;
+  const shown = collections.filter((c) => c.title.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Modal open title={t(remove ? "products.bulk.remove_collections_title" : "products.bulk.add_collections_title", { n })} onClose={onClose}
+      footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant={remove ? "critical" : "primary"} disabled={picked.size === 0} loading={saving} onClick={() => onSave([...picked])}>{t(remove ? "products.bulk.remove_collections" : "products.bulk.add_collections")}</Button></>}>
+      <Input type="search" autoFocus placeholder={t("common.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+      {collections.length === 0 ? <p className="text-sm text-stone-500">{t("products.bulk.no_manual_collections")}</p> : (
+        <ul className="-mx-5 max-h-72 divide-y divide-stone-100 overflow-auto border-y border-stone-100">
+          {shown.map((c) => (
+            <li key={c.id}>
+              <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-sm hover:bg-stone-50">
+                <input type="checkbox" className="accent-stone-900" checked={picked.has(c.id)} onChange={(e) => {
+                  const next = new Set(picked);
+                  if (e.target.checked) next.add(c.id); else next.delete(c.id);
+                  setPicked(next);
+                }} />
+                <span className="flex-1 truncate">{c.title}</span>
+                <span className="text-xs text-stone-500">{c.products_count}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
   );
 }

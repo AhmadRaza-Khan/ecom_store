@@ -5,7 +5,6 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
 import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, Input, Page, Skeleton, Spinner, useToast } from "../../components/ui";
-import { BackToSettings } from "./Settings";
 
 type Asset = {
   id: string; kind: string; filename: string; content_type: string; size: number; width?: number; height?: number;
@@ -59,7 +58,7 @@ export function FilesSettings() {
   const thumb = (a: Asset) => a.variants.find((v) => v.width <= 400 && v.format === "webp")?.url ?? a.variants[0]?.url ?? (a.kind === "image" ? a.url : undefined);
 
   return (
-    <Page title={t("files.title")} back={<BackToSettings />}
+    <Page title={t("files.title")}
       actions={<><input ref={input} type="file" multiple hidden onChange={(e) => { uploadAll(e.target.files); e.target.value = ""; }} />
         <Button variant="primary" onClick={() => input.current?.click()}>{t("files.upload")}</Button></>}>
       {usage.data && (

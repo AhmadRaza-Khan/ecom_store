@@ -117,6 +117,12 @@ import/export in Shopify's product CSV layout (a Shopify export imports unchange
   `migrate up`. Shopify publishes no Arabic edition: the top two levels are translated in
   `internal/catalog/taxonomy/names_ar.json`; deeper levels fall back to English.
 - Money in the API is decimal strings in the store currency (`"12.50"`), stored as minor units.
+- Shopify parity: new variants take `inventory_tracked` and `inventory_quantities`
+  (`[{location_id, available}]`, needs `inventory.adjust` and location access) like `productCreate`;
+  the index returns Shopify's inventory column (`tracked_variants`, `total_inventory`) and category,
+  and sorts by inventory, type and vendor; bulk `add_to_collections` / `remove_from_collections`;
+  smart conditions include product category (with subcategories) and inventory stock (kept current
+  by `inventory_level.updated` events). Variants have their own page (`/products/:id/variants/:id`).
 
 ## Inventory (phase 2: module 09)
 

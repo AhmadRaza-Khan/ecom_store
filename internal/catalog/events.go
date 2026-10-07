@@ -2,9 +2,11 @@ package catalog
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
 	"github.com/ecom-platform/ecom/internal/audit"
@@ -29,6 +31,28 @@ func (s *Service) Subscribe(bus *outbox.Bus, stores *tenancy.Resolver) {
 			return err
 		}
 		return s.recomputeProduct(ctx, tx, id, sc.Currency)
+	})
+	// "Inventory stock" conditions follow stock changes (debounced events).
+	bus.Subscribe("catalog.smart_collections_stock", "inventory_level.updated", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
+		itemID, err := uuid.Parse(e.Resource.ID)
+		if err != nil {
+			return nil //nolint:nilerr // not an inventory item
+		}
+		var productID uuid.UUID
+		err = tx.QueryRow(ctx, `SELECT v.product_id FROM inventory_items ii JOIN variants v ON v.store_id = ii.store_id AND v.id = ii.variant_id
+			WHERE ii.id = $1 AND EXISTS (SELECT 1 FROM collections c WHERE c.kind = 'smart' AND c.rules @> '[{"column": "inventory_stock"}]')`,
+			itemID).Scan(&productID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // item gone, or no stock-based collections
+		}
+		if err != nil {
+			return err
+		}
+		sc, err := stores.ByID(ctx, e.StoreID)
+		if err != nil {
+			return err
+		}
+		return s.recomputeProduct(ctx, tx, productID, sc.Currency)
 	})
 }
 

@@ -281,6 +281,12 @@ const customersEn = {
   "tl.privacy.export_completed": "Data export is ready",
   "tl.privacy.export_failed": "Data export failed",
   "tl.privacy.erased": "Personal data was erased",
+  "cust.bulk.add_tags_title": "Add tags to {n} customers",
+  "cust.bulk.remove_tags_title": "Remove tags from {n} customers",
+  "cust.bulk.delete_title": "Delete {n} customers?",
+  "cust.bulk.delete_body": "Customers with orders are kept: erase their personal data instead. This can't be undone.",
+  "cust.bulk.done": "{n} customers updated",
+  "cust.bulk.done_skipped": "{n} customers updated. {skipped} with orders were kept.",
 } as const;
 
 export default customersEn;

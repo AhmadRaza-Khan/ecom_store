@@ -1,3 +1,4 @@
+import { BackToSettings } from "../settings/Settings";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ export function PrivacyRequests() {
     location.assign(url);
   };
   return (
-    <Page title={t("privacy.title")} back={<Link to="/store/$handle/customers" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {t("cust.title")}</Link>}>
+    <Page title={t("privacy.title")} back={<BackToSettings />}>
       <p className="text-sm text-stone-600">{t("privacy.intro")}</p>
       <Card className="overflow-hidden">
         <div className="-m-5">

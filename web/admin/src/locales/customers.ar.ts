@@ -283,6 +283,12 @@ const customersAr: Record<keyof typeof customersEn, string> = {
   "tl.privacy.export_completed": "تصدير البيانات جاهز",
   "tl.privacy.export_failed": "فشل تصدير البيانات",
   "tl.privacy.erased": "حُذفت البيانات الشخصية",
+  "cust.bulk.add_tags_title": "إضافة وسوم إلى {n} عملاء",
+  "cust.bulk.remove_tags_title": "إزالة وسوم من {n} عملاء",
+  "cust.bulk.delete_title": "حذف {n} عملاء؟",
+  "cust.bulk.delete_body": "يتم الاحتفاظ بالعملاء الذين لديهم طلبات، امسح بياناتهم الشخصية بدلاً من ذلك. لا يمكن التراجع عن هذا.",
+  "cust.bulk.done": "تم تحديث {n} عملاء",
+  "cust.bulk.done_skipped": "تم تحديث {n} عملاء. تم الاحتفاظ بـ {skipped} لديهم طلبات.",
 };
 
 export default customersAr;

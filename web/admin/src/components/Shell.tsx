@@ -17,15 +17,19 @@ type NavItem = { to: string; label: Key; icon: ComponentType<{ className?: strin
 const nav: NavItem[] = [
   { to: "", label: "nav.home", icon: House },
   { to: "/orders", label: "nav.orders", icon: Inbox, perm: "orders.view", soon: true },
+  { to: "/draft_orders", label: "nav.drafts", icon: Inbox, perm: "orders.view", soon: true, sub: true },
+  { to: "/checkouts", label: "nav.abandoned", icon: Inbox, perm: "orders.view", soon: true, sub: true },
   { to: "/products", label: "nav.products", icon: Tag, perm: "products.view" },
   { to: "/collections", label: "nav.collections", icon: Layers, perm: "products.view", sub: true },
   { to: "/inventory", label: "nav.inventory", icon: Package, perm: "inventory.view", sub: true },
-  { to: "/transfers", label: "nav.transfers", icon: ArrowLeftRight, perm: "inventory.view", sub: true },
   { to: "/purchase-orders", label: "nav.purchase_orders", icon: ClipboardList, perm: "purchase_orders.manage", sub: true },
+  { to: "/transfers", label: "nav.transfers", icon: ArrowLeftRight, perm: "inventory.view", sub: true },
+  { to: "/gift_cards", label: "nav.gift_cards", icon: Tag, perm: "products.view", soon: true, sub: true },
   { to: "/customers", label: "nav.customers", icon: Users, perm: "customers.view" },
   { to: "/customers/segments", label: "nav.segments", icon: Users, perm: "customers.view", sub: true },
-  { to: "/customers/privacy", label: "nav.privacy_requests", icon: Users, perm: "customers.view", sub: true },
-  { to: "/content", label: "nav.content", icon: FileText, perm: "online_store.content", soon: true },
+  { to: "/content", label: "nav.content", icon: FileText },
+  { to: "/content/metaobjects", label: "nav.metaobjects", icon: FileText, perm: "online_store.content", sub: true },
+  { to: "/content/files", label: "nav.files", icon: FileText, sub: true },
   { to: "/analytics", label: "nav.analytics", icon: TrendingUp, perm: "analytics.view", soon: true },
   { to: "/marketing", label: "nav.marketing", icon: Megaphone, perm: "marketing.view", soon: true },
   { to: "/discounts", label: "nav.discounts", icon: Percent, perm: "discounts.view" },
@@ -188,12 +192,24 @@ export function StoreLayout() {
   const activeTo = visible.map((n) => n.to).filter((to) => (to === "" ? rel === "" : rel === to || rel.startsWith(to + "/")))
     .sort((a, b) => b.length - a.length)[0];
 
+  // Shopify shows a section's sub-items only while that section is open.
+  const groupOf = new Map<string, string>();
+  let parent = "";
+  for (const n of nav) {
+    if (!n.sub) parent = n.to;
+    groupOf.set(n.to, parent);
+  }
+  const openGroup = activeTo === undefined ? undefined : groupOf.get(activeTo);
+  // "/content" itself isn't a page: it opens Metaobjects (or Files without that permission).
+  const shown = visible.filter((n) => !n.sub || groupOf.get(n.to) === openGroup)
+    .map((n) => (n.to === "/content" ? { ...n, to: can("online_store.content") ? "/content/metaobjects" : "/content/files", group: "/content" } : { ...n, group: n.to }));
+
   const navList = (
     <nav className="flex h-full flex-col gap-px p-3 text-sm" aria-label={t("nav.menu")}>
-      {visible.map((n) => (
-        <Link key={n.to} to={`/store/$handle${n.to}`} params={{ handle }} onClick={() => setMenu(false)}
-          aria-current={activeTo === n.to ? "page" : undefined}
-          className={cx(navItemCls, n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500", activeTo === n.to && navActive.className)}>
+      {shown.map((n) => (
+        <Link key={n.group} to={`/store/$handle${n.to}`} params={{ handle }} onClick={() => setMenu(false)}
+          aria-current={activeTo === n.group ? "page" : undefined}
+          className={cx(navItemCls, n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500", activeTo === n.group && navActive.className)}>
           {!n.sub && <n.icon className="size-4 shrink-0" aria-hidden />}
           <span className="flex-1 truncate">{t(n.label)}</span>
           {n.soon && <span className="rounded-full border border-stone-200 px-1.5 text-[10px] leading-4 text-stone-500">{t("common.coming_soon")}</span>}

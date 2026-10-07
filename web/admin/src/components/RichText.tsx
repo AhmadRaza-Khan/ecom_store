@@ -3,7 +3,8 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import Placeholder from "@tiptap/extension-placeholder";
-import { cx } from "./ui";
+import { Button, cx, Field, Input, Modal } from "./ui";
+import { useI18n } from "../lib/i18n";
 
 // RichText is the description editor (specs 08: sanitized TipTap HTML; the
 // server sanitizes again). Loaded lazily: it's the heaviest admin component.
@@ -28,6 +29,7 @@ export default function RichText({ value, onChange, placeholder, label }: { valu
     onUpdate: ({ editor }: { editor: Editor }) => onChangeRef.current(editor.isEmpty ? "" : editor.getHTML()),
   }));
   const editor = useEditor(options);
+  const [linkOpen, setLinkOpen] = useState(false);
   // External resets (discard, reload) replace the content.
   // (StrictMode mounts twice in development: the first editor is destroyed and
   // touching it throws, so skip destroyed instances.)
@@ -58,14 +60,34 @@ export default function RichText({ value, onChange, placeholder, label }: { valu
         {btn("❝", editor.isActive("blockquote"), () => c.toggleBlockquote().run(), "Quote")}
         {btn("🔗", editor.isActive("link"), () => {
           if (editor.isActive("link")) return c.unsetLink().run();
-          const url = prompt("https://");
-          if (url && /^(https?:|mailto:|tel:|\/)/.test(url)) c.setLink({ href: url }).run();
+          setLinkOpen(true);
         }, "Link")}
         {btn("⇤", editor.isActive({ textAlign: "left" }), () => c.setTextAlign("left").run(), "Align left")}
         {btn("⇔", editor.isActive({ textAlign: "center" }), () => c.setTextAlign("center").run(), "Center")}
         {btn("⇥", editor.isActive({ textAlign: "right" }), () => c.setTextAlign("right").run(), "Align right")}
       </div>
       <EditorContent editor={editor} />
+      {linkOpen && <LinkModal onClose={() => setLinkOpen(false)} onSave={(href) => {
+        // No text selected: insert the address itself as the link text.
+        if (editor.state.selection.empty) editor.chain().focus().insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+        else c.setLink({ href }).run();
+        setLinkOpen(false);
+      }} />}
     </div>
+  );
+}
+
+function LinkModal({ onClose, onSave }: { onClose: () => void; onSave: (href: string) => void }) {
+  const { t } = useI18n();
+  const [url, setUrl] = useState("");
+  const valid = /^(https?:\/\/\S+|mailto:\S+|tel:\S+|\/\S*)$/.test(url.trim());
+  return (
+    <Modal open size="sm" title={t("richtext.link")} onClose={onClose}
+      footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!valid} onClick={() => onSave(url.trim())}>{t("richtext.insert_link")}</Button></>}>
+      <Field label={t("richtext.link_url")} hint={t("richtext.link_hint")}>
+        <Input autoFocus dir="ltr" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && valid) { e.preventDefault(); onSave(url.trim()); } }} />
+      </Field>
+    </Modal>
   );
 }

@@ -6,6 +6,8 @@ export type Variant = {
   cost?: string | null; taxable: boolean; tax_code: string; requires_shipping: boolean; weight: number; weight_unit: string;
   inventory_policy: string; image_media_id: string | null; hs_code: string; country_of_origin: string | null; inventory_item_id?: string | null;
   inventory_tracked?: boolean;
+  // New variants only: starting stock per location (Shopify's inventoryQuantities).
+  inventory_quantities?: { location_id: string; available: number }[];
 };
 
 export type Media = { id: string; kind: string; asset_id?: string; external_url?: string; alt: string; position: number; url?: string; preview?: string; status?: string };
@@ -21,6 +23,7 @@ export type Product = {
 export type ProductSummary = {
   id: string; title: string; handle: string; status: string; vendor: string; product_type: string; published: boolean; tags: string[];
   image?: string; image_alt?: string; variants_count: number; price_min: string; price_max: string; updated_at: string;
+  tracked_variants: number; total_inventory: number; category: { id: string; name: string; name_ar: string } | null;
 };
 
 export type Rule = { column: string; relation: string; condition: string; metafield?: string };
@@ -57,3 +60,26 @@ export const emptyVariant = (options: string[] = []): Variant => ({
   options, sku: "", barcode: "", price: "0.00", compare_at_price: null, cost: null, taxable: true, tax_code: "",
   requires_shipping: true, weight: 0, weight_unit: "kg", inventory_policy: "deny", image_media_id: null, hs_code: "", country_of_origin: null,
 });
+
+// variantInput keeps only the fields the products API accepts (the API
+// rejects unknown fields, and a variant read back carries extra ones).
+export function variantInput(v: Variant, canCost: boolean) {
+  return {
+    id: v.id, options: v.options, sku: v.sku, barcode: v.barcode, price: v.price, compare_at_price: v.compare_at_price || null,
+    cost: canCost ? v.cost || null : undefined, taxable: v.taxable, tax_code: v.tax_code, requires_shipping: v.requires_shipping,
+    weight: v.weight, weight_unit: v.weight_unit, inventory_policy: v.inventory_policy, image_media_id: v.image_media_id,
+    hs_code: v.hs_code, country_of_origin: v.country_of_origin,
+    inventory_tracked: v.id ? undefined : v.inventory_tracked, inventory_quantities: v.id ? undefined : v.inventory_quantities,
+  };
+}
+
+// productInput turns a product read back from the API into a full update body.
+export function productInput(p: Product, variants: Variant[], canCost: boolean) {
+  return {
+    title: p.title, handle: p.handle, body_html: p.body_html, status: p.status, product_type: p.product_type, vendor: p.vendor,
+    category_id: p.category_id, template_suffix: p.template_suffix, seo_title: p.seo_title, seo_description: p.seo_description,
+    published: p.published, publish_at: p.publish_at, gift_card: p.gift_card, tags: p.tags,
+    options: p.options.map((o) => ({ name: o.name, values: o.values })), variants: variants.map((v) => variantInput(v, canCost)),
+    collection_ids: p.collections.filter((c) => c.kind === "manual").map((c) => c.id), version: p.version,
+  };
+}

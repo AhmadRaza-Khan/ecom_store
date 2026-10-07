@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, Upload, UserPlus, Users } from "lucide-react";
 import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { initials, placeOf, useSegments, type Customer } from "../../lib/customers";
 import type { Page as PageT } from "../../lib/catalog";
-import { Badge, Button, Card, cx, EmptyState, ErrorState, Input, Page, Skeleton } from "../../components/ui";
+import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Page, Skeleton, useToast } from "../../components/ui";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
-import { useDebounced } from "../products/ProductList";
+import { BulkTagsModal, useDebounced } from "../products/ProductList";
 import { CustomerExportDialog, CustomerImportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
 
@@ -47,7 +47,21 @@ export function CustomerList() {
   const q = useDebounced(text);
   useEffect(() => setF((x) => ({ ...x, q })), [q]);
   useEffect(() => setF((x) => ({ ...x, segment_id: search.segment ?? "" })), [search.segment]);
-  const [dialog, setDialog] = useState<"" | "import" | "export">("");
+  const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags">("");
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  useEffect(() => setSelected(new Set()), [f]);
+  const bulk = useMutation({
+    mutationFn: (body: Record<string, unknown>) => api<{ updated: number; skipped: number }>(storePath(id!, "/customers/bulk"), { body: { ...body, ids: [...selected] } }),
+    onSuccess: (r) => {
+      toast(r.skipped ? t("cust.bulk.done_skipped", { n: r.updated, skipped: r.skipped }) : t("cust.bulk.done", { n: r.updated }));
+      setSelected(new Set());
+      setDialog("");
+      qc.invalidateQueries({ queryKey: ["store", id, "customers"] });
+    },
+    onError: (e) => toast(e.message, true),
+  });
 
   const segments = useSegments(id);
   const tags = useQuery({
@@ -78,6 +92,10 @@ export function CustomerList() {
     <>
       {dialog === "import" && <CustomerImportDialog onClose={() => setDialog("")} />}
       {dialog === "export" && <CustomerExportDialog filter={filtered ? f : null} count={count.data} onClose={() => setDialog("")} />}
+      {(dialog === "add_tags" || dialog === "remove_tags") && (
+        <BulkTagsModal remove={dialog === "remove_tags"} title={t(dialog === "add_tags" ? "cust.bulk.add_tags_title" : "cust.bulk.remove_tags_title", { n: selected.size })}
+          suggestions={(tags.data ?? []).map((x) => x.tag)} saving={bulk.isPending} onClose={() => setDialog("")} onSave={(tg) => bulk.mutate({ action: dialog, tags: tg })} />
+      )}
     </>
   );
 
@@ -143,12 +161,27 @@ export function CustomerList() {
             </div>
           </div>
 
+          {selected.size > 0 && can("customers.edit") && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50 px-3 py-2 text-sm">
+              <span className="font-medium">{t("products.selected", { n: selected.size })}</span>
+              <div className="flex-1" />
+              <Button disabled={bulk.isPending} onClick={() => setDialog("add_tags")}>{t("products.bulk.add_tags")}</Button>
+              <Button disabled={bulk.isPending} onClick={() => setDialog("remove_tags")}>{t("products.bulk.remove_tags")}</Button>
+              {can("customers.delete") && (
+                <Button variant="critical" disabled={bulk.isPending} onClick={async () => {
+                  if (await confirmDialog({ title: t("cust.bulk.delete_title", { n: selected.size }), body: t("cust.bulk.delete_body"), confirmLabel: t("common.delete"), tone: "critical" })) bulk.mutate({ action: "delete" });
+                }}>{t("common.delete")}</Button>
+              )}
+            </div>
+          )}
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("cust.none_match")}</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
                 <tr>
+                  {can("customers.edit") && <th className="w-10 ps-4"><input type="checkbox" aria-label="select all" checked={rows.length > 0 && selected.size === rows.length}
+                    onChange={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))} /></th>}
                   <th className="px-4 py-2 text-start font-medium">{t("cust.col.name")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("cust.col.subscription")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("cust.col.location")}</th>
@@ -159,6 +192,15 @@ export function CustomerList() {
               <tbody className="divide-y divide-stone-100">
                 {rows.map((c) => (
                   <tr key={c.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/customers/$customerId", params: { handle, customerId: c.id } })}>
+                    {can("customers.edit") && (
+                      <td className="w-10 ps-4" onClick={(e) => e.stopPropagation()}>
+                        <input type="checkbox" aria-label={c.display_name} checked={selected.has(c.id)} onChange={(e) => {
+                          const n = new Set(selected);
+                          if (e.target.checked) n.add(c.id); else n.delete(c.id);
+                          setSelected(n);
+                        }} />
+                      </td>
+                    )}
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
                         <Avatar c={c} />

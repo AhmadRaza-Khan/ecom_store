@@ -191,7 +191,7 @@ export function MetaobjectEntries() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["store", id, "metaobjects", type] }),
   });
   return (
-    <Page title={def?.name ?? type} back={<Link to="/store/$handle/settings/custom-data" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
+    <Page title={def?.name ?? type} back={<Link to="/store/$handle/content/metaobjects" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
       actions={<Button variant="primary" onClick={() => setEditing("new")}>{t("custom.add_entry")}</Button>} narrow>
       <Card>
         {entries.isPending ? <Skeleton /> : entries.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("custom.no_entries")}</p> : (

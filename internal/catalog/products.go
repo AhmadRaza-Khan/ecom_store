@@ -53,6 +53,17 @@ type VariantInput struct {
 	ImageMediaID     *uuid.UUID `json:"image_media_id"`
 	HSCode           string     `json:"hs_code"`
 	CountryOfOrigin  *string    `json:"country_of_origin"`
+	// New variants only (Shopify's inventoryItem.tracked and
+	// inventoryQuantities on productCreate); existing variants change stock
+	// through the inventory API.
+	InventoryTracked    *bool               `json:"inventory_tracked,omitempty"`
+	InventoryQuantities []InventoryQuantity `json:"inventory_quantities,omitempty"`
+}
+
+// InventoryQuantity is a starting "available" quantity at one location.
+type InventoryQuantity struct {
+	LocationID uuid.UUID `json:"location_id"`
+	Available  int       `json:"available"`
 }
 
 type ProductInput struct {
@@ -353,6 +364,11 @@ func (s *Service) normalize(ctx context.Context, in ProductInput, existingCost m
 			v.CountryOfOrigin = &c
 		}
 		v.ImageMediaID = vi.ImageMediaID
+		for k, iq := range vi.InventoryQuantities {
+			if iq.Available < 0 || iq.Available > 1_000_000_000 || iq.LocationID == uuid.Nil {
+				return n, fieldErr(fmt.Sprintf("variants[%d].inventory_quantities[%d]", i, k), "invalid", "Enter a quantity of 0 or more for a location.")
+			}
+		}
 		n.variants = append(n.variants, v)
 		n.inputIDs = append(n.inputIDs, vi.ID)
 	}
@@ -661,7 +677,16 @@ func (s *Service) writeChildren(ctx context.Context, tx db.TenantTx, q *catalogd
 			return err
 		}
 		keep = append(keep, vid)
-		created = append(created, VariantRef{VariantID: vid, ProductID: p.ID, SKU: v.Sku, Tracked: !n.in.GiftCard})
+		ref := VariantRef{VariantID: vid, ProductID: p.ID, SKU: v.Sku, Tracked: !n.in.GiftCard}
+		if i < len(n.in.Variants) {
+			if t := n.in.Variants[i].InventoryTracked; t != nil {
+				ref.Tracked = *t
+			}
+			if ref.Tracked {
+				ref.Quantities = n.in.Variants[i].InventoryQuantities
+			}
+		}
+		created = append(created, ref)
 	}
 	if _, err := q.DeleteVariantsExcept(ctx, catalogdb.DeleteVariantsExceptParams{ProductID: p.ID, Keep: keep}); err != nil {
 		return err

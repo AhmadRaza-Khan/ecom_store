@@ -10,7 +10,7 @@ import (
 
 // Rule is one smart-collection condition (specs 08 §3).
 type Rule struct {
-	Column    string `json:"column"`              // title, type, vendor, tag, price, compare_at_price, weight, variant_title, metafield
+	Column    string `json:"column"`              // title, type, category, vendor, tag, price, compare_at_price, weight, inventory_stock, variant_title, metafield
 	Relation  string `json:"relation"`            // equals, not_equals, contains, not_contains, starts_with, ends_with, greater_than, less_than, is_empty, is_not_empty
 	Condition string `json:"condition"`           // the value (prices: decimal in store currency; weight: kg)
 	Metafield string `json:"metafield,omitempty"` // "namespace.key" for column=metafield
@@ -142,6 +142,32 @@ func (r *ruleSQL) compile(rule Rule, currency string) (string, error) {
 		}
 		g := int64(math.Round(kg * 1000))
 		return r.variantNum("weight_grams", rel, &g), nil
+	case "inventory_stock":
+		// Any variant whose available stock (tracked, all locations) matches.
+		if !numberRelations[rel] || !needsValue {
+			return "", fmt.Errorf("unsupported condition %q", rel)
+		}
+		n, err := strconv.ParseInt(cond, 10, 64)
+		if err != nil {
+			return "", fmt.Errorf("enter a whole number")
+		}
+		stock := `(SELECT coalesce(sum(il.available), 0) FROM inventory_items ii
+			JOIN inventory_levels il ON il.store_id = ii.store_id AND il.inventory_item_id = ii.id
+			WHERE ii.store_id = v.store_id AND ii.variant_id = v.id)`
+		return fmt.Sprintf(`EXISTS (SELECT 1 FROM variants v JOIN inventory_items ti ON ti.store_id = v.store_id AND ti.variant_id = v.id AND ti.tracked
+			WHERE v.store_id = p.store_id AND v.product_id = p.id AND %s)`, numCond(stock, rel, r.arg(n))), nil
+	case "category":
+		// Shopify's "Product category is equal to": the category or any of
+		// its subcategories (taxonomy ids nest: aa-1 > aa-1-13).
+		if rel != "equals" && rel != "not_equals" {
+			return "", fmt.Errorf("categories support equals and not equals")
+		}
+		ph := r.arg(cond)
+		q := fmt.Sprintf("(p.category_id = %s OR p.category_id LIKE %s || '-%%')", ph, ph)
+		if rel == "not_equals" {
+			return "NOT coalesce(" + q + ", false)", nil
+		}
+		return q, nil
 	case "metafield":
 		m := metafieldKeyRe.FindStringSubmatch(rule.Metafield)
 		if m == nil {

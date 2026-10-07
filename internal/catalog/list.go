@@ -46,12 +46,30 @@ type ProductSummary struct {
 	Image         string    `json:"image,omitempty"`
 	ImageAlt      string    `json:"image_alt,omitempty"`
 	VariantsCount int       `json:"variants_count"`
-	PriceMin      string    `json:"price_min"`
-	PriceMax      string    `json:"price_max"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	// Inventory column: "12 in stock for 3 variants" counts tracked variants
+	// only; TrackedVariants == 0 renders "Inventory not tracked".
+	TrackedVariants int          `json:"tracked_variants"`
+	TotalInventory  int64        `json:"total_inventory"`
+	Category        *CategoryRef `json:"category"`
+	PriceMin        string       `json:"price_min"`
+	PriceMax        string       `json:"price_max"`
+	CreatedAt       time.Time    `json:"created_at"`
+	UpdatedAt       time.Time    `json:"updated_at"`
 }
 
+type CategoryRef struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	NameAr string `json:"name_ar"`
+}
+
+const totalInventoryExpr = `(SELECT coalesce(sum(il.available), 0) FROM variants v
+		JOIN inventory_items ii ON ii.store_id = v.store_id AND ii.variant_id = v.id AND ii.tracked
+		JOIN inventory_levels il ON il.store_id = ii.store_id AND il.inventory_item_id = ii.id
+		WHERE v.store_id = p.store_id AND v.product_id = p.id)`
+
+// Shopify's product index sorts: title, created, updated, inventory,
+// product type, vendor.
 var sorts = map[string]struct {
 	col  string
 	desc bool
@@ -59,6 +77,9 @@ var sorts = map[string]struct {
 	"-updated_at": {"p.updated_at", true}, "updated_at": {"p.updated_at", false},
 	"-created_at": {"p.created_at", true}, "created_at": {"p.created_at", false},
 	"title": {"lower(p.title)", false}, "-title": {"lower(p.title)", true},
+	"inventory": {totalInventoryExpr, false}, "-inventory": {totalInventoryExpr, true},
+	"product_type": {"lower(p.product_type)", false}, "-product_type": {"lower(p.product_type)", true},
+	"vendor": {"lower(p.vendor)", false}, "-vendor": {"lower(p.vendor)", true},
 }
 
 type cursor struct {
@@ -123,7 +144,13 @@ func (s *Service) ListProducts(ctx context.Context, f ProductFilter) ([]ProductS
 			return nil, PageInfo{}, errBadCursor
 		}
 		var key any = c.K
-		if strings.HasSuffix(srt.col, "_at") {
+		if srt.col == totalInventoryExpr {
+			n, err := strconv.ParseInt(c.K, 10, 64)
+			if err != nil {
+				return nil, PageInfo{}, errBadCursor
+			}
+			key = n
+		} else if strings.HasSuffix(srt.col, "_at") {
 			t, err := time.Parse(time.RFC3339Nano, c.K)
 			if err != nil {
 				return nil, PageInfo{}, errBadCursor
@@ -136,9 +163,13 @@ func (s *Service) ListProducts(ctx context.Context, f ProductFilter) ([]ProductS
 		%s AS sort_key,
 		(SELECT count(*) FROM variants v WHERE v.store_id = p.store_id AND v.product_id = p.id),
 		(SELECT coalesce(min(v.price), 0) FROM variants v WHERE v.store_id = p.store_id AND v.product_id = p.id),
-		(SELECT coalesce(max(v.price), 0) FROM variants v WHERE v.store_id = p.store_id AND v.product_id = p.id)
-		FROM products p WHERE %s ORDER BY %s %s, p.id %s LIMIT %d`,
-		sortKeyExpr(srt.col), strings.Join(where, " AND "), srt.col, dir, dir, limit+1)
+		(SELECT coalesce(max(v.price), 0) FROM variants v WHERE v.store_id = p.store_id AND v.product_id = p.id),
+		(SELECT count(*) FROM variants v JOIN inventory_items ii ON ii.store_id = v.store_id AND ii.variant_id = v.id AND ii.tracked
+			WHERE v.store_id = p.store_id AND v.product_id = p.id),
+		%s, p.category_id, tc.name_en, tc.name_ar
+		FROM products p LEFT JOIN taxonomy_categories tc ON tc.id = p.category_id
+		WHERE %s ORDER BY %s %s, p.id %s LIMIT %d`,
+		sortKeyExpr(srt.col), totalInventoryExpr, strings.Join(where, " AND "), srt.col, dir, dir, limit+1)
 
 	var out []ProductSummary
 	var info PageInfo
@@ -154,8 +185,12 @@ func (s *Service) ListProducts(ctx context.Context, f ProductFilter) ([]ProductS
 			var published *time.Time
 			var key string
 			var minP, maxP int64
+			var catID, catEn, catAr *string
 			err := r.Scan(&p.ID, &p.Title, &p.Handle, &p.Status, &p.Vendor, &p.ProductType, &published, &p.CreatedAt, &p.UpdatedAt,
-				&key, &p.VariantsCount, &minP, &maxP)
+				&key, &p.VariantsCount, &minP, &maxP, &p.TrackedVariants, &p.TotalInventory, &catID, &catEn, &catAr)
+			if catID != nil && catEn != nil {
+				p.Category = &CategoryRef{ID: *catID, Name: *catEn, NameAr: *catAr}
+			}
 			p.Published, p.PriceMin, p.PriceMax = published != nil, formatPrice(minP, currency), formatPrice(maxP, currency)
 			keys = append(keys, key)
 			return p, err
@@ -178,6 +213,9 @@ func (s *Service) ListProducts(ctx context.Context, f ProductFilter) ([]ProductS
 
 // sortKeyExpr renders the sort column as text for the cursor.
 func sortKeyExpr(col string) string {
+	if col == totalInventoryExpr {
+		return col + "::text"
+	}
 	if strings.HasSuffix(col, "_at") {
 		return "to_char(" + col + " AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')"
 	}

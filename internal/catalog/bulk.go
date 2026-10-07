@@ -23,11 +23,14 @@ import (
 // BulkInput applies one action to the selected products, or to every product
 // matching Filter when IDs is empty ("select all N matching").
 type BulkInput struct {
-	Action string      `json:"action"` // add_tags, remove_tags, set_status, publish, unpublish, delete
-	IDs    []uuid.UUID `json:"ids"`
-	Filter *BulkFilter `json:"filter,omitempty"`
-	Tags   []string    `json:"tags,omitempty"`
-	Status string      `json:"status,omitempty"`
+	// add_tags, remove_tags, set_status, publish, unpublish, delete,
+	// add_to_collections, remove_from_collections (manual collections)
+	Action        string      `json:"action"`
+	IDs           []uuid.UUID `json:"ids"`
+	Filter        *BulkFilter `json:"filter,omitempty"`
+	Tags          []string    `json:"tags,omitempty"`
+	Status        string      `json:"status,omitempty"`
+	CollectionIDs []uuid.UUID `json:"collection_ids,omitempty"`
 }
 
 // BulkFilter mirrors the index query parameters.
@@ -81,6 +84,10 @@ func (in *BulkInput) validate() error {
 		case "active", "draft", "archived", "unlisted":
 		default:
 			return errs.Invalid("invalid_status", "Status must be active, draft, archived or unlisted.")
+		}
+	case "add_to_collections", "remove_from_collections":
+		if len(in.CollectionIDs) == 0 || len(in.CollectionIDs) > 50 {
+			return errs.Invalid("collections_required", "Choose 1 to 50 collections.")
 		}
 	case "publish", "unpublish", "delete":
 	default:
@@ -168,6 +175,27 @@ func (s *Service) applyBulk(ctx context.Context, tx db.TenantTx, q *catalogdb.Qu
 	case "publish", "unpublish":
 		err = s.setPublished(ctx, tx, q, ids, in.Action == "publish")
 		n = int64(len(ids))
+	case "add_to_collections", "remove_from_collections":
+		for _, cid := range in.CollectionIDs {
+			if _, err := s.manualCollection(ctx, q, cid); err != nil {
+				return 0, err
+			}
+			if in.Action == "add_to_collections" {
+				err = q.AddCollectionProducts(ctx, catalogdb.AddCollectionProductsParams{StoreID: tx.StoreID(), CollectionID: cid, Ids: ids})
+			} else {
+				err = q.RemoveCollectionProducts(ctx, catalogdb.RemoveCollectionProductsParams{CollectionID: cid, Ids: ids})
+			}
+			if err == nil {
+				err = q.RefreshCollectionCount(ctx, cid)
+			}
+			if err == nil {
+				err = s.events.Emit(ctx, tx, "collection.updated", outbox.Resource{Type: resourceCollect, ID: cid.String()}, nil)
+			}
+			if err != nil {
+				return 0, err
+			}
+		}
+		n = int64(len(ids))
 	case "delete":
 		for _, id := range ids {
 			if e := s.deleteOne(ctx, tx, q, id); e != nil && !errors.Is(e, ErrNotFound) {
@@ -182,7 +210,7 @@ func (s *Service) applyBulk(ctx context.Context, tx db.TenantTx, q *catalogdb.Qu
 		return 0, err
 	}
 	if err := audit.Write(ctx, tx, audit.Entry{Action: "product.bulk_" + in.Action, ResourceType: resourceProduct, ResourceID: "bulk",
-		Metadata: map[string]any{"count": len(ids), "tags": in.Tags, "status": in.Status}}); err != nil {
+		Metadata: map[string]any{"count": len(ids), "tags": in.Tags, "status": in.Status, "collection_ids": in.CollectionIDs}}); err != nil {
 		return 0, err
 	}
 	for _, id := range ids {

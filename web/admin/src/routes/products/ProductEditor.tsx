@@ -1,14 +1,16 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError, storePath } from "../../lib/api";
+import { api, ApiError, newKey, storePath } from "../../lib/api";
+import { useLocations } from "../../lib/inventory";
+import { CountrySelect } from "../../components/CountrySelect";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
-import { emptyVariant, type Collection, type Definition, type Metafield, type Page as PageT, type Product, type ProductOption, type Variant } from "../../lib/catalog";
+import { emptyVariant, variantInput, type Collection, type Definition, type Metafield, type Page as PageT, type Product, type ProductOption, type Variant } from "../../lib/catalog";
 import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
-import { VariantsCard } from "./VariantsCard";
-import { MediaCard } from "./MediaCard";
+import { VariantsCard, type StockEdits } from "./VariantsCard";
+import { MediaCard, type StagedMedia } from "./MediaCard";
 import { CategoryPicker } from "./CategoryPicker";
 import { draftOf, metaKey, MetafieldsCard, toValue, type MetaDrafts } from "./MetafieldsCard";
 import { statusTone } from "./ProductList";
@@ -25,7 +27,7 @@ type Form = {
 
 const emptyForm = (): Form => ({
   title: "", handle: "", body_html: "", status: "active", product_type: "", vendor: "", category_id: null, template_suffix: "",
-  seo_title: "", seo_description: "", published: true, publish_at: null, gift_card: false, tags: [], options: [], variants: [emptyVariant()],
+  seo_title: "", seo_description: "", published: true, publish_at: null, gift_card: false, tags: [], options: [], variants: [{ ...emptyVariant(), inventory_tracked: true }],
   collection_ids: [], version: 0,
 });
 
@@ -74,6 +76,10 @@ export function ProductEditor() {
 
   const [form, setForm] = useState<Form>(emptyForm);
   const [base, setBase] = useState<Form>(emptyForm);
+  const [staged, setStaged] = useState<StagedMedia[]>([]);
+  const [stockEdits, setStockEdits] = useState<StockEdits>({});
+  const locations = useLocations(id);
+  const activeLocations = (locations.data ?? []).filter((l) => l.is_active);
   const [meta, setMeta] = useState<MetaDrafts>({});
   const [metaBase, setMetaBase] = useState<MetaDrafts>({});
   useEffect(() => {
@@ -92,7 +98,8 @@ export function ProductEditor() {
     setMetaBase(d);
   }, [definitions.data, metafields.data]);
 
-  const dirty = JSON.stringify(form) !== JSON.stringify(base) || JSON.stringify(meta) !== JSON.stringify(metaBase) || (isNew && form.title !== "");
+  const stockDirty = Object.values(stockEdits).some((m) => Object.keys(m).length > 0);
+  const dirty = JSON.stringify(form) !== JSON.stringify(base) || JSON.stringify(meta) !== JSON.stringify(metaBase) || stockDirty || (isNew && (form.title !== "" || staged.length > 0));
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
   const single = form.options.length === 0;
   const v0 = form.variants[0] ?? emptyVariant();
@@ -103,11 +110,21 @@ export function ProductEditor() {
       const body = {
         ...form, publish_at: form.publish_at || null,
         options: form.options.filter((o) => o.name.trim() && o.values.length),
-        variants: form.variants.map((v) => ({ ...v, cost: canCost ? v.cost || null : undefined, compare_at_price: v.compare_at_price || null })),
+        variants: form.variants.map((v) => variantInput(v, canCost)),
       };
-      const saved = isNew
+      let saved = isNew
         ? await api<Product>(storePath(id!, "/products"), { body })
         : await api<Product>(storePath(id!, `/products/${productId}`), { method: "PUT", body });
+      // Media added before the first save, in the order shown.
+      for (const m of isNew ? staged : []) {
+        await api(storePath(id!, `/products/${saved.id}/media`), { body: m.asset_id ? { asset_id: m.asset_id, alt: m.alt } : { external_url: m.external_url, alt: m.alt } });
+      }
+      if (isNew && staged.length) saved = await api<Product>(storePath(id!, `/products/${saved.id}`));
+      // Quantities edited in the variants table.
+      const changes = Object.entries(stockEdits).flatMap(([item, m]) => Object.entries(m).map(([location_id, set]) => ({ inventory_item_id: item, location_id, state: "available", set })));
+      if (changes.length) {
+        await api(storePath(id!, "/inventory/adjust"), { headers: { "Idempotency-Key": newKey() }, body: { changes } });
+      }
       const changed = (definitions.data?.data ?? []).filter((d) => meta[metaKey(d)] !== metaBase[metaKey(d)]);
       if (changed.length) {
         await api(storePath(id!, "/metafields"), {
@@ -126,6 +143,9 @@ export function ProductEditor() {
       setForm(f);
       setBase(f);
       setMetaBase(meta);
+      setStaged([]);
+      setStockEdits({});
+      qc.invalidateQueries({ queryKey: ["store", id, "inventory"] });
       if (isNew) navigate({ to: "/store/$handle/products/$productId", params: { handle, productId: p.id }, replace: true, ignoreBlocker: true });
     },
     onError: (e) => {
@@ -148,11 +168,6 @@ export function ProductEditor() {
 
   const itemIds = (product.data?.variants ?? []).map((v) => v.inventory_item_id).filter((x): x is string => !!x);
   const levels = useItemLevels(form.options.length > 0 ? itemIds : []);
-  const stock = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const [item, ls] of Object.entries(levels.data ?? {})) out[item] = ls.reduce((s, l) => s + l.available, 0);
-    return out;
-  }, [levels.data]);
 
   const margin = useMemo(() => {
     const p = Number(v0.price), c = Number(v0.cost);
@@ -177,7 +192,7 @@ export function ProductEditor() {
           {canEdit && <Button variant="plain" onClick={() => duplicate.mutate()} loading={duplicate.isPending}>{t("product.duplicate")}</Button>}
         </>
       )}>
-      {canEdit && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => { setForm(base); setMeta(metaBase); }} />}
+      {canEdit && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => { setForm(base); setMeta(metaBase); setStaged([]); setStockEdits({}); }} />}
       {err instanceof ApiError && err.status === 409 && (
         <Banner tone="critical" action={<Button onClick={() => product.refetch()}>{t("common.retry")}</Button>}>{t("product.conflict")}</Banner>
       )}
@@ -199,7 +214,7 @@ export function ProductEditor() {
             </div>
           </Card>
 
-          <MediaCard productId={isNew ? undefined : productId} media={product.data?.media ?? []} />
+          <MediaCard productId={isNew ? undefined : productId} media={product.data?.media ?? []} staged={staged} onStage={setStaged} />
 
           {single && (
             <>
@@ -226,13 +241,34 @@ export function ProductEditor() {
                 <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.taxable} disabled={disabled} onChange={(e) => setV0({ taxable: e.target.checked })} />{t("product.charge_tax")}</label>
               </Card>
               <Card title={t("product.inventory")}>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t("product.sku")} optional><Input dir="ltr" value={v0.sku} disabled={disabled} onChange={(e) => setV0({ sku: e.target.value })} /></Field>
-                  <Field label={t("product.barcode")} optional><Input dir="ltr" value={v0.barcode} disabled={disabled} onChange={(e) => setV0({ barcode: e.target.value })} /></Field>
-                </div>
-                <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.inventory_policy === "continue"} disabled={disabled} onChange={(e) => setV0({ inventory_policy: e.target.checked ? "continue" : "deny" })} />{t("product.continue_selling")}</label>
-                {v0.inventory_item_id ? <StockEditor itemId={v0.inventory_item_id} tracked={product.data?.variants[0]?.inventory_tracked ?? !form.gift_card} />
-                  : <p className="mt-2 text-xs text-stone-500">{t("product.media_save_first")}</p>}
+                {isNew ? (
+                  <div className="space-y-3">
+                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.inventory_tracked !== false} disabled={disabled}
+                      onChange={(e) => setV0({ inventory_tracked: e.target.checked })} />{t("inv.track")}</label>
+                    {v0.inventory_tracked !== false && activeLocations.length > 0 && (
+                      <>
+                        <div className="text-sm font-medium">{t("product.quantity")}</div>
+                        <ul className="divide-y divide-stone-100 rounded-lg ring-1 ring-stone-200">
+                          {activeLocations.map((l) => (
+                            <li key={l.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                              <span>{l.name}</span>
+                              <Input type="number" min={0} dir="ltr" className="w-24 text-end" aria-label={`${t("inv.col.available")} ${l.name}`}
+                                value={v0.inventory_quantities?.find((q) => q.location_id === l.id)?.available ?? 0}
+                                onChange={(e) => {
+                                  const n = Math.max(0, Math.trunc(Number(e.target.value) || 0));
+                                  setV0({ inventory_quantities: [...(v0.inventory_quantities ?? []).filter((q) => q.location_id !== l.id), { location_id: l.id, available: n }] });
+                                }} />
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                  </div>
+                ) : v0.inventory_item_id ? <StockEditor itemId={v0.inventory_item_id} tracked={product.data?.variants[0]?.inventory_tracked ?? !form.gift_card} /> : null}
+                {(isNew ? v0.inventory_tracked !== false : product.data?.variants[0]?.inventory_tracked !== false) && (
+                  <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.inventory_policy === "continue"} disabled={disabled} onChange={(e) => setV0({ inventory_policy: e.target.checked ? "continue" : "deny" })} />{t("product.continue_selling")}</label>
+                )}
+                <SkuFields sku={v0.sku} barcode={v0.barcode} disabled={disabled} onChange={setV0} />
               </Card>
               <Card title={t("product.shipping")}>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={v0.requires_shipping} disabled={disabled} onChange={(e) => setV0({ requires_shipping: e.target.checked })} />{t("product.physical")}</label>
@@ -244,16 +280,17 @@ export function ProductEditor() {
                         <Select className="w-20" value={v0.weight_unit} disabled={disabled} onChange={(e) => setV0({ weight_unit: e.target.value })}>{["kg", "g", "lb", "oz"].map((u) => <option key={u}>{u}</option>)}</Select>
                       </div>
                     </Field>
-                    <Field label={t("product.hs_code")} optional><Input dir="ltr" value={v0.hs_code} disabled={disabled} onChange={(e) => setV0({ hs_code: e.target.value })} /></Field>
-                    <Field label={t("product.origin")} optional><Input dir="ltr" maxLength={2} placeholder="QA" value={v0.country_of_origin ?? ""} disabled={disabled} onChange={(e) => setV0({ country_of_origin: e.target.value.toUpperCase() || null })} /></Field>
+                    <Field label={t("product.origin")} optional><CountrySelect value={v0.country_of_origin} disabled={disabled} onChange={(c) => setV0({ country_of_origin: c })} /></Field>
+                    <Field label={t("product.hs_code")} optional hint={t("product.hs_code_hint")}><Input dir="ltr" value={v0.hs_code} disabled={disabled} onChange={(e) => setV0({ hs_code: e.target.value })} /></Field>
                   </div>
                 )}
               </Card>
             </>
           )}
 
-          <VariantsCard options={form.options} variants={form.variants} currency={currency} stock={stock}
-            onChange={(options, variants) => setForm((f) => ({ ...f, options, variants }))} />
+          <VariantsCard options={form.options} variants={form.variants} currency={currency} levels={levels.data} locations={activeLocations}
+            productId={isNew ? undefined : productId} stockEdits={stockEdits} onStockEdits={setStockEdits}
+            onChange={(options, variants) => setForm((f) => ({ ...f, options, variants: variants.map((v) => (v.id ? v : { ...v, inventory_tracked: v.inventory_tracked ?? !f.gift_card })) }))} />
 
           {(definitions.data?.data.length ?? 0) > 0 && <MetafieldsCard definitions={definitions.data!.data} drafts={meta} onChange={setMeta} />}
 
@@ -321,12 +358,34 @@ export function ProductEditor() {
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.gift_card} disabled={disabled} onChange={(e) => set("gift_card", e.target.checked)} />{t("product.gift_card")}</label>
             </div>
           </Card>
-          {!isNew && can("products.delete") && (
-            <Button variant="critical" className="w-full" loading={remove.isPending}
-              onClick={async () => { if (await confirmDialog({ title: t("product.delete_confirm", { title: base.title }), confirmLabel: t("product.delete"), tone: "critical" })) remove.mutate(); }}>{t("product.delete")}</Button>
-          )}
+
         </div>
       </div>
+      {!isNew && can("products.delete") && (
+            <div className="mt-6 flex border-t border-stone-200 pt-4"><Button variant="critical" loading={remove.isPending}
+              onClick={async () => { if (await confirmDialog({ title: t("product.delete_confirm", { title: base.title }), confirmLabel: t("product.delete"), tone: "critical" })) remove.mutate(); }}>{t("product.delete")}</Button></div>
+      )}
     </Page>
+  );
+}
+
+// Shopify hides SKU and barcode behind a checkbox until the product has one.
+function SkuFields({ sku, barcode, disabled, onChange }: { sku: string; barcode: string; disabled: boolean; onChange: (p: { sku?: string; barcode?: string }) => void }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(!!(sku || barcode));
+  useEffect(() => { if (sku || barcode) setOpen(true); }, [sku, barcode]);
+  return (
+    <div className="mt-3 space-y-3">
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={open} disabled={disabled} onChange={(e) => { setOpen(e.target.checked); if (!e.target.checked) onChange({ sku: "", barcode: "" }); }} />
+        {t("product.has_sku")}
+      </label>
+      {open && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("product.sku")}><Input dir="ltr" value={sku} disabled={disabled} onChange={(e) => onChange({ sku: e.target.value })} /></Field>
+          <Field label={t("product.barcode")} hint={t("product.barcode_hint")}><Input dir="ltr" value={barcode} disabled={disabled} onChange={(e) => onChange({ barcode: e.target.value })} /></Field>
+        </div>
+      )}
+    </div>
   );
 }

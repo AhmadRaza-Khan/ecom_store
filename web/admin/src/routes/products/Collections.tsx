@@ -8,14 +8,16 @@ import { uploadFile } from "../../lib/upload";
 import type { Collection, Page as PageT, ProductSummary, Rule } from "../../lib/catalog";
 import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { useDebounced } from "./ProductList";
+import { CategoryPicker } from "./CategoryPicker";
 import type { Key } from "../../locales/en";
 
 const RichText = lazy(() => import("../../components/RichText"));
 
-const columns = ["title", "type", "vendor", "tag", "price", "compare_at_price", "weight", "variant_title"] as const;
+// Shopify's smart collection conditions.
+const columns = ["title", "type", "category", "vendor", "tag", "price", "compare_at_price", "weight", "inventory_stock", "variant_title"] as const;
 const relationsFor = (col: string) =>
-  col === "tag" ? ["equals", "not_equals"]
-  : ["price", "compare_at_price", "weight"].includes(col) ? ["equals", "not_equals", "greater_than", "less_than", ...(col === "compare_at_price" ? ["is_empty", "is_not_empty"] : [])]
+  col === "tag" || col === "category" ? ["equals", "not_equals"]
+  : ["price", "compare_at_price", "weight", "inventory_stock"].includes(col) ? ["equals", "not_equals", "greater_than", "less_than", ...(col === "compare_at_price" ? ["is_empty", "is_not_empty"] : [])]
   : ["equals", "not_equals", "contains", "not_contains", "starts_with", "ends_with", "is_empty", "is_not_empty"];
 const sortOrders = ["manual", "best_selling", "title_asc", "title_desc", "price_asc", "price_desc", "created_desc", "created_asc"] as const;
 
@@ -67,10 +69,13 @@ export function CollectionList() {
 type Form = Omit<Collection, "id" | "products_count" | "updated_at" | "image_url">;
 const emptyForm = (): Form => ({ kind: "manual", title: "", handle: "", body_html: "", image_asset_id: null, sort_order: "manual", rules: [],
   disjunctive: false, template_suffix: "", seo_title: "", seo_description: "", published: true, version: 0 });
-const toForm = (c: Collection): Form => {
-  const { id: _i, products_count: _p, updated_at: _u, image_url: _x, ...f } = c;
-  return f;
-};
+// Only the fields the API accepts: it rejects unknown ones (published_at…).
+const toForm = (c: Collection): Form => ({
+  kind: c.kind, title: c.title, handle: c.handle, body_html: c.body_html, image_asset_id: c.image_asset_id, sort_order: c.sort_order,
+  rules: c.rules.map((r) => ({ column: r.column, relation: r.relation, condition: r.condition, ...(r.metafield ? { metafield: r.metafield } : {}) })),
+  disjunctive: c.disjunctive, template_suffix: c.template_suffix, seo_title: c.seo_title, seo_description: c.seo_description,
+  published: c.published, version: c.version,
+});
 
 export function CollectionEditor() {
   const { t } = useI18n();
@@ -164,9 +169,11 @@ export function CollectionEditor() {
                     <Select className="w-auto" value={r.relation} disabled={disabled} onChange={(e) => setRule(i, { relation: e.target.value })}>
                       {relationsFor(r.column).map((x) => <option key={x} value={x}>{t(`rel.${x}` as Key)}</option>)}
                     </Select>
-                    {!["is_empty", "is_not_empty"].includes(r.relation) && (
+                    {r.column === "category" ? (
+                      <div className="min-w-48 flex-1"><CategoryPicker value={r.condition || null} onChange={(c) => setRule(i, { condition: c ?? "" })} /></div>
+                    ) : !["is_empty", "is_not_empty"].includes(r.relation) && (
                       <Input className="min-w-32 flex-1" dir="auto" value={r.condition} disabled={disabled} onChange={(e) => setRule(i, { condition: e.target.value })}
-                        inputMode={["price", "compare_at_price", "weight"].includes(r.column) ? "decimal" : undefined}
+                        inputMode={r.column === "inventory_stock" ? "numeric" : ["price", "compare_at_price", "weight"].includes(r.column) ? "decimal" : undefined}
                         placeholder={["price", "compare_at_price"].includes(r.column) ? summary.data?.currency : undefined} />
                     )}
                     {form.rules.length > 1 && <Button variant="plain" aria-label={t("common.remove")} onClick={() => set("rules", form.rules.filter((_, j) => j !== i))}>✕</Button>}

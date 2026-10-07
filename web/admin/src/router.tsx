@@ -10,7 +10,9 @@ import { StoreLayout } from "./components/Shell";
 // Feature pages load on demand (specs 07 §9: route-level code splitting).
 const GeneralSettings = lazyRouteComponent(() => import("./routes/settings/Settings"), "GeneralSettings");
 const PlanSettings = lazyRouteComponent(() => import("./routes/settings/Settings"), "PlanSettings");
-const SettingsHub = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsHub");
+const SettingsIndex = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsIndex");
+const SettingsLayout = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsLayout");
+const MetaobjectsIndex = lazyRouteComponent(() => import("./routes/content/Metaobjects"), "MetaobjectsIndex");
 const StoreStatus = lazyRouteComponent(() => import("./routes/settings/Settings"), "StoreStatus");
 const UsersSettings = lazyRouteComponent(() => import("./routes/settings/Users"), "UsersSettings");
 const NotificationSettings = lazyRouteComponent(() => import("./routes/settings/Notifications"), "NotificationSettings");
@@ -42,12 +44,14 @@ const SegmentList = lazyRouteComponent(() => import("./routes/customers/Segments
 const SegmentEditor = lazyRouteComponent(() => import("./routes/customers/Segments"), "SegmentEditor");
 const PrivacyRequests = lazyRouteComponent(() => import("./routes/customers/Privacy"), "PrivacyRequests");
 
+const VariantEditor = lazyRouteComponent(() => import("./routes/products/VariantEditor"), "VariantEditor");
 const root = createRootRoute({ component: Outlet });
-const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store = root) =>
+const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store | typeof settings = root) =>
   createRoute({ getParentRoute: () => parent, path, component });
 
 const index = createRoute({ getParentRoute: () => root, path: "/", beforeLoad: () => { throw redirect({ to: "/stores" }); } });
 const store = createRoute({ getParentRoute: () => root, path: "/store/$handle", component: StoreLayout });
+const settings = createRoute({ getParentRoute: () => store, path: "/settings", component: SettingsLayout });
 
 const tokenSearch = (s: Record<string, unknown>): { token?: string } => (typeof s.token === "string" ? { token: s.token } : {});
 const accept = (path: string, kind: Parameters<typeof Accept>[0]["kind"]) =>
@@ -66,20 +70,33 @@ const routeTree = root.addChildren([
   accept("/organizations/accept", "organization"),
   store.addChildren([
     r("/", Home, store),
-    r("/settings", SettingsHub, store),
-    r("/settings/general", GeneralSettings, store),
-    r("/settings/plan", PlanSettings, store),
-    r("/settings/users", UsersSettings, store),
-    r("/settings/notifications", NotificationSettings, store),
-    r("/settings/files", FilesSettings, store),
-    r("/settings/activity", ActivitySettings, store),
-    r("/settings/store-status", StoreStatus, store),
-    r("/settings/custom-data", CustomDataSettings, store),
     r("/products", ProductList, store),
     r("/products/$productId", ProductEditor, store),
+    r("/products/$productId/variants/$variantId", VariantEditor, store),
     r("/collections", CollectionList, store),
     r("/collections/$collectionId", CollectionEditor, store),
+    createRoute({ getParentRoute: () => store, path: "/content", beforeLoad: ({ params }) => { throw redirect({ to: "/store/$handle/content/metaobjects", params }); } }),
+    r("/content/metaobjects", MetaobjectsIndex, store),
     r("/content/metaobjects/$type", MetaobjectEntries, store),
+    r("/content/files", FilesSettings, store),
+    createRoute({ getParentRoute: () => store, path: "/settings/files", beforeLoad: ({ params }) => { throw redirect({ to: "/store/$handle/content/files", params }); } }),
+    createRoute({ getParentRoute: () => store, path: "/customers/privacy", beforeLoad: ({ params }) => { throw redirect({ to: "/store/$handle/settings/customer-privacy", params }); } }),
+    settings.addChildren([
+      r("/", SettingsIndex, settings),
+      r("/general", GeneralSettings, settings),
+      r("/plan", PlanSettings, settings),
+      r("/users", UsersSettings, settings),
+      r("/customer-accounts", CustomerAccountsSettings, settings),
+      r("/taxes", TaxSettings, settings),
+      r("/locations", LocationsSettings, settings),
+      r("/locations/$locationId", LocationDetail, settings),
+      r("/inventory", InventorySettings, settings),
+      r("/notifications", NotificationSettings, settings),
+      r("/custom-data", CustomDataSettings, settings),
+      r("/customer-privacy", PrivacyRequests, settings),
+      r("/activity", ActivitySettings, settings),
+      r("/store-status", StoreStatus, settings),
+    ]),
     createRoute({ getParentRoute: () => store, path: "/inventory", component: InventoryPage,
       validateSearch: (s: Record<string, unknown>): { location?: string } => (typeof s.location === "string" ? { location: s.location } : {}) }),
     r("/inventory/counts", CountList, store),
@@ -88,11 +105,6 @@ const routeTree = root.addChildren([
     r("/transfers/$transferId", TransferDetail, store),
     r("/purchase-orders", PurchaseOrderList, store),
     r("/purchase-orders/$poId", PurchaseOrderDetail, store),
-    r("/settings/locations", LocationsSettings, store),
-    r("/settings/locations/$locationId", LocationDetail, store),
-    r("/settings/inventory", InventorySettings, store),
-    r("/settings/customer-accounts", CustomerAccountsSettings, store),
-    r("/settings/taxes", TaxSettings, store),
     r("/discounts", DiscountList, store),
     createRoute({ getParentRoute: () => store, path: "/discounts/$discountId", component: DiscountEditor,
       validateSearch: (s: Record<string, unknown>): { type?: "product" | "order" | "bxgy" | "shipping" } =>
@@ -101,7 +113,6 @@ const routeTree = root.addChildren([
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
     r("/customers/segments", SegmentList, store),
     r("/customers/segments/$segmentId", SegmentEditor, store),
-    r("/customers/privacy", PrivacyRequests, store),
     r("/customers/$customerId", CustomerDetail, store),
     r("$", ComingSoon, store), // modules not built yet
   ]),

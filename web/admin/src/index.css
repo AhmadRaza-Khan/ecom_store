@@ -53,6 +53,9 @@
   --color-red-600: #e5484d;
   --color-red-700: #cd2b31;
 
+  /* Component canvas: cards sit on the white page as very light grey panels. */
+  --color-canvas: #f7f7f7;
+
   --radius-xl: 0.75rem;
   --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.08), 0 4px 8px -4px rgb(0 0 0 / 0.04), 0 16px 24px -8px rgb(0 0 0 / 0.06);
 }
@@ -62,14 +65,19 @@
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-stone-50 text-sm text-stone-900 antialiased; }
+body { @apply bg-white text-sm text-stone-900 antialiased; }
 ::selection { @apply bg-blue-600/15; }
 :focus-visible { @apply outline-none ring-2 ring-blue-600/40 ring-offset-1 ring-offset-white; }
 /* Numbers in tables and totals line up. */
 td, .tabular { font-variant-numeric: tabular-nums; }
 
 @layer components {
-  .surface { @apply rounded-xl border border-stone-200 bg-white; }
+  .surface {
+    @apply rounded-xl border border-stone-200 bg-canvas;
+    /* Inside a card, the lightest tint (row hover, table headers) is one step
+       darker so it still shows on the grey canvas. */
+    --color-stone-50: #efefef;
+  }
   .btn-primary { @apply bg-stone-900 text-white hover:bg-stone-800 active:bg-stone-950; }
   .btn-secondary { @apply border border-stone-200 bg-white text-stone-900 hover:border-stone-300 hover:bg-stone-50 active:bg-stone-100; }
   .btn-critical { @apply bg-red-600 text-white hover:bg-red-700; }
