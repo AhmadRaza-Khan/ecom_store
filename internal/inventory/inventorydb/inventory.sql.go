@@ -1286,6 +1286,40 @@ func (q *Queries) ListTransfers(ctx context.Context, arg ListTransfersParams) ([
 	return items, nil
 }
 
+const locationStats = `-- name: LocationStats :many
+SELECT location_id,
+  count(*) FILTER (WHERE available + committed + reserved + damaged + safety_stock + quality_control > 0)::int AS stocked_items,
+  coalesce(sum(greatest(available, 0) + committed + reserved + damaged + safety_stock + quality_control), 0)::bigint AS on_hand
+FROM inventory_levels GROUP BY location_id
+`
+
+type LocationStatsRow struct {
+	LocationID   uuid.UUID `json:"location_id"`
+	StockedItems int32     `json:"stocked_items"`
+	OnHand       int64     `json:"on_hand"`
+}
+
+// Per location: variants with stock on hand and the units on hand.
+func (q *Queries) LocationStats(ctx context.Context) ([]LocationStatsRow, error) {
+	rows, err := q.db.Query(ctx, locationStats)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []LocationStatsRow{}
+	for rows.Next() {
+		var i LocationStatsRow
+		if err := rows.Scan(&i.LocationID, &i.StockedItems, &i.OnHand); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const locationStock = `-- name: LocationStock :one
 SELECT coalesce(sum(abs(available) + committed + reserved + incoming + damaged + safety_stock + quality_control), 0)::bigint
 FROM inventory_levels WHERE location_id = $1

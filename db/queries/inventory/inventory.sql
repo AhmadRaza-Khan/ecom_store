@@ -272,3 +272,10 @@ SELECT * FROM stock_count_lines WHERE stock_count_id = $1 AND counted IS NOT NUL
 -- name: SetStockCountStatus :one
 UPDATE stock_counts SET status = $2, applied_at = CASE WHEN $2 = 'applied'::stock_count_status THEN now() ELSE applied_at END
 WHERE id = $1 RETURNING *;
+
+-- name: LocationStats :many
+-- Per location: variants with stock on hand and the units on hand.
+SELECT location_id,
+  count(*) FILTER (WHERE available + committed + reserved + damaged + safety_stock + quality_control > 0)::int AS stocked_items,
+  coalesce(sum(greatest(available, 0) + committed + reserved + damaged + safety_stock + quality_control), 0)::bigint AS on_hand
+FROM inventory_levels GROUP BY location_id;

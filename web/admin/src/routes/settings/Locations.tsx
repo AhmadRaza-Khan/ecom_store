@@ -1,93 +1,221 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, storePath } from "../../lib/api";
+import { Check, ChevronRight, Copy, MapPin, Package, Plus, Store, Truck } from "lucide-react";
+import { api, isAuthPrompt, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
-import { useLocations, type Location } from "../../lib/inventory";
-import { Badge, Banner, Button, Card, confirmDialog, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { useLocations, type Location, type LocationAddress } from "../../lib/inventory";
+import { addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
+import { AddressForm } from "../../components/AddressForm";
+import {
+  Badge, Banner, Button, Card, confirmDialog, EmptyState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast,
+} from "../../components/ui";
 import { BackToSettings } from "./Settings";
 
 const readyTimes = ["1h", "2h", "4h", "24h", "2d", "5d"];
 
+// The address form works on the customer Address shape; locations store the
+// same fields without names.
+const toForm = (a: LocationAddress | undefined, country: string): Address => ({
+  ...emptyAddress(a?.country_code || country), ...a, extra: a?.extra ?? {},
+});
+const fromForm = (a: Address): LocationAddress => ({
+  address1: a.address1, address2: a.address2, city: a.city, province_code: a.province_code, zip: a.zip, country_code: a.country_code, extra: a.extra,
+});
+
+function LocationAddressLines({ a }: { a: LocationAddress }) {
+  const { locale } = useI18n();
+  const { id } = useStore();
+  const schema = useAddressSchema(id, a.country_code);
+  const lines = addressLines(toForm(a, a.country_code), schema.data, locale);
+  return <>{lines.slice(0, 3).join(", ") || "—"}</>;
+}
+
 export function LocationsSettings() {
-  const { t } = useI18n();
-  const { id, can } = useStore();
-  const qc = useQueryClient();
-  const toast = useToast();
+  const { t, num } = useI18n();
+  const { id, handle, can } = useStore();
+  const navigate = useNavigate();
   const locations = useLocations(id);
-  const [editing, setEditing] = useState<Location | "new" | null>(null);
   const manage = can("settings.general");
-  const act = useMutation({
-    mutationFn: ({ loc, path, method = "POST" }: { loc: Location; path: string; method?: string }) => api(storePath(id!, `/locations/${loc.id}${path}`), { method }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["store", id, "locations"] }),
-    onError: (e) => toast(e.message, true),
-  });
+  const open = (locationId: string) => navigate({ to: "/store/$handle/settings/locations/$locationId", params: { handle, locationId } });
   return (
-    <Page title={t("loc.title")} back={<BackToSettings />} narrow actions={manage && <Button variant="primary" onClick={() => setEditing("new")}>{t("loc.add")}</Button>}>
+    <Page title={t("loc.title")} back={<BackToSettings />} narrow
+      actions={manage && <Button variant="primary" onClick={() => open("new")}><Plus className="size-4" />{t("loc.add")}</Button>}>
+      <p className="text-sm text-stone-600">{t("loc.intro")}</p>
       <Card>
-        {locations.isPending ? <Skeleton /> : (
+        {locations.isPending ? <Skeleton /> : !locations.data?.length ? <EmptyState icon={<MapPin className="size-5" />} title={t("loc.empty")} /> : (
           <ul className="-m-5 divide-y divide-stone-100">
-            {locations.data?.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                <button type="button" className="min-w-0 flex-1 text-start" onClick={() => manage && setEditing(l)}>
-                  <div className="font-medium">{l.name}</div>
-                  <div className="truncate text-xs text-stone-500">{[l.address.address1, l.address.city, l.address.country].filter(Boolean).join(", ")}</div>
+            {locations.data.map((l) => (
+              <li key={l.id}>
+                <button type="button" onClick={() => open(l.id)} className="flex w-full items-center gap-3 px-5 py-3.5 text-start hover:bg-stone-50">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-stone-200 bg-white text-stone-600"><MapPin className="size-4" /></div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                      {l.name}
+                      {!l.is_active && <Badge>{t("loc.inactive")}</Badge>}
+                      {l.pickup_enabled && <Badge tone="info">{t("loc.pickup_badge")}</Badge>}
+                    </div>
+                    <div className="truncate text-xs text-stone-500"><LocationAddressLines a={l.address} /></div>
+                  </div>
+                  <div className="hidden text-end text-xs text-stone-500 sm:block">
+                    <div>{t("loc.stock_summary", { items: num(l.stocked_items), units: num(l.on_hand) })}</div>
+                    {l.fulfils_online_orders && l.is_active && <div>{t("loc.fulfils_short")}</div>}
+                  </div>
+                  <ChevronRight className="size-4 shrink-0 text-stone-400 rtl:-scale-x-100" />
                 </button>
-                {!l.is_active && <Badge>{t("loc.inactive")}</Badge>}
-                {l.pickup_enabled && <Badge tone="info">{t("loc.pickup")}</Badge>}
-                {manage && (l.is_active
-                  ? <Button variant="plain" onClick={() => act.mutate({ loc: l, path: "/deactivate" })}>{t("loc.deactivate")}</Button>
-                  : <>
-                    <Button variant="plain" onClick={() => act.mutate({ loc: l, path: "/activate" })}>{t("loc.activate")}</Button>
-                    <Button variant="plain" className="text-red-700" onClick={async () => { if (await confirmDialog({ title: t("loc.delete_confirm", { name: l.name }), confirmLabel: t("common.delete"), tone: "critical" })) act.mutate({ loc: l, path: "", method: "DELETE" }); }}>{t("common.delete")}</Button>
-                  </>)}
               </li>
             ))}
           </ul>
         )}
       </Card>
-      {editing && <LocationModal loc={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
     </Page>
   );
 }
 
-function LocationModal({ loc, onClose }: { loc: Location | null; onClose: () => void }) {
+type Form = { name: string; address: Address; phone: string; fulfils_online_orders: boolean; pickup_enabled: boolean; pickup_instructions: string; pickup_ready_time: string };
+
+const formOf = (l: Location | undefined, country: string): Form => ({
+  name: l?.name ?? "", address: toForm(l?.address, country), phone: l?.phone ?? "", fulfils_online_orders: l?.fulfils_online_orders ?? true,
+  pickup_enabled: l?.pickup_enabled ?? false, pickup_instructions: l?.pickup_instructions ?? "", pickup_ready_time: l?.pickup_ready_time ?? "1h",
+});
+
+function CopyID({ value }: { value: string }) {
   const { t } = useI18n();
-  const { id, summary } = useStore();
-  const qc = useQueryClient();
-  const [f, setF] = useState(() => loc ?? {
-    name: "", address: { address1: "", address2: "", city: "", region: "", postal_code: "", country: summary.data?.country ?? "" }, phone: "",
-    fulfils_online_orders: true, pickup_enabled: false, pickup_instructions: "", pickup_ready_time: "1h", version: 0,
-  });
-  const save = useMutation({
-    mutationFn: () => loc ? api(storePath(id!, `/locations/${loc.id}`), { method: "PATCH", body: f }) : api(storePath(id!, "/locations"), { body: f }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "locations"] }); onClose(); },
-  });
-  const addr = (k: keyof Location["address"]) => (e: { target: { value: string } }) => setF({ ...f, address: { ...f.address, [k]: e.target.value } });
-  const err = save.error;
+  const [done, setDone] = useState(false);
   return (
-    <Modal open title={loc ? loc.name : t("loc.add")} onClose={onClose}
-      footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!f.name} loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
-      {err && <Banner tone="critical">{err.message}</Banner>}
-      <Field label={t("loc.name")} error={fieldError(err, "name")}><Input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-      <Field label={t("loc.address1")} optional><Input value={f.address.address1} onChange={addr("address1")} /></Field>
-      <Field label={t("loc.address2")} optional><Input value={f.address.address2} onChange={addr("address2")} /></Field>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label={t("loc.city")} optional><Input value={f.address.city} onChange={addr("city")} /></Field>
-        <Field label={t("loc.region")} optional><Input value={f.address.region} onChange={addr("region")} /></Field>
-        <Field label={t("loc.postal")} optional><Input dir="ltr" value={f.address.postal_code} onChange={addr("postal_code")} /></Field>
-        <Field label={t("loc.country")} error={fieldError(err, "address.country")}><Input dir="ltr" maxLength={2} value={f.address.country} onChange={(e) => setF({ ...f, address: { ...f.address, country: e.target.value.toUpperCase() } })} /></Field>
+    <div className="flex items-center gap-2">
+      <code className="min-w-0 flex-1 truncate rounded-md bg-stone-100 px-2 py-1.5 font-mono text-xs" dir="ltr">{value}</code>
+      <Button aria-label={t("loc.copy_id")} onClick={() => { void navigator.clipboard?.writeText(value); setDone(true); setTimeout(() => setDone(false), 1500); }}>
+        {done ? <Check className="size-4" /> : <Copy className="size-4" />}
+      </Button>
+    </div>
+  );
+}
+
+export function LocationDetail() {
+  const { t, num } = useI18n();
+  const { id, handle, can, summary } = useStore();
+  const { locationId } = useParams({ strict: false }) as { locationId: string };
+  const isNew = locationId === "new";
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const manage = can("settings.general");
+  const country = summary.data?.country ?? "QA";
+  const q = useQuery({
+    queryKey: ["store", id, "locations", locationId], enabled: !!id && !isNew,
+    queryFn: () => api<Location>(storePath(id!, `/locations/${locationId}`)),
+  });
+  const base = useMemo(() => formOf(q.data, country), [q.data, country]);
+  const [f, setF] = useState<Form>(base);
+  useEffect(() => setF(base), [base]);
+  const dirty = JSON.stringify(f) !== JSON.stringify(base) && (!isNew || f.name !== "");
+  const back = () => navigate({ to: "/store/$handle/settings/locations", params: { handle }, ignoreBlocker: true });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["store", id, "locations"] });
+
+  const save = useMutation({
+    mutationFn: () => {
+      const body = { ...f, address: fromForm(f.address), version: q.data?.version ?? 0 };
+      return isNew ? api<Location>(storePath(id!, "/locations"), { body }) : api<Location>(storePath(id!, `/locations/${locationId}`), { method: "PATCH", body });
+    },
+    onSuccess: (l) => {
+      refresh();
+      toast(t("common.saved"));
+      if (isNew) navigate({ to: "/store/$handle/settings/locations/$locationId", params: { handle, locationId: l.id }, replace: true, ignoreBlocker: true });
+    },
+  });
+  const act = useMutation({
+    mutationFn: ({ path, method = "POST" }: { path: string; method?: string }) => api(storePath(id!, `/locations/${locationId}${path}`), { method }),
+    onError: (e) => !isAuthPrompt(e) && toast(e.message, true),
+  });
+  if (!isNew && q.isPending) return <Page title="…"><Card><Skeleton lines={5} /></Card></Page>;
+  const l = q.data;
+  const err = save.error;
+  const backLink = <Link to="/store/$handle/settings/locations" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {t("loc.title")}</Link>;
+
+  return (
+    <Page title={isNew ? t("loc.add") : <span className="flex flex-wrap items-center gap-2">{l?.name}{l && !l.is_active && <Badge>{t("loc.inactive")}</Badge>}</span>} back={backLink}>
+      {manage && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => (isNew ? back() : setF(base))} />}
+      {err && !fieldError(err, "name") && !(err as { errors?: unknown[] }).errors?.length && <Banner tone="critical">{err.message}</Banner>}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <div className="space-y-5 lg:col-span-2">
+          <Card title={t("loc.details")}>
+            <fieldset disabled={!manage} className="space-y-3">
+              <Field label={t("loc.name")} hint={t("loc.name_hint")} error={fieldError(err, "name")}>
+                <Input autoFocus={isNew} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+              </Field>
+              <AddressForm value={f.address} onChange={(address) => setF({ ...f, address })} error={err} names={false} company={false} phone={false} errorPrefix="address." />
+              <Field label={t("loc.phone")} optional error={fieldError(err, "phone")}>
+                <Input type="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+              </Field>
+            </fieldset>
+          </Card>
+          <Card title={<span className="flex items-center gap-2"><Truck className="size-4" />{t("loc.fulfillment")}</span>}>
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" className="mt-0.5 accent-stone-900" disabled={!manage} checked={f.fulfils_online_orders} onChange={(e) => setF({ ...f, fulfils_online_orders: e.target.checked })} />
+              <span><span className="block font-medium">{t("loc.fulfils")}</span><span className="block text-stone-500">{t("loc.fulfils_hint")}</span></span>
+            </label>
+          </Card>
+          <Card title={<span className="flex items-center gap-2"><Store className="size-4" />{t("loc.pickup_title")}</span>}>
+            <fieldset disabled={!manage} className="space-y-3 text-sm">
+              <label className="flex items-start gap-3">
+                <input type="checkbox" className="mt-0.5 accent-stone-900" checked={f.pickup_enabled} onChange={(e) => setF({ ...f, pickup_enabled: e.target.checked })} />
+                <span><span className="block font-medium">{t("loc.pickup")}</span><span className="block text-stone-500">{t("loc.pickup_hint")}</span></span>
+              </label>
+              {f.pickup_enabled && (
+                <div className="space-y-3 ps-7">
+                  <div className="max-w-48"><Field label={t("loc.pickup_ready")}>
+                    <Select value={f.pickup_ready_time} onChange={(e) => setF({ ...f, pickup_ready_time: e.target.value })}>
+                      {readyTimes.map((r) => <option key={r} value={r}>{t(`loc.ready.${r}` as "loc.ready.1h")}</option>)}
+                    </Select>
+                  </Field></div>
+                  <Field label={t("loc.pickup_instructions")} optional hint={t("loc.pickup_instructions_hint")}>
+                    <Textarea rows={2} value={f.pickup_instructions} onChange={(e) => setF({ ...f, pickup_instructions: e.target.value })} />
+                  </Field>
+                </div>
+              )}
+            </fieldset>
+          </Card>
+        </div>
+
+        <div className="space-y-5">
+          {l && (
+            <Card title={t("loc.id")}>
+              <CopyID value={l.id} />
+              <p className="mt-2 text-xs text-stone-500">{t("loc.id_hint")}</p>
+            </Card>
+          )}
+          {l && (
+            <Card title={<span className="flex items-center gap-2"><Package className="size-4" />{t("loc.inventory")}</span>}>
+              <dl className="grid grid-cols-2 gap-3 text-sm">
+                <div><dt className="text-xs text-stone-500">{t("loc.stocked_items")}</dt><dd className="text-lg font-semibold tabular">{num(l.stocked_items)}</dd></div>
+                <div><dt className="text-xs text-stone-500">{t("inv.col.on_hand")}</dt><dd className="text-lg font-semibold tabular">{num(l.on_hand)}</dd></div>
+              </dl>
+              <Link to="/store/$handle/inventory" params={{ handle }} search={{ location: l.id }} className="mt-3 inline-block text-sm text-blue-600 hover:underline">{t("loc.view_inventory")}</Link>
+            </Card>
+          )}
+          {l && manage && (
+            <Card title={t("loc.status")}>
+              <div className="space-y-3 text-sm">
+                <p className="text-stone-600">{l.is_active ? t("loc.active_hint") : t("loc.inactive_hint")}</p>
+                {l.is_active ? (
+                  <Button onClick={async () => (await confirmDialog({ title: t("loc.deactivate_title", { name: l.name }), body: t("loc.deactivate_body"), confirmLabel: t("loc.deactivate"), tone: "critical" }))
+                    && act.mutate({ path: "/deactivate" }, { onSuccess: () => { refresh(); toast(t("loc.deactivated")); } })}>{t("loc.deactivate")}</Button>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => act.mutate({ path: "/activate" }, { onSuccess: () => { refresh(); toast(t("loc.activated")); } })}>{t("loc.activate")}</Button>
+                    <Button variant="critical" disabled={l.on_hand > 0} onClick={async () => (await confirmDialog({ title: t("loc.delete_confirm", { name: l.name }), body: t("loc.delete_body"), confirmLabel: t("common.delete"), tone: "critical" }))
+                      && act.mutate({ path: "", method: "DELETE" }, { onSuccess: () => { refresh(); back(); } })}>{t("common.delete")}</Button>
+                  </div>
+                )}
+                {!l.is_active && l.on_hand > 0 && <p className="text-xs text-stone-500">{t("loc.delete_has_stock")}</p>}
+              </div>
+            </Card>
+          )}
+        </div>
       </div>
-      <Field label={t("loc.phone")} optional><Input type="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.fulfils_online_orders} onChange={(e) => setF({ ...f, fulfils_online_orders: e.target.checked })} />{t("loc.fulfils")}</label>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.pickup_enabled} onChange={(e) => setF({ ...f, pickup_enabled: e.target.checked })} />{t("loc.pickup")}</label>
-      {f.pickup_enabled && (
-        <>
-          <Field label={t("loc.pickup_ready")}><Select value={f.pickup_ready_time} onChange={(e) => setF({ ...f, pickup_ready_time: e.target.value })}>{readyTimes.map((r) => <option key={r}>{r}</option>)}</Select></Field>
-          <Field label={t("loc.pickup_instructions")} optional><Textarea rows={2} value={f.pickup_instructions} onChange={(e) => setF({ ...f, pickup_instructions: e.target.value })} /></Field>
-        </>
-      )}
-    </Modal>
+    </Page>
   );
 }
 

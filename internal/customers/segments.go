@@ -467,3 +467,75 @@ func (s *Service) ProvisioningStep() store.Step {
 		})
 	}}
 }
+
+// InSegments returns which of the segments a customer belongs to now
+// (discount eligibility, module 16).
+func (s *Service) InSegments(ctx context.Context, tx db.TenantTx, customerID uuid.UUID, segmentIDs []uuid.UUID) ([]uuid.UUID, error) {
+	q := customersdb.New(tx)
+	var out []uuid.UUID
+	for _, id := range segmentIDs {
+		g, err := q.GetSegment(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		_, sql, args, err := s.compileQuery(ctx, g.Query, []any{customerID})
+		if err != nil {
+			continue // a segment that no longer compiles matches nobody
+		}
+		var in bool
+		if err := tx.QueryRow(ctx, "SELECT EXISTS (SELECT 1 FROM customers c WHERE c.id = $1 AND c.deleted_at IS NULL AND ("+sql+"))", args...).Scan(&in); err != nil {
+			return nil, err
+		}
+		if in {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
+// Names returns display names of customers and segments by id (pickers and
+// summaries in other modules). PII-masked names fall back to "•••".
+func (s *Service) Names(ctx context.Context, tx db.TenantTx, customerIDs, segmentIDs []uuid.UUID) (map[uuid.UUID]string, error) {
+	out := map[uuid.UUID]string{}
+	if len(customerIDs) > 0 {
+		rows, err := tx.Query(ctx, "SELECT id, first_name, last_name, email::text, phone FROM customers WHERE id = ANY($1::uuid[])", customerIDs)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var id uuid.UUID
+			var first, last string
+			var email, ph *string
+			if err := rows.Scan(&id, &first, &last, &email, &ph); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			name := displayName(first, last, email, ph)
+			if joinName(first, last) == "" && !authz.CanSeePII(ctx) {
+				name = "•••"
+			}
+			out[id] = name
+		}
+		rows.Close()
+	}
+	if len(segmentIDs) > 0 {
+		rows, err := tx.Query(ctx, "SELECT id, name FROM segments WHERE id = ANY($1::uuid[])", segmentIDs)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var id uuid.UUID
+			var name string
+			if err := rows.Scan(&id, &name); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			out[id] = name
+		}
+		rows.Close()
+	}
+	return out, nil
+}

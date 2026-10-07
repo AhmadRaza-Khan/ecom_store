@@ -31,6 +31,10 @@ const CountDetail = lazyRouteComponent(() => import("./routes/inventory/Counts")
 const CountList = lazyRouteComponent(() => import("./routes/inventory/Counts"), "CountList");
 const InventorySettings = lazyRouteComponent(() => import("./routes/settings/Locations"), "InventorySettings");
 const LocationsSettings = lazyRouteComponent(() => import("./routes/settings/Locations"), "LocationsSettings");
+const LocationDetail = lazyRouteComponent(() => import("./routes/settings/Locations"), "LocationDetail");
+const DiscountList = lazyRouteComponent(() => import("./routes/discounts/DiscountList"), "DiscountList");
+const DiscountEditor = lazyRouteComponent(() => import("./routes/discounts/DiscountEditor"), "DiscountEditor");
+const TaxSettings = lazyRouteComponent(() => import("./routes/settings/Taxes"), "TaxSettings");
 const CustomerAccountsSettings = lazyRouteComponent(() => import("./routes/settings/CustomerAccounts"), "CustomerAccountsSettings");
 const CustomerList = lazyRouteComponent(() => import("./routes/customers/CustomerList"), "CustomerList");
 const CustomerDetail = lazyRouteComponent(() => import("./routes/customers/CustomerDetail"), "CustomerDetail");
@@ -76,7 +80,8 @@ const routeTree = root.addChildren([
     r("/collections", CollectionList, store),
     r("/collections/$collectionId", CollectionEditor, store),
     r("/content/metaobjects/$type", MetaobjectEntries, store),
-    r("/inventory", InventoryPage, store),
+    createRoute({ getParentRoute: () => store, path: "/inventory", component: InventoryPage,
+      validateSearch: (s: Record<string, unknown>): { location?: string } => (typeof s.location === "string" ? { location: s.location } : {}) }),
     r("/inventory/counts", CountList, store),
     r("/inventory/counts/$countId", CountDetail, store),
     r("/transfers", TransferList, store),
@@ -84,8 +89,14 @@ const routeTree = root.addChildren([
     r("/purchase-orders", PurchaseOrderList, store),
     r("/purchase-orders/$poId", PurchaseOrderDetail, store),
     r("/settings/locations", LocationsSettings, store),
+    r("/settings/locations/$locationId", LocationDetail, store),
     r("/settings/inventory", InventorySettings, store),
     r("/settings/customer-accounts", CustomerAccountsSettings, store),
+    r("/settings/taxes", TaxSettings, store),
+    r("/discounts", DiscountList, store),
+    createRoute({ getParentRoute: () => store, path: "/discounts/$discountId", component: DiscountEditor,
+      validateSearch: (s: Record<string, unknown>): { type?: "product" | "order" | "bxgy" | "shipping" } =>
+        (typeof s.type === "string" && ["product", "order", "bxgy", "shipping"].includes(s.type) ? { type: s.type as "product" } : {}) }),
     createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
     r("/customers/segments", SegmentList, store),

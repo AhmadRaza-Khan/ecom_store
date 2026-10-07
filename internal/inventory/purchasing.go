@@ -12,6 +12,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
 
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
@@ -613,7 +615,7 @@ th{background:#f5f5f4;font-size:11px;text-transform:uppercase}.num{text-align:en
 <div class="muted">{{.T.status}}: {{.PO.Status}}<br>{{.T.created}}: {{.Created}}{{if .Expected}}<br>{{.T.expected}}: {{.Expected}}{{end}}</div></div>
 <div class="grid">
  <div><strong>{{.T.supplier}}</strong><br>{{if .Supplier}}{{.Supplier.Name}}<br>{{.Supplier.Contact.Name}} {{.Supplier.Contact.Email}} <span class="ltr">{{.Supplier.Contact.Phone}}</span>{{else}}—{{end}}</div>
- <div><strong>{{.T.ship_to}}</strong><br>{{.PO.DestName}}<br>{{.Dest.Address1}} {{.Dest.City}} {{.Dest.Country}}</div>
+ <div><strong>{{.T.ship_to}}</strong><br>{{.PO.DestName}}{{range .DestLines}}<br>{{.}}{{end}}</div>
  <div><strong>{{.T.terms}}</strong><br>{{if .PO.PaymentTerms}}{{.PO.PaymentTerms}}{{else}}—{{end}}{{if .PO.Reference}}<br>{{.T.reference}}: {{.PO.Reference}}{{end}}</div>
 </div>
 <table><thead><tr><th>{{.T.product}}</th><th>SKU</th><th class="num">{{.T.qty}}</th><th class="num">{{.T.cost}}</th><th class="num">{{.T.total}}</th></tr></thead><tbody>
@@ -662,7 +664,8 @@ func (s *Service) PurchaseOrderPDF(ctx context.Context, id uuid.UUID) ([]byte, s
 		}
 	}
 	if loc, err := s.Location(ctx, po.DestinationID); err == nil {
-		data["Dest"] = loc.Address
+		lang, _ := data["Lang"].(string)
+		data["DestLines"] = loc.Address.Lines(lang, func(code string) string { return regionName(lang, code) })
 	}
 	type row struct {
 		Title, SKU, Cost, Total string
@@ -690,4 +693,20 @@ func (s *Service) PurchaseOrderPDF(ctx context.Context, id uuid.UUID) ([]byte, s
 		return nil, "", errs.Internal(err)
 	}
 	return out, fmt.Sprintf("purchase-order-%d.pdf", po.Number), nil
+}
+
+// regionName is a country's name in the document language ("Qatar", "قطر").
+func regionName(lang, code string) string {
+	r, err := language.ParseRegion(code)
+	if err != nil {
+		return code
+	}
+	t := language.English
+	if lang == "ar" {
+		t = language.Arabic
+	}
+	if n := display.Regions(t).Name(r); n != "" {
+		return n
+	}
+	return code
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
 	"github.com/ecom-platform/ecom/internal/customers"
+	"github.com/ecom-platform/ecom/internal/discounts"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/inventory"
 	"github.com/ecom-platform/ecom/internal/media"
@@ -22,6 +23,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
 	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/ecom-platform/ecom/internal/tax"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
@@ -61,6 +63,8 @@ type Services struct {
 	Catalog   *catalog.Service
 	Inventory *inventory.Service
 	Customers *customers.Service
+	Tax       *tax.Service
+	Discounts *discounts.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -83,5 +87,8 @@ func Build(c Config, d Deps) *Services {
 	cust := customers.NewService(customers.Config{StorefrontURL: st.StorefrontURL, Argon2: d.Argon2, ClientIPSource: d.IPSource},
 		d.Tenant, d.Platform, d.Jobs, d.Cache, cat, ms, n, d.Identity, d.Log)
 	st.RegisterStep(cust.ProvisioningStep())
-	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust}
+	tx := tax.NewService(d.Tenant, cat, d.Log)
+	st.RegisterStep(tx.ProvisioningStep())
+	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+		Discounts: discounts.NewService(d.Tenant, d.Jobs, cat, cust, d.Log)}
 }

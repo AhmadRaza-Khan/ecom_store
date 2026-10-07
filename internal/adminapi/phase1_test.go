@@ -92,16 +92,11 @@ func TestMerchantStoreCreation(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, "create_store", out["next"])
 
-	status, out = e.do(plain(m), http.MethodGet, "/admin/v1/stores/handles/check?name=Desert+Rose", nil)
-	require.Equal(t, http.StatusOK, status)
-	assert.Equal(t, "desert-rose", out["handle"])
-	assert.Equal(t, true, out["available"])
-
 	status, out = e.do(plain(m), http.MethodPost, "/admin/v1/stores", map[string]any{"name": "Desert Rose", "country": "QA"})
 	require.Equal(t, http.StatusAccepted, status, "%v", out)
 	sid := out["store_id"].(string)
-	status, out = e.do(plain(m), http.MethodPost, "/admin/v1/stores", map[string]any{"name": "Other", "handle": "desert-rose", "country": "QA"})
-	assert.Equal(t, http.StatusConflict, status, "%v", out)
+	handle := out["handle"].(string)
+	assert.Equal(t, "desert-rose", handle, "the address comes from the name when it's free")
 
 	status, out = e.do(plain(m), http.MethodGet, storeURL(sid, "/provisioning"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", out)
@@ -116,7 +111,8 @@ func TestMerchantStoreCreation(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, "trial", out["status"])
 	assert.Equal(t, "QAR", out["currency"])
-	assert.Equal(t, "https://desert-rose.myecom.test", out["storefront_url"])
+	assert.Equal(t, "https://"+handle+".myecom.test", out["storefront_url"])
+	assert.Equal(t, "Desert Rose", out["name"])
 	assert.Equal(t, "trialing", out["subscription"].(map[string]any)["status"])
 
 	status, out = e.do(plain(m), http.MethodGet, storeURL(sid, "/setup-guide"), nil)
@@ -416,11 +412,22 @@ func TestBounceWebhookSuppresses(t *testing.T) {
 func TestTrialCapCountsProvisioningStores(t *testing.T) {
 	e := newEnv(t)
 	m := e.user("cap@example.com", true)
-	for i, h := range []string{"cap-one", "cap-two", "cap-three", "cap-four"} {
+	handles := map[string]bool{}
+	for i := range 4 {
+		// The same name every time: the first store gets "same-name", the
+		// rest a random address instead of an error.
 		status, out := e.do(plain(m), http.MethodPost, "/admin/v1/stores",
-			map[string]any{"name": h, "handle": h, "country": "QA", "currency": "QAR", "locales": []string{"ar", "en"}, "color": "#1c1917"})
+			map[string]any{"name": "Same Name", "country": "QA", "currency": "QAR", "locales": []string{"ar", "en"}, "color": "#1c1917"})
 		if i < 3 {
 			require.Equal(t, http.StatusAccepted, status, "%v", out)
+			h := out["handle"].(string)
+			assert.False(t, handles[h])
+			if i == 0 {
+				assert.Equal(t, "same-name", h)
+			} else {
+				assert.Regexp(t, `^[a-z][a-z2-9]{7}$`, h, "taken address: random fallback")
+			}
+			handles[h] = true
 			continue
 		}
 		assert.Equal(t, http.StatusForbidden, status)

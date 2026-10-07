@@ -6,7 +6,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"slices"
 	"strings"
@@ -106,60 +105,11 @@ func (s *Service) adminURL(handle string) string {
 	return strings.TrimRight(s.cfg.AdminURL, "/") + "/store/" + handle
 }
 
-// ---------- handles ----------
-
-type HandleCheck struct {
-	Handle    string `json:"handle"`
-	Available bool   `json:"available"`
-	Reason    string `json:"reason,omitempty"` // length | characters | reserved | not_allowed | taken
-	URL       string `json:"url"`
-}
-
-// CheckHandle validates a handle, or suggests one from a store name, and finds
-// a free variant (name, name-2, ...) when it is taken.
-func (s *Service) CheckHandle(ctx context.Context, handle, name string) (HandleCheck, error) {
-	suggest := handle == ""
-	if suggest {
-		handle = Slugify(name)
-		if len(handle) < minHandle {
-			handle = strings.Trim(handle+"-store", "-")
-		}
-	}
-	handle = strings.ToLower(strings.TrimSpace(handle))
-	out := HandleCheck{Handle: handle, URL: s.StorefrontURL(handle)}
-	if p := HandleProblem(handle); p != "" {
-		out.Reason = p
-		return out, nil
-	}
-	q := storedb.New(s.platform)
-	for i := 1; i <= 20; i++ {
-		candidate := handle
-		if i > 1 {
-			candidate = fmt.Sprintf("%s-%d", strings.TrimRight(handle[:min(len(handle), maxHandle-4)], "-"), i)
-		}
-		taken, err := q.HandleTaken(ctx, candidate)
-		if err != nil {
-			return out, err
-		}
-		if !taken {
-			out.Handle, out.Available, out.URL = candidate, true, s.StorefrontURL(candidate)
-			out.Reason = ""
-			return out, nil
-		}
-		out.Reason = "taken"
-		if !suggest {
-			return out, nil // an explicit handle is not silently changed
-		}
-	}
-	return out, nil
-}
-
 // ---------- creation ----------
 
 type CreateInput struct {
 	OrgID       *uuid.UUID `json:"org_id"`
 	Name        string     `json:"name"`
-	Handle      string     `json:"handle"`
 	Country     string     `json:"country"`
 	Currency    string     `json:"currency"`
 	Locales     []string   `json:"locales"`
@@ -191,14 +141,6 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 	name := strings.TrimSpace(in.Name)
 	if name == "" || len(name) > 255 {
 		return Created{}, errs.Invalid("invalid_name", "Enter a store name.", errs.FieldError{Field: "name", Code: "required", Message: "Enter a store name."})
-	}
-	handle := strings.ToLower(strings.TrimSpace(in.Handle))
-	if handle == "" {
-		handle = Slugify(name)
-	}
-	if p := HandleProblem(handle); p != "" {
-		return Created{}, errs.Invalid("invalid_handle", "This store address can't be used ("+p+").",
-			errs.FieldError{Field: "handle", Code: p, Message: "This store address can't be used."})
 	}
 	defs, ok := DefaultsFor(in.Country)
 	if !ok {
@@ -251,7 +193,36 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 		"seed_demo": in.SeedDemo, "plan": in.Plan, "development": in.Development})
 	brand, _ := json.Marshal(map[string]any{"primary_color": cmpOr(in.Color, "#1c1917"), "logo_asset_id": in.LogoAssetID})
 	storeID := ids.New()
-	err = pgx.BeginFunc(ctx, s.platform, func(tx pgx.Tx) error {
+	// The address comes from the name when that's valid and free
+	// ("Desert Rose" -> desert-rose), else it's random; the merchant never
+	// has to pick one. A random clash is astronomically rare: it rolls again.
+	wanted := Slugify(name)
+	if HandleProblem(wanted) != "" {
+		wanted = ""
+	}
+	var handle string
+	for attempt := 0; attempt < 6; attempt++ {
+		handle = NewHandle()
+		if attempt == 0 && wanted != "" {
+			handle = wanted
+		}
+		if err = s.insertStore(ctx, storeID, handle, name, orgID, user, in, defs, currency, locales, params, brand, orgName); !errors.Is(err, ErrHandleTaken) {
+			break
+		}
+	}
+	if err != nil {
+		var e *errs.Error
+		if errors.As(err, &e) {
+			return Created{}, err
+		}
+		return Created{}, errs.Internal(err)
+	}
+	return Created{StoreID: storeID, Handle: handle, Status: "provisioning"}, nil
+}
+
+func (s *Service) insertStore(ctx context.Context, storeID uuid.UUID, handle, name string, orgID uuid.UUID, user identity.User, in CreateInput,
+	defs CountryDefaults, currency string, locales []string, params, brand []byte, orgName string) error {
+	return pgx.BeginFunc(ctx, s.platform, func(tx pgx.Tx) error {
 		if !in.Development {
 			if err := s.billing.CanStartTrial(ctx, billingdb.New(tx), orgID); err != nil {
 				return err
@@ -282,14 +253,6 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 		_, err := s.jobs.InsertTx(ctx, tx, ProvisionArgs{Store: jobs.Store{ID: storeID}}, nil)
 		return err
 	})
-	if err != nil {
-		var e *errs.Error
-		if errors.As(err, &e) {
-			return Created{}, err
-		}
-		return Created{}, errs.Internal(err)
-	}
-	return Created{StoreID: storeID, Handle: handle, Status: "provisioning"}, nil
 }
 
 func cmpOr(a, b string) string {

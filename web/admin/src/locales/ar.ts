@@ -2,11 +2,15 @@ import type { Key } from "./en";
 import catalogAr from "./catalog.ar";
 import inventoryAr from "./inventory.ar";
 import customersAr from "./customers.ar";
+import taxAr from "./tax.ar";
+import discountsAr from "./discounts.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
   ...inventoryAr,
   ...customersAr,
+  ...taxAr,
+  ...discountsAr,
   "app.name": "ecom",
   "common.save": "حفظ",
   "common.discard": "تجاهل",
@@ -80,14 +84,6 @@ const ar: Record<Key, string> = {
   "create.step": "الخطوة {n} من {total}",
   "create.name": "اسم المتجر",
   "create.name_hint": "يمكنك تغييره لاحقًا.",
-  "create.address": "عنوان المتجر",
-  "create.available": "متاح",
-  "create.taken": "غير متاح",
-  "create.reason.length": "يجب أن يكون بين 3 و63 حرفًا.",
-  "create.reason.characters": "استخدم أحرفًا إنجليزية صغيرة وأرقامًا وشرطات.",
-  "create.reason.reserved": "هذا العنوان محجوز.",
-  "create.reason.not_allowed": "هذا العنوان غير مسموح به.",
-  "create.reason.taken": "مستخدم بالفعل.",
   "create.country": "أين يقع نشاطك التجاري؟",
   "create.currency": "عملة المتجر",
   "create.currency_hint": "تُعرض الأسعار بهذه العملة، ولا يمكن تغييرها بعد أول طلب.",
@@ -180,7 +176,7 @@ const ar: Record<Key, string> = {
   "settings.activity_hint": "من غيّر ماذا ومتى",
   "settings.status": "حالة المتجر",
   "settings.status_hint": "الإطلاق والنقل",
-  "settings.other": "المدفوعات والدفع والشحن والضرائب والنطاقات وغيرها في الإصدارات القادمة.",
+  "settings.other": "المدفوعات والدفع والشحن والنطاقات وغيرها في الإصدارات القادمة.",
 
   "general.details": "بيانات المتجر",
   "general.name": "اسم المتجر",

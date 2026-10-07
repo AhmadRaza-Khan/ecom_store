@@ -8,44 +8,21 @@ import { useStoreEvents } from "../lib/realtime";
 import { TopBar } from "../components/Shell";
 import { Banner, Button, Card, cx, Field, fieldError, Input, Select, Spinner } from "../components/ui";
 
-type HandleCheck = { handle: string; available: boolean; reason?: string; url: string };
 type Created = { store_id: string; handle: string };
 type Provisioning = { finished: boolean; steps: { name: string; state: "pending" | "done" | "failed" }[] };
 
 const colors = ["#1c1917", "#9f1239", "#0f766e", "#1d4ed8", "#a16207", "#6d28d9"];
-
-function useDebounced<T>(v: T, ms = 300) {
-  const [d, setD] = useState(v);
-  useEffect(() => {
-    const id = setTimeout(() => setD(v), ms);
-    return () => clearTimeout(id);
-  }, [v, ms]);
-  return d;
-}
 
 export function CreateStore() {
   const { t, locale } = useI18n();
   const { org } = useSearch({ strict: false }) as { org?: string };
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
-  const [handle, setHandle] = useState("");
-  const [handleEdited, setHandleEdited] = useState(false);
   const [country, setCountry] = useState("QA");
   const [currency, setCurrency] = useState("QAR");
   const [locales, setLocales] = useState<string[]>(["ar", "en"]);
   const [color, setColor] = useState(colors[0]);
   const [created, setCreated] = useState<Created | null>(null);
-
-  const dName = useDebounced(name);
-  const dHandle = useDebounced(handle);
-  const check = useQuery({
-    queryKey: ["handle-check", handleEdited ? dHandle : "", handleEdited ? "" : dName],
-    enabled: handleEdited ? dHandle.length > 0 : dName.trim().length > 0,
-    queryFn: () => api<HandleCheck>(`/admin/v1/stores/handles/check?${new URLSearchParams(handleEdited ? { handle: dHandle } : { name: dName })}`),
-  });
-  useEffect(() => {
-    if (!handleEdited && check.data) setHandle(check.data.handle);
-  }, [check.data, handleEdited]);
 
   const pickCountry = (code: string) => {
     setCountry(code);
@@ -55,7 +32,8 @@ export function CreateStore() {
 
   const create = useMutation({
     mutationFn: () => api<Created>(org ? `/admin/v1/partners/${org}/development-stores` : "/admin/v1/stores", {
-      body: { name, handle, country, currency, locales, color },
+      // The address comes from the name when it's free, else a random one (server side).
+      body: { name, country, currency, locales, color },
     }),
     onSuccess: setCreated,
   });
@@ -64,7 +42,7 @@ export function CreateStore() {
 
   const total = 3;
   const err = create.error;
-  const canNext = step === 1 ? name.trim() !== "" && !!check.data?.available : true;
+  const canNext = step === 1 ? name.trim() !== "" : true;
   return (
     <div className="min-h-full">
       <TopBar />
@@ -84,17 +62,6 @@ export function CreateStore() {
                 <Field label={t("create.name")} hint={t("create.name_hint")} error={fieldError(err, "name")}>
                   <Input autoFocus value={name} maxLength={100} onChange={(e) => setName(e.target.value)} />
                 </Field>
-                <Field label={t("create.address")} error={fieldError(err, "handle")}>
-                  <div className="flex items-center gap-1" dir="ltr">
-                    <Input value={handle} onChange={(e) => { setHandleEdited(true); setHandle(e.target.value.toLowerCase()); }} className="flex-1" />
-                    <span className="text-sm text-stone-500">.{import.meta.env.VITE_STOREFRONT_DOMAIN}</span>
-                  </div>
-                </Field>
-                {check.isFetching ? <Spinner className="size-4" /> : check.data && (
-                  <p className={cx("text-sm", check.data.available ? "text-emerald-700" : "text-red-700")}>
-                    {check.data.available ? `✓ ${t("create.available")}` : t(`create.reason.${check.data.reason ?? "taken"}` as "create.reason.taken")}
-                  </p>
-                )}
               </>
             )}
             {step === 2 && (

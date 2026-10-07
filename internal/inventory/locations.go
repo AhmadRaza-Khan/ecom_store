@@ -14,9 +14,11 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/inventory/inventorydb"
+	"github.com/ecom-platform/ecom/internal/platform/address"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/ecom-platform/ecom/internal/platform/phone"
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/store/storedb"
 )
@@ -32,30 +34,35 @@ type Address struct {
 	Country    string `json:"country"`
 }
 
+// LocationAddress is the shared country-schema address (customers use it too).
+type LocationAddress = address.Address
+
 type LocationInput struct {
-	Name                string  `json:"name"`
-	Address             Address `json:"address"`
-	Phone               string  `json:"phone"`
-	FulfilsOnlineOrders bool    `json:"fulfils_online_orders"`
-	PickupEnabled       bool    `json:"pickup_enabled"`
-	PickupInstructions  string  `json:"pickup_instructions"`
-	PickupReadyTime     string  `json:"pickup_ready_time"`
-	Version             int32   `json:"version"`
+	Name                string          `json:"name"`
+	Address             LocationAddress `json:"address"`
+	Phone               string          `json:"phone"`
+	FulfilsOnlineOrders bool            `json:"fulfils_online_orders"`
+	PickupEnabled       bool            `json:"pickup_enabled"`
+	PickupInstructions  string          `json:"pickup_instructions"`
+	PickupReadyTime     string          `json:"pickup_ready_time"`
+	Version             int32           `json:"version"`
 }
 
 type Location struct {
-	ID                  uuid.UUID `json:"id"`
-	Name                string    `json:"name"`
-	Address             Address   `json:"address"`
-	Phone               string    `json:"phone"`
-	FulfilsOnlineOrders bool      `json:"fulfils_online_orders"`
-	PickupEnabled       bool      `json:"pickup_enabled"`
-	PickupInstructions  string    `json:"pickup_instructions"`
-	PickupReadyTime     string    `json:"pickup_ready_time"`
-	Active              bool      `json:"is_active"`
-	Position            int32     `json:"position"`
-	UpdatedAt           time.Time `json:"updated_at"`
-	Version             int32     `json:"version"`
+	ID                  uuid.UUID       `json:"id"`
+	Name                string          `json:"name"`
+	Address             LocationAddress `json:"address"`
+	Phone               string          `json:"phone"`
+	FulfilsOnlineOrders bool            `json:"fulfils_online_orders"`
+	PickupEnabled       bool            `json:"pickup_enabled"`
+	PickupInstructions  string          `json:"pickup_instructions"`
+	PickupReadyTime     string          `json:"pickup_ready_time"`
+	Active              bool            `json:"is_active"`
+	Position            int32           `json:"position"`
+	UpdatedAt           time.Time       `json:"updated_at"`
+	Version             int32           `json:"version"`
+	StockedItems        int32           `json:"stocked_items"` // variants with stock here
+	OnHand              int64           `json:"on_hand"`       // units here
 }
 
 func locationView(l inventorydb.Location) Location {
@@ -63,19 +70,36 @@ func locationView(l inventorydb.Location) Location {
 		PickupInstructions: l.PickupInstructions, PickupReadyTime: l.PickupReadyTime, Active: l.IsActive, Position: l.Position,
 		UpdatedAt: l.UpdatedAt, Version: l.Version}
 	_ = json.Unmarshal(l.Address, &out.Address)
+	if out.Address.Extra == nil {
+		out.Address.Extra = map[string]string{}
+	}
 	return out
 }
 
 var readyTimes = map[string]bool{"1h": true, "2h": true, "4h": true, "24h": true, "2d": true, "5d": true}
 
-func (in *LocationInput) validate() error {
+func (in *LocationInput) validate(ctx context.Context) error {
 	in.Name = strings.TrimSpace(in.Name)
 	if in.Name == "" || len([]rune(in.Name)) > 255 {
 		return fieldErr("name", "required", "Enter a location name.")
 	}
-	in.Address.Country = strings.ToUpper(strings.TrimSpace(in.Address.Country))
-	if in.Address.Country != "" && len(in.Address.Country) != 2 {
-		return fieldErr("address.country", "invalid", "Use a 2-letter country code.")
+	if strings.TrimSpace(in.Address.CountryCode) == "" {
+		in.Address.CountryCode = current(ctx).Country
+	}
+	in.Address.FirstName, in.Address.LastName, in.Address.Company, in.Address.Phone = "", "", "", ""
+	in.Address.Normalize()
+	// An address is optional (a new store's "Main location" starts with only
+	// a country); once started, it must be complete for its country.
+	started := in.Address.Address1 != "" || in.Address.City != "" || in.Address.Zip != "" || len(in.Address.Extra) > 0
+	errsFound := in.Address.Validate()
+	if len(errsFound) > 0 && (started || errsFound[0].Field == "country_code") {
+		f := errsFound[0]
+		return fieldErr("address."+f.Field, f.Code, f.Message)
+	}
+	if p, err := phone.Normalize(in.Phone, in.Address.CountryCode); err != nil {
+		return fieldErr("phone", "invalid", "Enter a valid phone number.")
+	} else {
+		in.Phone = p
 	}
 	if in.PickupReadyTime == "" {
 		in.PickupReadyTime = "1h"
@@ -95,13 +119,31 @@ func (s *Service) Locations(ctx context.Context) ([]Location, error) {
 	out := []Location{}
 	err := s.inStore(ctx, func(_ db.TenantTx, q *inventorydb.Queries) error {
 		rows, err := q.ListLocations(ctx)
+		if err != nil {
+			return err
+		}
+		stats, err := locationStats(ctx, q)
+		if err != nil {
+			return err
+		}
 		for _, l := range rows {
 			if allowedLocation(ctx, l.ID) {
-				out = append(out, locationView(l))
+				v := locationView(l)
+				v.StockedItems, v.OnHand = stats[l.ID].StockedItems, stats[l.ID].OnHand
+				out = append(out, v)
 			}
 		}
-		return err
+		return nil
 	})
+	return out, err
+}
+
+func locationStats(ctx context.Context, q *inventorydb.Queries) (map[uuid.UUID]inventorydb.LocationStatsRow, error) {
+	rows, err := q.LocationStats(ctx)
+	out := make(map[uuid.UUID]inventorydb.LocationStatsRow, len(rows))
+	for _, r := range rows {
+		out[r.LocationID] = r
+	}
 	return out, err
 }
 
@@ -115,7 +157,12 @@ func (s *Service) Location(ctx context.Context, id uuid.UUID) (Location, error) 
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrLocationNotFound
 		}
+		if err != nil {
+			return err
+		}
 		out = locationView(l)
+		stats, err := locationStats(ctx, q)
+		out.StockedItems, out.OnHand = stats[id].StockedItems, stats[id].OnHand
 		return err
 	})
 	return out, err
@@ -127,7 +174,7 @@ func (s *Service) CreateLocation(ctx context.Context, in LocationInput) (Locatio
 	if err := authz.Require(ctx, authz.SettingsGeneral); err != nil {
 		return Location{}, err
 	}
-	if err := in.validate(); err != nil {
+	if err := in.validate(ctx); err != nil {
 		return Location{}, err
 	}
 	var out Location
@@ -174,7 +221,7 @@ func (s *Service) UpdateLocation(ctx context.Context, id uuid.UUID, in LocationI
 	if err := authz.Require(ctx, authz.SettingsGeneral); err != nil {
 		return Location{}, err
 	}
-	if err := in.validate(); err != nil {
+	if err := in.validate(ctx); err != nil {
 		return Location{}, err
 	}
 	var out Location
@@ -326,7 +373,7 @@ func (s *Service) ProvisioningStep() store.Step {
 			if err != nil || n > 0 {
 				return err
 			}
-			addr, _ := json.Marshal(Address{Country: st.Country})
+			addr, _ := json.Marshal(LocationAddress{CountryCode: st.Country, Extra: map[string]string{}})
 			_, err = q.InsertLocation(ctx, inventorydb.InsertLocationParams{StoreID: st.ID, ID: ids.New(), Name: "Main location", Address: addr,
 				FulfilsOnlineOrders: true, PickupReadyTime: "1h"})
 			return err

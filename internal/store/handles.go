@@ -4,6 +4,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/ecom-platform/ecom/internal/platform/crypto"
+
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -37,7 +39,33 @@ var arabicToLatin = map[rune]string{
 	'٠': "0", '١': "1", '٢': "2", '٣': "3", '٤': "4", '٥': "5", '٦': "6", '٧': "7", '٨': "8", '٩': "9",
 }
 
-// Slugify turns a store name (English or Arabic) into a handle candidate.
+// handleAlphabet: lowercase letters and digits without look-alikes
+// (0/o, 1/l/i), so a handle read aloud or typed from a screenshot works.
+const handleAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+
+// NewHandle returns a random store handle like "k4m9tx2p" (specs 06,
+// changed: the name stays free-form, the handle is assigned). 8 characters
+// starting with a letter: ~8e11 combinations, so collisions are rare and
+// retried by the caller.
+func NewHandle() string {
+	for {
+		b := make([]byte, 8)
+		raw := crypto.RandomBytes(len(b))
+		for i := range b {
+			alphabet := handleAlphabet
+			if i == 0 {
+				alphabet = handleAlphabet[:23] // letters only: DNS-friendly, never all digits
+			}
+			b[i] = alphabet[int(raw[i])%len(alphabet)]
+		}
+		if h := string(b); HandleProblem(h) == "" {
+			return h
+		}
+	}
+}
+
+// Slugify turns a name (English or Arabic) into a URL handle (products,
+// collections, metaobjects).
 func Slugify(name string) string {
 	var b strings.Builder
 	dash := false

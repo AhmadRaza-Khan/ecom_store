@@ -464,6 +464,112 @@ func (e CustomerState) Valid() bool {
 	return false
 }
 
+type DiscountMethod string
+
+const (
+	DiscountMethodCode      DiscountMethod = "code"
+	DiscountMethodAutomatic DiscountMethod = "automatic"
+)
+
+func (e *DiscountMethod) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DiscountMethod(s)
+	case string:
+		*e = DiscountMethod(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DiscountMethod: %T", src)
+	}
+	return nil
+}
+
+type NullDiscountMethod struct {
+	DiscountMethod DiscountMethod `json:"discount_method"`
+	Valid          bool           `json:"valid"` // Valid is true if DiscountMethod is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDiscountMethod) Scan(value interface{}) error {
+	if value == nil {
+		ns.DiscountMethod, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DiscountMethod.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDiscountMethod) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DiscountMethod), nil
+}
+
+func (e DiscountMethod) Valid() bool {
+	switch e {
+	case DiscountMethodCode,
+		DiscountMethodAutomatic:
+		return true
+	}
+	return false
+}
+
+type DiscountType string
+
+const (
+	DiscountTypeProduct  DiscountType = "product"
+	DiscountTypeOrder    DiscountType = "order"
+	DiscountTypeBxgy     DiscountType = "bxgy"
+	DiscountTypeShipping DiscountType = "shipping"
+)
+
+func (e *DiscountType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DiscountType(s)
+	case string:
+		*e = DiscountType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DiscountType: %T", src)
+	}
+	return nil
+}
+
+type NullDiscountType struct {
+	DiscountType DiscountType `json:"discount_type"`
+	Valid        bool         `json:"valid"` // Valid is true if DiscountType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDiscountType) Scan(value interface{}) error {
+	if value == nil {
+		ns.DiscountType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DiscountType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDiscountType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DiscountType), nil
+}
+
+func (e DiscountType) Valid() bool {
+	switch e {
+	case DiscountTypeProduct,
+		DiscountTypeOrder,
+		DiscountTypeBxgy,
+		DiscountTypeShipping:
+		return true
+	}
+	return false
+}
+
 type EarningStatus string
 
 const (
@@ -1933,6 +2039,54 @@ type CustomerToken struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
+type Discount struct {
+	StoreID             uuid.UUID      `json:"store_id"`
+	ID                  uuid.UUID      `json:"id"`
+	Title               string         `json:"title"`
+	Method              DiscountMethod `json:"method"`
+	Type                DiscountType   `json:"type"`
+	ValueType           string         `json:"value_type"`
+	Value               int64          `json:"value"`
+	AppliesTo           []byte         `json:"applies_to"`
+	Prerequisites       []byte         `json:"prerequisites"`
+	Shipping            []byte         `json:"shipping"`
+	CustomerEligibility []byte         `json:"customer_eligibility"`
+	MinRequirement      []byte         `json:"min_requirement"`
+	CombinesWith        []byte         `json:"combines_with"`
+	UsageLimit          *int32         `json:"usage_limit"`
+	OncePerCustomer     bool           `json:"once_per_customer"`
+	StartsAt            time.Time      `json:"starts_at"`
+	EndsAt              *time.Time     `json:"ends_at"`
+	UsageCount          int32          `json:"usage_count"`
+	CreatedBy           string         `json:"created_by"`
+	CreatedAt           time.Time      `json:"created_at"`
+	UpdatedAt           time.Time      `json:"updated_at"`
+	Version             int32          `json:"version"`
+}
+
+type DiscountCode struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	ID         uuid.UUID `json:"id"`
+	DiscountID uuid.UUID `json:"discount_id"`
+	Code       string    `json:"code"`
+	UsageCount int32     `json:"usage_count"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type DiscountRedemption struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	DiscountID uuid.UUID  `json:"discount_id"`
+	CodeID     *uuid.UUID `json:"code_id"`
+	OrderID    uuid.UUID  `json:"order_id"`
+	CustomerID *uuid.UUID `json:"customer_id"`
+	Email      *string    `json:"email"`
+	Phone      *string    `json:"phone"`
+	Amount     int64      `json:"amount"`
+	Currency   string     `json:"currency"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
 type DomainsIndex struct {
 	Hostname  string    `json:"hostname"`
 	StoreID   uuid.UUID `json:"store_id"`
@@ -2674,6 +2828,19 @@ type StoreSetting struct {
 	Version                int32     `json:"version"`
 }
 
+type StoreTaxOverride struct {
+	StoreID   uuid.UUID      `json:"store_id"`
+	ID        uuid.UUID      `json:"id"`
+	Scope     string         `json:"scope"`
+	ScopeID   *uuid.UUID     `json:"scope_id"`
+	Country   string         `json:"country"`
+	Region    string         `json:"region"`
+	Rate      pgtype.Numeric `json:"rate"`
+	Name      string         `json:"name"`
+	CreatedAt time.Time      `json:"created_at"`
+	UpdatedAt time.Time      `json:"updated_at"`
+}
+
 type StoreTransfer struct {
 	ID               uuid.UUID      `json:"id"`
 	StoreID          uuid.UUID      `json:"store_id"`
@@ -2724,6 +2891,39 @@ type Suppression struct {
 	Address   string     `json:"address"`
 	Reason    string     `json:"reason"`
 	CreatedAt time.Time  `json:"created_at"`
+}
+
+type TaxRate struct {
+	ID            int64          `json:"id"`
+	Country       string         `json:"country"`
+	Region        string         `json:"region"`
+	Rate          pgtype.Numeric `json:"rate"`
+	Name          string         `json:"name"`
+	NameAr        string         `json:"name_ar"`
+	EffectiveFrom pgtype.Date    `json:"effective_from"`
+	EffectiveTo   pgtype.Date    `json:"effective_to"`
+}
+
+type TaxRegistration struct {
+	StoreID            uuid.UUID   `json:"store_id"`
+	ID                 uuid.UUID   `json:"id"`
+	Country            string      `json:"country"`
+	Number             string      `json:"number"`
+	NameOnRegistration string      `json:"name_on_registration"`
+	EffectiveFrom      pgtype.Date `json:"effective_from"`
+	Active             bool        `json:"active"`
+	CreatedAt          time.Time   `json:"created_at"`
+	UpdatedAt          time.Time   `json:"updated_at"`
+}
+
+type TaxSetting struct {
+	StoreID             uuid.UUID `json:"store_id"`
+	PricesIncludeTax    bool      `json:"prices_include_tax"`
+	ChargeTaxOnShipping bool      `json:"charge_tax_on_shipping"`
+	Rounding            string    `json:"rounding"`
+	DisplayMode         string    `json:"display_mode"`
+	UpdatedAt           time.Time `json:"updated_at"`
+	Version             int32     `json:"version"`
 }
 
 type TaxonomyCategory struct {

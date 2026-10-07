@@ -1,11 +1,15 @@
 import catalogEn from "./catalog.en";
 import inventoryEn from "./inventory.en";
 import customersEn from "./customers.en";
+import taxEn from "./tax.en";
+import discountsEn from "./discounts.en";
 
 const en = {
   ...catalogEn,
   ...inventoryEn,
   ...customersEn,
+  ...taxEn,
+  ...discountsEn,
   "app.name": "ecom",
   "common.save": "Save",
   "common.discard": "Discard",
@@ -79,14 +83,6 @@ const en = {
   "create.step": "Step {n} of {total}",
   "create.name": "Store name",
   "create.name_hint": "You can change this later.",
-  "create.address": "Store address",
-  "create.available": "Available",
-  "create.taken": "Not available",
-  "create.reason.length": "Must be 3 to 63 characters.",
-  "create.reason.characters": "Use lowercase letters, numbers and hyphens.",
-  "create.reason.reserved": "This address is reserved.",
-  "create.reason.not_allowed": "This address isn't allowed.",
-  "create.reason.taken": "Already taken.",
   "create.country": "Where is your business based?",
   "create.currency": "Store currency",
   "create.currency_hint": "Prices are shown in this currency. It can't be changed after your first order.",
@@ -179,7 +175,7 @@ const en = {
   "settings.activity_hint": "Who changed what, and when",
   "settings.status": "Store status",
   "settings.status_hint": "Launch, transfer",
-  "settings.other": "Payments, checkout, shipping, taxes, domains and more arrive in later releases.",
+  "settings.other": "Payments, checkout, shipping, domains and more arrive in later releases.",
 
   "general.details": "Store details",
   "general.name": "Store name",

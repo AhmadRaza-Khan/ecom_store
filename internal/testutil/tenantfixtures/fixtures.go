@@ -33,6 +33,8 @@ func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
 
 // Before lists prerequisites for tables with foreign keys to other tenant tables.
 var Before = map[string]Prereq{
+	"discount_codes":              discountPrereq,
+	"discount_redemptions":        discountPrereq,
 	"customer_tags":               customerPrereq,
 	"customer_addresses":          customerPrereq,
 	"customer_marketing_consents": customerPrereq,
@@ -97,6 +99,10 @@ var Before = map[string]Prereq{
 	},
 }
 
+func discountPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"discounts", map[string]any{"store_id": s, "id": fixedID(s, n, "discount"), "title": "D", "method": "code", "type": "order"}}}
+}
+
 // customerPrereq is the customer every customer child table hangs off.
 func customerPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"customers", map[string]any{"store_id": s, "id": fixedID(s, n, "customer"), "email": fmt.Sprintf("c%d@example.com", n), "currency": "QAR"}}}
@@ -127,6 +133,24 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
+	"discounts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "title": fmt.Sprintf("Fixture %d", n), "method": "automatic", "type": "order"}
+	},
+	"discount_codes": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "discount_id": fixedID(s, n, "discount"), "code": fmt.Sprintf("CODE%d", n)}
+	},
+	"discount_redemptions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "discount_id": fixedID(s, n, "discount"), "order_id": uuid.New(), "amount": 100, "currency": "QAR"}
+	},
+	"tax_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"tax_registrations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "country": []string{"AE", "SA", "BH", "OM"}[n%4]}
+	},
+	"store_tax_overrides": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "scope": "country", "country": "AE", "region": fmt.Sprintf("R%d", n), "rate": 0.05}
+	},
 	"customers": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "email": fmt.Sprintf("fixture%d@example.com", n), "currency": "QAR"}
 	},

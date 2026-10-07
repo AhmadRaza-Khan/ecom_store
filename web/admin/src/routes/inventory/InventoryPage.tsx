@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, download, newKey, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
@@ -21,7 +21,8 @@ export function InventoryPage() {
   const toast = useToast();
   const locations = useLocations(id);
   const active = (locations.data ?? []).filter((l) => l.is_active);
-  const [loc, setLoc] = useState<string>("");
+  const search0 = useSearch({ strict: false }) as { location?: string };
+  const [loc, setLoc] = useState<string>(search0.location ?? "");
   useEffect(() => { if (!loc && active.length === 1) setLoc(active[0].id); }, [active, loc]);
   const [search, setSearch] = useState("");
   const q = useDebounced(search);

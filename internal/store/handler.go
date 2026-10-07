@@ -13,7 +13,6 @@ import (
 
 // UserRoutes: creating stores is not store-scoped.
 func (s *Service) UserRoutes(rt *authz.Router) {
-	rt.Get("/stores/handles/check", authz.Decl{Authenticated: true}, s.httpCheckHandle)
 	rt.Post("/stores", authz.Decl{Authenticated: true, NoAudit: true, Why: "audited by provisioning (store.created event)"}, s.httpCreate)
 }
 
@@ -26,16 +25,6 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Post("/launch", authz.Decl{Permission: authz.SettingsGeneral}, s.httpLaunch)
 	rt.Get("/settings/general", authz.Decl{Permission: authz.SettingsGeneral}, s.httpGeneral)
 	rt.Patch("/settings/general", authz.Decl{Permission: authz.SettingsGeneral}, s.httpUpdateGeneral)
-}
-
-func (s *Service) httpCheckHandle(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	res, err := s.CheckHandle(r.Context(), q.Get("handle"), q.Get("name"))
-	if err != nil {
-		httpx.WriteError(w, r, errs.Internal(err))
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, res)
 }
 
 func (s *Service) httpCreate(w http.ResponseWriter, r *http.Request) {

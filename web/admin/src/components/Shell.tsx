@@ -28,7 +28,7 @@ const nav: NavItem[] = [
   { to: "/content", label: "nav.content", icon: FileText, perm: "online_store.content", soon: true },
   { to: "/analytics", label: "nav.analytics", icon: TrendingUp, perm: "analytics.view", soon: true },
   { to: "/marketing", label: "nav.marketing", icon: Megaphone, perm: "marketing.view", soon: true },
-  { to: "/discounts", label: "nav.discounts", icon: Percent, perm: "discounts.view", soon: true },
+  { to: "/discounts", label: "nav.discounts", icon: Percent, perm: "discounts.view" },
   { to: "/online-store/themes", label: "nav.online_store", icon: Store, perm: "online_store.themes.view", soon: true },
 ];
 

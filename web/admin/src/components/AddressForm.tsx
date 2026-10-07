@@ -12,12 +12,15 @@ function set(a: Address, key: string, v: string): Address {
 
 // AddressForm renders the country's address schema (specs 10 §1): Qatar asks
 // for zone/street/building, KSA for the national address, and so on.
-export function AddressForm({ value: a, onChange, error, names = true }: { value: Address; onChange: (a: Address) => void; error?: unknown; names?: boolean }) {
+export function AddressForm({ value: a, onChange, error, names = true, company = true, phone = true, errorPrefix = "" }: {
+  value: Address; onChange: (a: Address) => void; error?: unknown; names?: boolean; company?: boolean; phone?: boolean;
+  errorPrefix?: string; // "address." when the API nests the address
+}) {
   const { t, locale } = useI18n();
   const { id } = useStore();
   const schema = useAddressSchema(id, a.country_code);
   const label = (f: AddressField) => f.label[locale] ?? f.label.en;
-  const err = (key: string) => fieldError(error, key);
+  const err = (key: string) => fieldError(error, errorPrefix + key);
   const listed = countries.includes(a.country_code) ? countries : [a.country_code, ...countries];
 
   return (
@@ -33,7 +36,7 @@ export function AddressForm({ value: a, onChange, error, names = true }: { value
           <Field label={t("cust.last_name")} optional><Input value={a.last_name} onChange={(e) => onChange({ ...a, last_name: e.target.value })} /></Field>
         </div>
       )}
-      <Field label={t("addr.company")} optional><Input value={a.company} onChange={(e) => onChange({ ...a, company: e.target.value })} /></Field>
+      {company && <Field label={t("addr.company")} optional><Input value={a.company} onChange={(e) => onChange({ ...a, company: e.target.value })} /></Field>}
       {schema.isPending ? <Skeleton lines={3} /> : (
         <div className="grid gap-3 sm:grid-cols-2">
           {schema.data?.fields.map((f) => {
@@ -57,7 +60,7 @@ export function AddressForm({ value: a, onChange, error, names = true }: { value
           })}
         </div>
       )}
-      <Field label={t("addr.phone")} optional error={err("phone")}><Input type="tel" dir="ltr" value={a.phone} onChange={(e) => onChange({ ...a, phone: e.target.value })} /></Field>
+      {phone && <Field label={t("addr.phone")} optional error={err("phone")}><Input type="tel" dir="ltr" value={a.phone} onChange={(e) => onChange({ ...a, phone: e.target.value })} /></Field>}
     </div>
   );
 }

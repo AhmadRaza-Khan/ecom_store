@@ -130,3 +130,17 @@ sql:
         <<: *go
         package: customersdb
         out: internal/customers/customersdb
+  - <<: *base
+    queries: db/queries/tax
+    gen:
+      go:
+        <<: *go
+        package: taxdb
+        out: internal/tax/taxdb
+  - <<: *base
+    queries: db/queries/discounts
+    gen:
+      go:
+        <<: *go
+        package: discountsdb
+        out: internal/discounts/discountsdb

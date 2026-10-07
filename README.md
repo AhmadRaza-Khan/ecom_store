@@ -159,6 +159,42 @@ import/export (Shopify columns) and Settings → Customer accounts.
 - Staff without `customers.view_pii` see masked emails, phones and addresses; exports of more than
   1,000 customers and erasure need a recent two-step sign-in.
 
+## Taxes (phase 2: module 15, calculation part)
+
+Admin → Settings → Taxes and duties: countries where the store collects tax (with VAT/TRN number),
+a custom rate per country or region, overrides for products, collections and shipping (e.g.
+zero-rated items), calculation settings (prices include tax, tax on shipping, rounding per line or
+per invoice, storefront display), and a tax calculator that runs real products through the engine.
+
+- `internal/tax`: `Config.Calculate` is a pure engine (inclusive and exclusive pricing, order
+  discounts spread before tax, shipping tax, half-up rounding to the currency's minor unit,
+  per-invoice rounding that still adds up per line). `Service.Calculate(ctx, tx, at, input)` loads
+  the store's configuration and is what checkout (11) and orders (13) call; results are tax lines
+  `{title, rate, amount, jurisdiction, source}`.
+- Default rates live in the global `tax_rates` table with `effective_from/to` (KSA 5% → 15% in
+  2020, Bahrain 5% → 10% in 2022, Qatar and Kuwait 0%): a rate change is a row, not a release.
+  New stores collect in their home country when it has VAT.
+- Invoices, credit notes, ZATCA e-invoicing and VAT reports are phase 4.
+
+## Discounts (phase 2: module 16, discounts)
+
+Admin → Discounts, modelled on Shopify: list with status tabs (active / scheduled / expired), search
+and filters; "Create discount" → amount off products, buy X get Y, amount off order, or free shipping;
+editor with method (discount code or automatic), value, applies-to pickers, minimum requirements,
+customer eligibility (segments or customers), usage limits, combinations, active dates in the store
+time zone, a live summary, and a codes manager (add, generate up to 100,000, export CSV).
+
+- `internal/pricing`: the discount engine (pure). Evaluates every candidate on the cart, then picks
+  the best valid combination (most savings; ties to the earliest created) and returns per-line
+  allocations in exact minor units. Property-tested: allocations never exceed a line and always add
+  up. Checkout (11) will extend this package.
+- `internal/discounts`: the admin resource, code lookup, `Evaluate(ctx, tx, cart)` (automatic
+  discounts + entered codes, with dates, limits, once-per-customer and eligibility checked) and
+  `Redeem(ctx, tx, …)` for orders (13): a conditional update so concurrent checkouts never exceed a
+  usage limit (tested: 1,000 concurrent redemptions, limit 100 → exactly 100).
+- Gift cards and store credit (also module 16) are payment methods at checkout; they come with
+  checkout and payments (11/12).
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

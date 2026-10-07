@@ -11,8 +11,12 @@ export type InvRow = Level & {
   image?: string; tracked: boolean; inventory_policy: string; low_stock_threshold: number;
 };
 
+export type LocationAddress = {
+  address1: string; address2: string; city: string; province_code: string; zip: string; country_code: string; extra: Record<string, string>;
+};
+
 export type Location = {
-  id: string; name: string; address: { address1: string; address2: string; city: string; region: string; postal_code: string; country: string };
+  id: string; name: string; address: LocationAddress; stocked_items: number; on_hand: number;
   phone: string; fulfils_online_orders: boolean; pickup_enabled: boolean; pickup_instructions: string; pickup_ready_time: string;
   is_active: boolean; position: number; version: number;
 };

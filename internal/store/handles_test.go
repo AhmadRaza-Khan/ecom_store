@@ -1,6 +1,7 @@
 package store
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,4 +30,18 @@ func TestHandleProblem(t *testing.T) {
 	assert.Equal(t, "characters", HandleProblem("Desert_Rose"))
 	assert.Equal(t, "characters", HandleProblem("-rose"))
 	assert.Equal(t, "reserved", HandleProblem("admin"))
+}
+
+func TestNewHandle(t *testing.T) {
+	seen := map[string]bool{}
+	for range 10000 {
+		h := NewHandle()
+		if len(h) != 8 || h[0] < 'a' || h[0] > 'z' || HandleProblem(h) != "" || strings.ContainsAny(h, "01ilo") {
+			t.Fatalf("bad handle %q", h)
+		}
+		if seen[h] {
+			t.Fatalf("duplicate handle %q", h)
+		}
+		seen[h] = true
+	}
 }
