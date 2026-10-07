@@ -5,7 +5,9 @@ package auth
 
 import (
 	"context"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"html/template"
 	"io/fs"
@@ -58,7 +60,11 @@ type Config struct {
 	TurnstileSecret  string
 	Google           GoogleConfig
 	Apple            AppleConfig
-	AssetVersion     string
+	// AssetVersion is set from a hash of the static files (cache busting).
+	AssetVersion string
+	// SiteURL is the public website (help, privacy, terms links); derived
+	// from BaseURL when empty (accounts.ecom.com -> ecom.com).
+	SiteURL string
 }
 
 type Handler struct {
@@ -75,6 +81,14 @@ type Handler struct {
 
 func New(cfg Config, ids *identity.Service, oauthSrv *oauth.Server, limiter *ratelimit.Limiter, keyring crypto.Keyring, log *slog.Logger) (*Handler, error) {
 	cfg.BaseURL = strings.TrimRight(cfg.BaseURL, "/")
+	// Static files are cached for a year: their URLs carry a hash of their
+	// contents, so any change gets a new URL (the commit alone is "unknown"
+	// in development, which kept browsers on stale CSS).
+	cfg.AssetVersion = staticVersion()
+	if cfg.SiteURL == "" {
+		cfg.SiteURL = strings.Replace(cfg.BaseURL, "://accounts.", "://", 1)
+	}
+	cfg.SiteURL = strings.TrimRight(cfg.SiteURL, "/")
 	if cfg.ClientIPSource == "" {
 		cfg.ClientIPSource = httpx.IPFromRemoteAddr
 	}
@@ -257,6 +271,24 @@ func securityHeaders(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// staticVersion hashes every embedded static file.
+func staticVersion() string {
+	h := sha256.New()
+	_ = fs.WalkDir(staticFS, "static", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := staticFS.ReadFile(p)
+		if err != nil {
+			return err
+		}
+		h.Write([]byte(p))
+		h.Write(b)
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
 func cacheForever(next http.Handler) http.Handler {

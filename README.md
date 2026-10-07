@@ -201,6 +201,32 @@ time zone, a live summary, and a codes manager (add, generate up to 100,000, exp
 - Gift cards and store credit (also module 16) are payment methods at checkout; they come with
   checkout and payments (11/12).
 
+## Shipping (phase 2: module 14, rates + local delivery)
+
+Settings → Shipping and delivery, modelled on Shopify: the General profile (every product not in
+another profile) and custom profiles (their own products and rates), each shipping from location
+groups to zones (countries, or chosen regions: emirates, governorates, Qatar municipalities; "Rest
+of world") with flat, price-based or weight-based rates (free over an amount, transit time, delivery
+promise). Local delivery per location: a map pin, areas by distance, drawn on the map (Leaflet +
+OpenStreetMap tiles) or by Qatar zone numbers / postal codes, each with price, minimum order and
+free-over, plus a delivery calendar (time slots with capacity, same-day cut-off, lead days, blackout
+dates). Pickup in store per location, saved packages, and "Test your rates" (products + an address →
+what checkout would offer).
+
+- `internal/shipping/engine.go` (pure): picks each profile's location group (from where the cart is
+  stocked) and its most specific zone (region > country > rest of world), filters rates by the
+  profile's subtotal/weight, and combines profiles the Shopify way (same-named rates added up,
+  otherwise the cheapest of each as one "Shipping" rate). Local delivery comes from the closest
+  location whose area covers the address; pickup lists pickup locations nearest first. Every option
+  has a stable handle that checkout (11) stores and re-checks when the order is placed.
+- Geometry (radius, polygon) is computed in Go: PostGIS isn't a trusted extension (installing it
+  needs a superuser, also on managed Postgres) and a location has only a few areas.
+- `Service.Calculate(ctx, tx, …)`, `SlotsIn`, `BookSlot` / `ConfirmSlot` / `ReleaseSlot` are for
+  checkout (11). Slot capacity is a guarded update (tested: 40 concurrent bookings of a 5-place
+  slot → exactly 5); unconfirmed holds expire (`shipping.expire_slot_holds`, every minute).
+- The setup guide's "Set up shipping" step and the launch check pass once there's a rate, local
+  delivery or pickup. Courier accounts, labels and tracking (Snoonu, Aramex) are phase 4.
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

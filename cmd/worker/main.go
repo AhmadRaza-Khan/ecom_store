@@ -38,6 +38,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/netsafe"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
 	"github.com/ecom-platform/ecom/internal/shell"
+	"github.com/ecom-platform/ecom/internal/shipping"
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
@@ -148,6 +149,7 @@ func run() error {
 	river.AddWorker(workers, &customers.PrivacyExportWorker{Customers: svc.Customers, Stores: resolver})
 	river.AddWorker(workers, &customers.SegmentsNightlyWorker{Customers: svc.Customers, Stores: resolver})
 	river.AddWorker(workers, &customers.CleanupWorker{Customers: svc.Customers})
+	river.AddWorker(workers, &shipping.ExpireSlotHoldsWorker{Shipping: svc.Shipping, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -168,6 +170,7 @@ func run() error {
 			idempotency.CleanupJob(),
 			customers.SegmentsNightlyJob(),
 			customers.CleanupJob(),
+			shipping.ExpireSlotHoldsJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

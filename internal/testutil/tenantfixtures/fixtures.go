@@ -33,6 +33,20 @@ func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
 
 // Before lists prerequisites for tables with foreign keys to other tenant tables.
 var Before = map[string]Prereq{
+	"shipping_profile_variants": func(s uuid.UUID, n int) []Row { return append(profilePrereq(s, n), variantPrereq(s, n)...) },
+	"shipping_location_groups":  profilePrereq,
+	"shipping_zones":            groupPrereq,
+	"shipping_rates": func(s uuid.UUID, n int) []Row {
+		return append(groupPrereq(s, n), Row{"shipping_zones", map[string]any{"store_id": s, "id": fixedID(s, n, "zone"),
+			"location_group_id": fixedID(s, n, "group"), "name": "Z"}})
+	},
+	"local_delivery_settings": locationPrereq,
+	"local_delivery_areas":    locationPrereq,
+	"delivery_slot_capacity":  locationPrereq,
+	"delivery_slot_holds": func(s uuid.UUID, n int) []Row {
+		return append(locationPrereq(s, n), Row{"delivery_slot_capacity", map[string]any{"store_id": s, "location_id": fixedID(s, n, "location"),
+			"day": "2026-10-10", "slot_key": "10:00-12:00", "capacity": 5}})
+	},
 	"discount_codes":              discountPrereq,
 	"discount_redemptions":        discountPrereq,
 	"customer_tags":               customerPrereq,
@@ -99,6 +113,15 @@ var Before = map[string]Prereq{
 	},
 }
 
+func profilePrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"shipping_profiles", map[string]any{"store_id": s, "id": fixedID(s, n, "profile"), "name": fmt.Sprintf("Profile %d", n)}}}
+}
+
+func groupPrereq(s uuid.UUID, n int) []Row {
+	return append(profilePrereq(s, n), Row{"shipping_location_groups", map[string]any{"store_id": s, "id": fixedID(s, n, "group"),
+		"profile_id": fixedID(s, n, "profile")}})
+}
+
 func discountPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"discounts", map[string]any{"store_id": s, "id": fixedID(s, n, "discount"), "title": "D", "method": "code", "type": "order"}}}
 }
@@ -133,6 +156,38 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
+	"shipping_profiles": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Fixture %d", n)}
+	},
+	"shipping_profile_variants": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "profile_id": fixedID(s, n, "profile"), "variant_id": fixedID(s, n, "variant")}
+	},
+	"shipping_location_groups": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "profile_id": fixedID(s, n, "profile")}
+	},
+	"shipping_zones": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "location_group_id": fixedID(s, n, "group"), "name": fmt.Sprintf("Zone %d", n)}
+	},
+	"shipping_rates": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "zone_id": fixedID(s, n, "zone"), "name": "Standard", "price": 1500}
+	},
+	"local_delivery_settings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "location_id": fixedID(s, n, "location")}
+	},
+	"local_delivery_areas": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "location_id": fixedID(s, n, "location"), "name": "Doha", "kind": "codes",
+			"codes": []string{"66"}}
+	},
+	"delivery_slot_capacity": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "location_id": fixedID(s, n, "location"), "day": "2026-10-11", "slot_key": "10:00-12:00", "capacity": 5}
+	},
+	"delivery_slot_holds": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "location_id": fixedID(s, n, "location"), "day": "2026-10-10",
+			"slot_key": "10:00-12:00", "ref": fmt.Sprintf("ref-%d-%s", n, uuid.NewString())}
+	},
+	"shipping_packages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Box %d", n), "length": 30, "width": 20, "height": 10}
+	},
 	"discounts": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "title": fmt.Sprintf("Fixture %d", n), "method": "automatic", "type": "order"}
 	},

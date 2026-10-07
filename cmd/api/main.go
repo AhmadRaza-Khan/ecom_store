@@ -28,7 +28,6 @@ import (
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
-	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
@@ -157,7 +156,7 @@ func run() error {
 	accountsWeb, err := auth.New(auth.Config{
 		BaseURL: c.AccountsURL, Env: c.Env, ClientIPSource: c.ClientIPSource,
 		TurnstileSiteKey: c.TurnstileSiteKey, TurnstileSecret: c.TurnstileSecret,
-		Google: c.Google, Apple: c.Apple, AssetVersion: buildinfo.Commit,
+		Google: c.Google, Apple: c.Apple,
 	}, ids, oauthSrv, ratelimit.New(b.Cache), keyring, b.Log)
 	if err != nil {
 		return err
@@ -180,7 +179,7 @@ func run() error {
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
 		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))

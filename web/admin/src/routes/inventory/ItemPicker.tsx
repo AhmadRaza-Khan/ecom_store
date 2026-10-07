@@ -8,8 +8,8 @@ import { Button, Input, Modal } from "../../components/ui";
 import { useDebounced } from "../products/ProductList";
 
 // ItemPicker chooses variants (inventory items) for transfers and purchase orders.
-export function ItemPicker({ exclude, onClose, onPick, locationId }: {
-  exclude: Set<string>; onClose: () => void; onPick: (rows: InvRow[]) => void; locationId?: string;
+export function ItemPicker({ exclude, onClose, onPick, locationId, includeUntracked }: {
+  exclude: Set<string>; onClose: () => void; onPick: (rows: InvRow[]) => void; locationId?: string; includeUntracked?: boolean;
 }) {
   const { t } = useI18n();
   const { id } = useStore();
@@ -20,7 +20,7 @@ export function ItemPicker({ exclude, onClose, onPick, locationId }: {
     queryKey: ["store", id, "inventory", "picker", dq, locationId], enabled: !!id,
     queryFn: () => api<{ data: InvRow[] }>(storePath(id!, `/inventory?limit=100&q=${encodeURIComponent(dq)}${locationId ? `&location_id=${locationId}` : ""}`)),
   });
-  const rows = (list.data?.data ?? []).filter((r) => r.tracked && !exclude.has(r.inventory_item_id));
+  const rows = (list.data?.data ?? []).filter((r) => (includeUntracked || r.tracked) && !exclude.has(r.inventory_item_id));
   return (
     <Modal open title={t("picker.title")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button>

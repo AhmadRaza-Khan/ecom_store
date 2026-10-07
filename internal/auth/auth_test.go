@@ -176,7 +176,7 @@ func TestPagesSecurityHeadersAndLocale(t *testing.T) {
 
 	_, body = e.get(t, "/signup", "Accept-Language", "ar-QA,ar;q=0.9")
 	assert.Contains(t, body, `<html lang="ar" dir="rtl">`)
-	assert.Contains(t, body, "أنشئ حسابك في ecom")
+	assert.Contains(t, body, "أنشئ حساباً على ecom")
 
 	// ?lang= overrides and is remembered.
 	_, body = e.get(t, "/forgot?lang=ar")

@@ -22,6 +22,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/shipping"
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tax"
 	"github.com/ecom-platform/ecom/internal/tenancy"
@@ -65,6 +66,7 @@ type Services struct {
 	Customers *customers.Service
 	Tax       *tax.Service
 	Discounts *discounts.Service
+	Shipping  *shipping.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -89,6 +91,10 @@ func Build(c Config, d Deps) *Services {
 	st.RegisterStep(cust.ProvisioningStep())
 	tx := tax.NewService(d.Tenant, cat, d.Log)
 	st.RegisterStep(tx.ProvisioningStep())
+	sh := shipping.NewService(d.Tenant, cat, inv, d.Log)
+	st.RegisterStep(sh.ProvisioningStep())
+	st.RegisterGuideCheck("setup_shipping", sh.HasDeliveryMethod)
+	st.RegisterLaunchCheck("shipping", sh.HasDeliveryMethod)
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: discounts.NewService(d.Tenant, d.Jobs, cat, cust, d.Log)}
+		Discounts: discounts.NewService(d.Tenant, d.Jobs, cat, cust, d.Log), Shipping: sh}
 }

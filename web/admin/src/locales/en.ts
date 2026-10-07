@@ -3,6 +3,7 @@ import inventoryEn from "./inventory.en";
 import customersEn from "./customers.en";
 import taxEn from "./tax.en";
 import discountsEn from "./discounts.en";
+import shippingEn from "./shipping.en";
 
 const en = {
   ...catalogEn,
@@ -10,6 +11,7 @@ const en = {
   ...customersEn,
   ...taxEn,
   ...discountsEn,
+  ...shippingEn,
   "app.name": "ecom",
   "common.save": "Save",
   "common.discard": "Discard",
@@ -175,7 +177,7 @@ const en = {
   "settings.activity_hint": "Who changed what, and when",
   "settings.status": "Store status",
   "settings.status_hint": "Launch, transfer",
-  "settings.other": "Payments, checkout, shipping, domains and more arrive in later releases.",
+  "settings.other": "Payments, checkout, domains and more arrive in later releases.",
 
   "general.details": "Store details",
   "general.name": "Store name",

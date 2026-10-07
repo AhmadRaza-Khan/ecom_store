@@ -82,3 +82,38 @@ func (s *Service) ResourceTitles(ctx context.Context, tx db.TenantTx, kind strin
 	}
 	return out, rows.Err()
 }
+
+// VariantShippingInfo is what shipping rate calculation needs (module 14).
+type VariantShippingInfo struct {
+	VariantID        uuid.UUID
+	ProductID        uuid.UUID
+	Title            string
+	Price            int64
+	WeightGrams      int64
+	RequiresShipping bool
+}
+
+// VariantShippingInfo loads shipping inputs for variants inside tx (missing ids are left out).
+func (s *Service) VariantShippingInfo(ctx context.Context, tx db.TenantTx, variantIDs []uuid.UUID) (map[uuid.UUID]VariantShippingInfo, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT v.id, v.product_id,
+		       p.title || CASE WHEN v.title = 'Default Title' THEN '' ELSE ' — ' || v.title END,
+		       v.price, v.weight_grams, v.requires_shipping AND NOT p.gift_card
+		FROM variants v JOIN products p ON p.store_id = v.store_id AND p.id = v.product_id
+		WHERE v.id = ANY($1::uuid[]) AND p.deleted_at IS NULL`, variantIDs)
+	if err != nil {
+		return nil, err
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (VariantShippingInfo, error) {
+		var v VariantShippingInfo
+		return v, r.Scan(&v.VariantID, &v.ProductID, &v.Title, &v.Price, &v.WeightGrams, &v.RequiresShipping)
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]VariantShippingInfo, len(list))
+	for _, v := range list {
+		out[v.VariantID] = v
+	}
+	return out, nil
+}

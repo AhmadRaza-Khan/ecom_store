@@ -75,6 +75,51 @@
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
   }
 
+  // ---- sign in, Shopify style: the email first, then the password ----
+  // Registered before the API submit handler so Enter on the email step
+  // moves on instead of submitting. Without JS both fields show at once.
+  for (const form of $$("form[data-two-step]")) {
+    const email = form.elements.email, password = form.elements.password;
+    const echo = $("[data-email-echo]", form), identity = $("[data-identity]", form), emailErr = $("[data-email-error]", form);
+    const toEmail = () => {
+      form.classList.add("on-email"); form.classList.remove("on-password");
+      if (identity) identity.hidden = true;
+      email.focus();
+    };
+    const toPassword = () => {
+      const v = email.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+        email.setAttribute("aria-invalid", "true");
+        if (emailErr) emailErr.hidden = false;
+        email.focus();
+        return;
+      }
+      email.removeAttribute("aria-invalid");
+      if (emailErr) emailErr.hidden = true;
+      echo.textContent = v;
+      identity.hidden = false;
+      form.classList.remove("on-email"); form.classList.add("on-password");
+      password.focus();
+    };
+    form.classList.add("on-email");
+    $("[data-next]", form).addEventListener("click", toPassword);
+    $("[data-change]", form).addEventListener("click", toEmail);
+    form.addEventListener("submit", (ev) => {
+      if (form.classList.contains("on-email")) { ev.preventDefault(); ev.stopImmediatePropagation(); toPassword(); }
+    });
+  }
+
+  for (const btn of $$("[data-reveal]")) {
+    btn.addEventListener("click", () => {
+      const input = btn.parentElement.querySelector("input");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.textContent = msg(show ? "Hide" : "Show");
+      btn.setAttribute("aria-label", btn.textContent);
+      btn.setAttribute("aria-pressed", String(show));
+    });
+  }
+
   for (const form of $$("form[data-api]")) {
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();

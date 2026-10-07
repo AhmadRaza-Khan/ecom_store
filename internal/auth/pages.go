@@ -46,6 +46,7 @@ func (h *Handler) parseTemplates() error {
 type page struct {
 	Lang, Dir, OtherLang, LangSwitchURL string
 	CSRF, Title, AssetVersion           string
+	SiteURL                             string
 	TurnstileSiteKey                    string
 	Captcha, Wide                       bool
 	ReturnTo, Email, Notice, Token      string
@@ -98,7 +99,7 @@ func (h *Handler) newPage(w http.ResponseWriter, r *http.Request, titleKey strin
 	q.Set("lang", other)
 	p := page{
 		Lang: lang, Dir: i18n.Dir(lang), OtherLang: other, LangSwitchURL: r.URL.Path + "?" + q.Encode(),
-		CSRF: ensureCSRF(w, r), AssetVersion: h.cfg.AssetVersion,
+		CSRF: ensureCSRF(w, r), AssetVersion: h.cfg.AssetVersion, SiteURL: h.cfg.SiteURL,
 		Google: h.social["google"] != nil, Apple: h.social["apple"] != nil,
 	}
 	p.Title = p.T(titleKey)

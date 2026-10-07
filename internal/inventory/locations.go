@@ -233,6 +233,12 @@ func (s *Service) UpdateLocation(ctx context.Context, id uuid.UUID, in LocationI
 		if err != nil {
 			return err
 		}
+		// The map pin is set from Shipping > Local delivery; a form without
+		// coordinates keeps it.
+		if in.Address.Latitude == nil {
+			prev := locationView(cur).Address
+			in.Address.Latitude, in.Address.Longitude = prev.Latitude, prev.Longitude
+		}
 		addr, _ := json.Marshal(in.Address)
 		l, err := q.UpdateLocation(ctx, inventorydb.UpdateLocationParams{ID: id, Name: in.Name, Address: addr, Phone: strings.TrimSpace(in.Phone),
 			FulfilsOnlineOrders: in.FulfilsOnlineOrders, PickupEnabled: in.PickupEnabled, PickupInstructions: strings.TrimSpace(in.PickupInstructions),

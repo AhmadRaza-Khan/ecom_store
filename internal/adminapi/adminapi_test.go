@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -81,6 +82,7 @@ type env struct {
 	rc      *redis.Client
 	bus     *outbox.Bus
 	tdb     *db.TenantDB
+	plat    *pgxpool.Pool // ecom_platform
 	owner   *pgx.Conn
 	storeID uuid.UUID
 	ownerID uuid.UUID
@@ -118,14 +120,14 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()
 	svc.Catalog.Subscribe(bus, resolver)
 	svc.Customers.Subscribe(bus)
 
-	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app)}
+	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app), plat: plat}
 	// Every mutating route must write an audit row (or declare NoAudit).
 	t.Cleanup(func() {
 		assert.NotContains(t, logs.String(), "mutating admin route succeeded without an audit event")

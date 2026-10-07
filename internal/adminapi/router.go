@@ -23,6 +23,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/shell"
+	"github.com/ecom-platform/ecom/internal/shipping"
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tax"
 	"github.com/ecom-platform/ecom/internal/tenancy"
@@ -47,6 +48,7 @@ type Deps struct {
 	Customers    *customers.Service
 	Tax          *tax.Service
 	Discounts    *discounts.Service
+	Shipping     *shipping.Service
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -98,6 +100,7 @@ func authenticated(r chi.Router, d Deps) {
 		d.Customers.StoreRoutes(store)
 		d.Tax.StoreRoutes(store)
 		d.Discounts.StoreRoutes(store)
+		d.Shipping.StoreRoutes(store)
 		// Later modules mount their store routes here.
 	})
 }

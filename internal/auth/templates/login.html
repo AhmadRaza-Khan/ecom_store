@@ -1,28 +1,43 @@
 {{define "content"}}
 {{if .Reauth}}
 <h1>{{.T "login.reauth_title"}}</h1>
-<p class="muted">{{.T "login.reauth_intro"}}</p>
+<p class="lede">{{.T "login.reauth_intro"}}</p>
 {{else}}
 <h1>{{.T "login.title"}}</h1>
+<p class="lede">{{.T "login.subtitle"}}</p>
 {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
 {{end}}
-<form data-api="/api/login" novalidate>
+<form data-api="/api/login" {{if not .Reauth}}data-two-step{{end}} novalidate>
   <input type="hidden" name="return_to" value="{{.ReturnTo}}">
   {{if .Reauth}}<input type="hidden" name="reauth" value="1">{{end}}
-  <label>{{.T "common.email"}}
-    <input type="email" name="email" autocomplete="username webauthn" required value="{{.Email}}" {{if .Reauth}}readonly{{else}}autofocus{{end}}>
-  </label>
-  <label>{{.T "common.password"}}
-    <input type="password" name="password" autocomplete="current-password" required {{if .Reauth}}autofocus{{end}}>
-  </label>
-  {{if .Captcha}}<div class="cf-turnstile captcha" data-sitekey="{{.TurnstileSiteKey}}"></div>{{end}}
-  <p class="error" data-error role="alert" hidden></p>
-  <button type="submit" class="primary">{{.T "login.submit"}}</button>
+  <div data-step="email">
+    <label>{{.T "common.email"}}
+      <input type="email" name="email" autocomplete="username webauthn" required value="{{.Email}}" {{if .Reauth}}readonly{{else}}autofocus{{end}}>
+    </label>
+    {{if not .Reauth}}<p class="error" data-email-error role="alert" hidden>{{.T "login.email_invalid"}}</p>
+    <button type="button" class="primary" data-next>{{.T "login.continue_email"}}</button>{{end}}
+  </div>
+  <div data-step="password">
+    {{if not .Reauth}}
+    <div class="identity" data-identity hidden>
+      <span data-email-echo></span>
+      <button type="button" class="link" data-change>{{.T "login.change"}}</button>
+    </div>
+    {{end}}
+    <label>
+      <span class="label-row">{{.T "common.password"}}{{if not .Reauth}}<a href="/forgot" class="small">{{.T "login.forgot"}}</a>{{end}}</span>
+      <span class="password">
+        <input type="password" name="password" autocomplete="current-password" required {{if .Reauth}}autofocus{{end}}>
+        <button type="button" class="reveal" data-reveal aria-label="{{.T "common.show"}}">{{.T "common.show"}}</button>
+      </span>
+    </label>
+    {{if .Captcha}}<div class="cf-turnstile captcha" data-sitekey="{{.TurnstileSiteKey}}"></div>{{end}}
+    <p class="error" data-error role="alert" hidden></p>
+    <button type="submit" class="primary">{{.T "login.submit"}}</button>
+  </div>
 </form>
-{{if not .Reauth}}<p class="links"><a href="/forgot">{{.T "login.forgot"}}</a></p>{{end}}
 <div class="divider"><span>{{.T "common.or"}}</span></div>
-<button type="button" class="secondary" data-passkey-login data-return-to="{{.ReturnTo}}">{{.T "login.passkey"}}</button>
-{{if .Google}}<a class="button secondary" href="/login/google?return_to={{.ReturnTo}}">{{.T "login.google"}}</a>{{end}}
-{{if .Apple}}<a class="button secondary" href="/login/apple?return_to={{.ReturnTo}}">{{.T "login.apple"}}</a>{{end}}
-{{if not .Reauth}}<p class="links">{{.T "login.no_account"}} <a href="/signup?return_to={{.ReturnTo}}">{{.T "login.create_account"}}</a></p>{{end}}
+{{template "providers" .}}
+<p class="webauthn-error error" data-webauthn-error role="alert" hidden></p>
+{{if not .Reauth}}<p class="switch">{{.T "login.no_account"}} <a href="/signup?return_to={{.ReturnTo}}">{{.T "login.create_account"}} <span aria-hidden="true" class="arrow">→</span></a></p>{{end}}
 {{end}}

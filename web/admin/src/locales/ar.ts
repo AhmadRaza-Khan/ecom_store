@@ -4,6 +4,7 @@ import inventoryAr from "./inventory.ar";
 import customersAr from "./customers.ar";
 import taxAr from "./tax.ar";
 import discountsAr from "./discounts.ar";
+import shippingAr from "./shipping.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
@@ -11,6 +12,7 @@ const ar: Record<Key, string> = {
   ...customersAr,
   ...taxAr,
   ...discountsAr,
+  ...shippingAr,
   "app.name": "ecom",
   "common.save": "حفظ",
   "common.discard": "تجاهل",
@@ -176,7 +178,7 @@ const ar: Record<Key, string> = {
   "settings.activity_hint": "من غيّر ماذا ومتى",
   "settings.status": "حالة المتجر",
   "settings.status_hint": "الإطلاق والنقل",
-  "settings.other": "المدفوعات والدفع والشحن والنطاقات وغيرها في الإصدارات القادمة.",
+  "settings.other": "المدفوعات وإتمام الطلب والنطاقات وغيرها تأتي في إصدارات لاحقة.",
 
   "general.details": "بيانات المتجر",
   "general.name": "اسم المتجر",

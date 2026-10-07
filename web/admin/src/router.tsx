@@ -45,6 +45,9 @@ const SegmentEditor = lazyRouteComponent(() => import("./routes/customers/Segmen
 const PrivacyRequests = lazyRouteComponent(() => import("./routes/customers/Privacy"), "PrivacyRequests");
 
 const VariantEditor = lazyRouteComponent(() => import("./routes/products/VariantEditor"), "VariantEditor");
+const ShippingSettings = lazyRouteComponent(() => import("./routes/settings/Shipping"), "ShippingSettings");
+const ShippingProfileEditor = lazyRouteComponent(() => import("./routes/settings/ShippingProfile"), "ShippingProfileEditor");
+const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/LocalDelivery"), "LocalDeliveryEditor");
 const root = createRootRoute({ component: Outlet });
 const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store | typeof settings = root) =>
   createRoute({ getParentRoute: () => parent, path, component });
@@ -87,6 +90,9 @@ const routeTree = root.addChildren([
       r("/plan", PlanSettings, settings),
       r("/users", UsersSettings, settings),
       r("/customer-accounts", CustomerAccountsSettings, settings),
+      r("/shipping", ShippingSettings, settings),
+      r("/shipping/profiles/$profileId", ShippingProfileEditor, settings),
+      r("/shipping/local-delivery/$locationId", LocalDeliveryEditor, settings),
       r("/taxes", TaxSettings, settings),
       r("/locations", LocationsSettings, settings),
       r("/locations/$locationId", LocationDetail, settings),
