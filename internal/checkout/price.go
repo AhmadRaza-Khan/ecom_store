@@ -1,0 +1,316 @@
+package checkout
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/discounts"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/pricing"
+	"github.com/ecom-platform/ecom/internal/shipping"
+	"github.com/ecom-platform/ecom/internal/tax"
+)
+
+// The pricing pipeline (specs 11 §6), one function for cart and checkout so
+// prices never "jump" between them:
+//
+//	1 base prices (catalog) -> 2 product and 3 order discounts (16, per-line
+//	allocations) -> 4 shipping rate (14) -> 5 shipping discounts -> 6 taxes
+//	per line and shipping, inclusive or exclusive (15) -> tip -> total.
+//
+// Every amount is in minor units of the store currency; rounding happens
+// inside the discount and tax engines, per line.
+
+type LineInput struct {
+	Key        string            `json:"key"`
+	VariantID  uuid.UUID         `json:"variant_id"`
+	Quantity   int64             `json:"quantity"`
+	Properties map[string]string `json:"properties"`
+}
+
+type PriceInput struct {
+	Lines    []LineInput
+	Codes    []string
+	Customer discounts.CustomerRef
+	// TaxExempt: the signed-in customer is exempt (10).
+	TaxExempt bool
+	// Destination country/region for taxes (shipping address, pickup
+	// location, or the store's country as an estimate).
+	Country, Region string
+	// Shipping is the chosen option, nil before one is chosen.
+	Shipping *shipping.Option
+	Tip      int64
+	At       time.Time
+}
+
+type DiscountAllocation struct {
+	Title  string        `json:"title"`
+	Code   string        `json:"code,omitempty"`
+	Class  pricing.Class `json:"class"`
+	Amount int64         `json:"amount"`
+}
+
+type PricedLine struct {
+	Key               string               `json:"key"`
+	VariantID         uuid.UUID            `json:"variant_id"`
+	ProductID         uuid.UUID            `json:"product_id"`
+	ProductTitle      string               `json:"product_title"`
+	VariantTitle      string               `json:"variant_title"`
+	Handle            string               `json:"handle"`
+	Vendor            string               `json:"vendor"`
+	ProductType       string               `json:"product_type"`
+	SKU               string               `json:"sku"`
+	Image             string               `json:"image,omitempty"`
+	ImageAlt          string               `json:"image_alt,omitempty"`
+	Properties        map[string]string    `json:"properties"`
+	Quantity          int64                `json:"quantity"`
+	UnitPrice         int64                `json:"unit_price"`
+	CompareAtPrice    int64                `json:"compare_at_price,omitempty"`
+	OriginalLinePrice int64                `json:"original_line_price"`
+	Discounts         []DiscountAllocation `json:"discounts"`
+	LineDiscount      int64                `json:"line_discount"`  // product discounts
+	OrderDiscount     int64                `json:"order_discount"` // its share of order discounts
+	FinalLinePrice    int64                `json:"final_line_price"`
+	Tax               int64                `json:"tax"`
+	TaxLines          []tax.TaxLine        `json:"tax_lines"`
+	RequiresShipping  bool                 `json:"requires_shipping"`
+	GiftCard          bool                 `json:"gift_card"`
+	Taxable           bool                 `json:"taxable"`
+	WeightGrams       int64                `json:"weight_grams"`
+	TaxCode           string               `json:"-"`
+	InventoryItemID   *uuid.UUID           `json:"-"`
+}
+
+type AppliedDiscount struct {
+	DiscountID uuid.UUID     `json:"discount_id"`
+	Title      string        `json:"title"`
+	Code       string        `json:"code,omitempty"`
+	Class      pricing.Class `json:"class"`
+	Type       string        `json:"type"`
+	Amount     int64         `json:"amount"`
+}
+
+type ShippingCharge struct {
+	Handle   string        `json:"handle"`
+	Kind     shipping.Kind `json:"kind"`
+	Title    string        `json:"title"`
+	Price    int64         `json:"price"`
+	Discount int64         `json:"discount"`
+	Final    int64         `json:"final"`
+	Tax      int64         `json:"tax"`
+}
+
+// Problem is something that stops the buyer from paying: an item that can't
+// be sold any more, or not in the quantity asked for.
+type Problem struct {
+	Code      string    `json:"code"` // unavailable | insufficient_stock | not_found
+	VariantID uuid.UUID `json:"variant_id"`
+	Key       string    `json:"key"`
+	Title     string    `json:"title"`
+	Available int       `json:"available,omitempty"`
+}
+
+type Breakdown struct {
+	Currency         string              `json:"currency"`
+	Lines            []PricedLine        `json:"lines"`
+	Discounts        []AppliedDiscount   `json:"discounts"`
+	Rejected         []pricing.Rejection `json:"rejected"`
+	Shipping         *ShippingCharge     `json:"shipping"`
+	Taxes            []tax.TaxLine       `json:"taxes"`
+	PricesIncludeTax bool                `json:"prices_include_tax"`
+	TaxCollected     bool                `json:"tax_collected"`
+	OriginalSubtotal int64               `json:"original_subtotal"` // before any discount
+	Subtotal         int64               `json:"subtotal"`          // after product discounts (Shopify "Subtotal")
+	OrderDiscount    int64               `json:"order_discount"`
+	DiscountTotal    int64               `json:"discount_total"` // product + order + shipping
+	ShippingTotal    int64               `json:"shipping_total"`
+	Tax              int64               `json:"tax"`
+	Tip              int64               `json:"tip"`
+	PaymentFee       int64               `json:"payment_fee"` // e.g. a cash on delivery fee
+	PaymentFeeTitle  string              `json:"payment_fee_title,omitempty"`
+	Total            int64               `json:"total"`
+	RequiresShipping bool                `json:"requires_shipping"`
+	ItemCount        int64               `json:"item_count"`
+	TotalWeight      int64               `json:"total_weight"`
+	Problems         []Problem           `json:"problems"`
+}
+
+// price runs the pipeline inside tx.
+func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in PriceInput) (Breakdown, error) {
+	if in.At.IsZero() {
+		in.At = time.Now()
+	}
+	out := Breakdown{Currency: currency, Lines: []PricedLine{}, Discounts: []AppliedDiscount{}, Rejected: []pricing.Rejection{},
+		Taxes: []tax.TaxLine{}, Problems: []Problem{}, Tip: in.Tip}
+	ids := make([]uuid.UUID, 0, len(in.Lines))
+	for _, l := range in.Lines {
+		ids = append(ids, l.VariantID)
+	}
+	variants, err := s.catalog.CartVariants(ctx, tx, ids)
+	if err != nil {
+		return out, err
+	}
+	stock, err := s.inventory.AvailabilityOf(ctx, tx, ids)
+	if err != nil {
+		return out, err
+	}
+
+	// 1. Base prices; lines that can't be sold are reported, not priced.
+	cart := pricing.Cart{Currency: currency}
+	for _, l := range in.Lines {
+		v, ok := variants[l.VariantID]
+		if !ok {
+			out.Problems = append(out.Problems, Problem{Code: "not_found", VariantID: l.VariantID, Key: l.Key})
+			continue
+		}
+		title := lineTitle(v)
+		if !v.Sellable {
+			out.Problems = append(out.Problems, Problem{Code: "unavailable", VariantID: l.VariantID, Key: l.Key, Title: title})
+			continue
+		}
+		if a, ok := stock[l.VariantID]; ok && a.Limited && int64(a.Available) < l.Quantity {
+			out.Problems = append(out.Problems, Problem{Code: "insufficient_stock", VariantID: l.VariantID, Key: l.Key, Title: title,
+				Available: max(a.Available, 0)})
+		}
+		props := l.Properties
+		if props == nil {
+			props = map[string]string{}
+		}
+		out.Lines = append(out.Lines, PricedLine{Key: l.Key, VariantID: v.VariantID, ProductID: v.ProductID, ProductTitle: v.ProductTitle,
+			VariantTitle: v.VariantTitle, Handle: v.Handle, Vendor: v.Vendor, ProductType: v.ProductType, SKU: v.SKU, Image: v.Image,
+			ImageAlt: v.ImageAlt, Properties: props, Quantity: l.Quantity, UnitPrice: v.Price, CompareAtPrice: v.CompareAt,
+			OriginalLinePrice: v.Price * l.Quantity, Discounts: []DiscountAllocation{}, RequiresShipping: v.RequiresShipping,
+			GiftCard: v.GiftCard, Taxable: v.Taxable, WeightGrams: v.WeightGrams, TaxCode: v.TaxCode, InventoryItemID: v.InventoryItemID, TaxLines: []tax.TaxLine{}})
+		cart.Lines = append(cart.Lines, pricing.Line{Key: l.Key, ProductID: v.ProductID, VariantID: v.VariantID, CollectionIDs: v.CollectionIDs,
+			Quantity: l.Quantity, UnitPrice: v.Price, CompareAtPrice: v.CompareAt})
+		out.ItemCount += l.Quantity
+		out.TotalWeight += v.WeightGrams * l.Quantity
+		out.OriginalSubtotal += v.Price * l.Quantity
+		out.RequiresShipping = out.RequiresShipping || v.RequiresShipping
+	}
+	if in.Shipping != nil {
+		cart.Shipping = []pricing.ShippingLine{{Key: "shipping", Amount: in.Shipping.Price, Country: strings.ToUpper(in.Country)}}
+	}
+
+	// 2-3, 5. Discounts: automatic ones and entered codes, best combination.
+	var res pricing.Result
+	if len(cart.Lines) > 0 {
+		if res, err = s.discounts.Evaluate(ctx, tx, discounts.EvalInput{Cart: cart, Codes: in.Codes, Customer: in.Customer, At: in.At}); err != nil {
+			return out, err
+		}
+	}
+	class := map[uuid.UUID]pricing.Application{}
+	for _, a := range res.Applications {
+		class[a.DiscountID] = a
+		out.Discounts = append(out.Discounts, AppliedDiscount{DiscountID: a.DiscountID, Title: a.Title, Code: a.Code, Class: a.Class, Type: a.Type, Amount: a.Amount})
+	}
+	if res.Rejected != nil {
+		out.Rejected = res.Rejected
+	}
+	for i := range out.Lines {
+		if i >= len(res.Lines) {
+			break
+		}
+		for _, al := range res.Lines[i] {
+			a := class[al.DiscountID]
+			out.Lines[i].Discounts = append(out.Lines[i].Discounts, DiscountAllocation{Title: a.Title, Code: a.Code, Class: a.Class, Amount: al.Amount})
+			if a.Class == pricing.ClassOrder {
+				out.Lines[i].OrderDiscount += al.Amount
+			} else {
+				out.Lines[i].LineDiscount += al.Amount
+			}
+		}
+		out.Lines[i].FinalLinePrice = out.Lines[i].OriginalLinePrice - out.Lines[i].LineDiscount
+		out.Subtotal += out.Lines[i].FinalLinePrice
+		out.OrderDiscount += out.Lines[i].OrderDiscount
+	}
+
+	// 4-5. Shipping and its discounts.
+	var shipDiscount int64
+	if in.Shipping != nil {
+		if len(res.Shipping) > 0 {
+			for _, al := range res.Shipping[0] {
+				shipDiscount += al.Amount
+			}
+		}
+		out.Shipping = &ShippingCharge{Handle: in.Shipping.Handle, Kind: in.Shipping.Kind, Title: in.Shipping.Title, Price: in.Shipping.Price,
+			Discount: shipDiscount, Final: in.Shipping.Price - shipDiscount}
+	}
+
+	// 6. Taxes on what the buyer pays for each line and for shipping.
+	tin := tax.Input{Currency: currency, Country: in.Country, Region: in.Region, CustomerExempt: in.TaxExempt}
+	for _, l := range out.Lines {
+		tin.Lines = append(tin.Lines, tax.Line{Key: l.Key, ProductID: l.ProductID, Quantity: l.Quantity, UnitPrice: l.UnitPrice,
+			Discount: l.LineDiscount + l.OrderDiscount, Taxable: l.Taxable && !l.GiftCard, TaxCode: taxCodeOf(l)})
+	}
+	if out.Shipping != nil {
+		tin.Shipping = []tax.ShippingLine{{Key: "shipping", Title: out.Shipping.Title, Amount: out.Shipping.Price, Discount: shipDiscount}}
+	}
+	tr, err := s.tax.Calculate(ctx, tx, in.At, tin)
+	if err != nil {
+		return out, err
+	}
+	out.PricesIncludeTax, out.TaxCollected, out.Tax = tr.PricesIncludeTax, tr.Collecting, tr.Tax
+	if tr.Summary != nil {
+		out.Taxes = tr.Summary
+	}
+	for i := range out.Lines {
+		if i < len(tr.Lines) {
+			out.Lines[i].Tax = tr.Lines[i].Tax
+			if tr.Lines[i].TaxLines != nil {
+				out.Lines[i].TaxLines = tr.Lines[i].TaxLines
+			}
+		}
+	}
+	if out.Shipping != nil && len(tr.Shipping) > 0 {
+		out.Shipping.Tax = tr.Shipping[0].Tax
+		out.ShippingTotal = out.Shipping.Final
+	}
+
+	// Totals: the tax engine's total already holds lines + shipping (+ tax
+	// when prices exclude it).
+	out.DiscountTotal = out.OriginalSubtotal - out.Subtotal + out.OrderDiscount + shipDiscount
+	out.Total = tr.Total + out.Tip
+	return out, nil
+}
+
+func lineTitle(v catalog.CartVariant) string {
+	if v.VariantTitle == "" {
+		return v.ProductTitle
+	}
+	return v.ProductTitle + " - " + v.VariantTitle
+}
+
+// taxCodeOf: gift cards are never taxed when sold (they're taxed when spent).
+func taxCodeOf(l PricedLine) string {
+	if l.GiftCard {
+		return "exempt"
+	}
+	return l.TaxCode
+}
+
+// Signature is a stable summary of what the buyer is charged: completing a
+// checkout requires the signature the buyer last saw (specs 11 §3).
+func (b Breakdown) Signature() string {
+	var sb strings.Builder
+	sb.WriteString(b.Currency)
+	for _, l := range b.Lines {
+		sb.WriteString("|" + l.VariantID.String() + ":" + itoa(l.Quantity) + ":" + itoa(l.FinalLinePrice) + ":" + itoa(l.OrderDiscount))
+	}
+	if b.Shipping != nil {
+		sb.WriteString("|s:" + b.Shipping.Handle + ":" + itoa(b.Shipping.Final))
+	}
+	codes := make([]string, 0, len(b.Discounts))
+	for _, d := range b.Discounts {
+		codes = append(codes, d.DiscountID.String()+":"+itoa(d.Amount))
+	}
+	sort.Strings(codes)
+	sb.WriteString("|d:" + strings.Join(codes, ","))
+	sb.WriteString("|t:" + itoa(b.Tax) + "|tip:" + itoa(b.Tip) + "|fee:" + itoa(b.PaymentFee) + "|total:" + itoa(b.Total))
+	return hashString(sb.String())
+}

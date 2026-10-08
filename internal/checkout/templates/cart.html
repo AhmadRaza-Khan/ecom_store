@@ -1,0 +1,40 @@
+{{define "cart.html"}}{{template "head" .}}<title>{{.T "cart.title"}} · {{.Store.Name}}</title></head>
+<body class="simple">
+<main class="narrow wide">
+  <a class="brand" href="/"><span>{{.Store.Name}}</span></a>
+  <h1>{{.T "cart.title"}}</h1>
+  {{if not .Cart.JSON.Items}}
+    <p class="muted">{{.T "cart.empty"}}</p>
+    <a class="button secondary" href="/">{{.T "cart.continue"}}</a>
+  {{else}}
+  {{template "problems" .}}
+  <form method="post" action="/cart">
+    <table class="cart-table">
+      <thead><tr><th>{{.T "cart.product"}}</th><th class="num">{{.T "cart.quantity"}}</th><th class="num">{{.T "cart.total"}}</th></tr></thead>
+      <tbody>
+      {{range .Cart.JSON.Items}}
+        <tr>
+          <td><div class="cart-item">
+            <span class="thumb">{{if .Image}}<img src="{{.Image}}" alt="" loading="lazy">{{end}}</span>
+            <span><span class="name">{{.ProductTitle}}</span>{{with .VariantTitle}}<span class="meta">{{.}}</span>{{end}}
+              <span class="meta">{{$.Money .Price}}</span></span>
+          </div></td>
+          <td class="num"><input class="qty-input" type="number" min="0" max="9999" name="updates[{{.Key}}]" value="{{.Quantity}}" aria-label="{{$.T "cart.quantity"}}"></td>
+          <td class="num">{{if ne .FinalLinePrice .OriginalLinePrice}}<s class="muted">{{$.Money .OriginalLinePrice}}</s> {{end}}{{$.Money .FinalLinePrice}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+    <dl class="totals">
+      {{range .Cart.JSON.CartLevelDiscountApplications}}<div class="discount"><dt>{{.Title}}</dt><dd>−{{$.Money .Amount}}</dd></div>{{end}}
+      <div class="total"><dt>{{.T "cart.subtotal"}}</dt><dd><strong>{{.Money .Cart.JSON.TotalPrice}}</strong></dd></div>
+    </dl>
+    <p class="muted small">{{.T "cart.taxes_note"}}</p>
+    <div class="cart-actions">
+      <button type="submit" class="secondary" name="update" value="1">{{.T "cart.update"}}</button>
+      <button type="submit" class="primary" name="checkout" value="1">{{.T "cart.checkout"}}</button>
+    </div>
+  </form>
+  {{end}}
+</main>
+</body></html>{{end}}

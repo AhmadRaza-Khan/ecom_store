@@ -1,0 +1,224 @@
+// Package orders is orders, fulfillment, refunds and draft orders (specs 13),
+// modelled on Shopify: an order is an immutable snapshot of what was bought
+// with independent payment, fulfillment and state statuses; stock flows
+// through inventory (09), money through the payments ledger (12).
+package orders
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/ecom-platform/ecom/internal/audit"
+	"github.com/ecom-platform/ecom/internal/checkout"
+	"github.com/ecom-platform/ecom/internal/customers"
+	"github.com/ecom-platform/ecom/internal/discounts"
+	"github.com/ecom-platform/ecom/internal/inventory"
+	"github.com/ecom-platform/ecom/internal/notify"
+	"github.com/ecom-platform/ecom/internal/outbox"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/ecom-platform/ecom/internal/platform/money"
+	"github.com/ecom-platform/ecom/internal/tax"
+	"github.com/ecom-platform/ecom/internal/tenancy"
+)
+
+var (
+	ErrNotFound        = errs.NotFound("order_not_found", "Order not found.")
+	ErrVersionConflict = errs.Conflict("version_conflict", "This order was changed by someone else. Reload to see the changes.")
+)
+
+type Config struct {
+	// StorefrontURL is a store's public URL (order status links in emails).
+	StorefrontURL func(handle string) string
+	// AdminURL is the admin's base URL (links in staff notifications).
+	AdminURL string
+}
+
+type Service struct {
+	cfg       Config
+	tdb       *db.TenantDB
+	inventory *inventory.Service
+	customers *customers.Service
+	discounts *discounts.Service
+	tax       *tax.Service
+	notify    *notify.Service
+	events    outbox.Emitter
+	log       *slog.Logger
+}
+
+func NewService(cfg Config, tdb *db.TenantDB, jc *jobs.Client, inv *inventory.Service, cust *customers.Service, disc *discounts.Service,
+	tx *tax.Service, n *notify.Service, co *checkout.Service, log *slog.Logger) *Service {
+	s := &Service{cfg: cfg, tdb: tdb, inventory: inv, customers: cust, discounts: disc, tax: tx, notify: n, events: outbox.Emitter{Jobs: jc}, log: log}
+	co.SetOrders(s)
+	return s
+}
+
+func current(ctx context.Context) tenancy.StoreContext {
+	sc, _ := tenancy.FromContext(ctx)
+	return sc
+}
+
+func (s *Service) inStore(ctx context.Context, fn func(tx db.TenantTx) error) error {
+	return s.tdb.WithStore(ctx, current(ctx).ID, fn)
+}
+
+func fieldErr(field, code, msg string) error {
+	return errs.Invalid("invalid_"+code, msg, errs.FieldError{Field: field, Code: code, Message: msg})
+}
+
+func decimal(amount int64, currency string) string {
+	m, err := money.New(amount, currency)
+	if err != nil {
+		return ""
+	}
+	return m.Decimal()
+}
+
+// display formats for people: "QAR 115.00".
+func display(amount int64, currency string) string {
+	if amount < 0 {
+		return "-" + currency + " " + decimal(-amount, currency)
+	}
+	return currency + " " + decimal(amount, currency)
+}
+
+func parseAmount(field, v, currency string) (int64, error) {
+	m, err := money.Parse(strings.TrimSpace(v), currency)
+	if err != nil || m.Amount < 0 {
+		return 0, fieldErr(field, "invalid", "Enter an amount like 25.00.")
+	}
+	return m.Amount, nil
+}
+
+// statusURL is the buyer's order page (the checkout's thank-you page).
+func (s *Service) statusURL(ctx context.Context, token string) string {
+	if s.cfg.StorefrontURL == nil || token == "" {
+		return ""
+	}
+	return s.cfg.StorefrontURL(current(ctx).Handle) + "/checkouts/" + token + "/thank-you"
+}
+
+// event adds a timeline entry by the request's actor (or the system).
+func event(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, kind, message string, data map[string]any) error {
+	a := audit.ActorFrom(ctx)
+	authorType := a.Type
+	if authorType == "" {
+		authorType = "system"
+	}
+	raw, _ := json.Marshal(data)
+	if data == nil {
+		raw = []byte("{}")
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO order_events (store_id, id, order_id, kind, message, data, author_type, author_id, author_name)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, tx.StoreID(), ids.New(), orderID, kind, message, raw, authorType, a.ID, a.Name)
+	return err
+}
+
+func (s *Service) emit(ctx context.Context, tx db.TenantTx, typ string, id uuid.UUID) error {
+	return s.events.Emit(ctx, tx, typ, outbox.Resource{Type: "order", ID: id.String()}, nil)
+}
+
+// ---------- statuses ----------
+
+// financialStatus derives Shopify's payment status from the money ledger.
+func financialStatus(total, received, refunded int64, cancelled bool) string {
+	switch {
+	case received == 0 && cancelled:
+		return "voided"
+	case received == 0:
+		return "pending"
+	case refunded > 0 && refunded >= received:
+		return "refunded"
+	case refunded > 0:
+		return "partially_refunded"
+	case received >= total:
+		return "paid"
+	default:
+		return "partially_paid"
+	}
+}
+
+// refreshStatuses recomputes the order's payment and fulfillment statuses.
+func refreshStatuses(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) error {
+	var total, received, refunded int64
+	var state string
+	if err := tx.QueryRow(ctx, `SELECT total, total_received, total_refunded, state FROM orders WHERE id = $1`, orderID).
+		Scan(&total, &received, &refunded, &state); err != nil {
+		return err
+	}
+	var qty, fulfilled int64
+	if err := tx.QueryRow(ctx, `SELECT coalesce(sum(quantity - refunded_quantity), 0), coalesce(sum(least(fulfilled_quantity, quantity - refunded_quantity)), 0)
+		FROM order_lines WHERE order_id = $1 AND requires_shipping`, orderID).Scan(&qty, &fulfilled); err != nil {
+		return err
+	}
+	var onHold bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM fulfillment_orders WHERE order_id = $1 AND status = 'on_hold')`, orderID).Scan(&onHold); err != nil {
+		return err
+	}
+	fs := "unfulfilled"
+	switch {
+	case qty > 0 && fulfilled >= qty:
+		fs = "fulfilled"
+	case fulfilled > 0:
+		fs = "partially_fulfilled"
+	case qty == 0:
+		fs = "fulfilled" // nothing to send (all refunded, or digital)
+	case onHold:
+		fs = "on_hold"
+	}
+	_, err := tx.Exec(ctx, `UPDATE orders SET financial_status = $2, fulfillment_status = $3, version = version + 1 WHERE id = $1`,
+		orderID, financialStatus(total, received, refunded, state == "cancelled"), fs)
+	return err
+}
+
+func now() time.Time { return time.Now().UTC() }
+
+func noRows(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
+
+func clean(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	if utf8.RuneCountInString(s) > n {
+		s = string([]rune(s)[:n])
+	}
+	return s
+}
+
+func normalizeTags(tags []string) ([]string, error) {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, t := range tags {
+		t = clean(t, 255)
+		if t == "" || seen[strings.ToLower(t)] {
+			continue
+		}
+		seen[strings.ToLower(t)] = true
+		out = append(out, t)
+	}
+	if len(out) > 250 {
+		return nil, fieldErr("tags", "too_many", "An order can have at most 250 tags.")
+	}
+	return out, nil
+}
+
+// setTags replaces an order's tags.
+func setTags(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, tags []string) error {
+	tags, err := normalizeTags(tags)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM order_tags WHERE order_id = $1`, orderID); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO order_tags (store_id, order_id, tag) SELECT $1, $2, unnest($3::text[])`, tx.StoreID(), orderID, tags)
+	return err
+}

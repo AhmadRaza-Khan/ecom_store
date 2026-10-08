@@ -434,3 +434,31 @@ func (s *Service) Redeem(ctx context.Context, tx db.TenantTx, in RedeemInput) er
 	return q.InsertRedemption(ctx, discountsdb.InsertRedemptionParams{StoreID: tx.StoreID(), ID: ids.New(), DiscountID: d.ID, CodeID: in.CodeID,
 		OrderID: in.OrderID, CustomerID: in.CustomerID, Email: email, Phone: ph, Amount: in.Amount, Currency: in.Currency})
 }
+
+// AppliedDiscount is one discount on a placed order.
+type AppliedDiscount struct {
+	DiscountID uuid.UUID
+	Code       string
+	Amount     int64
+}
+
+// RedeemApplied counts every discount of a new order (usage limits, once
+// per customer), looking up the codes used.
+func (s *Service) RedeemApplied(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, customerID *uuid.UUID, email, phone, currency string,
+	applied []AppliedDiscount) error {
+	q := discountsdb.New(tx)
+	for _, a := range applied {
+		in := RedeemInput{DiscountID: a.DiscountID, OrderID: orderID, CustomerID: customerID, Email: email, Phone: phone, Amount: a.Amount, Currency: currency}
+		if a.Code != "" {
+			if c, err := q.GetCode(ctx, a.Code); err == nil {
+				in.CodeID = &c.ID
+			}
+		}
+		// A race past a limit at payment time doesn't undo a paid order: the
+		// buyer keeps the price they were shown.
+		if err := s.Redeem(ctx, tx, in); err != nil && !errors.Is(err, ErrAlreadyUsed) && !errors.Is(err, ErrUsageLimitReached) {
+			return err
+		}
+	}
+	return nil
+}

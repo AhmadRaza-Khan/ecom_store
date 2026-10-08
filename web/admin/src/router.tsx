@@ -48,6 +48,10 @@ const VariantEditor = lazyRouteComponent(() => import("./routes/products/Variant
 const ShippingSettings = lazyRouteComponent(() => import("./routes/settings/Shipping"), "ShippingSettings");
 const ShippingProfileEditor = lazyRouteComponent(() => import("./routes/settings/ShippingProfile"), "ShippingProfileEditor");
 const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/LocalDelivery"), "LocalDeliveryEditor");
+const CheckoutSettingsPage = lazyRouteComponent(() => import("./routes/settings/CheckoutSettings"), "CheckoutSettingsPage");
+const AbandonedCheckoutList = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutList");
+const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutDetail");
+const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
 const root = createRootRoute({ component: Outlet });
 const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store | typeof settings = root) =>
   createRoute({ getParentRoute: () => parent, path, component });
@@ -89,6 +93,8 @@ const routeTree = root.addChildren([
       r("/general", GeneralSettings, settings),
       r("/plan", PlanSettings, settings),
       r("/users", UsersSettings, settings),
+      r("/payments", PaymentsSettings, settings),
+      r("/checkout", CheckoutSettingsPage, settings),
       r("/customer-accounts", CustomerAccountsSettings, settings),
       r("/shipping", ShippingSettings, settings),
       r("/shipping/profiles/$profileId", ShippingProfileEditor, settings),
@@ -117,6 +123,8 @@ const routeTree = root.addChildren([
         (typeof s.type === "string" && ["product", "order", "bxgy", "shipping"].includes(s.type) ? { type: s.type as "product" } : {}) }),
     createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
+    r("/orders/abandoned", AbandonedCheckoutList, store),
+    r("/orders/abandoned/$checkoutId", AbandonedCheckoutDetail, store),
     r("/customers/segments", SegmentList, store),
     r("/customers/segments/$segmentId", SegmentEditor, store),
     r("/customers/$customerId", CustomerDetail, store),

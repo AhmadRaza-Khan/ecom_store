@@ -1,0 +1,207 @@
+{{/* Fragments: rendered into the page and again after every change. */}}
+
+{{define "summary_total"}}<span class="cur">{{.View.Currency}}</span> {{.Amount .View.Pricing.Total}}{{end}}
+
+{{define "problems"}}
+{{if .View.Pricing.Problems}}
+<div class="notice warning" role="alert">
+  <strong>{{.T "problems.title"}}</strong>
+  <ul>
+  {{range .View.Pricing.Problems}}
+    <li>{{if eq .Code "insufficient_stock"}}{{$.T "problems.stock" "title" .Title "n" .Available}}{{else}}{{$.T "problems.unavailable" "title" .Title}}{{end}}</li>
+  {{end}}
+  </ul>
+  <a href="/cart">{{.T "problems.edit_cart"}}</a>
+</div>
+{{end}}
+{{end}}
+
+{{define "summary"}}
+<div class="summary">
+  <ul class="lines">
+  {{range .View.Pricing.Lines}}
+    <li class="line">
+      <span class="thumb">{{if .Image}}<img src="{{.Image}}" alt="{{.ImageAlt}}" loading="lazy">{{end}}<span class="qty">{{.Quantity}}</span></span>
+      <span class="info">
+        <span class="name">{{.ProductTitle}}</span>
+        {{if .VariantTitle}}<span class="meta">{{.VariantTitle}}</span>{{end}}
+        {{range $k, $v := .Properties}}{{if not (eq (printf "%.1s" $k) "_")}}<span class="meta">{{$k}}: {{$v}}</span>{{end}}{{end}}
+        {{range .Discounts}}{{if eq .Class "product"}}<span class="tag">{{.Title}} (−{{$.Money .Amount}})</span>{{end}}{{end}}
+      </span>
+      <span class="price">
+        {{if nonzero .LineDiscount}}<s>{{$.Money .OriginalLinePrice}}</s>{{end}}
+        {{$.Money .FinalLinePrice}}
+      </span>
+    </li>
+  {{end}}
+  </ul>
+
+  {{if eq .View.Status "open"}}
+  <form class="code" data-code-form novalidate>
+    <div class="field"><input type="text" name="add_code" id="add_code" autocomplete="off" placeholder=" " dir="ltr"><label for="add_code">{{.T "summary.code"}}</label></div>
+    <button type="submit" class="secondary">{{.T "summary.apply"}}</button>
+  </form>
+  <p class="error" data-error-for="add_code" hidden></p>
+  {{if .View.DiscountCodes}}
+  <div class="codes">
+    {{range .View.DiscountCodes}}<span class="chip">{{.}}<button type="button" aria-label="{{$.T "summary.remove_code"}}" data-remove-code="{{.}}">×</button></span>{{end}}
+  </div>
+  {{end}}
+  {{end}}
+
+  <dl class="totals">
+    <div><dt>{{.T "summary.subtotal"}} · {{if eq .View.Pricing.ItemCount 1}}{{.T "summary.item"}}{{else}}{{.T "summary.items" "n" .View.Pricing.ItemCount}}{{end}}</dt><dd>{{.Money .View.Pricing.Subtotal}}</dd></div>
+    {{range .View.Pricing.Discounts}}{{if eq .Class "order"}}
+    <div class="discount"><dt>{{$.T "summary.order_discount"}} <span class="tag">{{if .Code}}{{.Code}}{{else}}{{.Title}}{{end}}</span></dt><dd>−{{$.Money .Amount}}</dd></div>
+    {{end}}{{end}}
+    {{if .View.Pricing.RequiresShipping}}
+    <div><dt>{{if eq .View.DeliveryMethod "pickup"}}{{.T "summary.pickup"}}{{else}}{{.T "summary.shipping"}}{{end}}</dt>
+      <dd>{{with .View.Pricing.Shipping}}{{if nonzero .Discount}}<s>{{$.Money .Price}}</s> {{end}}{{if eq .Final 0}}{{$.T "summary.free"}}{{else}}{{$.Money .Final}}{{end}}{{else}}<span class="muted">{{$.T "summary.shipping_later"}}</span>{{end}}</dd></div>
+    {{end}}
+    {{if and .View.Pricing.TaxCollected (not .View.Pricing.PricesIncludeTax)}}
+    <div><dt>{{.T "summary.taxes"}}</dt><dd>{{.Money .View.Pricing.Tax}}</dd></div>
+    {{end}}
+    {{if nonzero .View.Pricing.Tip}}<div><dt>{{.T "summary.tip"}}</dt><dd>{{.Money .View.Pricing.Tip}}</dd></div>{{end}}
+    {{if nonzero .View.Pricing.PaymentFee}}<div><dt>{{.View.Pricing.PaymentFeeTitle}}</dt><dd>{{.Money .View.Pricing.PaymentFee}}</dd></div>{{end}}
+    <div class="total"><dt>{{.T "summary.total"}}</dt><dd><span class="cur">{{.View.Currency}}</span> <strong>{{.Amount .View.Pricing.Total}}</strong></dd></div>
+    {{if and .View.Pricing.TaxCollected .View.Pricing.PricesIncludeTax (nonzero .View.Pricing.Tax)}}
+    <p class="muted small incl">{{.T "summary.including_tax" "amount" (.Money .View.Pricing.Tax)}}</p>
+    {{end}}
+    {{if nonzero .View.Pricing.DiscountTotal}}<p class="savings">{{.T "summary.savings" "amount" (.Money .View.Pricing.DiscountTotal)}}</p>{{end}}
+  </dl>
+</div>
+{{end}}
+
+{{define "options"}}
+{{if eq .View.DeliveryMethod "pickup"}}
+  {{if .View.PickupOptions}}
+  <div class="choices">
+    {{range .View.PickupOptions}}
+    <label class="choice">
+      <input type="radio" name="shipping_handle" value="{{.Handle}}" {{if .Selected}}checked{{end}}>
+      <span class="body">
+        <span class="title">{{.Title}}</span>
+        {{if .Address}}<span class="meta">{{index .Address 0}}{{if gt (len .Address) 1}}, {{index .Address 1}}{{end}}</span>{{end}}
+        {{if .ReadyTime}}<span class="meta">{{$.T (printf "ready.%s" .ReadyTime)}}</span>{{end}}
+        {{if .DistanceKm}}<span class="meta">{{$.T "options.km" "n" (deref .DistanceKm)}}</span>{{end}}
+      </span>
+      <span class="amount">{{$.T "summary.free"}}</span>
+    </label>
+    {{end}}
+  </div>
+  {{else}}<p class="muted">{{.T "pickup.none"}}</p>{{end}}
+{{else}}
+  {{if eq .View.ShippingMessage "no_address"}}
+    <p class="placeholder">{{.T "shipping.enter_address"}}</p>
+  {{else if eq .View.ShippingMessage "no_rates"}}
+    <div class="notice warning">{{.T "shipping.no_rates"}}{{if nonzero .View.DeliveryMinimum}} {{.T "shipping.delivery_minimum" "amount" (.Money .View.DeliveryMinimum)}}{{end}}</div>
+  {{else}}
+  <div class="choices">
+    {{range .View.ShippingOptions}}
+    <label class="choice">
+      <input type="radio" name="shipping_handle" value="{{.Handle}}" {{if .Selected}}checked{{end}}>
+      <span class="body">
+        <span class="title">{{.Title}}</span>
+        {{if .Transit}}<span class="meta">{{$.T (printf "transit.%s" .Transit)}}</span>{{end}}
+        {{if .Description}}<span class="meta">{{.Description}}</span>{{end}}
+      </span>
+      <span class="amount">{{if eq .Price 0}}{{$.T "summary.free"}}{{else}}{{$.Money .Price}}{{end}}</span>
+    </label>
+    {{end}}
+  </div>
+  {{if .View.Slots}}
+  <div class="slots">
+    <h3>{{.T "slots.title"}}</h3>
+    {{$sel := .View.DeliverySlot}}
+    {{range .View.Slots}}{{$date := .Date}}
+    <fieldset class="slot-day">
+      <legend dir="ltr">{{.Date}}</legend>
+      <div class="slot-row">
+      {{range .Slots}}
+        <label class="slot {{if not .Available}}off{{end}}">
+          <input type="radio" name="delivery_slot" value="{{$date}}|{{.Key}}" {{if not .Available}}disabled{{end}}
+            {{if $sel}}{{if and (eq $sel.Date $date) (eq $sel.Key .Key)}}checked{{end}}{{end}}>
+          <span dir="ltr">{{.Start}}–{{.End}}</span>
+        </label>
+      {{end}}
+      </div>
+    </fieldset>
+    {{end}}
+    <p class="error" data-error-for="delivery_slot" hidden></p>
+  </div>
+  {{end}}
+  {{end}}
+{{end}}
+<p class="error" data-error-for="shipping_handle" hidden></p>
+{{end}}
+
+{{define "payment"}}
+{{if .View.PaymentMethods}}
+<div class="choices stacked">
+  {{range $i, $m := .View.PaymentMethods}}
+  <label class="choice">
+    <input type="radio" name="payment_method" value="{{$m.Handle}}" {{if or (eq $m.Handle $.View.PaymentMethod) (and (eq $.View.PaymentMethod "") (eq $i 0))}}checked{{end}}>
+    <span class="body"><span class="title">{{$m.Title}}</span>{{if $m.Description}}<span class="meta">{{$m.Description}}</span>{{end}}</span>
+    {{if nonzero $m.Fee}}<span class="amount">+{{$.Money $m.Fee}}</span>{{end}}
+  </label>
+  {{end}}
+</div>
+{{else}}
+<div class="notice">{{.T "payment.none"}}</div>
+{{end}}
+<p class="error" data-error-for="payment_method" hidden></p>
+{{end}}
+
+{{define "tip"}}
+<div class="tips">
+  {{range .View.TipPercent}}
+  <button type="button" class="tip {{if eq .Amount $.View.Pricing.Tip}}on{{end}}" data-tip-percent="{{.Percent}}">
+    <strong>{{.Percent}}%</strong><span>{{$.Money .Amount}}</span>
+  </button>
+  {{end}}
+  <button type="button" class="tip {{if eq .View.Pricing.Tip 0}}on{{end}}" data-tip-percent="0"><strong>{{.T "tip.none"}}</strong></button>
+</div>
+{{end}}
+
+{{define "pay"}}
+<input type="hidden" name="signature" value="{{.View.Signature}}" data-signature>
+<button type="submit" class="primary pay" data-pay {{if or (has .View.Blockers "empty") (has .View.Blockers "items") (has .View.Blockers "payments") (has .View.Blockers "orders")}}disabled{{end}}>
+  {{.T "pay.now"}}
+</button>
+{{if has .View.Blockers "payments"}}<p class="muted small center">{{.T "payment.none_short"}}</p>
+{{else if has .View.Blockers "orders"}}<p class="muted small center">{{.T "pay.orders_unavailable"}}</p>{{end}}
+{{end}}
+
+{{define "address_fields"}}
+{{$p := .Form.Prefix}}{{$a := .Form.Address}}{{$st := .Form.Settings}}{{$lang := .Lang}}
+<div class="row">
+  <div class="field"><input name="{{$p}}[first_name]" id="{{$p}}_first_name" autocomplete="{{if eq $p "billing_address"}}billing {{end}}given-name" value="{{$a.FirstName}}" placeholder=" "><label for="{{$p}}_first_name">{{.T "address.first_name"}}{{if eq $st.FirstNameField "optional"}} {{.T "address.optional"}}{{end}}</label></div>
+  <div class="field"><input name="{{$p}}[last_name]" id="{{$p}}_last_name" autocomplete="{{if eq $p "billing_address"}}billing {{end}}family-name" value="{{$a.LastName}}" placeholder=" "><label for="{{$p}}_last_name">{{.T "address.last_name"}}</label></div>
+</div>
+<p class="error" data-error-for="{{$p}}.first_name" hidden></p><p class="error" data-error-for="{{$p}}.last_name" hidden></p>
+{{if ne $st.CompanyField "hidden"}}
+<div class="field"><input name="{{$p}}[company]" id="{{$p}}_company" autocomplete="organization" value="{{$a.Company}}" placeholder=" "><label for="{{$p}}_company">{{.T "address.company"}}{{if eq $st.CompanyField "optional"}} {{.T "address.optional"}}{{end}}</label></div>
+<p class="error" data-error-for="{{$p}}.company" hidden></p>
+{{end}}
+{{range .Form.Schema.Fields}}
+  {{if and (eq .Key "address2") (eq $st.Address2Field "hidden")}}{{else}}
+  {{$id := printf "%s_%s" $p .Key}}
+  {{if .Options}}
+  <div class="field select"><select name="{{$p}}[{{.Key}}]" id="{{$id}}">
+    <option value="">{{label .Label $lang}}</option>
+    {{$val := field $a .Key}}{{range .Options}}<option value="{{.Code}}" {{if eq .Code $val}}selected{{end}}>{{label .Label $lang}}</option>{{end}}
+  </select><label for="{{$id}}">{{label .Label $lang}}</label></div>
+  {{else}}
+  <div class="field"><input name="{{$p}}[{{.Key}}]" id="{{$id}}" value="{{field $a .Key}}" placeholder=" "
+    {{if eq .Key "address1"}}autocomplete="address-line1"{{else if eq .Key "address2"}}autocomplete="address-line2"{{else if eq .Key "city"}}autocomplete="address-level2"{{else if eq .Key "zip"}}autocomplete="postal-code" dir="ltr"{{else if .Pattern}}inputmode="numeric" dir="ltr"{{end}}>
+    <label for="{{$id}}">{{label .Label $lang}}{{if not .Required}} {{$.T "address.optional"}}{{end}}</label></div>
+  {{end}}
+  {{if .Hint}}<p class="hint">{{label .Hint $lang}}</p>{{end}}
+  <p class="error" data-error-for="{{$p}}.{{.Key}}" hidden></p>
+  {{end}}
+{{end}}
+{{if and (eq $p "shipping_address") (ne $st.ShippingPhoneField "hidden")}}
+<div class="field"><input type="tel" name="{{$p}}[phone]" id="{{$p}}_phone" autocomplete="tel" value="{{$a.Phone}}" placeholder=" " dir="ltr"><label for="{{$p}}_phone">{{.T "address.phone"}}{{if eq $st.ShippingPhoneField "optional"}} {{.T "address.optional"}}{{end}}</label></div>
+<p class="error" data-error-for="{{$p}}.phone" hidden></p>
+{{end}}
+{{end}}

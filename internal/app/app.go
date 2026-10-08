@@ -11,6 +11,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/authz"
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/checkout"
 	"github.com/ecom-platform/ecom/internal/customers"
 	"github.com/ecom-platform/ecom/internal/discounts"
 	"github.com/ecom-platform/ecom/internal/identity"
@@ -18,6 +19,8 @@ import (
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/partner"
+	"github.com/ecom-platform/ecom/internal/payments"
+	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
@@ -39,6 +42,8 @@ type Config struct {
 	StorefrontPort string `env:"STOREFRONT_PUBLIC_PORT"`
 	// GOTENBERG_URL renders PDFs (purchase orders, later invoices).
 	GotenbergURL string `env:"GOTENBERG_URL"`
+	// API_URL hosts inbound payment webhooks.
+	APIURL string `env:"API_URL"`
 }
 
 type Deps struct {
@@ -51,6 +56,7 @@ type Deps struct {
 	Storage  *storage.Store
 	Argon2   identity.Argon2Params // customer passwords (storefront realm)
 	IPSource httpx.ClientIPSource
+	Keyring  crypto.Keyring // encrypts payment credentials
 	Log      *slog.Logger
 }
 
@@ -67,6 +73,8 @@ type Services struct {
 	Tax       *tax.Service
 	Discounts *discounts.Service
 	Shipping  *shipping.Service
+	Checkout  *checkout.Service
+	Payments  *payments.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -95,6 +103,12 @@ func Build(c Config, d Deps) *Services {
 	st.RegisterStep(sh.ProvisioningStep())
 	st.RegisterGuideCheck("setup_shipping", sh.HasDeliveryMethod)
 	st.RegisterLaunchCheck("shipping", sh.HasDeliveryMethod)
+	disc := discounts.NewService(d.Tenant, d.Jobs, cat, cust, d.Log)
+	co := checkout.NewService(checkout.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL},
+		d.Tenant, d.Cache, cat, inv, cust, tx, disc, sh, d.Log)
+	pay := payments.NewService(payments.Config{StorefrontURL: st.StorefrontURL, APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, co, d.Resolver, d.Log)
+	st.RegisterGuideCheck("setup_payments", pay.HasPaymentMethod)
+	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: discounts.NewService(d.Tenant, d.Jobs, cat, cust, d.Log), Shipping: sh}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay}
 }

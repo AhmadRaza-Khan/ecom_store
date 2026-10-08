@@ -80,6 +80,27 @@ type Email struct {
 	RelatedID   string
 	Vars        map[string]string // template placeholders
 	Link        string            // action button
+	Summary     *Summary          // order emails: items and totals
+}
+
+// Summary is the order table in buyer emails (confirmation, shipping, refund).
+type Summary struct {
+	Lines  []SummaryLine  `json:"lines"`
+	Totals []SummaryTotal `json:"totals"`
+}
+
+type SummaryLine struct {
+	Title    string `json:"title"`
+	Detail   string `json:"detail,omitempty"` // variant, properties
+	Quantity int    `json:"quantity"`
+	Amount   string `json:"amount"` // formatted
+	Image    string `json:"image,omitempty"`
+}
+
+type SummaryTotal struct {
+	Label  string `json:"label"`
+	Amount string `json:"amount"`
+	Strong bool   `json:"strong,omitempty"`
 }
 
 // SendArgs is the outbox job; vars travel with the job (bodies are not stored).
@@ -91,6 +112,7 @@ type SendArgs struct {
 	Name      string            `json:"name"`
 	Vars      map[string]string `json:"vars"`
 	Link      string            `json:"link"`
+	Summary   *Summary          `json:"summary,omitempty"`
 }
 
 func (SendArgs) Kind() string { return "notify.send" }
@@ -122,7 +144,7 @@ func (s *Service) Send(ctx context.Context, tx db.TenantTx, e Email) error {
 		return err
 	}
 	_, err = jobs.InsertForStore(ctx, s.jobs, tx, SendArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg.ID,
-		Type: e.Type, Locale: locale, Name: e.Name, Vars: e.Vars, Link: e.Link}, nil)
+		Type: e.Type, Locale: locale, Name: e.Name, Vars: e.Vars, Link: e.Link, Summary: e.Summary}, nil)
 	return err
 }
 
@@ -237,6 +259,13 @@ var layout = template.Must(template.New("email").Parse(`<!doctype html>
 <tr><td style="padding:8px 32px 32px;text-align:start">
 <p style="margin:0 0 16px">{{.Greeting}}</p>
 <p style="margin:0 0 24px;line-height:1.6">{{.Body}}</p>
+{{with .Summary}}<table role="presentation" width="100%" style="border-collapse:collapse;margin:0 0 24px;font-size:14px">
+{{range .Lines}}<tr><td style="padding:8px 0;border-bottom:1px solid #e7e5e4;text-align:start">{{.Title}}{{if .Detail}}<br><span style="color:#78716c;font-size:13px">{{.Detail}}</span>{{end}}</td>
+<td style="padding:8px;border-bottom:1px solid #e7e5e4;color:#57534e;white-space:nowrap">× {{.Quantity}}</td>
+<td style="padding:8px 0;border-bottom:1px solid #e7e5e4;text-align:end;white-space:nowrap">{{.Amount}}</td></tr>{{end}}
+{{range .Totals}}<tr><td colspan="2" style="padding:6px 0;text-align:start;{{if .Strong}}font-weight:700;font-size:16px{{else}}color:#57534e{{end}}">{{.Label}}</td>
+<td style="padding:6px 0;text-align:end;white-space:nowrap;{{if .Strong}}font-weight:700;font-size:16px{{end}}">{{.Amount}}</td></tr>{{end}}
+</table>{{end}}
 {{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:{{.Color}};color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
 <p style="margin:0 0 24px;font-size:13px;color:#57534e">{{.Fallback}}<br><span dir="ltr" style="word-break:break-all">{{.Link}}</span></p>{{end}}
 <p style="margin:0;font-size:12px;color:#78716c">{{.Footer}}</p>
@@ -266,8 +295,10 @@ func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
 	d := struct {
 		Lang, Dir, Subject, Store, Greeting, Body, Action, Link, Fallback, Footer string
 		Color                                                                     template.CSS
+		Summary                                                                   *Summary
 	}{
-		Lang: loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
+		Summary: args.Summary,
+		Lang:    loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
 		Greeting: Messages.T(loc, "layout.greeting", "name", name), Body: t(args.Type + ".body"),
 		Link: args.Link, Fallback: t("layout.fallback"), Footer: t("layout.footer"), Color: template.CSS(color), //nolint:gosec // validated #rrggbb
 	}
@@ -283,6 +314,15 @@ func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
 		return mailer.Message{}, err
 	}
 	text := d.Greeting + "\n\n" + d.Body + "\n\n"
+	if d.Summary != nil {
+		for _, l := range d.Summary.Lines {
+			text += fmt.Sprintf("%s × %d  %s\n", l.Title, l.Quantity, l.Amount)
+		}
+		for _, t := range d.Summary.Totals {
+			text += t.Label + ": " + t.Amount + "\n"
+		}
+		text += "\n"
+	}
 	if d.Link != "" {
 		text += d.Action + ": " + d.Link + "\n\n"
 	}

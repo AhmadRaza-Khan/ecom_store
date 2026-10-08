@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ecom-platform/ecom/internal/customers/customersdb"
+	"github.com/ecom-platform/ecom/internal/platform/address"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
 )
@@ -220,4 +221,51 @@ func (s *Service) RequestMyData(ctx context.Context, sess Session, kind string) 
 		return s.emit(actx, tx, "customer.data_requested", c.ID, map[string]any{"kind": kind, "request_id": r.ID.String(), "customer_name": name})
 	})
 	return out, err
+}
+
+// CheckoutCustomer is what checkout (11) prefills and needs for pricing.
+type CheckoutCustomer struct {
+	ID             uuid.UUID
+	Email          string
+	Phone          string
+	FirstName      string
+	LastName       string
+	TaxExempt      bool
+	DefaultAddress *address.Address
+	Addresses      []address.Address
+}
+
+// CheckoutCustomerIn loads a signed-in buyer inside tx (nil when gone).
+func (s *Service) CheckoutCustomerIn(ctx context.Context, tx db.TenantTx, id uuid.UUID) (*CheckoutCustomer, error) {
+	q := customersdb.New(tx)
+	c, err := q.GetCustomer(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if c.DeletedAt != nil || c.ErasedAt != nil || c.State == customersdb.CustomerStateDisabled {
+		return nil, nil
+	}
+	out := &CheckoutCustomer{ID: c.ID, FirstName: c.FirstName, LastName: c.LastName, TaxExempt: c.TaxExempt}
+	if c.Email != nil {
+		out.Email = *c.Email
+	}
+	if c.Phone != nil {
+		out.Phone = *c.Phone
+	}
+	addrs, err := q.ListAddresses(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range addrs {
+		v := addressView(a, true)
+		out.Addresses = append(out.Addresses, v.Address)
+		if v.IsDefault {
+			d := v.Address
+			out.DefaultAddress = &d
+		}
+	}
+	return out, nil
 }

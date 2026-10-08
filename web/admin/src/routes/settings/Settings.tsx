@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { Link, Outlet } from "@tanstack/react-router";
-import { BellRing, CreditCard, Database, History, Landmark, MapPin, Package, Power, ShieldCheck, Store, Truck, UserCog, UserRound } from "lucide-react";
+import { BellRing, CreditCard, Database, History, Landmark, MapPin, Package, Power, ShieldCheck, ShoppingCart, Store, Truck, UserCog, UserRound, Wallet } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
@@ -21,6 +21,8 @@ const sections: { to: string; label: Key; hint: Key; icon: ComponentType<{ class
   { to: "/general", label: "settings.general", hint: "settings.general_hint", icon: Store, perm: "settings.general" },
   { to: "/plan", label: "settings.plan", hint: "settings.plan_hint", icon: CreditCard, perm: "billing.view" },
   { to: "/users", label: "settings.users", hint: "settings.users_hint", icon: UserCog, perm: "staff.view" },
+  { to: "/payments", label: "settings.payments", hint: "settings.payments_hint", icon: Wallet, perm: "settings.payments" },
+  { to: "/checkout", label: "settings.checkout", hint: "settings.checkout_hint", icon: ShoppingCart, perm: "settings.checkout" },
   { to: "/customer-accounts", label: "settings.customer_accounts", hint: "settings.customer_accounts_hint", icon: UserRound, perm: "customers.view" },
   { to: "/shipping", label: "settings.shipping", hint: "settings.shipping_hint", icon: Truck, perm: "settings.shipping" },
   { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", icon: Landmark, perm: "settings.taxes" },

@@ -1,0 +1,27 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<link rel="preload" href="/checkout-assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/checkout-assets/checkout.css?v={{.AssetVersion}}">
+{{if .Token}}<link rel="stylesheet" href="/checkouts/{{.Token}}/brand.css">{{end}}
+{{end}}
+
+{{define "brand"}}
+<a class="brand" href="/">
+  {{if .View.Settings.LogoURL}}<img src="{{.View.Settings.LogoURL}}" alt="{{.Store.Name}}">{{else}}<span>{{.Store.Name}}</span>{{end}}
+</a>
+{{end}}
+
+{{define "gone.html"}}{{template "head" .}}<title>{{.T "gone.title"}}</title></head>
+<body class="simple">
+<main class="narrow">
+  <a class="brand" href="/"><span>{{.Store.Name}}</span></a>
+  <h1>{{.T "gone.title"}}</h1>
+  <p class="muted">{{.T "gone.body"}}</p>
+  <a class="button primary" href="/cart">{{.T "gone.back"}}</a>
+</main>
+</body></html>{{end}}

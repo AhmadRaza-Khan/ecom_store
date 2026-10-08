@@ -1,0 +1,32 @@
+{{define "thanks.html"}}{{template "head" .}}<title>{{.T "thanks.title"}} · {{.Store.Name}}</title></head>
+<body>
+<div class="layout">
+  <header class="topbar">{{template "brand" .}}</header>
+  <main class="main">
+    <div class="form-col">
+      <div class="confirmed">
+        <span class="check-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div>
+          {{if .OrderName}}<p class="muted small">{{.T "thanks.order" "name" .OrderName}}</p>{{end}}
+          <h1>{{if .View.ShippingAddress}}{{if .View.ShippingAddress.FirstName}}{{.T "thanks.title_name" "name" .View.ShippingAddress.FirstName}}{{else}}{{.T "thanks.title"}}{{end}}{{else}}{{.T "thanks.title"}}{{end}}</h1>
+        </div>
+      </div>
+      <section class="block card">
+        <h2>{{.T "thanks.confirmed"}}</h2>
+        <p class="muted">{{if .View.Email}}{{.T "thanks.email" "email" .View.Email}}{{else}}{{.T "thanks.sms"}}{{end}}</p>
+      </section>
+      <section class="block card">
+        <h2>{{.T "thanks.details"}}</h2>
+        <div class="details">
+          <div><h3>{{.T "thanks.contact"}}</h3><p dir="ltr">{{if .View.Email}}{{.View.Email}}{{else}}{{.View.Phone}}{{end}}</p></div>
+          {{with .View.ShippingAddress}}<div><h3>{{$.T "thanks.shipping_address"}}</h3><p>{{.FirstName}} {{.LastName}}<br>{{.Address1}}{{if .City}}<br>{{.City}}{{end}}<br>{{$.CountryName .CountryCode}}</p></div>{{end}}
+          {{with .View.Pricing.Shipping}}<div><h3>{{$.T "thanks.method"}}</h3><p>{{.Title}}</p></div>{{end}}
+          {{with .View.DeliverySlot}}<div><h3>{{$.T "slots.title"}}</h3><p dir="ltr">{{.Date}} {{.Key}}</p></div>{{end}}
+        </div>
+      </section>
+      <a class="button primary continue" href="/">{{.T "thanks.continue"}}</a>
+    </div>
+  </main>
+  <aside class="summary-col">{{template "summary" .}}</aside>
+</div>
+</body></html>{{end}}

@@ -33,6 +33,9 @@ func fixedID(storeID uuid.UUID, n int, kind string) uuid.UUID {
 
 // Before lists prerequisites for tables with foreign keys to other tenant tables.
 var Before = map[string]Prereq{
+	"cart_lines": func(s uuid.UUID, n int) []Row {
+		return append(variantPrereq(s, n), Row{"carts", map[string]any{"store_id": s, "id": fixedID(s, n, "cart"), "token": fmt.Sprintf("cart-%d-%s", n, s), "currency": "QAR"}})
+	},
 	"shipping_profile_variants": func(s uuid.UUID, n int) []Row { return append(profilePrereq(s, n), variantPrereq(s, n)...) },
 	"shipping_location_groups":  profilePrereq,
 	"shipping_zones":            groupPrereq,
@@ -156,6 +159,33 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
+	"gateway_webhook_events": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"id": uuid.New(), "store_id": s, "provider": "skipcash", "event_id": uuid.NewString(), "signature_ok": true, "payload": "{}"}
+	},
+	"payment_providers": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "provider": []string{"skipcash", "cod"}[n%2]}
+	},
+	"payment_attempts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "checkout_id": uuid.New(), "checkout_token": fmt.Sprintf("t%d", n), "provider": "cod",
+			"method": "cod", "amount": 100, "currency": "QAR", "idempotency_key": uuid.NewString()}
+	},
+	"payment_transactions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": uuid.New(), "kind": "sale", "status": "pending", "provider": "cod",
+			"method": "cod", "amount": 100, "currency": "QAR", "idempotency_key": uuid.NewString()}
+	},
+	"carts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "token": uuid.NewString(), "currency": "QAR"}
+	},
+	"cart_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "cart_id": fixedID(s, n, "cart"), "line_key": uuid.NewString(),
+			"variant_id": fixedID(s, n, "variant"), "quantity": 1}
+	},
+	"checkout_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"checkouts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "token": uuid.NewString(), "currency": "QAR"}
+	},
 	"shipping_profiles": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Fixture %d", n)}
 	},

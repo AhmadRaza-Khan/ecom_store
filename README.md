@@ -227,6 +227,57 @@ what checkout would offer).
 - The setup guide's "Set up shipping" step and the launch check pass once there's a rate, local
   delivery or pickup. Courier accounts, labels and tracking (Snoonu, Aramex) are phase 4.
 
+## Cart & checkout (phase 2: module 11)
+
+On the store domain (`cmd/storefront`), modelled on Shopify:
+
+- Cart: a server-side cart behind the `cart` cookie with Shopify's AJAX API — `GET /cart.js`,
+  `POST /cart/add.js` (JSON or a product form; one item or `items[]`), `/cart/change.js`,
+  `/cart/update.js` (quantities, note, attributes, `discount`), `/cart/clear.js` — returning
+  Shopify's shapes (minor units, `key`, `final_line_price`, `{status, message, description}`
+  errors). Same variant + properties merge into one line; adding beyond stock is refused, changes
+  are capped at what's available. A signed-in buyer's carts are merged across devices. A plain
+  `/cart` page stands in until the theme's cart template (17).
+- Checkout: `/checkout` opens `/checkouts/{token}`, our own one-page, server-rendered page (not
+  theme Liquid): contact, ship or pick up, the country's address form, rates/local delivery with
+  time slots/pickup from shipping (14), payment methods (12), billing address, tip, note, terms,
+  and the order summary with discount codes. Every change re-prices on the server and swaps the
+  re-rendered parts (one set of Go templates; ~10 KB of JS); strict CSP, English/Arabic RTL,
+  branding from Settings > Checkout (logo, accent colour, corner radius).
+- `internal/checkout/price.go` is the one pricing pipeline for cart and checkout: base prices →
+  product and order discounts (16) → shipping → shipping discounts → taxes (15) → tip → total.
+- "Pay now" re-validates everything and requires the price signature the buyer saw: a changed
+  price, stock, rate or discount blocks payment and shows the new totals. It then reserves stock
+  (09) and the delivery slot (14) and starts the payment. Order creation is idempotent per
+  checkout (tested: 10 concurrent "Pay now" → one order).
+- Payments (12) and orders (13) plug in through `checkout.Payments` / `checkout.Orders`; until
+  then "Pay now" stays disabled with a notice.
+- Admin: Settings > Checkout and Orders > Abandoned checkouts (open, with contact details, idle
+  for an hour — `checkout.sweep` every 5 minutes) with a recovery link. Recovery emails come with
+  marketing (27).
+
+## Payments (phase 2: module 12, COD + SkipCash)
+
+Settings > Payments, modelled on Shopify: payment providers (SkipCash: cards, Qatar, QAR) and
+manual methods (cash on delivery with an optional fixed or % fee and min/max order totals).
+
+- PCI: buyers pay on SkipCash's hosted page; card data never reaches us. Merchant credentials are
+  envelope-encrypted (`ENCRYPTION_KEYS`, now also read by the storefront), shown masked, and
+  changing them needs step-up. Development stores always run in test mode (SkipCash sandbox).
+- `internal/payments/skipcash.go`: requests are signed exactly like SkipCash's reference
+  (HMAC-SHA256, base64, ordered `Key=value` fields, empty ones left out — pinned by a test
+  against the Node implementation).
+- Flow: "Pay now" records a payment attempt (idempotent per checkout) and redirects to SkipCash.
+  Three signals confirm it — the buyer's return (`/payments/skipcash/return` on the store domain),
+  the webhook (`POST /hooks/payments/skipcash/{store_id}` on the API host, stored raw first, 90-day
+  retention) and the `payments.reconcile` job (every 2 minutes; unsettled after an hour = expired,
+  stock and slot released). Each one asks SkipCash for the status (never trusting URL or webhook
+  bodies) and checks the amount; the first completes the checkout, the rest are no-ops (tested:
+  return + 3 duplicate webhooks + the job → one order).
+- Cash on delivery places the order at once with a pending sale; the fee is a line in the checkout
+  summary. `payment_transactions` is the append-only ledger orders (13) build on.
+- Merchants paste the return and webhook URLs shown in Settings > Payments into the SkipCash portal.
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

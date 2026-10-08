@@ -18,6 +18,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/audit"
 	"github.com/ecom-platform/ecom/internal/billing"
 	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/checkout"
 	"github.com/ecom-platform/ecom/internal/customers"
 	"github.com/ecom-platform/ecom/internal/idempotency"
 	"github.com/ecom-platform/ecom/internal/identity"
@@ -28,6 +29,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/oauth"
 	"github.com/ecom-platform/ecom/internal/outbox"
 	"github.com/ecom-platform/ecom/internal/partner"
+	"github.com/ecom-platform/ecom/internal/payments"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/crypto"
@@ -124,7 +126,7 @@ func run() error {
 	}
 	resolver := tenancy.NewResolver(b.DB, b.Cache, b.Log)
 	svc := app.Build(c.App, app.Deps{Platform: b.Platform.Pool(), Tenant: b.Tenant, Cache: b.Cache, Jobs: inserter,
-		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, Log: b.Log})
+		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, Keyring: keyring, Log: b.Log})
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
@@ -150,6 +152,8 @@ func run() error {
 	river.AddWorker(workers, &customers.SegmentsNightlyWorker{Customers: svc.Customers, Stores: resolver})
 	river.AddWorker(workers, &customers.CleanupWorker{Customers: svc.Customers})
 	river.AddWorker(workers, &shipping.ExpireSlotHoldsWorker{Shipping: svc.Shipping, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &checkout.SweepWorker{Pool: b.Platform.Pool(), Log: b.Log})
+	river.AddWorker(workers, &payments.ReconcileWorker{Payments: svc.Payments, Pool: b.Platform.Pool(), Log: b.Log})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -171,6 +175,8 @@ func run() error {
 			customers.SegmentsNightlyJob(),
 			customers.CleanupJob(),
 			shipping.ExpireSlotHoldsJob(),
+			checkout.SweepJob(),
+			payments.ReconcileJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

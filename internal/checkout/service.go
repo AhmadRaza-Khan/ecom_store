@@ -1,0 +1,113 @@
+// Package checkout is the storefront cart and the one-page checkout
+// (specs 11), modelled on Shopify: a server-side cart behind Shopify's AJAX
+// API (/cart.js, /cart/add.js, …), and checkout at /checkouts/{token} that
+// prices with the same pipeline, validates everything again before payment,
+// and hands off to payments (12) and orders (13).
+package checkout
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base32"
+	"encoding/hex"
+	"log/slog"
+	"strconv"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/ecom-platform/ecom/internal/catalog"
+	"github.com/ecom-platform/ecom/internal/customers"
+	"github.com/ecom-platform/ecom/internal/discounts"
+	"github.com/ecom-platform/ecom/internal/inventory"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/platform/money"
+	"github.com/ecom-platform/ecom/internal/shipping"
+	"github.com/ecom-platform/ecom/internal/tax"
+	"github.com/ecom-platform/ecom/internal/tenancy"
+)
+
+type Config struct {
+	ClientIPSource httpx.ClientIPSource
+	// StorefrontURL is the store's public URL (recovery links in the admin).
+	StorefrontURL func(handle string) string
+	// AssetVersion busts caches of the checkout's CSS/JS (set from a hash).
+	AssetVersion string
+}
+
+type Service struct {
+	cfg       Config
+	tdb       *db.TenantDB
+	rc        redis.Cmdable
+	catalog   *catalog.Service
+	inventory *inventory.Service
+	customers *customers.Service
+	tax       *tax.Service
+	discounts *discounts.Service
+	shipping  *shipping.Service
+	log       *slog.Logger
+
+	payments Payments
+	orders   Orders
+}
+
+func NewService(cfg Config, tdb *db.TenantDB, rc redis.Cmdable, cat *catalog.Service, inv *inventory.Service, cust *customers.Service,
+	tx *tax.Service, disc *discounts.Service, ship *shipping.Service, log *slog.Logger) *Service {
+	if cfg.AssetVersion == "" {
+		cfg.AssetVersion = staticVersion()
+	}
+	return &Service{cfg: cfg, tdb: tdb, rc: rc, catalog: cat, inventory: inv, customers: cust, tax: tx, discounts: disc, shipping: ship, log: log}
+}
+
+// SetPayments and SetOrders connect modules 12 and 13.
+func (s *Service) SetPayments(p Payments) { s.payments = p }
+func (s *Service) SetOrders(o Orders)     { s.orders = o }
+
+func current(ctx context.Context) tenancy.StoreContext {
+	sc, _ := tenancy.FromContext(ctx)
+	return sc
+}
+
+func (s *Service) inStore(ctx context.Context, fn func(tx db.TenantTx) error) error {
+	return s.tdb.WithStore(ctx, current(ctx).ID, fn)
+}
+
+func fieldErr(field, code, msg string) error {
+	return errs.Invalid("invalid_"+code, msg, errs.FieldError{Field: field, Code: code, Message: msg})
+}
+
+// newToken is an opaque, unguessable token (cart cookie, checkout URL).
+func newToken() string {
+	b := make([]byte, 20)
+	_, _ = rand.Read(b)
+	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(b))
+}
+
+func hashString(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:16])
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func decimal(amount int64, currency string) string {
+	m, err := money.New(amount, currency)
+	if err != nil {
+		return ""
+	}
+	return m.Decimal()
+}
+
+func parseMoney(field, v, currency string) (int64, error) {
+	m, err := money.Parse(strings.TrimSpace(v), currency)
+	if err != nil || m.Amount < 0 {
+		return 0, fieldErr(field, "invalid", "Enter an amount like 5.00.")
+	}
+	return m.Amount, nil
+}
+
+var _ = uuid.Nil

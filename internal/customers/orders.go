@@ -1,0 +1,95 @@
+package customers
+
+import (
+	"context"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/ecom-platform/ecom/internal/customers/customersdb"
+	"github.com/ecom-platform/ecom/internal/platform/address"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+)
+
+// OrderBuyer is who placed an order (module 13). Shopify attaches every
+// order to a customer, creating one from the checkout's contact details.
+type OrderBuyer struct {
+	CustomerID       *uuid.UUID // signed in
+	Email, Phone     string
+	FirstName        string
+	LastName         string
+	Address          *address.Address
+	AcceptsMarketing bool
+}
+
+// CustomerForOrder finds (by id, email, then phone) or creates the buyer
+// inside the order transaction. Returns nil when there's no contact at all.
+func (s *Service) CustomerForOrder(ctx context.Context, tx db.TenantTx, b OrderBuyer) (*uuid.UUID, error) {
+	q := customersdb.New(tx)
+	if b.CustomerID != nil {
+		if c, err := q.GetCustomer(ctx, *b.CustomerID); err == nil && c.DeletedAt == nil && c.ErasedAt == nil {
+			return &c.ID, nil
+		}
+	}
+	email, ph, err := contact(ctx, strPtr(b.Email), strPtr(b.Phone))
+	if err != nil {
+		email, ph = nil, nil // a malformed contact never blocks an order
+	}
+	if email != nil {
+		if c, err := q.CustomerByEmail(ctx, email); err == nil {
+			return &c.ID, nil
+		} else if err != pgx.ErrNoRows {
+			return nil, err
+		}
+	}
+	if ph != nil {
+		if c, err := q.CustomerByPhone(ctx, ph); err == nil {
+			return &c.ID, nil
+		} else if err != pgx.ErrNoRows {
+			return nil, err
+		}
+	}
+	if email == nil && ph == nil {
+		return nil, nil
+	}
+	in := CustomerInput{Email: email, Phone: ph, FirstName: strPtr(b.FirstName), LastName: strPtr(b.LastName), Source: "checkout"}
+	if b.AcceptsMarketing && email != nil {
+		in.EmailMarketing = &ConsentInput{State: "subscribed", OptInLevel: "single_opt_in"}
+	}
+	if b.Address != nil && b.Address.CountryCode != "" {
+		in.Addresses = []AddressInput{{Address: *b.Address, Default: true}}
+	}
+	c, err := s.create(ctx, tx, q, in)
+	if err != nil && len(in.Addresses) > 0 {
+		in.Addresses = nil // an address the customer form rejects never blocks an order
+		c, err = s.create(ctx, tx, q, in)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &c.ID, nil
+}
+
+func strPtr(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// RecordOrder updates the customer's order stats (segments use them).
+func (s *Service) RecordOrder(ctx context.Context, tx db.TenantTx, id uuid.UUID, total int64, at time.Time) error {
+	_, err := tx.Exec(ctx, `UPDATE customers SET orders_count = orders_count + 1, total_spent = total_spent + $2,
+		first_order_at = coalesce(first_order_at, $3), last_order_at = greatest(coalesce(last_order_at, $3), $3) WHERE id = $1`, id, total, at)
+	if err != nil {
+		return err
+	}
+	return s.emit(ctx, tx, "customer.updated", id, nil)
+}
+
+// AdjustSpent subtracts refunds (and cancellations) from the total spent.
+func (s *Service) AdjustSpent(ctx context.Context, tx db.TenantTx, id uuid.UUID, delta int64) error {
+	_, err := tx.Exec(ctx, `UPDATE customers SET total_spent = greatest(total_spent + $2, 0) WHERE id = $1`, id, delta)
+	return err
+}

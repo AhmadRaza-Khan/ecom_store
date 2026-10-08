@@ -1,0 +1,458 @@
+package checkout
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/ecom-platform/ecom/internal/customers"
+	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/platform/i18n"
+)
+
+// CartCookie holds the cart token on the store domain (Shopify: "cart").
+// Themes read it, so it isn't HttpOnly; it only identifies the cart.
+const CartCookie = "cart"
+
+// ---------- Shopify cart JSON ----------
+
+type cartItemJSON struct {
+	ID                 uuid.UUID            `json:"id"` // the variant id (Shopify)
+	Key                string               `json:"key"`
+	Quantity           int64                `json:"quantity"`
+	VariantID          uuid.UUID            `json:"variant_id"`
+	ProductID          uuid.UUID            `json:"product_id"`
+	Title              string               `json:"title"`
+	ProductTitle       string               `json:"product_title"`
+	VariantTitle       *string              `json:"variant_title"`
+	SKU                string               `json:"sku"`
+	Vendor             string               `json:"vendor"`
+	ProductType        string               `json:"product_type"`
+	Handle             string               `json:"handle"`
+	URL                string               `json:"url"`
+	Image              *string              `json:"image"`
+	Properties         map[string]string    `json:"properties"`
+	Price              int64                `json:"price"`
+	OriginalPrice      int64                `json:"original_price"`
+	DiscountedPrice    int64                `json:"discounted_price"`
+	LinePrice          int64                `json:"line_price"`
+	OriginalLinePrice  int64                `json:"original_line_price"`
+	FinalPrice         int64                `json:"final_price"`
+	FinalLinePrice     int64                `json:"final_line_price"`
+	TotalDiscount      int64                `json:"total_discount"`
+	Discounts          []cartDiscountJSON   `json:"discounts"`
+	LineLevelDiscounts []DiscountAllocation `json:"line_level_discount_allocations"`
+	RequiresShipping   bool                 `json:"requires_shipping"`
+	GiftCard           bool                 `json:"gift_card"`
+	Grams              int64                `json:"grams"`
+	Taxable            bool                 `json:"taxable"`
+}
+
+type cartDiscountJSON struct {
+	Title  string `json:"title"`
+	Amount int64  `json:"amount"`
+}
+
+type cartJSON struct {
+	Token                         string             `json:"token"`
+	Note                          string             `json:"note"`
+	Attributes                    map[string]string  `json:"attributes"`
+	OriginalTotalPrice            int64              `json:"original_total_price"`
+	TotalPrice                    int64              `json:"total_price"`
+	TotalDiscount                 int64              `json:"total_discount"`
+	TotalWeight                   int64              `json:"total_weight"`
+	ItemCount                     int64              `json:"item_count"`
+	Items                         []cartItemJSON     `json:"items"`
+	RequiresShipping              bool               `json:"requires_shipping"`
+	Currency                      string             `json:"currency"`
+	ItemsSubtotalPrice            int64              `json:"items_subtotal_price"`
+	CartLevelDiscountApplications []AppliedDiscount  `json:"cart_level_discount_applications"`
+	DiscountCodes                 []discountCodeJSON `json:"discount_codes"`
+	Problems                      []Problem          `json:"problems,omitempty"`
+}
+
+type discountCodeJSON struct {
+	Code       string `json:"code"`
+	Applicable bool   `json:"applicable"`
+}
+
+// toCartJSON builds Shopify's /cart.js body. Amounts are minor units.
+func toCartJSON(c *Cart, b Breakdown) cartJSON {
+	out := cartJSON{Token: "", Note: "", Attributes: map[string]string{}, Items: []cartItemJSON{}, Currency: b.Currency,
+		CartLevelDiscountApplications: []AppliedDiscount{}, DiscountCodes: []discountCodeJSON{}, Problems: b.Problems}
+	if c != nil {
+		out.Token, out.Note, out.Attributes = c.Token, c.Note, c.Attributes
+		applied := map[string]bool{}
+		for _, d := range b.Discounts {
+			if d.Code != "" {
+				applied[strings.ToLower(d.Code)] = true
+			}
+		}
+		for _, code := range c.DiscountCodes {
+			out.DiscountCodes = append(out.DiscountCodes, discountCodeJSON{Code: code, Applicable: applied[strings.ToLower(code)]})
+		}
+	}
+	for _, l := range b.Lines {
+		it := cartItemJSON{ID: l.VariantID, Key: l.Key, Quantity: l.Quantity, VariantID: l.VariantID, ProductID: l.ProductID,
+			ProductTitle: l.ProductTitle, Title: l.ProductTitle, SKU: l.SKU, Vendor: l.Vendor, ProductType: l.ProductType, Handle: l.Handle,
+			URL: "/products/" + l.Handle + "?variant=" + l.VariantID.String(), Properties: l.Properties, Price: l.UnitPrice,
+			OriginalPrice: l.UnitPrice, LinePrice: l.FinalLinePrice, OriginalLinePrice: l.OriginalLinePrice, FinalLinePrice: l.FinalLinePrice,
+			TotalDiscount: l.LineDiscount, Discounts: []cartDiscountJSON{}, LineLevelDiscounts: []DiscountAllocation{},
+			RequiresShipping: l.RequiresShipping, GiftCard: l.GiftCard, Grams: l.WeightGrams, Taxable: l.Taxable}
+		if l.VariantTitle != "" {
+			vt := l.VariantTitle
+			it.VariantTitle, it.Title = &vt, l.ProductTitle+" - "+vt
+		}
+		if l.Image != "" {
+			img := l.Image
+			it.Image = &img
+		}
+		if l.Quantity > 0 {
+			it.FinalPrice = l.FinalLinePrice / l.Quantity
+			it.DiscountedPrice = it.FinalPrice
+		}
+		for _, d := range l.Discounts {
+			if d.Class == "product" {
+				it.Discounts = append(it.Discounts, cartDiscountJSON{Title: d.Title, Amount: d.Amount})
+				it.LineLevelDiscounts = append(it.LineLevelDiscounts, d)
+			}
+		}
+		out.Items = append(out.Items, it)
+	}
+	for _, d := range b.Discounts {
+		if d.Class != "product" {
+			out.CartLevelDiscountApplications = append(out.CartLevelDiscountApplications, d)
+		}
+	}
+	out.OriginalTotalPrice = b.OriginalSubtotal
+	out.ItemsSubtotalPrice = b.Subtotal
+	out.TotalPrice = b.Subtotal - b.OrderDiscount
+	out.TotalDiscount = b.OriginalSubtotal - out.TotalPrice
+	out.TotalWeight, out.ItemCount, out.RequiresShipping = b.TotalWeight, b.ItemCount, b.RequiresShipping
+	return out
+}
+
+// ---------- requests ----------
+
+func (s *Service) cartRequest(r *http.Request) CartRequest {
+	req := CartRequest{Locale: i18n.Negotiate("", r.Header.Get("Accept-Language"))}
+	if c, err := r.Cookie(CartCookie); err == nil {
+		req.Token = c.Value
+	}
+	if c, err := r.Cookie(customers.SessionCookie); err == nil && s.customers != nil {
+		if sess, err := s.customers.SessionFor(r.Context(), c.Value); err == nil {
+			id := sess.CustomerID
+			req.CustomerID = &id
+		}
+	}
+	return req
+}
+
+func setCartCookie(w http.ResponseWriter, c *Cart) {
+	if c == nil {
+		return
+	}
+	// Not HttpOnly: themes read the cart token (as on Shopify); it only names the cart.
+	http.SetCookie(w, &http.Cookie{Name: CartCookie, Value: c.Token, Path: "/", Expires: time.Now().Add(cartTTL), //nolint:gosec // see above
+		MaxAge: int(cartTTL.Seconds()), Secure: true, SameSite: http.SameSiteLaxMode})
+}
+
+// writeCartError answers in Shopify's AJAX error shape.
+func writeCartError(w http.ResponseWriter, r *http.Request, err error) {
+	var ce *CartError
+	if errors.As(err, &ce) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(ce.Status)
+		_ = json.NewEncoder(w).Encode(ce)
+		return
+	}
+	httpx.WriteError(w, r, err)
+}
+
+func (s *Service) writeCart(w http.ResponseWriter, r *http.Request, c *Cart) {
+	b := Breakdown{Currency: current(r.Context()).Currency}
+	if c != nil {
+		var err error
+		if b, err = s.PriceCart(r.Context(), c); err != nil {
+			writeCartError(w, r, err)
+			return
+		}
+	}
+	setCartCookie(w, c)
+	w.Header().Set("Cache-Control", "no-store")
+	httpx.WriteJSON(w, http.StatusOK, toCartJSON(c, b))
+}
+
+// readBody accepts JSON or a form (themes post product forms to add.js).
+func readBody(w http.ResponseWriter, r *http.Request) (map[string]any, error) {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	ct, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+	out := map[string]any{}
+	switch ct {
+	case "application/json":
+		body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil {
+			return nil, err
+		}
+		if len(body) > 0 {
+			if err := json.Unmarshal(body, &out); err != nil {
+				return nil, cartErr(400, "The request body isn't valid JSON.")
+			}
+		}
+	default:
+		if err := r.ParseMultipartForm(1 << 20); err != nil && !errors.Is(err, http.ErrNotMultipart) { //nolint:gosec // the body is capped by MaxBytesReader above
+			return nil, cartErr(400, "The form couldn't be read.")
+		}
+		out = formToMap(r.Form)
+	}
+	return out, nil
+}
+
+var bracketKey = regexp.MustCompile(`^([a-z_]+)\[([^\]]*)\]$`)
+
+// formToMap turns id=1&properties[Engraving]=Hi&updates[key]=2 into nested maps.
+func formToMap(f url.Values) map[string]any {
+	out := map[string]any{}
+	for k, vs := range f {
+		if len(vs) == 0 {
+			continue
+		}
+		if m := bracketKey.FindStringSubmatch(k); m != nil {
+			sub, _ := out[m[1]].(map[string]any)
+			if sub == nil {
+				sub = map[string]any{}
+			}
+			if m[2] == "" { // updates[]=1&updates[]=2
+				arr := make([]any, len(vs))
+				for i, v := range vs {
+					arr[i] = v
+				}
+				out[m[1]] = arr
+				continue
+			}
+			sub[m[2]] = vs[0]
+			out[m[1]] = sub
+			continue
+		}
+		out[k] = vs[0]
+	}
+	return out
+}
+
+func asInt(v any) (int64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return int64(x), true
+	case string:
+		n, err := strconv.ParseInt(strings.TrimSpace(x), 10, 64)
+		return n, err == nil
+	case json.Number:
+		n, err := x.Int64()
+		return n, err == nil
+	}
+	return 0, false
+}
+
+func asString(v any) string {
+	switch x := v.(type) {
+	case string:
+		return x
+	case float64:
+		return strconv.FormatInt(int64(x), 10)
+	}
+	return ""
+}
+
+func asProps(v any) map[string]string {
+	m, _ := v.(map[string]any)
+	if m == nil {
+		return nil
+	}
+	out := map[string]string{}
+	for k, x := range m {
+		out[k] = asString(x)
+	}
+	return out
+}
+
+func parseItem(m map[string]any) (AddItem, error) {
+	id, err := uuid.Parse(asString(m["id"]))
+	if err != nil {
+		return AddItem{}, cartErr(404, "Product variant not found.")
+	}
+	q, ok := asInt(m["quantity"])
+	if !ok {
+		q = 1
+	}
+	if q < 1 || q > MaxQuantity {
+		return AddItem{}, cartErr(422, "Quantity must be between 1 and 9999.")
+	}
+	return AddItem{VariantID: id, Quantity: q, Properties: asProps(m["properties"])}, nil
+}
+
+// ---------- handlers ----------
+
+func (s *Service) httpCartJS(w http.ResponseWriter, r *http.Request) {
+	c, err := s.GetCart(r.Context(), s.cartRequest(r))
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	s.writeCart(w, r, c)
+}
+
+// httpAdd: POST /cart/add.js {id, quantity, properties} or {items: [...]}.
+// One item answers with the line, several with {"items": [...]} (Shopify).
+func (s *Service) httpAdd(w http.ResponseWriter, r *http.Request) {
+	body, err := readBody(w, r)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	var items []AddItem
+	if list, ok := body["items"].([]any); ok {
+		for _, x := range list {
+			m, _ := x.(map[string]any)
+			it, err := parseItem(m)
+			if err != nil {
+				writeCartError(w, r, err)
+				return
+			}
+			items = append(items, it)
+		}
+	} else {
+		it, err := parseItem(body)
+		if err != nil {
+			writeCartError(w, r, err)
+			return
+		}
+		items = []AddItem{it}
+	}
+	c, keys, err := s.AddToCart(r.Context(), s.cartRequest(r), items)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	setCartCookie(w, c)
+	if !strings.HasSuffix(r.URL.Path, ".js") { // plain form post: to the cart page
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	b, err := s.PriceCart(r.Context(), c)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	cj := toCartJSON(c, b)
+	var added []cartItemJSON
+	for _, k := range keys {
+		for _, it := range cj.Items {
+			if it.Key == k {
+				added = append(added, it)
+			}
+		}
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if len(items) == 1 && len(added) == 1 && body["items"] == nil {
+		httpx.WriteJSON(w, http.StatusOK, added[0])
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": added})
+}
+
+func (s *Service) httpChange(w http.ResponseWriter, r *http.Request) {
+	body, err := readBody(w, r)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	in := ChangeInput{ID: asString(body["id"]), Properties: asProps(body["properties"])}
+	if l, ok := asInt(body["line"]); ok {
+		in.Line = int(l)
+	}
+	if q, ok := asInt(body["quantity"]); ok {
+		if q < 0 || q > MaxQuantity {
+			writeCartError(w, r, cartErr(422, "Quantity must be between 0 and 9999."))
+			return
+		}
+		in.Quantity = &q
+	}
+	c, err := s.ChangeCart(r.Context(), s.cartRequest(r), in)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	s.writeCart(w, r, c)
+}
+
+func (s *Service) parseUpdate(body map[string]any) (UpdateInput, error) {
+	in := UpdateInput{Updates: map[string]int64{}}
+	switch u := body["updates"].(type) {
+	case map[string]any:
+		for k, v := range u {
+			q, ok := asInt(v)
+			if !ok || q < 0 || q > MaxQuantity {
+				return in, cartErr(422, "Quantity must be between 0 and 9999.")
+			}
+			in.Updates[k] = q
+		}
+	case []any:
+		for _, v := range u {
+			q, ok := asInt(v)
+			if !ok || q < 0 || q > MaxQuantity {
+				return in, cartErr(422, "Quantity must be between 0 and 9999.")
+			}
+			in.Ordered = append(in.Ordered, q)
+		}
+	}
+	if n, ok := body["note"]; ok {
+		note := asString(n)
+		in.Note = &note
+	}
+	in.Attributes = asProps(body["attributes"])
+	if d, ok := body["discount"]; ok {
+		code := asString(d)
+		in.Discount = &code
+	}
+	return in, nil
+}
+
+func (s *Service) httpUpdate(w http.ResponseWriter, r *http.Request) {
+	body, err := readBody(w, r)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	in, err := s.parseUpdate(body)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	c, err := s.UpdateCart(r.Context(), s.cartRequest(r), in)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	s.writeCart(w, r, c)
+}
+
+func (s *Service) httpClear(w http.ResponseWriter, r *http.Request) {
+	c, err := s.ClearCart(r.Context(), s.cartRequest(r))
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	s.writeCart(w, r, c)
+}
+
+var _ = errs.Invalid

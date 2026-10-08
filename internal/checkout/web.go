@@ -1,0 +1,588 @@
+package checkout
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"slices"
+	"sort"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+	"golang.org/x/text/language"
+	"golang.org/x/text/language/display"
+
+	"github.com/ecom-platform/ecom/internal/platform/address"
+	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/ecom-platform/ecom/internal/platform/i18n"
+	"github.com/ecom-platform/ecom/internal/platform/money"
+	"github.com/ecom-platform/ecom/internal/shipping"
+	"github.com/ecom-platform/ecom/internal/tenancy"
+)
+
+//go:embed templates/*.html
+var templatesFS embed.FS
+
+//go:embed static
+var staticFS embed.FS
+
+//go:embed locales/*.json
+var localesFS embed.FS
+
+var msgs = i18n.MustLoad(localesFS, "locales")
+
+// staticVersion hashes the checkout's CSS and JS (cache busting).
+func staticVersion() string {
+	h := sha256.New()
+	_ = fs.WalkDir(staticFS, "static", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, _ := staticFS.ReadFile(p)
+		h.Write([]byte(p))
+		h.Write(b)
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))[:12]
+}
+
+// StorefrontRoutes mounts the cart API, the cart page and checkout on the
+// store domain (the store is resolved from the Host header).
+func (s *Service) StorefrontRoutes(r chi.Router) {
+	static, _ := fs.Sub(staticFS, "static")
+	r.Handle("/checkout-assets/*", http.StripPrefix("/checkout-assets/", immutable(http.FileServerFS(static))))
+
+	r.Get("/cart.js", s.httpCartJS)
+	r.Get("/cart.json", s.httpCartJS)
+	r.Post("/cart/add.js", s.httpAdd)
+	r.Post("/cart/add", s.httpAdd)
+	r.Post("/cart/change.js", s.httpChange)
+	r.Post("/cart/update.js", s.httpUpdate)
+	r.Post("/cart/clear.js", s.httpClear)
+
+	r.Group(func(r chi.Router) {
+		r.Use(pageHeaders)
+		r.Get("/cart", s.httpCartPage)
+		r.Post("/cart", s.httpCartForm)
+		r.Get("/checkout", s.httpStart)
+		r.Get("/checkouts/{token}", s.httpCheckoutPage)
+		r.Get("/checkouts/{token}/thank-you", s.httpThankYou)
+		r.Get("/checkouts/{token}/brand.css", s.httpBrandCSS)
+	})
+	r.Route("/checkouts/{token}/api", func(r chi.Router) {
+		r.Use(checkoutCSRF)
+		r.Get("/", s.httpAPIView)
+		r.Patch("/", s.httpAPIUpdate)
+		r.Post("/complete", s.httpAPIComplete)
+		r.Get("/address", s.httpAPIAddress)
+	})
+}
+
+func immutable(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// pageHeaders: checkout is our page, not the theme's (specs 11 §2): strict
+// CSP, no framing, never cached.
+func pageHeaders(next http.Handler) http.Handler {
+	const csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; connect-src 'self'; " +
+		"font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", csp)
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// checkoutCSRF: the API needs a header a cross-site form can't send, and a
+// same-origin Origin when one is present. The token in the URL is the secret.
+func checkoutCSRF(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			if r.Header.Get("X-Ecom-Checkout") == "" {
+				httpx.WriteError(w, r, errs.Forbidden("csrf", "Reload the page and try again."))
+				return
+			}
+			if o := r.Header.Get("Origin"); o != "" && !sameHost(o, r.Host) {
+				httpx.WriteError(w, r, errs.Forbidden("csrf", "Reload the page and try again."))
+				return
+			}
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		next.ServeHTTP(w, r)
+	})
+}
+
+func sameHost(origin, host string) bool {
+	o := strings.TrimPrefix(strings.TrimPrefix(origin, "https://"), "http://")
+	return strings.EqualFold(o, host)
+}
+
+// ---------- page data ----------
+
+type countryOption struct{ Code, Name string }
+
+type page struct {
+	Lang, Dir    string
+	Store        tenancy.StoreContext
+	Token        string
+	AssetVersion string
+	View         View
+	Countries    []countryOption
+	Shipping     addressForm
+	Billing      addressForm
+	Cart         *cartPage
+	OrderName    string
+	// PaymentNotice: back from a gateway whose payment failed or is still pending.
+	PaymentNotice string
+}
+
+type addressForm struct {
+	Prefix   string
+	Address  address.Address
+	Schema   address.Schema
+	Settings Settings
+}
+
+// formCtx renders one address form inside the page.
+type formCtx struct {
+	page
+	Form addressForm
+}
+
+func (p page) ShippingForm() formCtx { return formCtx{p, p.Shipping} }
+func (p page) BillingForm() formCtx  { return formCtx{p, p.Billing} }
+
+type cartPage struct {
+	JSON     cartJSON
+	Problems []Problem
+}
+
+func (p page) T(key string, args ...any) string {
+	pairs := make([]string, 0, len(args))
+	for _, a := range args {
+		pairs = append(pairs, fmt.Sprint(a))
+	}
+	return msgs.T(p.Lang, key, pairs...)
+}
+
+// Money formats minor units in the checkout currency ("QAR 12.50").
+func (p page) Money(amount int64) string {
+	cur := p.View.Currency
+	if cur == "" {
+		cur = p.Store.Currency
+	}
+	m, err := money.New(amount, cur)
+	if err != nil {
+		return ""
+	}
+	sign := ""
+	if amount < 0 {
+		sign = "-"
+		m, _ = money.New(-amount, cur)
+	}
+	return sign + cur + " " + m.Decimal()
+}
+
+// Amount formats minor units without the currency code (the total shows
+// the code separately, small, as Shopify does).
+func (p page) Amount(amount int64) string {
+	cur := p.View.Currency
+	if cur == "" {
+		cur = p.Store.Currency
+	}
+	m, err := money.New(amount, cur)
+	if err != nil {
+		return ""
+	}
+	return m.Decimal()
+}
+
+// CountryName names a country in the page's language.
+func (p page) CountryName(code string) string {
+	if reg, err := language.ParseRegion(code); err == nil {
+		if n := display.Regions(language.Make(p.Lang)).Name(reg); n != "" {
+			return n
+		}
+	}
+	return code
+}
+
+var funcs = template.FuncMap{
+	"field": func(a address.Address, key string) string {
+		switch key {
+		case "address1":
+			return a.Address1
+		case "address2":
+			return a.Address2
+		case "city":
+			return a.City
+		case "province_code":
+			return a.ProvinceCode
+		case "zip":
+			return a.Zip
+		}
+		if k, ok := strings.CutPrefix(key, "extra."); ok {
+			return a.Extra[k]
+		}
+		return ""
+	},
+	"label": func(m map[string]string, lang string) string {
+		if v, ok := m[lang]; ok && v != "" {
+			return v
+		}
+		return m["en"]
+	},
+	"has":     slices.Contains[[]string, string],
+	"add":     func(a, b int) int { return a + b },
+	"neg":     func(n int64) int64 { return -n },
+	"nonzero": func(n int64) bool { return n != 0 },
+	"deref": func(f *float64) float64 {
+		if f == nil {
+			return 0
+		}
+		return *f
+	},
+}
+
+var tmpl = template.Must(template.New("checkout").Funcs(funcs).ParseFS(templatesFS, "templates/*.html"))
+
+func (s *Service) basePage(r *http.Request, locale string) page {
+	sc := current(r.Context())
+	lang := i18n.Negotiate(r.URL.Query().Get("locale"), r.Header.Get("Accept-Language"))
+	if locale == "ar" || locale == "en" {
+		if q := r.URL.Query().Get("locale"); q == "" {
+			lang = locale
+		}
+	}
+	return page{Lang: lang, Dir: i18n.Dir(lang), Store: sc, AssetVersion: s.cfg.AssetVersion}
+}
+
+func (s *Service) countries(r *http.Request, tx db.TenantTx, lang string) ([]countryOption, error) {
+	codes, all, err := s.shipping.ShipsTo(r.Context(), tx)
+	if err != nil {
+		return nil, err
+	}
+	if all || len(codes) == 0 {
+		codes = allCountries
+	}
+	names := display.Regions(language.Make(lang))
+	out := make([]countryOption, 0, len(codes))
+	for _, c := range codes {
+		n := c
+		if reg, err := language.ParseRegion(c); err == nil {
+			if name := names.Name(reg); name != "" {
+				n = name
+			}
+		}
+		out = append(out, countryOption{Code: c, Name: n})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+func (s *Service) fillPage(r *http.Request, tx db.TenantTx, p *page) error {
+	var err error
+	if p.Countries, err = s.countries(r, tx, p.Lang); err != nil {
+		return err
+	}
+	v := p.View
+	ship := address.Address{CountryCode: p.Store.Country}
+	if v.ShippingAddress != nil {
+		ship = *v.ShippingAddress
+	}
+	if ship.CountryCode == "" {
+		ship.CountryCode = p.Store.Country
+	}
+	bill := ship
+	if v.BillingAddress != nil {
+		bill = *v.BillingAddress
+	}
+	p.Shipping = addressForm{Prefix: "shipping_address", Address: ship, Schema: address.SchemaFor(ship.CountryCode), Settings: v.Settings}
+	p.Billing = addressForm{Prefix: "billing_address", Address: bill, Schema: address.SchemaFor(bill.CountryCode), Settings: v.Settings}
+	return nil
+}
+
+func render(w http.ResponseWriter, name string, data any) {
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		http.Error(w, "page error", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = buf.WriteTo(w)
+}
+
+func fragment(name string, data any) string {
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		return ""
+	}
+	return buf.String()
+}
+
+// ---------- cart page (until the theme's cart template, 17) ----------
+
+func (s *Service) httpCartPage(w http.ResponseWriter, r *http.Request) {
+	req := s.cartRequest(r)
+	c, err := s.GetCart(r.Context(), req)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	b := Breakdown{Currency: current(r.Context()).Currency}
+	if c != nil {
+		if b, err = s.PriceCart(r.Context(), c); err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+	}
+	p := s.basePage(r, req.Locale)
+	p.View.Currency = b.Currency
+	p.View.Pricing = b
+	p.Cart = &cartPage{JSON: toCartJSON(c, b), Problems: b.Problems}
+	render(w, "cart.html", p)
+}
+
+// httpCartForm: the cart page's form (quantities; "checkout" starts checkout).
+func (s *Service) httpCartForm(w http.ResponseWriter, r *http.Request) {
+	body, err := readBody(w, r)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	in, err := s.parseUpdate(body)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	c, err := s.UpdateCart(r.Context(), s.cartRequest(r), in)
+	if err != nil {
+		writeCartError(w, r, err)
+		return
+	}
+	setCartCookie(w, c)
+	if _, ok := body["checkout"]; ok {
+		s.httpStart(w, r)
+		return
+	}
+	http.Redirect(w, r, "/cart", http.StatusSeeOther)
+}
+
+// httpStart: GET /checkout -> a checkout for the cart.
+func (s *Service) httpStart(w http.ResponseWriter, r *http.Request) {
+	req := s.cartRequest(r)
+	token, err := s.Start(r.Context(), StartInput{Cart: req, IP: httpx.ClientIP(r, s.cfg.ClientIPSource).String(), UserAgent: r.UserAgent()})
+	if errors.Is(err, ErrEmptyCart) {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	http.Redirect(w, r, "/checkouts/"+token, http.StatusSeeOther)
+}
+
+// ---------- checkout page ----------
+
+func (s *Service) checkoutPage(r *http.Request, token string) (page, error) {
+	var p page
+	ctx := r.Context()
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		c, err := loadCheckout(ctx, tx, token, false)
+		if err != nil {
+			return err
+		}
+		p = s.basePage(r, c.Locale)
+		p.Token = token
+		if p.View, err = s.compute(ctx, tx, c); err != nil {
+			return err
+		}
+		return s.fillPage(r, tx, &p)
+	})
+	return p, err
+}
+
+func (s *Service) httpCheckoutPage(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	p, err := s.checkoutPage(r, token)
+	if errors.Is(err, ErrNotFound) {
+		w.WriteHeader(http.StatusNotFound)
+		render(w, "gone.html", s.basePage(r, ""))
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if p.View.Status == "completed" {
+		http.Redirect(w, r, "/checkouts/"+p.Token+"/thank-you", http.StatusSeeOther) //nolint:gosec // p.Token was loaded from the database
+		return
+	}
+	if n := r.URL.Query().Get("payment"); n == "failed" || n == "pending" {
+		p.PaymentNotice = n
+	}
+	render(w, "checkout.html", p)
+}
+
+func (s *Service) httpThankYou(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	p, err := s.checkoutPage(r, token)
+	if errors.Is(err, ErrNotFound) {
+		w.WriteHeader(http.StatusNotFound)
+		render(w, "gone.html", s.basePage(r, ""))
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if p.View.Status != "completed" {
+		http.Redirect(w, r, "/checkouts/"+p.Token, http.StatusSeeOther) //nolint:gosec // p.Token was loaded from the database
+		return
+	}
+	// The pricing the buyer paid (the order's own page arrives with 13).
+	ctx := r.Context()
+	_ = s.inStore(ctx, func(tx db.TenantTx) error {
+		var raw []byte
+		if err := tx.QueryRow(ctx, `SELECT pricing FROM checkouts WHERE token = $1`, token).Scan(&raw); err == nil && len(raw) > 0 {
+			_ = json.Unmarshal(raw, &p.View.Pricing)
+		}
+		if n, ok := s.orders.(OrderNamer); ok && p.View.OrderID != nil {
+			p.OrderName = n.OrderName(ctx, tx, *p.View.OrderID)
+		}
+		return nil
+	})
+	render(w, "thanks.html", p)
+}
+
+// httpBrandCSS serves the store's checkout branding (no inline styles under CSP).
+func (s *Service) httpBrandCSS(w http.ResponseWriter, r *http.Request) {
+	var st Settings
+	ctx := r.Context()
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		var err error
+		st, err = s.settingsIn(ctx, tx)
+		return err
+	})
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/css; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, max-age=60")
+	_, _ = fmt.Fprintf(w, ":root{--accent:%s;--radius:%dpx}\n", st.AccentColor, st.ButtonRadius)
+}
+
+// ---------- JSON API ----------
+
+// apiResponse carries the view and the re-rendered page parts.
+type apiResponse struct {
+	Status    string            `json:"status"`
+	Signature string            `json:"signature"`
+	Blockers  []string          `json:"blockers"`
+	Total     int64             `json:"total"`
+	HTML      map[string]string `json:"html"`
+}
+
+func (s *Service) respondView(w http.ResponseWriter, r *http.Request, token string) {
+	p, err := s.checkoutPage(r, token)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, s.apiOf(p))
+}
+
+func (s *Service) apiOf(p page) apiResponse {
+	return apiResponse{Status: p.View.Status, Signature: p.View.Signature, Blockers: p.View.Blockers, Total: p.View.Pricing.Total,
+		HTML: map[string]string{
+			"summary":  fragment("summary", p),
+			"total":    fragment("summary_total", p),
+			"options":  fragment("options", p),
+			"payment":  fragment("payment", p),
+			"tip":      fragment("tip", p),
+			"pay":      fragment("pay", p),
+			"problems": fragment("problems", p),
+		}}
+}
+
+func (s *Service) httpAPIView(w http.ResponseWriter, r *http.Request) {
+	s.respondView(w, r, chi.URLParam(r, "token"))
+}
+
+func (s *Service) httpAPIUpdate(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	var in UpdateCheckout
+	if err := httpx.DecodeJSON(w, r, &in, 64<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if _, err := s.Update(r.Context(), token, in); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	s.respondView(w, r, token)
+}
+
+func (s *Service) httpAPIComplete(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	var in CompleteInput
+	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	res, err := s.Complete(r.Context(), token, in)
+	var pc *ErrPriceChanged
+	if errors.As(err, &pc) {
+		p, perr := s.checkoutPage(r, token)
+		if perr != nil {
+			httpx.WriteError(w, r, perr)
+			return
+		}
+		body := s.apiOf(p)
+		httpx.WriteJSON(w, http.StatusConflict, map[string]any{"code": "price_changed", "detail": pc.Error(), "view": body})
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, res)
+}
+
+// httpAPIAddress renders the address fields for another country.
+func (s *Service) httpAPIAddress(w http.ResponseWriter, r *http.Request) {
+	prefix := r.URL.Query().Get("prefix")
+	if prefix != "shipping_address" && prefix != "billing_address" {
+		httpx.WriteError(w, r, errs.NotFound("not_found", "Not found."))
+		return
+	}
+	country := strings.ToUpper(r.URL.Query().Get("country"))
+	p, err := s.checkoutPage(r, chi.URLParam(r, "token"))
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	f := addressForm{Prefix: prefix, Address: address.Address{CountryCode: country}, Schema: address.SchemaFor(country), Settings: p.View.Settings}
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"html": fragment("address_fields", formCtx{p, f})})
+}
+
+var _ = shipping.KindPickup

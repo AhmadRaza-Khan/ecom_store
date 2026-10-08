@@ -15,19 +15,19 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ecom-platform/ecom/internal/customers"
+	"github.com/ecom-platform/ecom/internal/app"
 	"github.com/ecom-platform/ecom/internal/identity"
 	"github.com/ecom-platform/ecom/internal/media/mediaproc"
-	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/platform/boot"
 	"github.com/ecom-platform/ecom/internal/platform/config"
+	"github.com/ecom-platform/ecom/internal/platform/crypto"
 	"github.com/ecom-platform/ecom/internal/platform/db"
 	"github.com/ecom-platform/ecom/internal/platform/httpx"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
@@ -46,6 +46,9 @@ type cfg struct {
 	StorefrontPort   string               `env:"STOREFRONT_PUBLIC_PORT"`
 	ClientIPSource   httpx.ClientIPSource `env:"CLIENT_IP_SOURCE" envDefault:"remote_addr"`
 	Argon2           identity.Argon2Params
+	// ENCRYPTION_KEYS decrypt merchants' payment credentials (SkipCash).
+	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"`
+	APIURL         string `env:"API_URL"`
 }
 
 func main() {
@@ -84,19 +87,26 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	accounts := customers.NewService(customers.Config{
-		StorefrontURL: func(handle string) string {
-			return store.StorefrontURLFor(c.StorefrontDomain, c.StorefrontPort, handle)
-		},
-		Argon2:         c.Argon2,
-		ClientIPSource: c.ClientIPSource,
-	}, b.Tenant, nil, jobClient, b.Cache, nil, nil, notify.NewService(b.Tenant, nil, jobClient, b.Cache, nil, nil, b.Log), nil, b.Log)
+	// The same services as the API (cart and checkout price with catalog,
+	// discounts, taxes and shipping); the storefront only mounts buyer routes.
+	keyring, err := crypto.ParseKeyring(c.EncryptionKeys)
+	if err != nil {
+		return fmt.Errorf("ENCRYPTION_KEYS: %w", err)
+	}
+	var platformPool *pgxpool.Pool
+	if b.Platform != nil {
+		platformPool = b.Platform.Pool()
+	}
+	svc := app.Build(app.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, APIURL: c.APIURL}, app.Deps{
+		Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient, Resolver: stores, Storage: storage.New(c.Storage),
+		Argon2: c.Argon2, IPSource: c.ClientIPSource, Keyring: keyring, Log: b.Log})
 
 	shop := chi.NewRouter()
 	shop.Group(func(r chi.Router) {
 		r.Use(tenancy.StorefrontMiddleware(stores))
-		accounts.StorefrontRoutes(r, ratelimit.New(b.Cache))
-		// Placeholder until the Liquid renderer (module 17) is mounted here.
+		svc.Customers.StorefrontRoutes(r, ratelimit.New(b.Cache))
+		svc.Checkout.StorefrontRoutes(r)
+		svc.Payments.StorefrontRoutes(r)
 		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
 			sc, _ := tenancy.FromContext(r.Context())
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")

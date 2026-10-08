@@ -18,7 +18,7 @@ const nav: NavItem[] = [
   { to: "", label: "nav.home", icon: House },
   { to: "/orders", label: "nav.orders", icon: Inbox, perm: "orders.view", soon: true },
   { to: "/draft_orders", label: "nav.drafts", icon: Inbox, perm: "orders.view", soon: true, sub: true },
-  { to: "/checkouts", label: "nav.abandoned", icon: Inbox, perm: "orders.view", soon: true, sub: true },
+  { to: "/orders/abandoned", label: "nav.abandoned", icon: Inbox, perm: "orders.view", sub: true },
   { to: "/products", label: "nav.products", icon: Tag, perm: "products.view" },
   { to: "/collections", label: "nav.collections", icon: Layers, perm: "products.view", sub: true },
   { to: "/inventory", label: "nav.inventory", icon: Package, perm: "inventory.view", sub: true },

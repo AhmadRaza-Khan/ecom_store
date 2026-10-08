@@ -1,0 +1,122 @@
+{{define "checkout.html"}}{{template "head" .}}<title>{{.T "checkout.title"}} · {{.Store.Name}}</title>
+<script src="/checkout-assets/checkout.js?v={{.AssetVersion}}" defer></script>
+</head>
+<body data-token="{{.Token}}" data-currency="{{.View.Currency}}" data-lang="{{.Lang}}"
+      data-msg-error="{{.T "error.generic"}}" data-msg-working="{{.T "pay.working"}}" data-msg-changed="{{.T "pay.changed"}}">
+<div class="layout">
+  <header class="topbar">{{template "brand" .}}</header>
+
+  <details class="mobile-summary">
+    <summary>
+      <span class="toggle">{{.T "summary.show"}}</span>
+      <span class="toggle-hide">{{.T "summary.hide"}}</span>
+      <strong data-fragment="total">{{template "summary_total" .}}</strong>
+    </summary>
+  </details>
+
+  <main class="main">
+    <div class="form-col">
+      {{if eq .PaymentNotice "failed"}}<div class="notice error-notice" role="alert">{{.T "payment.failed"}}</div>{{end}}
+      {{if eq .PaymentNotice "pending"}}<div class="notice" role="status">{{.T "payment.pending"}}</div>{{end}}
+      <div data-fragment="problems">{{template "problems" .}}</div>
+      <form id="checkout" novalidate>
+
+        <section class="block">
+          <div class="block-head">
+            <h2>{{.T "contact.title"}}</h2>
+            {{if not .View.SignedIn}}<a class="small-link" href="/account/login?return_to=/checkouts/{{.Token}}">{{.T "contact.login"}}</a>{{end}}
+          </div>
+          {{$cm := .View.Settings.ContactMethod}}
+          {{if eq $cm "phone"}}
+          <div class="field"><input type="tel" name="phone" id="phone" autocomplete="tel" value="{{.View.Phone}}" placeholder=" " dir="ltr"><label for="phone">{{.T "contact.phone"}}</label></div>
+          {{else if eq $cm "email_or_phone"}}
+          <div class="field"><input type="text" name="email" id="email" autocomplete="email" value="{{if .View.Email}}{{.View.Email}}{{else}}{{.View.Phone}}{{end}}" placeholder=" " dir="ltr" data-email-or-phone><label for="email">{{.T "contact.email_or_phone"}}</label></div>
+          {{else}}
+          <div class="field"><input type="email" name="email" id="email" autocomplete="email" value="{{.View.Email}}" placeholder=" " dir="ltr"><label for="email">{{.T "contact.email"}}</label></div>
+          {{end}}
+          <p class="error" data-error-for="email" hidden></p><p class="error" data-error-for="phone" hidden></p>
+          {{if ne .View.Settings.EmailMarketing "hidden"}}
+          <label class="check"><input type="checkbox" name="marketing_email" {{if .View.MarketingEmail}}checked{{end}}> {{.T "contact.marketing"}}</label>
+          {{end}}
+          {{if ne .View.Settings.SMSMarketing "hidden"}}
+          <label class="check"><input type="checkbox" name="marketing_sms" {{if .View.MarketingSMS}}checked{{end}}> {{.T "contact.marketing_sms"}}</label>
+          {{end}}
+        </section>
+
+        {{if .View.Pricing.RequiresShipping}}
+        <section class="block">
+          <h2>{{.T "delivery.title"}}</h2>
+          {{if .View.PickupOptions}}
+          <div class="segmented" role="radiogroup">
+            <label class="seg"><input type="radio" name="delivery_method" value="shipping" {{if eq .View.DeliveryMethod "shipping"}}checked{{end}}><span>{{.T "delivery.ship"}}</span></label>
+            <label class="seg"><input type="radio" name="delivery_method" value="pickup" {{if eq .View.DeliveryMethod "pickup"}}checked{{end}}><span>{{.T "delivery.pickup"}}</span></label>
+          </div>
+          {{end}}
+          {{if eq .View.DeliveryMethod "shipping"}}
+          <div class="address" data-address="shipping_address">
+            <div class="field select"><select name="shipping_address[country_code]" id="shipping_country" autocomplete="shipping country" data-country>
+              {{$cur := .Shipping.Address.CountryCode}}{{range .Countries}}<option value="{{.Code}}" {{if eq .Code $cur}}selected{{end}}>{{.Name}}</option>{{end}}
+            </select><label for="shipping_country">{{.T "address.country"}}</label></div>
+            <div data-address-fields="shipping_address">{{template "address_fields" .ShippingForm}}</div>
+          </div>
+          {{end}}
+        </section>
+        {{end}}
+
+        {{if .View.Pricing.RequiresShipping}}
+        <section class="block">
+          <h2>{{if eq .View.DeliveryMethod "pickup"}}{{.T "pickup.title"}}{{else}}{{.T "shipping.title"}}{{end}}</h2>
+          <div data-fragment="options">{{template "options" .}}</div>
+        </section>
+        {{end}}
+
+        <section class="block">
+          <h2>{{.T "payment.title"}}</h2>
+          <p class="muted small">{{.T "payment.secure"}}</p>
+          <div data-fragment="payment">{{template "payment" .}}</div>
+          <h3>{{.T "billing.title"}}</h3>
+          {{if and .View.Pricing.RequiresShipping (eq .View.DeliveryMethod "shipping")}}
+          <label class="check"><input type="checkbox" name="billing_same" {{if .View.BillingSame}}checked{{end}} data-billing-toggle> {{.T "billing.same"}}</label>
+          {{end}}
+          <div class="address" data-address="billing_address" {{if and .View.Pricing.RequiresShipping (eq .View.DeliveryMethod "shipping") .View.BillingSame}}hidden{{end}}>
+            <div class="field select"><select name="billing_address[country_code]" id="billing_country" autocomplete="billing country" data-country>
+              {{$bcur := .Billing.Address.CountryCode}}{{range .Countries}}<option value="{{.Code}}" {{if eq .Code $bcur}}selected{{end}}>{{.Name}}</option>{{end}}
+            </select><label for="billing_country">{{.T "address.country"}}</label></div>
+            <div data-address-fields="billing_address">{{template "address_fields" .BillingForm}}</div>
+          </div>
+        </section>
+
+        {{if .View.Settings.TippingEnabled}}
+        <section class="block">
+          <h2>{{.T "tip.title"}}</h2>
+          <p class="muted small">{{.T "tip.intro"}}</p>
+          <div data-fragment="tip">{{template "tip" .}}</div>
+        </section>
+        {{end}}
+
+        {{if .View.Settings.OrderNotes}}
+        <section class="block">
+          <div class="field"><textarea name="note" id="note" rows="2" placeholder=" " maxlength="5000">{{.View.Note}}</textarea><label for="note">{{.T "note.label"}}</label></div>
+        </section>
+        {{end}}
+
+        {{if .View.Settings.TermsCheckbox}}
+        <label class="check"><input type="checkbox" name="terms_accepted" data-terms> {{.T "terms.agree"}}</label>
+        <p class="error" data-error-for="terms_accepted" hidden></p>
+        {{end}}
+
+        <p class="error banner" data-form-error role="alert" hidden></p>
+        <div data-fragment="pay">{{template "pay" .}}</div>
+      </form>
+      <footer class="legal">
+        <a href="/policies/refund-policy">{{.T "footer.refund"}}</a>
+        <a href="/policies/shipping-policy">{{.T "footer.shipping"}}</a>
+        <a href="/policies/privacy-policy">{{.T "footer.privacy"}}</a>
+        <a href="/policies/terms-of-service">{{.T "footer.terms"}}</a>
+      </footer>
+    </div>
+  </main>
+
+  <aside class="summary-col" data-fragment="summary">{{template "summary" .}}</aside>
+</div>
+</body></html>{{end}}
