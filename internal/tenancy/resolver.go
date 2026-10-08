@@ -133,7 +133,7 @@ func (r *Resolver) query(ctx context.Context, sql string, arg any) (StoreContext
 	var status string
 	var orgID *uuid.UUID
 	err := r.pool.QueryRow(ctx, sql, arg).Scan(
-		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development, &sc.Country)
+		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development, &sc.Country, &sc.PrimaryHost)
 	if orgID != nil {
 		sc.OrgID = *orgID
 	}

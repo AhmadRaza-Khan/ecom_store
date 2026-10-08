@@ -1,0 +1,9 @@
+{%- if localization.available_languages.size > 1 -%}
+<div class="lang-links {{ class }}">
+  {%- for l in localization.available_languages -%}
+    {%- unless l.iso_code == request.locale.iso_code -%}
+      <a href="{% unless l.primary %}/{{ l.iso_code }}{% endunless %}{{ request.path }}" hreflang="{{ l.iso_code }}" lang="{{ l.iso_code }}" class="lang-link">{{ l.endonym_name }}</a>
+    {%- endunless -%}
+  {%- endfor -%}
+</div>
+{%- endif -%}

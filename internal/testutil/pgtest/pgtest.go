@@ -25,6 +25,8 @@ import (
 
 	ecomdb "github.com/ecom-platform/ecom/db"
 	"github.com/ecom-platform/ecom/internal/platform/db/migrate"
+	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/ecom-platform/ecom/themes"
 )
 
 // Image matches deploy/compose (Postgres 17 + PostGIS).
@@ -113,6 +115,15 @@ func start() error {
 	_ = m.Close()
 	if err != nil {
 		return fmt.Errorf("migrate template: %w", err)
+	}
+	// First-party themes, as `migrate up` loads them.
+	conn, err := pgx.Connect(ctx, roleURL("ecom_owner", templateDB))
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+	if _, err := themepkg.LoadLibrary(ctx, conn, themes.FS); err != nil {
+		return fmt.Errorf("theme library: %w", err)
 	}
 	return nil
 }

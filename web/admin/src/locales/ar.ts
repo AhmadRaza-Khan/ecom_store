@@ -6,6 +6,8 @@ import taxAr from "./tax.ar";
 import discountsAr from "./discounts.ar";
 import shippingAr from "./shipping.ar";
 import checkoutAr from "./checkout.ar";
+import themesAr from "./themes.ar";
+import ordersAr from "./orders.ar";
 import paymentsAr from "./payments.ar";
 
 const ar: Record<Key, string> = {
@@ -17,6 +19,8 @@ const ar: Record<Key, string> = {
   ...shippingAr,
   ...checkoutAr,
   ...paymentsAr,
+  ...ordersAr,
+  ...themesAr,
   "app.name": "ecom",
   "common.save": "حفظ",
   "common.discard": "تجاهل",
@@ -265,6 +269,9 @@ const ar: Record<Key, string> = {
   "notif.type.trial_ended": "انتهاء الفترة التجريبية",
   "notif.type.collaborator_request": "طلبات التعاون",
   "notif.type.transfer_accepted": "قبول نقل المتجر",
+  "notif.type.shipping_update": "تحديثات الشحن للعملاء",
+  "notif.type.out_for_delivery": "خرج للتوصيل (العملاء)",
+  "notif.type.delivered": "تم التوصيل (العملاء)",
   "notif.status.queued": "في الانتظار",
   "notif.status.sent": "أُرسلت",
   "notif.status.delivered": "وصلت",

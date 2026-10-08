@@ -71,7 +71,9 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 
 	r.Group(func(r chi.Router) {
 		r.Use(pageHeaders)
-		r.Get("/cart", s.httpCartPage)
+		if !s.themedCart { // the storefront theme renders /cart (module 18)
+			r.Get("/cart", s.httpCartPage)
+		}
 		r.Post("/cart", s.httpCartForm)
 		r.Get("/checkout", s.httpStart)
 		r.Get("/checkouts/{token}", s.httpCheckoutPage)

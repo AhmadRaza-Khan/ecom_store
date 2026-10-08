@@ -1,0 +1,30 @@
+{%- assign product = section.settings.product | default: collections.all.products.first -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width product product--featured">
+    {%- if product -%}
+      <div class="product__media">
+        {%- assign img = product.featured_media -%}
+        {%- if img -%}{{ img | image_url: width: 1100 | image_tag: sizes: '(min-width: 990px) 50vw, 100vw', alt: product.title }}{%- else -%}{{ 'product-2' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+      </div>
+      <product-info class="product__info" data-section="{{ section.id }}" data-url="{{ product.url }}">
+        {% content_for 'blocks', closest.product: product %}
+        <a href="{{ product.url }}" class="link">{{ 'products.product.view_full_details' | t }} {% render 'icon', name: 'arrow', class: 'flip-rtl' %}</a>
+      </product-info>
+    {%- else -%}
+      <div class="product__media">{{ 'product-2' | placeholder_svg_tag: 'placeholder' }}</div>
+      <div class="product__info"><h2 class="h2">{{ 'sections.featured_product.example' | t }}</h2></div>
+    {%- endif -%}
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Featured product",
+  "tag": "section",
+  "settings": [
+    { "type": "product", "id": "product", "label": "Product" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Featured product", "blocks": [{ "type": "product-title", "settings": { "link": true } }, { "type": "product-price" }, { "type": "variant-picker" }, { "type": "buy-buttons", "settings": { "buy_now": false } }] }]
+}
+{% endschema %}

@@ -49,6 +49,13 @@ const ShippingSettings = lazyRouteComponent(() => import("./routes/settings/Ship
 const ShippingProfileEditor = lazyRouteComponent(() => import("./routes/settings/ShippingProfile"), "ShippingProfileEditor");
 const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/LocalDelivery"), "LocalDeliveryEditor");
 const CheckoutSettingsPage = lazyRouteComponent(() => import("./routes/settings/CheckoutSettings"), "CheckoutSettingsPage");
+const ThemesPage = lazyRouteComponent(() => import("./routes/online-store/Themes"), "ThemesPage");
+const OrderList = lazyRouteComponent(() => import("./routes/orders/OrderList"), "OrderList");
+const OrderDetail = lazyRouteComponent(() => import("./routes/orders/OrderDetail"), "OrderDetail");
+const FulfillOrder = lazyRouteComponent(() => import("./routes/orders/Fulfill"), "FulfillOrder");
+const RefundOrder = lazyRouteComponent(() => import("./routes/orders/Refund"), "RefundOrder");
+const DraftOrderList = lazyRouteComponent(() => import("./routes/orders/DraftOrders"), "DraftOrderList");
+const DraftOrderEditor = lazyRouteComponent(() => import("./routes/orders/DraftOrders"), "DraftOrderEditor");
 const AbandonedCheckoutList = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutList");
 const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutDetail");
 const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
@@ -123,6 +130,14 @@ const routeTree = root.addChildren([
         (typeof s.type === "string" && ["product", "order", "bxgy", "shipping"].includes(s.type) ? { type: s.type as "product" } : {}) }),
     createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
+    r("/online-store/themes", ThemesPage, store),
+    r("/orders", OrderList, store),
+    r("/orders/$orderId", OrderDetail, store),
+    createRoute({ getParentRoute: () => store, path: "/orders/$orderId/fulfill", component: FulfillOrder,
+      validateSearch: (s: Record<string, unknown>): { fo?: string } => (typeof s.fo === "string" ? { fo: s.fo } : {}) }),
+    r("/orders/$orderId/refund", RefundOrder, store),
+    r("/draft_orders", DraftOrderList, store),
+    r("/draft_orders/$draftId", DraftOrderEditor, store),
     r("/orders/abandoned", AbandonedCheckoutList, store),
     r("/orders/abandoned/$checkoutId", AbandonedCheckoutDetail, store),
     r("/customers/segments", SegmentList, store),

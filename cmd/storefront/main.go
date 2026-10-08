@@ -28,6 +28,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
 	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/ecom-platform/ecom/internal/render"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
 
@@ -101,17 +102,22 @@ func run() error {
 		Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient, Resolver: stores, Storage: storage.New(c.Storage),
 		Argon2: c.Argon2, IPSource: c.ClientIPSource, Keyring: keyring, Log: b.Log})
 
+	mediaBase := "https://" + c.MediaHost
+	if c.StorefrontPort != "" && c.StorefrontPort != "443" {
+		mediaBase += ":" + c.StorefrontPort
+	}
+	renderer := render.New(render.Config{MediaBaseURL: mediaBase, Signer: mediaproc.Signer{Key: signingKey}, Argon2: c.Argon2, IPSource: c.ClientIPSource},
+		b.Tenant, svc.Themes, svc.Media, svc.Checkout, svc.Customers, ratelimit.New(b.Cache), b.Log)
+
 	shop := chi.NewRouter()
+	shop.Use(render.LocaleMiddleware)
 	shop.Group(func(r chi.Router) {
 		r.Use(tenancy.StorefrontMiddleware(stores))
 		svc.Customers.StorefrontRoutes(r, ratelimit.New(b.Cache))
 		svc.Checkout.StorefrontRoutes(r)
 		svc.Payments.StorefrontRoutes(r)
-		r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-			sc, _ := tenancy.FromContext(r.Context())
-			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			_, _ = fmt.Fprintf(w, "%s (%s): storefront renderer arrives in module 17\n", sc.Name, sc.Handle)
-		})
+		// The theme renders everything else (module 18): mounted last.
+		renderer.Routes(r)
 	})
 
 	r := httpx.NewRouter("storefront", b.Log, b.Health)

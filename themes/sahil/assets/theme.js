@@ -1,0 +1,407 @@
+/* Sahil theme — small vanilla web components. No dependencies. */
+(() => {
+  const strings = (() => { try { return JSON.parse(document.getElementById('ThemeStrings').textContent); } catch { return {}; } })();
+  const decimals = (c) => (['KWD', 'BHD', 'OMR', 'JOD', 'IQD', 'LYD', 'TND'].includes(c) ? 3 : ['JPY', 'KRW'].includes(c) ? 0 : 2);
+  const symbols = { USD: '$', EUR: '€', GBP: '£' };
+  // Same format as the server's money filter: "QAR 1,234.50".
+  const money = (minor, cur = strings.currency || 'QAR') => {
+    const d = decimals(cur);
+    const n = (minor / 10 ** d).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return symbols[cur] ? symbols[cur] + n : `${cur} ${n}`;
+  };
+  const sectionsURL = (ids) => `${location.pathname}?sections=${ids.join(',')}`;
+  const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
+  const fetchJSON = async (url, opts = {}) => {
+    const res = await fetch(url, { headers: { Accept: 'application/json', ...(opts.body && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}) }, ...opts });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.description || data.message || strings.error);
+    return data;
+  };
+
+  // ---------- cart ----------
+  const cart = {
+    async refresh() {
+      const data = await fetchJSON('/cart.js');
+      document.querySelectorAll('[data-cart-count]').forEach((el) => { el.textContent = data.item_count; el.classList.toggle('is-empty', !data.item_count); });
+      const drawer = document.querySelector('cart-drawer');
+      const page = document.querySelector('[data-cart-page]');
+      const ids = [];
+      if (drawer) ids.push('cart-drawer');
+      if (page) ids.push('template--main');
+      if (ids.length) {
+        const html = await fetchJSON(sectionsURL(ids));
+        if (drawer && html['cart-drawer']) {
+          const fresh = parse(html['cart-drawer']).querySelector('cart-drawer');
+          if (fresh) drawer.replaceChildren(...fresh.childNodes);
+        }
+        if (page && html['template--main']) {
+          const fresh = parse(html['template--main']).querySelector('[data-cart-page]');
+          if (fresh) page.replaceChildren(...fresh.childNodes);
+        }
+      }
+      return data;
+    },
+    async add(form) {
+      const body = new FormData(form);
+      const qty = document.querySelector(`input[name="quantity"][form="${form.id}"]`);
+      if (qty && !body.has('quantity')) body.set('quantity', qty.value);
+      await fetchJSON('/cart/add.js', { method: 'POST', body });
+      await this.refresh();
+      this.open();
+    },
+    async change(line, quantity) {
+      await fetchJSON('/cart/change.js', { method: 'POST', body: JSON.stringify({ line, quantity }) });
+      await this.refresh();
+    },
+    open() {
+      const drawer = document.querySelector('cart-drawer');
+      if (drawer && document.body.dataset.cartType === 'drawer') drawer.open();
+      else if (!document.querySelector('[data-cart-page]')) location.href = strings.rootUrl.replace(/\/$/, '') + '/cart';
+    },
+  };
+  window.EcomCart = cart;
+
+  class CartDrawer extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) this.close(); });
+      this.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.close(); });
+    }
+    open() {
+      this.hidden = false;
+      document.body.style.overflow = 'hidden';
+      this.previous = document.activeElement;
+      requestAnimationFrame(() => this.querySelector('[data-close].icon-button')?.focus());
+    }
+    close() { this.hidden = true; document.body.style.overflow = ''; this.previous?.focus?.(); }
+  }
+  customElements.define('cart-drawer', CartDrawer);
+
+  document.addEventListener('click', (e) => {
+    const toggle = e.target.closest('[data-cart-toggle]');
+    if (toggle && document.querySelector('cart-drawer') && document.body.dataset.cartType === 'drawer') {
+      e.preventDefault();
+      document.querySelector('cart-drawer').open();
+    }
+    const remove = e.target.closest('[data-cart-remove]');
+    if (remove) {
+      const item = remove.closest('.cart-item');
+      item.classList.add('is-updating');
+      cart.change(Number(item.dataset.line), 0).catch((err) => { item.classList.remove('is-updating'); alert(err.message); });
+    }
+  });
+  let qtyTimer;
+  document.addEventListener('change', (e) => {
+    const input = e.target.closest('[data-cart-quantity]');
+    if (!input) return;
+    const item = input.closest('.cart-item');
+    clearTimeout(qtyTimer);
+    qtyTimer = setTimeout(() => {
+      item.classList.add('is-updating');
+      cart.change(Number(item.dataset.line), Math.max(0, Number(input.value) || 0)).catch((err) => { item.classList.remove('is-updating'); alert(err.message); });
+    }, 300);
+  });
+
+  // ---------- product forms ----------
+  document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('[data-product-form]');
+    if (!form || !window.fetch) return;
+    e.preventDefault();
+    const button = form.querySelector('[data-add-button], button[type="submit"]') || document.querySelector(`[form="${form.id}"][data-add-button]`);
+    const error = form.querySelector('[data-form-error]');
+    button?.classList.add('is-loading');
+    if (error) error.hidden = true;
+    try {
+      await cart.add(form);
+      document.getElementById('QuickView')?.close();
+    } catch (err) {
+      if (error) { error.textContent = err.message; error.hidden = false; } else alert(err.message);
+    } finally {
+      button?.classList.remove('is-loading');
+    }
+  });
+  document.addEventListener('click', async (e) => {
+    const buy = e.target.closest('[data-buy-now]');
+    if (!buy) return;
+    const form = buy.closest('form');
+    buy.classList.add('is-loading');
+    try {
+      const body = new FormData(form);
+      const qty = document.querySelector(`input[name="quantity"][form="${form.id}"]`);
+      if (qty) body.set('quantity', qty.value);
+      await fetchJSON('/cart/add.js', { method: 'POST', body });
+      location.href = '/checkout';
+    } catch (err) {
+      buy.classList.remove('is-loading');
+      alert(err.message);
+    }
+  });
+
+  class QuantityInput extends HTMLElement {
+    connectedCallback() {
+      this.input = this.querySelector('input');
+      this.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const min = Number(this.input.min || 0);
+        const max = this.input.max ? Number(this.input.max) : Infinity;
+        const v = Number(this.input.value) || 0;
+        this.input.value = Math.min(max, Math.max(min, b.name === 'plus' ? v + 1 : v - 1));
+        this.input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+  }
+  customElements.define('quantity-input', QuantityInput);
+
+  // Variant picker: picks the variant matching the selected options and
+  // updates price, stock, buttons, image and the URL (no reload).
+  class VariantPicker extends HTMLElement {
+    connectedCallback() {
+      this.info = this.closest('product-info');
+      this.json = (() => { try { return JSON.parse(this.info?.querySelector('[data-product-json]')?.textContent || 'null'); } catch { return null; } })();
+      this.addEventListener('change', () => this.update());
+    }
+    selected() {
+      const out = [];
+      this.querySelectorAll('fieldset').forEach((fs, i) => {
+        const checked = fs.querySelector('input:checked') || fs.querySelector('select');
+        out[i] = checked?.value;
+        const label = fs.querySelector('[data-selected-value]');
+        if (label) label.textContent = checked?.value || '';
+      });
+      return out;
+    }
+    update() {
+      if (!this.json) return;
+      const opts = this.selected();
+      const v = this.json.variants.find((x) => (x.options || []).every((o, i) => o === opts[i]));
+      const scope = this.info.closest('.section') || document;
+      const add = scope.querySelectorAll('[data-add-button]');
+      const idInput = this.info.querySelector('[data-variant-id]');
+      if (!v) {
+        add.forEach((b) => { b.disabled = true; b.textContent = strings.unavailable; });
+        return;
+      }
+      if (idInput) idInput.value = v.id;
+      add.forEach((b) => { b.disabled = !v.available; b.textContent = v.available ? strings.addToCart : strings.soldOut; });
+      this.info.querySelector('[data-buy-now]')?.toggleAttribute('hidden', !v.available);
+      scope.querySelectorAll('[data-price]').forEach((el) => {
+        const sale = v.compare_at_price && v.compare_at_price > v.price;
+        el.classList.toggle('price--sale', !!sale);
+        el.classList.toggle('price--sold-out', !v.available);
+        el.innerHTML = `<span class="price__current">${money(v.price)}</span>${sale ? `<s class="price__compare">${money(v.compare_at_price)}</s>` : ''}`;
+      });
+      const sku = this.info.querySelector('[data-sku]');
+      if (sku) { sku.textContent = v.sku || ''; sku.parentElement.hidden = !v.sku; }
+      const stock = this.info.querySelector('[data-stock]');
+      if (stock) stock.querySelector('.stock__dot')?.classList.toggle('stock__dot--out', !v.available);
+      if (v.featured_media_id || v.image_id) document.dispatchEvent(new CustomEvent('variant:media', { detail: { id: v.featured_media_id || v.image_id } }));
+      if (this.info.dataset.updateUrl !== 'true') history.replaceState(null, '', `${this.info.dataset.url}?variant=${v.id}`);
+    }
+  }
+  customElements.define('variant-picker', VariantPicker);
+
+  class MediaGallery extends HTMLElement {
+    connectedCallback() {
+      this.list = this.querySelector('[data-gallery]');
+      this.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-thumb]');
+        if (t) this.show(t.dataset.thumb);
+      });
+      document.addEventListener('variant:media', (e) => this.show(e.detail.id));
+    }
+    show(id) {
+      const item = this.querySelector(`[data-media-id="${CSS.escape(String(id))}"]`);
+      if (!item) return;
+      this.list.scrollTo({ left: item.offsetLeft - this.list.offsetLeft, behavior: 'smooth' });
+      if (getComputedStyle(this.list).display === 'grid') item.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      this.querySelectorAll('[data-thumb]').forEach((b) => b.setAttribute('aria-current', b.dataset.thumb === String(id)));
+    }
+  }
+  customElements.define('media-gallery', MediaGallery);
+
+  class ProductInfo extends HTMLElement {}
+  customElements.define('product-info', ProductInfo);
+
+  // Sticky add to cart: shows once the main button scrolls away.
+  class StickyCart extends HTMLElement {
+    connectedCallback() {
+      const form = document.getElementById(this.dataset.form);
+      const target = form?.querySelector('[data-add-button]');
+      if (!target || !('IntersectionObserver' in window)) return;
+      new IntersectionObserver(([e]) => { this.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(target);
+    }
+  }
+  customElements.define('sticky-cart', StickyCart);
+
+  // Quick view: the product page's quick-view template, in a dialog.
+  const quick = document.getElementById('QuickView');
+  document.addEventListener('click', async (e) => {
+    const trigger = e.target.closest('[data-quick-view]');
+    if (!trigger || !quick?.showModal) return;
+    e.preventDefault();
+    trigger.classList.add('is-loading');
+    try {
+      const res = await fetch(`${trigger.dataset.quickView}?view=quick-view`);
+      const doc = parse(await res.text());
+      quick.querySelector('[data-body]').replaceChildren(...doc.body.childNodes);
+      quick.showModal();
+    } finally {
+      trigger.classList.remove('is-loading');
+    }
+  });
+  quick?.addEventListener('click', (e) => { if (e.target === quick || e.target.closest('[data-close]')) quick.close(); });
+
+  // ---------- header: search, menu ----------
+  const modal = document.querySelector('[data-search-modal]');
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-search]') && modal) {
+      modal.hidden = false;
+      modal.querySelector('input')?.focus();
+    }
+    if (e.target.closest('[data-close-search]') && modal) modal.hidden = true;
+    const closeDetails = e.target.closest('[data-close-details]');
+    if (closeDetails) closeDetails.closest('details').open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (modal && !modal.hidden) modal.hidden = true;
+    document.querySelectorAll('details[open][data-menu-drawer]').forEach((d) => { d.open = false; });
+  });
+  const predictive = modal?.querySelector('[data-predictive]');
+  if (predictive) {
+    let timer, ctrl;
+    predictive.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const q = predictive.value.trim();
+        const box = modal.querySelector('[data-predictive-results]');
+        if (q.length < 2) { box.innerHTML = ''; return; }
+        ctrl?.abort();
+        ctrl = new AbortController();
+        try {
+          const res = await fetch(`${strings.rootUrl.replace(/\/$/, '')}/search/suggest?q=${encodeURIComponent(q)}&section_id=predictive-search`, { signal: ctrl.signal });
+          box.innerHTML = await res.text();
+        } catch { /* aborted */ }
+      }, 220);
+    });
+  }
+
+  // ---------- small components ----------
+  class SlideShow extends HTMLElement {
+    connectedCallback() {
+      this.track = this.querySelector('[data-track]');
+      this.slides = [...this.track.children];
+      this.dots = [...this.querySelectorAll('[data-dot]')];
+      const rtl = document.dir === 'rtl' ? -1 : 1;
+      const go = (i) => {
+        this.index = (i + this.slides.length) % this.slides.length;
+        this.track.scrollTo({ left: this.slides[this.index].offsetLeft * (rtl < 0 ? 1 : 1) - this.track.offsetLeft, behavior: 'smooth' });
+        this.dots.forEach((d, j) => d.setAttribute('aria-current', j === this.index));
+      };
+      this.index = 0;
+      this.dots[0]?.setAttribute('aria-current', 'true');
+      this.querySelector('[data-next]')?.addEventListener('click', () => go(this.index + 1));
+      this.querySelector('[data-prev]')?.addEventListener('click', () => go(this.index - 1));
+      this.dots.forEach((d) => d.addEventListener('click', () => go(Number(d.dataset.dot))));
+      if (this.dataset.autoplay === 'true' && this.slides.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const ms = Number(this.dataset.speed || 6) * 1000;
+        let t = setInterval(() => go(this.index + 1), ms);
+        this.addEventListener('pointerenter', () => clearInterval(t));
+        this.addEventListener('pointerleave', () => { t = setInterval(() => go(this.index + 1), ms); });
+      }
+    }
+  }
+  customElements.define('slide-show', SlideShow);
+
+  document.querySelectorAll('[data-rotate]').forEach((track) => {
+    const items = [...track.children];
+    if (items.length < 2) return;
+    let i = 0;
+    setInterval(() => {
+      items[i].classList.remove('is-active');
+      i = (i + 1) % items.length;
+      items[i].classList.add('is-active');
+    }, Number(track.dataset.rotate || 5) * 1000);
+  });
+
+  class LazyVideo extends HTMLElement {
+    connectedCallback() {
+      this.querySelector('button')?.addEventListener('click', () => {
+        const f = document.createElement('iframe');
+        f.src = this.dataset.src;
+        f.allow = 'autoplay; encrypted-media; picture-in-picture';
+        f.allowFullscreen = true;
+        f.title = this.querySelector('img')?.alt || 'Video';
+        this.append(f);
+        this.querySelector('button').remove();
+      }, { once: true });
+    }
+  }
+  customElements.define('lazy-video', LazyVideo);
+
+  class CountDown extends HTMLElement {
+    connectedCallback() {
+      const end = new Date(this.dataset.ends).getTime();
+      if (Number.isNaN(end)) return;
+      const set = (k, v) => { const el = this.querySelector(`[data-${k}]`); if (el) el.textContent = String(v).padStart(2, '0'); };
+      const tick = () => {
+        const s = Math.max(0, Math.floor((end - Date.now()) / 1000));
+        set('days', Math.floor(s / 86400)); set('hours', Math.floor(s / 3600) % 24); set('minutes', Math.floor(s / 60) % 60); set('seconds', s % 60);
+        if (s === 0) { clearInterval(this.t); this.querySelector('.countdown__units').hidden = true; this.querySelector('.countdown__done').hidden = false; }
+      };
+      tick();
+      this.t = setInterval(tick, 1000);
+    }
+    disconnectedCallback() { clearInterval(this.t); }
+  }
+  customElements.define('count-down', CountDown);
+
+  // Delivery estimate: "Order within 3h 20m to get it Sunday 12 Oct".
+  class DeliveryEstimate extends HTMLElement {
+    connectedCallback() {
+      const cutoff = Number(this.dataset.cutoff || 14);
+      const days = Number(this.dataset.days || 1);
+      const skipFriday = this.dataset.friday === 'true';
+      const now = new Date();
+      const end = new Date(now);
+      end.setHours(cutoff, 0, 0, 0);
+      const late = now >= end;
+      if (late) end.setDate(end.getDate() + 1);
+      const date = new Date(end);
+      for (let added = 0; added < days || (skipFriday && date.getDay() === 5);) {
+        date.setDate(date.getDate() + 1);
+        if (!(skipFriday && date.getDay() === 5)) added++;
+      }
+      if (skipFriday && date.getDay() === 5) date.setDate(date.getDate() + 1);
+      const mins = Math.max(1, Math.round((end - now) / 60000));
+      this.querySelector('[data-countdown]').textContent = `${Math.floor(mins / 60)}h ${mins % 60}m`;
+      this.querySelector('[data-date]').textContent = date.toLocaleDateString(document.documentElement.lang, { weekday: 'long', day: 'numeric', month: 'short' });
+    }
+  }
+  customElements.define('delivery-estimate', DeliveryEstimate);
+
+  class ProductRecommendations extends HTMLElement {
+    connectedCallback() {
+      if (this.querySelector('.grid') || !('IntersectionObserver' in window)) return;
+      const io = new IntersectionObserver(async ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        const html = await (await fetch(this.dataset.url)).text();
+        const fresh = parse(html).querySelector('product-recommendations');
+        if (fresh?.innerHTML.trim()) this.innerHTML = fresh.innerHTML;
+      }, { rootMargin: '0px 0px 400px 0px' });
+      io.observe(this);
+    }
+  }
+  customElements.define('product-recommendations', ProductRecommendations);
+
+  document.addEventListener('click', (e) => {
+    const share = e.target.closest('[data-share]');
+    if (share && navigator.share) {
+      e.preventDefault();
+      navigator.share({ title: share.dataset.title, url: share.dataset.url }).catch(() => {});
+    } else if (share) {
+      navigator.clipboard?.writeText(share.dataset.url);
+    }
+  });
+})();

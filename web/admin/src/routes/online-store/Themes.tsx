@@ -1,0 +1,241 @@
+import { useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Code2, Eye, MoreHorizontal, Paintbrush, Palette, Upload } from "lucide-react";
+import { API_URL, ApiError, api, download, isAuthPrompt, storePath } from "../../lib/api";
+import { accessToken } from "../../lib/auth";
+import { useI18n } from "../../lib/i18n";
+import { useStore } from "../../lib/store";
+import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
+import { MenuButton } from "../../components/FilterPill";
+import type { Key } from "../../locales/en";
+
+type Theme = {
+  id: string; name: string; role: "main" | "unpublished" | "development"; source: "library" | "upload" | "duplicate";
+  library_key?: string; library_version?: string; latest_version?: string; update_available: boolean; version: number;
+  created_at: string; updated_at: string;
+};
+type LibraryTheme = { key: string; name: string; version: string; description: string; author: string; default: boolean };
+
+// A theme's preview card: a stylised storefront in the theme's colours
+// (screenshots come with the visual editor, module 20).
+function ThemeArt({ name, live }: { name: string; live?: boolean }) {
+  return (
+    <div className={cx("relative overflow-hidden rounded-lg ring-1 ring-stone-200", live ? "aspect-[16/10]" : "aspect-[16/11]")} style={{ background: "#FBF8F3" }} aria-hidden>
+      <div className="flex h-[12%] items-center justify-between px-[6%]" style={{ background: "#1F1B16" }}>
+        <span className="h-[30%] w-[22%] rounded-sm bg-[#FBF8F3]/70" />
+        <span className="flex gap-[4%] w-[30%] justify-end"><span className="h-1.5 w-1.5 rounded-full bg-[#FBF8F3]/70" /><span className="h-1.5 w-1.5 rounded-full bg-[#FBF8F3]/70" /></span>
+      </div>
+      <div className="relative mx-[6%] mt-[5%] h-[40%] overflow-hidden rounded-md" style={{ background: "linear-gradient(135deg,#d9c3a5,#8a5a3b)" }}>
+        <span className="absolute bottom-[14%] start-[6%] h-[14%] w-[44%] rounded-sm bg-white/80" />
+        <span className="absolute bottom-[34%] start-[6%] h-[10%] w-[30%] rounded-sm bg-white/50" />
+      </div>
+      <div className="mx-[6%] mt-[4%] grid grid-cols-4 gap-[3%]">
+        {[0, 1, 2, 3].map((i) => <span key={i} className="aspect-[3/4] rounded-[3px]" style={{ background: ["#EFE7DA", "#E5D7C3", "#D9C3A5", "#EFE7DA"][i] }} />)}
+      </div>
+      <span className="absolute bottom-2 end-3 font-serif text-xs text-stone-500">{name}</span>
+    </div>
+  );
+}
+
+async function uploadZip(storeId: string, file: File) {
+  const res = await fetch(API_URL + storePath(storeId, "/themes/upload"), {
+    method: "POST", body: file, headers: { "Content-Type": "application/zip", Authorization: `Bearer ${await accessToken()}` },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body);
+  return body as Theme;
+}
+
+// Shopify: Online Store > Themes — the live theme on top, the theme library
+// (installed, unpublished themes) below, and "Add theme".
+export function ThemesPage() {
+  const { t, relative } = useI18n();
+  const { id, can, summary } = useStore();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [modal, setModal] = useState<"" | "library" | { rename: Theme }>("");
+  const [problems, setProblems] = useState<string[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const themes = useQuery({ queryKey: ["store", id, "themes"], enabled: !!id, queryFn: () => api<{ data: Theme[] }>(storePath(id!, "/themes")).then((r) => r.data) });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["store", id, "themes"] });
+  const fail = (e: Error) => {
+    if (isAuthPrompt(e)) return;
+    if (e instanceof ApiError && e.errors.length) setProblems(e.errors.map((x) => x.message ?? x.field));
+    toast(e.message, true);
+  };
+  const act = useMutation({
+    mutationFn: ({ path, method, body }: { path: string; method?: string; body?: unknown; done: string }) =>
+      api(storePath(id!, path), { method: method ?? "POST", body: body ?? {} }),
+    onSuccess: (_, v) => { toast(v.done); setProblems([]); invalidate(); },
+    onError: fail,
+  });
+  const upload = useMutation({
+    mutationFn: (f: File) => uploadZip(id!, f),
+    onSuccess: (th) => { toast(t("themes.uploaded", { name: th.name })); setProblems([]); invalidate(); },
+    onError: fail,
+  });
+  const preview = useMutation({
+    mutationFn: (themeId: string) => api<{ url: string }>(storePath(id!, `/themes/${themeId}/preview`), { body: {} }),
+    onSuccess: (p) => window.open(p.url, "_blank", "noopener"),
+    onError: fail,
+  });
+
+  const publish = can("online_store.themes.publish");
+  const live = themes.data?.find((th) => th.role === "main");
+  const others = themes.data?.filter((th) => th.role !== "main") ?? [];
+  const storefront = summary.data?.storefront_url;
+
+  const menu = (th: Theme) => (
+    <MenuButton label={<MoreHorizontal className="size-4" />}>
+      {(close) => {
+        const item = (label: string, run: () => void, critical = false) => (
+          <button key={label} type="button" role="menuitem" className={cx("block w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-stone-50", critical && "text-red-700")}
+            onClick={() => { close(); run(); }}>{label}</button>
+        );
+        return (
+          <>
+            {item(t("themes.preview"), () => preview.mutate(th.id))}
+            {publish && item(t("themes.rename"), () => setModal({ rename: th }))}
+            {publish && item(t("themes.duplicate"), () => act.mutate({ path: `/themes/${th.id}/duplicate`, done: t("themes.duplicated") }))}
+            {item(t("themes.download"), () => void download(storePath(id!, `/themes/${th.id}/download`), `${th.name}.zip`).catch(fail))}
+            {item(t("themes.edit_code"), () => toast(t("themes.code_editor_soon")))}
+            {publish && th.role !== "main" && item(t("themes.delete"), async () => {
+              if (await confirmDialog({ title: t("themes.delete_title", { name: th.name }), body: t("themes.delete_body"), tone: "critical", confirmLabel: t("themes.delete") }))
+                act.mutate({ path: `/themes/${th.id}`, method: "DELETE", done: t("themes.deleted") });
+            }, true)}
+          </>
+        );
+      }}
+    </MenuButton>
+  );
+
+  const actions = publish && (
+    <>
+      <input ref={fileRef} type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+      <Button onClick={() => fileRef.current?.click()} loading={upload.isPending}><Upload className="size-4" />{t("themes.upload")}</Button>
+      <Button variant="primary" onClick={() => setModal("library")}><Palette className="size-4" />{t("themes.add")}</Button>
+    </>
+  );
+
+  return (
+    <Page title={t("themes.title")} actions={actions}>
+      {problems.length > 0 && (
+        <Banner tone="critical">
+          <p className="font-medium">{t("themes.check_failed")}</p>
+          <ul className="mt-1 list-disc ps-5 font-mono text-xs">{problems.slice(0, 8).map((p) => <li key={p}>{p}</li>)}</ul>
+        </Banner>
+      )}
+      {themes.isPending ? <Card><Skeleton lines={6} /></Card> : themes.isError ? <ErrorState error={themes.error} retry={() => themes.refetch()} /> : (
+        <>
+          {live ? (
+            <Card>
+              <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_1fr] md:items-center">
+                <ThemeArt name={live.name} live />
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone="success">{t("themes.current")}</Badge>
+                    {live.update_available && <Badge tone="info">{t("themes.update_available", { version: live.latest_version ?? "" })}</Badge>}
+                  </div>
+                  <h2 className="text-xl font-semibold">{live.name}</h2>
+                  <p className="text-sm text-stone-600">
+                    {live.library_version ? t("themes.version", { version: live.library_version }) + " · " : ""}{t("themes.saved", { when: relative(live.updated_at) })}
+                  </p>
+                  {storefront && <a href={storefront} target="_blank" rel="noreferrer" dir="ltr" className="inline-block text-sm text-blue-700 hover:underline">{storefront.replace("https://", "")}</a>}
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button variant="primary" onClick={() => toast(t("themes.editor_soon"))}><Paintbrush className="size-4" />{t("themes.customize")}</Button>
+                    <Button onClick={() => preview.mutate(live.id)} loading={preview.isPending && preview.variables === live.id}><Eye className="size-4" />{t("themes.preview")}</Button>
+                    {menu(live)}
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ) : (
+            <Card><p className="text-sm text-stone-600">{t("themes.none_live")}</p></Card>
+          )}
+
+          <Card title={t("themes.library")}>
+            <p className="-mt-2 mb-4 text-sm text-stone-600">{t("themes.library_hint")}</p>
+            {others.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-stone-300 p-8 text-center text-sm text-stone-500">{t("themes.library_empty")}</div>
+            ) : (
+              <ul className="-mx-5 -mb-5 divide-y divide-stone-100 border-t border-stone-100">
+                {others.map((th) => (
+                  <li key={th.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
+                    <div className="w-28 shrink-0"><ThemeArt name="" /></div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{th.name}</p>
+                      <p className="text-xs text-stone-500">{t(`themes.source.${th.source}` as Key)} · {t("themes.saved", { when: relative(th.updated_at) })}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {publish && <Button onClick={async () => {
+                        if (await confirmDialog({ title: t("themes.publish_title", { name: th.name }), body: t("themes.publish_body"), confirmLabel: t("themes.publish") }))
+                          act.mutate({ path: `/themes/${th.id}/publish`, done: t("themes.published", { name: th.name }) });
+                      }}>{t("themes.publish")}</Button>}
+                      <Button variant="plain" onClick={() => toast(t("themes.editor_soon"))}>{t("themes.customize")}</Button>
+                      {menu(th)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card>
+            <div className="flex items-start gap-3">
+              <Code2 className="mt-0.5 size-5 text-stone-500" />
+              <div className="text-sm text-stone-600">
+                <p className="font-medium text-stone-900">{t("themes.dev_title")}</p>
+                <p>{t("themes.dev_body")}</p>
+              </div>
+            </div>
+          </Card>
+        </>
+      )}
+      {modal === "library" && <LibraryModal onClose={() => setModal("")} onAdded={() => { setModal(""); invalidate(); }} />}
+      {typeof modal === "object" && <RenameModal theme={modal.rename} onClose={() => setModal("")} onSave={(name) =>
+        act.mutate({ path: `/themes/${modal.rename.id}`, method: "PATCH", body: { name }, done: t("themes.renamed") }, { onSuccess: () => setModal("") })} />}
+    </Page>
+  );
+}
+
+function LibraryModal({ onClose, onAdded }: { onClose: () => void; onAdded: () => void }) {
+  const { t } = useI18n();
+  const { id } = useStore();
+  const toast = useToast();
+  const lib = useQuery({ queryKey: ["store", id, "themes", "library"], enabled: !!id,
+    queryFn: () => api<{ data: LibraryTheme[] }>(storePath(id!, "/themes/library")).then((r) => r.data) });
+  const add = useMutation({
+    mutationFn: (key: string) => api<Theme>(storePath(id!, "/themes"), { body: { library_key: key } }),
+    onSuccess: (th) => { toast(t("themes.added", { name: th.name })); onAdded(); },
+    onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
+  });
+  return (
+    <Modal open title={t("themes.add_title")} onClose={onClose}>
+      {lib.isPending ? <Skeleton lines={3} /> : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {lib.data?.map((l) => (
+            <li key={l.key} className="space-y-2">
+              <ThemeArt name={l.name} />
+              <div className="flex items-center justify-between gap-2">
+                <div><p className="font-medium">{l.name} <span className="text-xs text-stone-500">v{l.version}</span></p><p className="text-xs text-stone-500">{l.author}</p></div>
+                <Button onClick={() => add.mutate(l.key)} loading={add.isPending && add.variables === l.key}>{t("themes.add_short")}</Button>
+              </div>
+              <p className="text-sm text-stone-600">{l.description}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Modal>
+  );
+}
+
+function RenameModal({ theme, onClose, onSave }: { theme: Theme; onClose: () => void; onSave: (name: string) => void }) {
+  const { t } = useI18n();
+  const [name, setName] = useState(theme.name);
+  return (
+    <Modal open title={t("themes.rename")} onClose={onClose}
+      footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!name.trim()} onClick={() => onSave(name)}>{t("common.save")}</Button></>}>
+      <Field label={t("themes.name")}><Input autoFocus maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+    </Modal>
+  );
+}

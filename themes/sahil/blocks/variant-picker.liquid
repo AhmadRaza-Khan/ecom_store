@@ -1,0 +1,50 @@
+{%- assign product = closest.product | default: product -%}
+{%- unless product.has_only_default_variant -%}
+<variant-picker class="variant-picker" data-style="{{ block.settings.style }}" {{ block.shopify_attributes }}>
+  {%- for option in product.options_with_values -%}
+    {%- assign oi = forloop.index -%}
+    {%- assign is_color = false -%}
+    {%- assign is_size = false -%}
+    {%- assign oname = option.name | downcase -%}
+    {%- if oname contains 'color' or oname contains 'colour' or oname contains 'لون' -%}{%- assign is_color = true -%}{%- endif -%}
+    {%- if oname contains 'size' or oname contains 'مقاس' -%}{%- assign is_size = true -%}{%- endif -%}
+    <fieldset class="variant-picker__option">
+      <legend><span>{{ option.name }}: <span class="variant-picker__value" data-selected-value>{{ option.selected_value }}</span></span>
+        {%- if is_size and block.settings.size_chart != blank -%}
+          <a class="link size-chart-link" href="/custom/{{ block.settings.size_chart }}" data-size-chart>{% render 'icon', name: 'ruler' %} {{ 'products.product.size_chart' | t }}</a>
+        {%- endif -%}
+      </legend>
+      {%- if block.settings.style == 'dropdown' and is_color == false -%}
+        <div class="select">
+          <select name="options[{{ option.name }}]" data-option="{{ forloop.index }}" aria-label="{{ option.name }}">
+            {%- for value in option.values -%}<option value="{{ value }}"{% if value.selected %} selected{% endif %}>{{ value }}{% unless value.available %} — {{ 'products.product.sold_out' | t }}{% endunless %}</option>{%- endfor -%}
+          </select>
+        </div>
+      {%- else -%}
+        <div class="pills{% if is_color %} pills--swatch{% endif %}">
+          {%- for value in option.values -%}
+            {%- assign vid = section.id | append: '-' | append: oi | append: '-' | append: forloop.index -%}
+            <input type="radio" id="{{ vid }}" name="options[{{ option.name }}]-{{ section.id }}" value="{{ value }}" data-option="{{ oi }}"{% if value.selected %} checked{% endif %}>
+            <label for="{{ vid }}" class="pill{% unless value.available %} is-unavailable{% endunless %}" {% if is_color %}title="{{ value }}"{% endif %}>
+              {%- if is_color -%}
+                {%- if value.swatch.color -%}{%- assign swatch = value.swatch.color -%}{%- else -%}{%- assign swatch = value | handle -%}{%- endif -%}
+                <span class="swatch" style="--swatch: {{ swatch }}"></span><span class="visually-hidden">{{ value }}</span>
+              {%- else -%}{{ value }}{%- endif -%}
+            </label>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </fieldset>
+  {%- endfor -%}
+</variant-picker>
+{%- endunless -%}
+{% schema %}
+{
+  "name": "Variant picker",
+  "settings": [
+    { "type": "select", "id": "style", "label": "Style", "default": "pills", "options": [{ "value": "pills", "label": "Buttons" }, { "value": "dropdown", "label": "Dropdown" }] },
+    { "type": "custom_page", "id": "size_chart", "label": "Size chart page", "default": "size-guide" }
+  ],
+  "presets": [{ "name": "Variant picker" }]
+}
+{% endschema %}

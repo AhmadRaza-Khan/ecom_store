@@ -278,6 +278,68 @@ manual methods (cash on delivery with an optional fixed or % fee and min/max ord
   summary. `payment_transactions` is the append-only ledger orders (13) build on.
 - Merchants paste the return and webhook URLs shown in Settings > Payments into the SkipCash portal.
 
+## Orders & fulfillment (phase 2: module 13)
+
+Orders, Drafts and the order page, modelled on Shopify. An order is a frozen copy of what was
+bought (prices, discounts, taxes, addresses) with three independent statuses: payment
+(`pending` … `refunded`), fulfillment (`unfulfilled` … `on_hold`) and state (open, archived, cancelled).
+
+- `internal/orders/create.go`: checkout (11) and draft orders share one insert. Numbers come from
+  `store_settings.next_order_number` under a row lock (`#1001`, with the store's prefix/suffix);
+  the buyer is found or created as a customer; discount uses are counted; lines ship from where
+  checkout reserved stock; lines that don't ship are done at once. Buyer gets an order
+  confirmation with the order table; staff with `orders.view` get a "New order" notification.
+- Fulfillment orders (one per location) hold what's left to send. Fulfilling locks those rows, so
+  concurrent requests never over-ship (tested: 12 parallel requests for 3 units → 3 succeed).
+  Shipping takes tracking (Aramex, DHL, FedEx, Qatar Post, SMSA and UPS fill in the link); local
+  delivery goes out for delivery → delivered; pickup is ready for pickup → picked up. Holds,
+  cancelling a fulfillment (stock is committed again) and delivery status emails are included.
+- Money: "Mark as paid" (cash on delivery collected, transfers) adds a sale to the ledger. Refunds
+  have a dry run (`/refunds/calculate`) and take unshipped units first (released from committed),
+  then returned ones (restocked at a chosen location). Per-unit shares are exact, so refunding every
+  unit returns exactly what each line cost (tested on random drafts). SkipCash refunds are recorded
+  as manual: the merchant returns the money in the SkipCash portal for now.
+- Cancel (reason, refund, restock, notify) works before anything shipped; archive/unarchive, tags,
+  notes, contact and shipping address edits (before fulfillment), staff comments and a timeline.
+  Staff without `orders.view_all` only see orders their locations ship.
+- Draft orders: products or custom items, item and order discounts (% or amount), a custom
+  shipping rate, tax exemption, live totals; completing one commits stock and creates the order
+  as paid or payment pending. "Duplicate" turns an order back into a draft.
+- Admin: Orders index (tabs incl. COD to collect, search by number/customer/SKU/product),
+  order page, fulfil and refund pages, a printable packing slip, Drafts, and the customer's orders.
+- Not yet: order editing, returns, draft invoices / payment links, gateway refunds.
+
+## Themes & storefront rendering (phase 3: module 18, first theme)
+
+Online Store 2.0-style themes, rendered by the storefront (`cmd/storefront`).
+
+- **Format** (`internal/theme/themepkg`): `layout/`, `templates/` (JSON or Liquid, `product.<suffix>.json`),
+  `sections/` with `{% schema %}` and section groups (`header-group.json`), nestable theme `blocks/`,
+  `snippets/`, `custom_pages/` (served at `/custom/<name>`), `assets/`, `config/settings_{schema,data}.json`,
+  `locales/`. The theme check runs on upload, publish and every file save, with file + line errors.
+- **Storage** (`internal/theme`): first-party themes live in `/themes/<key>` and are loaded into
+  read-only `library_*` tables by `make migrate`. A store's themes point at those blobs and only store
+  files it changes (`theme_blobs`, with `theme_file_versions` history). New stores get the default theme
+  at provisioning; older stores on their first storefront visit. Admin: Online Store > Themes (publish,
+  preview link, duplicate, rename, download/upload .zip, delete; at most 20 themes).
+- **Liquid** (`internal/render`, osteele/liquid + our tags/filters): output is escaped by default and
+  `safe`/`raw` output can't bypass it (sanitized rich text and our HTML filters are trusted). Tags:
+  `render` (isolated, theme snippets only; no `include`), `section`, `sections`, `content_for 'blocks'`,
+  `form`, `paginate`, `style`/`stylesheet`/`javascript`, `layout`, `liquid`, `echo`. Filters include money,
+  `t` (with Arabic plural rules), `image_url`/`image_tag` (srcset, sizes, intrinsic size), `asset_url`
+  (content-hashed), dates (store timezone, Arabic month names), `json`, colors, `structured_data`.
+  `blank`/`empty` and keyword-only filter arguments are supported by a small preprocessor.
+- **Routes**: `/`, `/products/{handle}` (+ `.js`), `/collections`, `/collections/{handle}` (sort, pagination),
+  `/search` + `/search/suggest`, `/cart`, `/custom/{name}`, `/recommendations/products`, `/password`,
+  `/robots.txt`, themed 404; `?sections=` / `?section_id=` return sections for cart drawers and filters;
+  `/ar/...` serves the Arabic storefront (RTL). Stores are behind their password until launch; staff
+  preview links (24 h) bypass it and show any theme with a preview bar and inline Liquid errors.
+- **Sahil** (first theme): fashion/lifestyle, Arabic-first. 29 sections, 33 theme blocks, 3 presets
+  (Sand, Night, Bloom), cart drawer, quick view, predictive search, sticky add to cart, variant swatches,
+  size chart (custom page), COD badges, delivery estimate, WhatsApp button, countdown; vanilla JS only.
+- Next (module 17): page cache and invalidation, sitemaps, render CPU/loop limits, CSP per theme.
+  Menus and pages come with module 21 (themes get a generated main menu until then).
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps

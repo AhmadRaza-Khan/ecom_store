@@ -18,6 +18,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/inventory"
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
+	"github.com/ecom-platform/ecom/internal/orders"
 	"github.com/ecom-platform/ecom/internal/partner"
 	"github.com/ecom-platform/ecom/internal/payments"
 	"github.com/ecom-platform/ecom/internal/platform/crypto"
@@ -29,6 +30,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tax"
 	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/ecom-platform/ecom/internal/theme"
 )
 
 // Config is shared by api and worker (env).
@@ -75,6 +77,8 @@ type Services struct {
 	Shipping  *shipping.Service
 	Checkout  *checkout.Service
 	Payments  *payments.Service
+	Orders    *orders.Service
+	Themes    *theme.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -108,7 +112,10 @@ func Build(c Config, d Deps) *Services {
 		d.Tenant, d.Cache, cat, inv, cust, tx, disc, sh, d.Log)
 	pay := payments.NewService(payments.Config{StorefrontURL: st.StorefrontURL, APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, co, d.Resolver, d.Log)
 	st.RegisterGuideCheck("setup_payments", pay.HasPaymentMethod)
+	themes := theme.NewService(d.Tenant, d.Cache, d.Jobs, d.Log)
+	st.RegisterStep(themes.ProvisioningStep())
+	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes}
 }

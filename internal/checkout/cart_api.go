@@ -456,3 +456,52 @@ func (s *Service) httpClear(w http.ResponseWriter, r *http.Request) {
 }
 
 var _ = errs.Invalid
+
+// ThemeCart is the visitor's cart as Shopify cart JSON (amounts in minor
+// units), for the theme's `cart` object.
+func (s *Service) ThemeCart(r *http.Request) (map[string]any, error) {
+	c, err := s.GetCart(r.Context(), s.cartRequest(r))
+	if err != nil {
+		return nil, err
+	}
+	b := Breakdown{Currency: current(r.Context()).Currency}
+	if c != nil && len(c.Lines) > 0 {
+		if b, err = s.PriceCart(r.Context(), c); err != nil {
+			return nil, err
+		}
+	}
+	raw, err := json.Marshal(toCartJSON(c, b))
+	if err != nil {
+		return nil, err
+	}
+	var out map[string]any
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec.UseNumber()
+	if err := dec.Decode(&out); err != nil {
+		return nil, err
+	}
+	return intNumbers(out).(map[string]any), nil
+}
+
+// intNumbers turns JSON numbers into int64 (Liquid money filters) or float64.
+func intNumbers(v any) any {
+	switch t := v.(type) {
+	case map[string]any:
+		for k, x := range t {
+			t[k] = intNumbers(x)
+		}
+		return t
+	case []any:
+		for i, x := range t {
+			t[i] = intNumbers(x)
+		}
+		return t
+	case json.Number:
+		if n, err := t.Int64(); err == nil {
+			return n
+		}
+		f, _ := t.Float64()
+		return f
+	}
+	return v
+}

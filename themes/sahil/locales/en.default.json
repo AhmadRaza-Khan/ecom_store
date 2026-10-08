@@ -1,0 +1,193 @@
+{
+  "accessibility": {
+    "close": "Close",
+    "skip_to_text": "Skip to content"
+  },
+  "collections": {
+    "all": {
+      "title": "All products"
+    },
+    "general": {
+      "title": "Collections",
+      "no_collections": "No collections yet.",
+      "no_matches": "No products in this collection yet.",
+      "products_count": {
+        "zero": "No products",
+        "one": "{{ count }} product",
+        "other": "{{ count }} products"
+      }
+    },
+    "sorting": {
+      "apply": "Sort",
+      "title": "Sort by"
+    }
+  },
+  "customer": {
+    "account": {
+      "title": "Account"
+    }
+  },
+  "general": {
+    "continue_shopping": "Continue shopping",
+    "error": "Something went wrong. Please try again.",
+    "menu": {
+      "home": "Home",
+      "catalog": "Shop all",
+      "collections": "Collections",
+      "search": "Search"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "next": "Next page",
+      "previous": "Previous page",
+      "page": "Page {{ number }}"
+    },
+    "password_page": {
+      "default_message": "Opening soon",
+      "login_form_error": "Wrong password.",
+      "login_form_password_label": "Password",
+      "login_form_submit": "Enter",
+      "login_password_button": "Enter with a password"
+    },
+    "payment": {
+      "methods": "Payment methods"
+    },
+    "read_more": "Read more",
+    "search": {
+      "title": "Search",
+      "search": "Search",
+      "placeholder": "Search products",
+      "products": "Products",
+      "no_results": "No results for “{{ terms }}”.",
+      "results_with_count": {
+        "zero": "No results for “{{ terms }}”",
+        "one": "1 result for “{{ terms }}”",
+        "other": "{{ count }} results for “{{ terms }}”"
+      },
+      "search_for": "Search for “{{ terms }}”"
+    },
+    "share": {
+      "button": "Share"
+    }
+  },
+  "newsletter": {
+    "button": "Subscribe",
+    "label": "Email",
+    "success": "Thanks for subscribing!"
+  },
+  "products": {
+    "product": {
+      "added": "Added to your cart",
+      "add_to_cart": "Add to cart",
+      "badge_off": "−{{ percent }}%",
+      "buy_it_now": "Buy it now",
+      "choose_options": "Choose options",
+      "cod_available": "Cash on delivery",
+      "description": "Description",
+      "in_stock": "In stock, ready to ship",
+      "low_stock": {
+        "one": "Only 1 left",
+        "other": "Only {{ count }} left"
+      },
+      "media": "Show image {{ index }}",
+      "price": {
+        "from_price_html": "From",
+        "regular_price": "Regular price"
+      },
+      "quantity": {
+        "decrease": "Decrease quantity",
+        "increase": "Increase quantity",
+        "label": "Quantity"
+      },
+      "quick_view": "Quick view",
+      "size_chart": "Size chart",
+      "sku": "SKU",
+      "sold_out": "Sold out",
+      "tax_note": "Shipping calculated at checkout.",
+      "trust": {
+        "cod": "Cash on delivery",
+        "delivery": "Fast delivery",
+        "returns": "14-day returns",
+        "secure": "Secure checkout"
+      },
+      "unavailable": "Unavailable",
+      "view_full_details": "View full details",
+      "zoom": "Open image in full size"
+    }
+  },
+  "sections": {
+    "announcement": {
+      "label": "Announcements"
+    },
+    "cart": {
+      "title": "Your cart",
+      "checkout": "Check out",
+      "empty": "Your cart is empty.",
+      "free_shipping_reached": "You’ve unlocked free delivery!",
+      "free_shipping_remaining": "Spend {{ amount }} more for free delivery",
+      "note": "Add a note",
+      "remove": "Remove",
+      "subtotal": "Subtotal",
+      "taxes_and_shipping_at_checkout": "Taxes and delivery calculated at checkout.",
+      "update": "Update",
+      "view_cart": "View cart"
+    },
+    "collection_list": {
+      "collection_title": "Collection"
+    },
+    "countdown": {
+      "days": "Days",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
+    },
+    "featured_collection": {
+      "example_product": "Example product",
+      "view_all": "View all"
+    },
+    "featured_product": {
+      "example": "Choose a product to feature"
+    },
+    "header": {
+      "menu": "Menu",
+      "view_all": "View all"
+    },
+    "slideshow": {
+      "label": "Slideshow",
+      "next": "Next slide",
+      "previous": "Previous slide"
+    },
+    "testimonials": {
+      "rating": "{{ rating }} out of 5 stars"
+    },
+    "video": {
+      "play": "Play video"
+    },
+    "whatsapp": {
+      "label": "Chat on WhatsApp"
+    }
+  },
+  "size_guide": {
+    "size": "Size",
+    "chest": "Chest (cm)",
+    "waist": "Waist (cm)",
+    "hips": "Hips (cm)",
+    "note": "Measure over light clothing. Still unsure? Message us on WhatsApp."
+  },
+  "sorting": {
+    "manual": "Featured",
+    "best_selling": "Best selling",
+    "title_ascending": "Alphabetically, A–Z",
+    "title_descending": "Alphabetically, Z–A",
+    "price_ascending": "Price, low to high",
+    "price_descending": "Price, high to low",
+    "created_ascending": "Date, old to new",
+    "created_descending": "Date, new to old"
+  },
+  "templates": {
+    "404": {
+      "title": "Page not found",
+      "subtext": "The page you were looking for doesn’t exist or has moved."
+    }
+  }
+}

@@ -40,16 +40,17 @@ type Config struct {
 }
 
 type Service struct {
-	cfg       Config
-	tdb       *db.TenantDB
-	rc        redis.Cmdable
-	catalog   *catalog.Service
-	inventory *inventory.Service
-	customers *customers.Service
-	tax       *tax.Service
-	discounts *discounts.Service
-	shipping  *shipping.Service
-	log       *slog.Logger
+	themedCart bool
+	cfg        Config
+	tdb        *db.TenantDB
+	rc         redis.Cmdable
+	catalog    *catalog.Service
+	inventory  *inventory.Service
+	customers  *customers.Service
+	tax        *tax.Service
+	discounts  *discounts.Service
+	shipping   *shipping.Service
+	log        *slog.Logger
 
 	payments Payments
 	orders   Orders
@@ -62,6 +63,9 @@ func NewService(cfg Config, tdb *db.TenantDB, rc redis.Cmdable, cat *catalog.Ser
 	}
 	return &Service{cfg: cfg, tdb: tdb, rc: rc, catalog: cat, inventory: inv, customers: cust, tax: tx, discounts: disc, shipping: ship, log: log}
 }
+
+// SetThemedCart leaves GET /cart to the storefront theme.
+func (s *Service) SetThemedCart(v bool) { s.themedCart = v }
 
 // SetPayments and SetOrders connect modules 12 and 13.
 func (s *Service) SetPayments(p Payments) { s.payments = p }

@@ -1,0 +1,22 @@
+{%- if predictive_search.performed -%}
+<div class="predictive" id="predictive-search-results">
+  {%- if predictive_search.resources.products.size > 0 -%}
+    <ul class="predictive__list" role="listbox" aria-label="{{ 'general.search.products' | t }}">
+      {%- for product in predictive_search.resources.products -%}
+        <li role="option">
+          <a href="{{ product.url }}" class="predictive__item">
+            {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}
+            <span><span class="predictive__title">{{ product.title | highlight: predictive_search.terms }}</span>{% render 'price', product: product %}</span>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+    <a class="predictive__all link" href="{{ routes.search_url }}?q={{ predictive_search.terms | url_param_escape }}">{{ 'general.search.search_for' | t: terms: predictive_search.terms }} {% render 'icon', name: 'arrow', class: 'flip-rtl' %}</a>
+  {%- else -%}
+    <p class="predictive__empty">{{ 'general.search.no_results' | t: terms: predictive_search.terms }}</p>
+  {%- endif -%}
+</div>
+{%- endif -%}
+{% schema %}
+{ "name": "Predictive search", "tag": "div", "settings": [] }
+{% endschema %}

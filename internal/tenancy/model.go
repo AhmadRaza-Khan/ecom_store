@@ -83,6 +83,9 @@ type StoreContext struct {
 	OrgID         uuid.UUID `json:"org_id"`
 	Development   bool      `json:"is_development"`
 	Country       string    `json:"country"` // ISO 3166-1 alpha-2
+	// PrimaryHost is where the storefront lives ("" before provisioning);
+	// other hosts redirect to it.
+	PrimaryHost string `json:"primary_host"`
 }
 
 func (sc StoreContext) StorefrontMode() StorefrontMode {

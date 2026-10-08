@@ -1,0 +1,21 @@
+{%- liquid
+  assign threshold = settings.free_shipping_threshold | default: 0
+-%}
+{%- if threshold > 0 -%}
+  {%- assign remaining = threshold | minus: cart.total_price -%}
+  <div class="shipping-bar">
+    {%- if remaining > 0 -%}
+      {%- assign amount = remaining | money -%}
+      <p>{{ 'sections.cart.free_shipping_remaining' | t: amount: amount }}</p>
+    {%- else -%}
+      <p>{% render 'icon', name: 'truck' %} {{ 'sections.cart.free_shipping_reached' | t }}</p>
+    {%- endif -%}
+    {%- assign pct = cart.total_price | times: 100 | divided_by: threshold | at_most: 100 -%}
+    <div class="shipping-bar__track"><span style="width: {{ pct }}%"></span></div>
+  </div>
+{%- endif -%}
+{%- for d in cart.cart_level_discount_applications -%}
+  <p class="cart-summary__row"><span>{% render 'icon', name: 'gift' %} {{ d.title }}</span><span>−{{ d.amount | money }}</span></p>
+{%- endfor -%}
+<p class="cart-summary__total"><span>{{ 'sections.cart.subtotal' | t }}</span><span>{{ cart.total_price | money_with_currency }}</span></p>
+<p class="cart-summary__note">{{ 'sections.cart.taxes_and_shipping_at_checkout' | t }}</p>

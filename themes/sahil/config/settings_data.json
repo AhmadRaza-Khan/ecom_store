@@ -1,0 +1,38 @@
+{
+  "current": "Sand",
+  "presets": {
+    "Sand": {},
+    "Night": {
+      "scheme_1_background": "#121212",
+      "scheme_1_text": "#F2EFEA",
+      "scheme_1_accent": "#D9B88F",
+      "scheme_1_accent_text": "#121212",
+      "scheme_2_background": "#1D1C1A",
+      "scheme_2_text": "#F2EFEA",
+      "scheme_2_accent": "#D9B88F",
+      "scheme_2_accent_text": "#121212",
+      "scheme_3_background": "#F2EFEA",
+      "scheme_3_text": "#121212",
+      "scheme_3_accent": "#121212",
+      "scheme_3_accent_text": "#F2EFEA",
+      "heading_font": "sans",
+      "heading_uppercase": true
+    },
+    "Bloom": {
+      "scheme_1_background": "#FFFFFF",
+      "scheme_1_text": "#26162B",
+      "scheme_1_accent": "#C2416B",
+      "scheme_1_accent_text": "#FFFFFF",
+      "scheme_2_background": "#FCEEF2",
+      "scheme_2_text": "#26162B",
+      "scheme_2_accent": "#C2416B",
+      "scheme_2_accent_text": "#FFFFFF",
+      "scheme_3_background": "#26162B",
+      "scheme_3_text": "#FFFFFF",
+      "scheme_3_accent": "#F4A6BD",
+      "scheme_3_accent_text": "#26162B",
+      "radius": 16,
+      "heading_font": "sans"
+    }
+  }
+}

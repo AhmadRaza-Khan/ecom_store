@@ -5,6 +5,8 @@ import taxEn from "./tax.en";
 import discountsEn from "./discounts.en";
 import shippingEn from "./shipping.en";
 import checkoutEn from "./checkout.en";
+import themesEn from "./themes.en";
+import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
 
 const en = {
@@ -16,6 +18,8 @@ const en = {
   ...shippingEn,
   ...checkoutEn,
   ...paymentsEn,
+  ...ordersEn,
+  ...themesEn,
   "app.name": "ecom",
   "common.save": "Save",
   "common.discard": "Discard",
@@ -264,6 +268,9 @@ const en = {
   "notif.type.trial_ended": "Trial ended",
   "notif.type.collaborator_request": "Collaborator requests",
   "notif.type.transfer_accepted": "Store transfer accepted",
+  "notif.type.shipping_update": "Shipping updates to customers",
+  "notif.type.out_for_delivery": "Out for delivery (customers)",
+  "notif.type.delivered": "Delivered (customers)",
   "notif.status.queued": "Queued",
   "notif.status.sent": "Sent",
   "notif.status.delivered": "Delivered",

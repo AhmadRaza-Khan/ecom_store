@@ -1,0 +1,14 @@
+{%- if block.settings.label != blank -%}
+<a href="{{ block.settings.link | default: routes.all_products_collection_url }}" class="button button--{{ block.settings.style }}" {{ block.shopify_attributes }}>{{ block.settings.label }}</a>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Button",
+  "settings": [
+    { "type": "text", "id": "label", "label": "Label", "default": "Shop now" },
+    { "type": "url", "id": "link", "label": "Link" },
+    { "type": "select", "id": "style", "label": "Style", "default": "primary", "options": [{ "value": "primary", "label": "Primary" }, { "value": "secondary", "label": "Secondary" }, { "value": "link", "label": "Link" }] }
+  ],
+  "presets": [{ "name": "Button" }]
+}
+{% endschema %}

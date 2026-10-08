@@ -20,6 +20,8 @@ import { AddressForm } from "../../components/AddressForm";
 import { draftOf, metaKey, MetafieldsCard, toValue, type MetaDrafts } from "../products/MetafieldsCard";
 import { Avatar, SubscriptionBadge } from "./CustomerList";
 import { MergeDialog } from "./Merge";
+import { FulfillmentBadge, PaymentBadge } from "../orders/OrderList";
+import type { OrderSummary } from "../../lib/orders";
 import type { Key } from "../../locales/en";
 
 const back = (handle: string, label: string) => <Link to="/store/$handle/customers" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {label}</Link>;
@@ -193,9 +195,7 @@ function ExistingCustomer({ id: customerId }: { id: string }) {
             <Stat label={t("cust.stat.aov")} value={money(Number(c.average_order_value), c.currency)} />
             <Stat label={t("cust.stat.last_order")} value={c.last_order_at ? relative(c.last_order_at) : "—"} />
           </div>
-          <Card title={t("cust.orders")}>
-            <EmptyState icon={<ShoppingBag className="size-5" />} title={t("cust.no_orders")} body={t("cust.no_orders_body")} />
-          </Card>
+          <CustomerOrders customerId={customerId} />
           <Timeline customerId={customerId} canComment={edit} />
         </div>
 
@@ -633,3 +633,35 @@ function ConsentsModal({ customerId, onClose }: { customerId: string; onClose: (
   );
 }
 
+
+// The customer's latest orders (Shopify shows the last one expanded; we list
+// the last five with badges and link to the filtered index).
+function CustomerOrders({ customerId }: { customerId: string }) {
+  const { t, money, date } = useI18n();
+  const { id, handle, can } = useStore();
+  const navigate = useNavigate();
+  const q = useQuery({ queryKey: ["store", id, "orders", "list", "customer", customerId], enabled: !!id && can("orders.view"),
+    queryFn: () => api<PageT<OrderSummary>>(storePath(id!, `/orders?limit=5&customer_id=${customerId}`)).then((r) => r.data) });
+  if (!can("orders.view")) return null;
+  return (
+    <Card title={t("cust.orders")}>
+      {q.isPending ? <Skeleton lines={3} /> : !q.data?.length ? (
+        <EmptyState icon={<ShoppingBag className="size-5" />} title={t("cust.no_orders")} body={t("cust.no_orders_body")} />
+      ) : (
+        <ul className="-mx-5 -mb-5 divide-y divide-stone-100 border-t border-stone-100">
+          {q.data.map((o) => (
+            <li key={o.id}>
+              <button type="button" className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-start text-sm hover:bg-stone-50"
+                onClick={() => navigate({ to: "/store/$handle/orders/$orderId", params: { handle, orderId: o.id } })}>
+                <span className="font-semibold" dir="ltr">{o.name}</span>
+                <span className="text-stone-500">{date(o.processed_at)}</span>
+                <PaymentBadge s={o.financial_status} /><FulfillmentBadge s={o.fulfillment_status} />
+                <span className="ms-auto font-medium">{money(Number(o.total), o.currency)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

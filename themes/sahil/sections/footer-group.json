@@ -1,0 +1,19 @@
+{
+  "type": "footer",
+  "name": "Footer group",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "blocks": {
+        "shop": { "type": "menu", "settings": { "heading": "Shop", "menu": "main-menu" } },
+        "help": { "type": "menu", "settings": { "heading": "Help", "menu": "footer" } },
+        "contact": { "type": "contact", "settings": { "heading": "Contact", "phone": "", "address": "" } },
+        "news": { "type": "newsletter", "settings": { "heading": "Stay in touch", "text": "New arrivals and offers, once a week." } }
+      },
+      "block_order": ["shop", "help", "contact", "news"],
+      "settings": { "color_scheme": "2", "show_payment_icons": true, "show_powered_by": true }
+    },
+    "whatsapp": { "type": "whatsapp-button", "settings": { "label": "Chat with us", "message": "Hello! I have a question", "position": "end" } }
+  },
+  "order": ["footer", "whatsapp"]
+}

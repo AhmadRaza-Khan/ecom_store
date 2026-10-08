@@ -1,0 +1,20 @@
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign sale = false
+  if v.compare_at_price > v.price
+    assign sale = true
+  endif
+-%}
+<div class="badges">
+  {%- unless product.available -%}
+    {%- if settings.show_sold_out_badge -%}<span class="badge badge--muted">{{ 'products.product.sold_out' | t }}</span>{%- endif -%}
+  {%- else -%}
+    {%- if sale and settings.show_sale_badge -%}
+      {%- assign off = v.compare_at_price | minus: v.price | times: 100 | divided_by: v.compare_at_price -%}
+      <span class="badge badge--sale">{{ 'products.product.badge_off' | t: percent: off }}</span>
+    {%- endif -%}
+    {%- if show_cod and settings.show_cod_badge and shop.enabled_payment_types contains 'cod' -%}
+      <span class="badge badge--outline">{% render 'icon', name: 'cash' %}{{ 'products.product.cod_available' | t }}</span>
+    {%- endif -%}
+  {%- endunless -%}
+</div>

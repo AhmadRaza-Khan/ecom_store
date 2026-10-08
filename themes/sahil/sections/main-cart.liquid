@@ -1,0 +1,28 @@
+<div class="section section--tight">
+  <div class="page-width cart-page" data-cart-page>
+    <h1 class="h1">{{ 'sections.cart.title' | t }}</h1>
+    {%- if cart.item_count == 0 -%}
+      <div class="empty-state">
+        <p>{{ 'sections.cart.empty' | t }}</p>
+        <a href="{{ routes.all_products_collection_url }}" class="button button--primary">{{ 'general.continue_shopping' | t }}</a>
+      </div>
+    {%- else -%}
+      <form action="{{ routes.cart_url }}" method="post" class="cart-page__grid" id="CartForm" data-cart-form>
+        <div>{% render 'cart-items' %}</div>
+        <aside class="cart-page__summary">
+          {% render 'cart-summary' %}
+          {%- if settings.cart_note -%}
+            <details class="cart-note"><summary>{{ 'sections.cart.note' | t }}</summary>
+              <textarea name="note" rows="3" aria-label="{{ 'sections.cart.note' | t }}">{{ cart.note }}</textarea></details>
+          {%- endif -%}
+          <button type="submit" name="checkout" class="button button--primary button--full">{% render 'icon', name: 'lock' %} {{ 'sections.cart.checkout' | t }}</button>
+          <noscript><button type="submit" name="update" class="button button--secondary button--full">{{ 'sections.cart.update' | t }}</button></noscript>
+          {% render 'payment-icons' %}
+        </aside>
+      </form>
+    {%- endif -%}
+  </div>
+</div>
+{% schema %}
+{ "name": "Cart", "tag": "section", "settings": [], "enabled_on": { "templates": ["cart"] } }
+{% endschema %}

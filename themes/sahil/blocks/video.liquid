@@ -1,0 +1,34 @@
+{%- assign url = block.settings.url -%}
+<div class="block-video ratio-landscape" {{ block.shopify_attributes }}>
+  {%- if url contains 'youtu' or url contains 'vimeo' -%}
+    {%- liquid
+      if url contains 'vimeo'
+        assign id = url | split: '/' | last
+        assign src = 'https://player.vimeo.com/video/' | append: id
+      elsif url contains 'youtu.be'
+        assign id = url | split: '/' | last | split: '?' | first
+        assign src = 'https://www.youtube-nocookie.com/embed/' | append: id
+      else
+        assign id = url | split: 'v=' | last | split: '&' | first
+        assign src = 'https://www.youtube-nocookie.com/embed/' | append: id
+      endif
+    -%}
+    <lazy-video data-src="{{ src }}?autoplay=1" class="lazy-video">
+      {%- if block.settings.cover -%}{{ block.settings.cover | image_url: width: 1440 | image_tag: sizes: '100vw', alt: block.settings.title }}{%- else -%}{{ 'image' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+      <button type="button" class="lazy-video__play" aria-label="{{ 'sections.video.play' | t }}">{% render 'icon', name: 'play' %}</button>
+    </lazy-video>
+  {%- else -%}
+    {{ 'image' | placeholder_svg_tag: 'placeholder' }}
+  {%- endif -%}
+</div>
+{% schema %}
+{
+  "name": "Video",
+  "settings": [
+    { "type": "video_url", "id": "url", "label": "YouTube or Vimeo link", "default": "https://www.youtube.com/watch?v=_9VUPq3SxOc" },
+    { "type": "image_picker", "id": "cover", "label": "Cover image" },
+    { "type": "text", "id": "title", "label": "Description", "default": "Brand video" }
+  ],
+  "presets": [{ "name": "Video" }]
+}
+{% endschema %}

@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/ecom-platform/ecom/internal/audit"
+	"github.com/ecom-platform/ecom/internal/catalog"
 	"github.com/ecom-platform/ecom/internal/checkout"
 	"github.com/ecom-platform/ecom/internal/customers"
 	"github.com/ecom-platform/ecom/internal/discounts"
@@ -28,6 +29,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/ids"
 	"github.com/ecom-platform/ecom/internal/platform/jobs"
 	"github.com/ecom-platform/ecom/internal/platform/money"
+	"github.com/ecom-platform/ecom/internal/shipping"
 	"github.com/ecom-platform/ecom/internal/tax"
 	"github.com/ecom-platform/ecom/internal/tenancy"
 )
@@ -51,14 +53,17 @@ type Service struct {
 	customers *customers.Service
 	discounts *discounts.Service
 	tax       *tax.Service
+	catalog   *catalog.Service
+	shipping  *shipping.Service
 	notify    *notify.Service
 	events    outbox.Emitter
 	log       *slog.Logger
 }
 
-func NewService(cfg Config, tdb *db.TenantDB, jc *jobs.Client, inv *inventory.Service, cust *customers.Service, disc *discounts.Service,
-	tx *tax.Service, n *notify.Service, co *checkout.Service, log *slog.Logger) *Service {
-	s := &Service{cfg: cfg, tdb: tdb, inventory: inv, customers: cust, discounts: disc, tax: tx, notify: n, events: outbox.Emitter{Jobs: jc}, log: log}
+func NewService(cfg Config, tdb *db.TenantDB, jc *jobs.Client, cat *catalog.Service, inv *inventory.Service, cust *customers.Service,
+	disc *discounts.Service, tx *tax.Service, sh *shipping.Service, n *notify.Service, co *checkout.Service, log *slog.Logger) *Service {
+	s := &Service{cfg: cfg, tdb: tdb, catalog: cat, inventory: inv, customers: cust, discounts: disc, tax: tx, shipping: sh, notify: n,
+		events: outbox.Emitter{Jobs: jc}, log: log}
 	co.SetOrders(s)
 	return s
 }
@@ -221,4 +226,11 @@ func setTags(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, tags []stri
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO order_tags (store_id, order_id, tag) SELECT $1, $2, unnest($3::text[])`, tx.StoreID(), orderID, tags)
 	return err
+}
+
+// OrderName implements checkout.OrderNamer (the thank-you page's "#1001").
+func (s *Service) OrderName(ctx context.Context, tx db.TenantTx, id uuid.UUID) string {
+	var name string
+	_ = tx.QueryRow(ctx, `SELECT name FROM orders WHERE id = $1`, id).Scan(&name)
+	return name
 }

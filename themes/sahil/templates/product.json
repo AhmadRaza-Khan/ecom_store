@@ -1,0 +1,27 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "settings": { "media_layout": "stacked", "sticky_cart": true },
+      "blocks": {
+        "vendor": { "type": "product-vendor" },
+        "title": { "type": "product-title", "settings": { "size": "h1" } },
+        "price": { "type": "product-price", "settings": { "show_tax_note": true } },
+        "badges": { "type": "product-badges", "settings": { "cod": true } },
+        "variants": { "type": "variant-picker", "settings": { "style": "pills", "size_chart": "size-guide" } },
+        "stock": { "type": "inventory-status", "settings": { "threshold": 5 } },
+        "quantity": { "type": "quantity" },
+        "buy": { "type": "buy-buttons", "settings": { "buy_now": true } },
+        "whatsapp": { "type": "whatsapp-cta" },
+        "delivery": { "type": "delivery-estimate" },
+        "trust": { "type": "trust-badges" },
+        "description": { "type": "product-description", "settings": { "collapsible": true } },
+        "shipping": { "type": "collapsible", "settings": { "heading": "Delivery & returns", "icon": "truck" } },
+        "share": { "type": "share" }
+      },
+      "block_order": ["vendor", "title", "price", "badges", "variants", "stock", "quantity", "buy", "whatsapp", "delivery", "trust", "description", "shipping", "share"]
+    },
+    "related": { "type": "related-products", "settings": { "heading": "You may also like", "limit": 4 } }
+  },
+  "order": ["main", "related"]
+}

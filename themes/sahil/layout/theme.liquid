@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}" dir="{{ request.locale.direction }}" class="no-js">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="{{ settings.scheme_1_background }}">
+    <title>{{ page_title }}{% unless page_title == shop.name %} – {{ shop.name }}{% endunless %}{% if current_page > 1 %} – {{ 'general.pagination.page' | t: number: current_page }}{% endif %}</title>
+    {%- if page_description != blank %}<meta name="description" content="{{ page_description }}">{% endif %}
+    <link rel="canonical" href="{{ canonical_url }}">
+    {%- if settings.favicon %}<link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 64, height: 64, crop: 'center' }}">{% endif %}
+    {% render 'meta-tags' %}
+    <link rel="preload" href="{{ 'geist-latin-wght-normal.woff2' | asset_url }}" as="font" type="font/woff2" crossorigin>
+    {%- if request.locale.direction == 'rtl' %}<link rel="preload" href="{{ 'ibm-plex-sans-arabic-arabic-400-normal.woff2' | asset_url }}" as="font" type="font/woff2" crossorigin>{% endif %}
+    {% render 'css-variables' %}
+    {{ 'base.css' | asset_url | stylesheet_tag }}
+    <script src="{{ 'theme.js' | asset_url }}" defer></script>
+    <script>document.documentElement.classList.replace('no-js', 'js');</script>
+    {{ content_for_header }}
+  </head>
+  <body class="template-{{ template.name | handle }} scheme-1" data-cart-type="{{ settings.cart_type }}">
+    <a class="skip-link visually-hidden-focusable" href="#MainContent">{{ 'accessibility.skip_to_text' | t }}</a>
+    {% sections 'header-group' %}
+    <main id="MainContent" class="content" role="main" tabindex="-1">
+      {{ content_for_layout }}
+    </main>
+    {% sections 'footer-group' %}
+    {%- if settings.cart_type == 'drawer' and template.name != 'cart' -%}
+      {% section 'cart-drawer' %}
+    {%- endif -%}
+    <dialog class="quick-view" id="QuickView" aria-label="{{ 'products.product.quick_view' | t }}">
+      <button type="button" class="quick-view__close icon-button" data-close aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+      <div class="quick-view__body" data-body></div>
+    </dialog>
+    <script id="ThemeStrings" type="application/json">
+      {
+        "addToCart": {{ 'products.product.add_to_cart' | t | json }},
+        "soldOut": {{ 'products.product.sold_out' | t | json }},
+        "unavailable": {{ 'products.product.unavailable' | t | json }},
+        "added": {{ 'products.product.added' | t | json }},
+        "error": {{ 'general.error' | t | json }},
+        "currency": {{ shop.currency | json }},
+        "rootUrl": {{ routes.root_url | json }}
+      }
+    </script>
+  </body>
+</html>

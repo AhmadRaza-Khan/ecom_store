@@ -22,6 +22,8 @@ import (
 	"github.com/ecom-platform/ecom/internal/platform/config"
 	"github.com/ecom-platform/ecom/internal/platform/db/migrate"
 	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/ecom-platform/ecom/themes"
 )
 
 type cfg struct {
@@ -75,6 +77,13 @@ func run(args []string) error {
 		}
 		if n > 0 {
 			log.Info("taxonomy loaded", "categories", n)
+		}
+		changed, err := themepkg.LoadLibrary(ctx, conn, themes.FS)
+		if err != nil {
+			return fmt.Errorf("theme library: %w", err)
+		}
+		if len(changed) > 0 {
+			log.Info("theme library loaded", "themes", changed)
 		}
 		return nil
 	case "down":

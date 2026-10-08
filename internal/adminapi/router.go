@@ -20,6 +20,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/media"
 	"github.com/ecom-platform/ecom/internal/notify"
 	"github.com/ecom-platform/ecom/internal/oauth"
+	"github.com/ecom-platform/ecom/internal/orders"
 	"github.com/ecom-platform/ecom/internal/partner"
 	"github.com/ecom-platform/ecom/internal/payments"
 	"github.com/ecom-platform/ecom/internal/platform/errs"
@@ -29,6 +30,7 @@ import (
 	"github.com/ecom-platform/ecom/internal/store"
 	"github.com/ecom-platform/ecom/internal/tax"
 	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/ecom-platform/ecom/internal/theme"
 )
 
 const (
@@ -53,6 +55,8 @@ type Deps struct {
 	Shipping     *shipping.Service
 	Checkout     *checkout.Service
 	Payments     *payments.Service
+	Orders       *orders.Service
+	Themes       *theme.Service
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -107,6 +111,8 @@ func authenticated(r chi.Router, d Deps) {
 		d.Shipping.StoreRoutes(store)
 		d.Checkout.StoreRoutes(store)
 		d.Payments.StoreRoutes(store)
+		d.Orders.StoreRoutes(store)
+		d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
 		// Later modules mount their store routes here.
 	})
 }

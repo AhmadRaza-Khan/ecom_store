@@ -1,0 +1,58 @@
+{
+  "sections": {
+    "hero": {
+      "type": "image-banner",
+      "settings": { "height": "large", "position": "bottom-start", "overlay": 30, "color_scheme": "3" },
+      "blocks": {
+        "eyebrow": { "type": "text", "settings": { "text": "<p>New season</p>", "style": "caption" } },
+        "heading": { "type": "heading", "settings": { "heading": "Effortless pieces for warm days", "size": "h1", "tag": "h1" } },
+        "button": { "type": "button", "settings": { "label": "Shop the collection", "link": "/collections/all", "style": "primary" } }
+      },
+      "block_order": ["eyebrow", "heading", "button"]
+    },
+    "features": {
+      "type": "multicolumn",
+      "settings": { "heading": "", "columns": 4, "color_scheme": "1" },
+      "blocks": {
+        "f1": { "type": "icon-text", "settings": { "icon": "truck", "title": "Same-day delivery", "text": "<p>Order before 2 pm in Doha.</p>" } },
+        "f2": { "type": "icon-text", "settings": { "icon": "cash", "title": "Cash on delivery", "text": "<p>Pay when it arrives.</p>" } },
+        "f3": { "type": "icon-text", "settings": { "icon": "return", "title": "Easy returns", "text": "<p>14 days to change your mind.</p>" } },
+        "f4": { "type": "icon-text", "settings": { "icon": "chat", "title": "WhatsApp support", "text": "<p>Real people, quick replies.</p>" } }
+      },
+      "block_order": ["f1", "f2", "f3", "f4"]
+    },
+    "new": { "type": "featured-collection", "settings": { "heading": "New arrivals", "collection": "all", "limit": 8, "columns": 4, "mobile_scroll": true, "show_view_all": true, "color_scheme": "1" } },
+    "story": {
+      "type": "image-with-text",
+      "settings": { "image_position": "start", "ratio": "portrait", "color_scheme": "2" },
+      "blocks": {
+        "h": { "type": "heading", "settings": { "heading": "Made to be lived in" } },
+        "t": { "type": "text", "settings": { "text": "<p>Breathable fabrics, relaxed cuts and colours inspired by the coast. Designed for long days and warm evenings.</p>" } },
+        "b": { "type": "button", "settings": { "label": "Our story", "link": "/collections/all", "style": "secondary" } }
+      },
+      "block_order": ["h", "t", "b"]
+    },
+    "reviews": {
+      "type": "testimonials",
+      "settings": { "heading": "Loved across the Gulf", "color_scheme": "1" },
+      "blocks": {
+        "r1": { "type": "testimonial" },
+        "r2": { "type": "testimonial", "settings": { "author": "Sara M.", "place": "Al Wakrah", "quote": "The fit is perfect and the fabric feels premium." } },
+        "r3": { "type": "testimonial", "settings": { "author": "Fatima K.", "place": "Lusail", "quote": "Ordered on WhatsApp, delivered the next morning." } }
+      },
+      "block_order": ["r1", "r2", "r3"]
+    },
+    "faq": {
+      "type": "collapsible-content",
+      "settings": { "heading": "Questions", "color_scheme": "1" },
+      "blocks": {
+        "q1": { "type": "collapsible", "settings": { "heading": "How long does delivery take?", "icon": "truck", "content": "<p>Same day in Doha for orders before 2 pm; 1–2 days elsewhere in Qatar.</p>" } },
+        "q2": { "type": "collapsible", "settings": { "heading": "Can I pay cash on delivery?", "icon": "cash", "content": "<p>Yes. Pay in cash when your order arrives.</p>" } },
+        "q3": { "type": "collapsible", "settings": { "heading": "What is your return policy?", "icon": "return", "content": "<p>Return unworn items within 14 days.</p>" } }
+      },
+      "block_order": ["q1", "q2", "q3"]
+    },
+    "signup": { "type": "newsletter", "settings": { "heading": "Join our list", "color_scheme": "2" } }
+  },
+  "order": ["hero", "features", "new", "story", "reviews", "faq", "signup"]
+}

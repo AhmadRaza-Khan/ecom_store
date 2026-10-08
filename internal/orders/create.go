@@ -23,6 +23,7 @@ import (
 
 // newOrder is everything an order is made of (checkout or draft).
 type newOrder struct {
+	ID             uuid.UUID // preset when stock was committed first (drafts)
 	Token          string
 	CheckoutID     *uuid.UUID
 	DraftID        *uuid.UUID
@@ -201,7 +202,10 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	if err != nil {
 		return uuid.Nil, err
 	}
-	id := ids.New()
+	id := o.ID
+	if id == uuid.Nil {
+		id = ids.New()
+	}
 	if o.Token == "" {
 		o.Token = strings.ReplaceAll(ids.New().String(), "-", "")
 	}

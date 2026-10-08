@@ -110,6 +110,25 @@ var Before = map[string]Prereq{
 		return append(append(itemPrereq(s, n), locationPrereq(s, n)...), Row{"stock_counts", map[string]any{"store_id": s,
 			"id": fixedID(s, n, "count"), "number": 9000 + n, "location_id": fixedID(s, n, "location")}})
 	},
+	"theme_files":         themePrereq,
+	"theme_file_versions": themePrereq,
+	"order_lines":         orderPrereq,
+	"order_tags":          orderPrereq,
+	"order_events":        orderPrereq,
+	"fulfillment_orders":  orderPrereq,
+	"fulfillment_order_lines": func(s uuid.UUID, n int) []Row {
+		return append(orderPrereq(s, n), Row{"fulfillment_orders", map[string]any{"store_id": s, "id": fixedID(s, n, "fo"), "order_id": fixedID(s, n, "order")}})
+	},
+	"fulfillments": orderPrereq,
+	"fulfillment_lines": func(s uuid.UUID, n int) []Row {
+		return append(orderPrereq(s, n), Row{"fulfillments", map[string]any{"store_id": s, "id": fixedID(s, n, "fulfillment"),
+			"order_id": fixedID(s, n, "order"), "fulfillment_order_id": uuid.New(), "name": "#F"}})
+	},
+	"refunds": orderPrereq,
+	"refund_lines": func(s uuid.UUID, n int) []Row {
+		return append(orderPrereq(s, n), Row{"refunds", map[string]any{"store_id": s, "id": fixedID(s, n, "refund"), "order_id": fixedID(s, n, "order"),
+			"amount": 0}})
+	},
 	"asset_references": func(s uuid.UUID, n int) []Row {
 		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
 			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}}}
@@ -172,6 +191,53 @@ var Rows = map[string]RowFunc{
 	"payment_transactions": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": uuid.New(), "kind": "sale", "status": "pending", "provider": "cod",
 			"method": "cod", "amount": 100, "currency": "QAR", "idempotency_key": uuid.NewString()}
+	},
+	"themes": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Theme %d", n), "role": "unpublished", "source": "upload"}
+	},
+	"theme_blobs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "sha": fmt.Sprintf("%064x", n+1), "size": 1, "data": "\\x41"}
+	},
+	"theme_files": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "theme_id": fixedID(s, n, "theme"), "path": fmt.Sprintf("snippets/f%d-%s.liquid", n, uuid.NewString()[:8]),
+			"sha": fmt.Sprintf("%064x", n+1), "size": 1}
+	},
+	"theme_file_versions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "path": "snippets/x.liquid"}
+	},
+	"orders": func(s uuid.UUID, n int) map[string]any {
+		return orderRow(s, n, uuid.New())
+	},
+	"order_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "position": 0, "title": "T", "quantity": 1,
+			"price": 100, "original_price": 100}
+	},
+	"order_tags": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "order_id": fixedID(s, n, "order"), "tag": uuid.NewString()}
+	},
+	"order_events": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "kind": "placed"}
+	},
+	"fulfillment_orders": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order")}
+	},
+	"fulfillment_order_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "fulfillment_order_id": fixedID(s, n, "fo"), "order_line_id": uuid.New(), "quantity": 1, "remaining": 1}
+	},
+	"fulfillments": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "fulfillment_order_id": uuid.New(), "name": "#F"}
+	},
+	"fulfillment_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "fulfillment_id": fixedID(s, n, "fulfillment"), "order_line_id": uuid.New(), "quantity": 1}
+	},
+	"refunds": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "amount": 0}
+	},
+	"refund_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "refund_id": fixedID(s, n, "refund"), "order_line_id": uuid.New(), "quantity": 1, "subtotal": 0}
+	},
+	"draft_orders": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "number": 9000 + n, "currency": "QAR"}
 	},
 	"carts": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "token": uuid.NewString(), "currency": "QAR"}
@@ -436,4 +502,21 @@ var Rows = map[string]RowFunc{
 	"audit_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "actor_type": "system", "action": fmt.Sprintf("test.event_%d", n)}
 	},
+}
+
+func orderRow(s uuid.UUID, n int, id uuid.UUID) map[string]any {
+	return map[string]any{"store_id": s, "id": id, "number": 90000 + n, "name": fmt.Sprintf("#F%d", n), "token": id.String(),
+		"currency": "QAR", "subtotal": 100, "total": 100}
+}
+
+// orderPrereq is the order every order child table hangs off (numbers apart
+// from the orders fixture's own).
+func orderPrereq(s uuid.UUID, n int) []Row {
+	r := orderRow(s, n, fixedID(s, n, "order"))
+	r["number"], r["name"] = 80000+n, fmt.Sprintf("#P%d", n)
+	return []Row{{"orders", r}}
+}
+
+func themePrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"themes", map[string]any{"store_id": s, "id": fixedID(s, n, "theme"), "name": "T", "role": "unpublished", "source": "upload"}}}
 }

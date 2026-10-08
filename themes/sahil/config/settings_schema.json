@@ -1,0 +1,96 @@
+[
+  {
+    "name": "Logo",
+    "settings": [
+      { "type": "image_picker", "id": "logo", "label": "Logo" },
+      { "type": "range", "id": "logo_width", "label": "Logo width", "min": 50, "max": 300, "step": 10, "unit": "px", "default": 120 },
+      { "type": "image_picker", "id": "favicon", "label": "Favicon", "info": "32 × 32 px" }
+    ]
+  },
+  {
+    "name": "Colors",
+    "settings": [
+      { "type": "header", "content": "Scheme 1 (default)" },
+      { "type": "color", "id": "scheme_1_background", "label": "Background", "default": "#FBF8F3" },
+      { "type": "color", "id": "scheme_1_text", "label": "Text", "default": "#1F1B16" },
+      { "type": "color", "id": "scheme_1_accent", "label": "Buttons", "default": "#1F1B16" },
+      { "type": "color", "id": "scheme_1_accent_text", "label": "Button text", "default": "#FBF8F3" },
+      { "type": "header", "content": "Scheme 2" },
+      { "type": "color", "id": "scheme_2_background", "label": "Background", "default": "#EFE7DA" },
+      { "type": "color", "id": "scheme_2_text", "label": "Text", "default": "#1F1B16" },
+      { "type": "color", "id": "scheme_2_accent", "label": "Buttons", "default": "#8A5A3B" },
+      { "type": "color", "id": "scheme_2_accent_text", "label": "Button text", "default": "#FFFFFF" },
+      { "type": "header", "content": "Scheme 3 (inverse)" },
+      { "type": "color", "id": "scheme_3_background", "label": "Background", "default": "#1F1B16" },
+      { "type": "color", "id": "scheme_3_text", "label": "Text", "default": "#FBF8F3" },
+      { "type": "color", "id": "scheme_3_accent", "label": "Buttons", "default": "#FBF8F3" },
+      { "type": "color", "id": "scheme_3_accent_text", "label": "Button text", "default": "#1F1B16" },
+      { "type": "color", "id": "sale_color", "label": "Sale price and badge", "default": "#B4432F" }
+    ]
+  },
+  {
+    "name": "Typography",
+    "settings": [
+      { "type": "select", "id": "heading_font", "label": "Headings", "default": "serif",
+        "options": [ { "value": "serif", "label": "Serif" }, { "value": "sans", "label": "Sans serif" } ] },
+      { "type": "range", "id": "heading_scale", "label": "Heading size", "min": 80, "max": 140, "step": 5, "unit": "%", "default": 105 },
+      { "type": "range", "id": "body_scale", "label": "Body size", "min": 90, "max": 120, "step": 5, "unit": "%", "default": 100 },
+      { "type": "checkbox", "id": "heading_uppercase", "label": "Uppercase headings", "default": false }
+    ]
+  },
+  {
+    "name": "Layout",
+    "settings": [
+      { "type": "range", "id": "page_width", "label": "Page width", "min": 1000, "max": 1600, "step": 100, "unit": "px", "default": 1300 },
+      { "type": "range", "id": "section_spacing", "label": "Space between sections", "min": 0, "max": 100, "step": 4, "unit": "px", "default": 48 },
+      { "type": "range", "id": "radius", "label": "Corner radius", "min": 0, "max": 24, "step": 2, "unit": "px", "default": 6 },
+      { "type": "select", "id": "button_style", "label": "Buttons", "default": "solid",
+        "options": [ { "value": "solid", "label": "Solid" }, { "value": "outline", "label": "Outline" } ] }
+    ]
+  },
+  {
+    "name": "Product cards",
+    "settings": [
+      { "type": "select", "id": "card_image_ratio", "label": "Image ratio", "default": "portrait",
+        "options": [ { "value": "portrait", "label": "Portrait" }, { "value": "square", "label": "Square" }, { "value": "adapt", "label": "Adapt to image" } ] },
+      { "type": "checkbox", "id": "card_secondary_image", "label": "Show second image on hover", "default": true },
+      { "type": "checkbox", "id": "card_show_vendor", "label": "Show vendor", "default": false },
+      { "type": "checkbox", "id": "card_quick_add", "label": "Quick add", "default": true }
+    ]
+  },
+  {
+    "name": "Badges",
+    "settings": [
+      { "type": "checkbox", "id": "show_sale_badge", "label": "Sale badge", "default": true },
+      { "type": "checkbox", "id": "show_cod_badge", "label": "Cash on delivery badge", "default": true },
+      { "type": "checkbox", "id": "show_sold_out_badge", "label": "Sold out badge", "default": true }
+    ]
+  },
+  {
+    "name": "Cart",
+    "settings": [
+      { "type": "select", "id": "cart_type", "label": "Cart type", "default": "drawer",
+        "options": [ { "value": "drawer", "label": "Drawer" }, { "value": "page", "label": "Page" } ] },
+      { "type": "checkbox", "id": "cart_note", "label": "Order note", "default": true },
+      { "type": "number", "id": "free_shipping_threshold", "label": "Free shipping from (minor units, 0 = off)", "default": 0 }
+    ]
+  },
+  {
+    "name": "Social media",
+    "settings": [
+      { "type": "text", "id": "social_instagram", "label": "Instagram", "default": "" },
+      { "type": "text", "id": "social_tiktok", "label": "TikTok", "default": "" },
+      { "type": "text", "id": "social_snapchat", "label": "Snapchat", "default": "" },
+      { "type": "text", "id": "social_x", "label": "X", "default": "" },
+      { "type": "text", "id": "social_facebook", "label": "Facebook", "default": "" },
+      { "type": "text", "id": "social_youtube", "label": "YouTube", "default": "" },
+      { "type": "text", "id": "whatsapp_number", "label": "WhatsApp number", "info": "International format, e.g. 97455551234", "default": "" }
+    ]
+  },
+  {
+    "name": "Search",
+    "settings": [
+      { "type": "checkbox", "id": "predictive_search", "label": "Search suggestions", "default": true }
+    ]
+  }
+]

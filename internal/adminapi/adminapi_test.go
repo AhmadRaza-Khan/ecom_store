@@ -73,20 +73,21 @@ func (l *logBuf) Write(p []byte) (int, error) {
 func (l *logBuf) String() string { l.mu.Lock(); defer l.mu.Unlock(); return l.buf.String() }
 
 type env struct {
-	t       *testing.T
-	router  chi.Router
-	reg     *authz.Registry
-	ids     *identity.Service
-	az      *authz.Service
-	svc     *appsvc.Services
-	rc      *redis.Client
-	bus     *outbox.Bus
-	tdb     *db.TenantDB
-	plat    *pgxpool.Pool // ecom_platform
-	owner   *pgx.Conn
-	storeID uuid.UUID
-	ownerID uuid.UUID
-	logs    *logBuf
+	renderLog strings.Builder // storefront render errors
+	t         *testing.T
+	router    chi.Router
+	reg       *authz.Registry
+	ids       *identity.Service
+	az        *authz.Service
+	svc       *appsvc.Services
+	rc        *redis.Client
+	bus       *outbox.Bus
+	tdb       *db.TenantDB
+	plat      *pgxpool.Pool // ecom_platform
+	owner     *pgx.Conn
+	storeID   uuid.UUID
+	ownerID   uuid.UUID
+	logs      *logBuf
 }
 
 func newEnv(t *testing.T) *env {
@@ -120,7 +121,7 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()

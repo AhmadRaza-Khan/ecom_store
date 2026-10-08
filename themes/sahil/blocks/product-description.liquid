@@ -1,0 +1,14 @@
+{%- assign product = closest.product | default: product -%}
+{%- if product.description != blank -%}
+  {%- if block.settings.collapsible -%}
+    <details class="accordion" open {{ block.shopify_attributes }}>
+      <summary>{% render 'icon', name: 'leaf' %}<span>{{ 'products.product.description' | t }}</span>{% render 'icon', name: 'chevron', class: 'accordion__chevron' %}</summary>
+      <div class="accordion__content rte">{{ product.description }}</div>
+    </details>
+  {%- else -%}
+    <div class="rte product__description" {{ block.shopify_attributes }}>{{ product.description }}</div>
+  {%- endif -%}
+{%- endif -%}
+{% schema %}
+{ "name": "Description", "settings": [{ "type": "checkbox", "id": "collapsible", "label": "Collapsible", "default": false }], "presets": [{ "name": "Description" }] }
+{% endschema %}

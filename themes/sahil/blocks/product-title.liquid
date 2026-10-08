@@ -1,0 +1,16 @@
+{%- assign product = closest.product | default: product -%}
+{%- if block.settings.link -%}
+<h2 class="product__title {{ block.settings.size }}" {{ block.shopify_attributes }}><a href="{{ product.url }}">{{ product.title }}</a></h2>
+{%- else -%}
+<h1 class="product__title {{ block.settings.size }}" {{ block.shopify_attributes }}>{{ product.title }}</h1>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Product title",
+  "settings": [
+    { "type": "select", "id": "size", "label": "Size", "default": "h2", "options": [{ "value": "h1", "label": "Large" }, { "value": "h2", "label": "Medium" }, { "value": "h3", "label": "Small" }] },
+    { "type": "checkbox", "id": "link", "label": "Link to the product page", "default": false }
+  ],
+  "presets": [{ "name": "Product title" }]
+}
+{% endschema %}

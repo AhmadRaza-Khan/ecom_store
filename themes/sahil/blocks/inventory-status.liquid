@@ -1,0 +1,14 @@
+{%- assign product = closest.product | default: product -%}
+{%- assign v = product.selected_or_first_available_variant -%}
+<p class="stock" data-stock data-threshold="{{ block.settings.threshold }}" {{ block.shopify_attributes }}>
+  {%- if v.available == false -%}
+    <span class="stock__dot stock__dot--out"></span>{{ 'products.product.sold_out' | t }}
+  {%- elsif v.inventory_management and v.inventory_quantity <= block.settings.threshold and v.inventory_quantity > 0 -%}
+    <span class="stock__dot stock__dot--low"></span>{{ 'products.product.low_stock' | t: count: v.inventory_quantity }}
+  {%- else -%}
+    <span class="stock__dot"></span>{{ 'products.product.in_stock' | t }}
+  {%- endif -%}
+</p>
+{% schema %}
+{ "name": "Inventory status", "settings": [{ "type": "range", "id": "threshold", "label": "Low stock below", "min": 1, "max": 20, "step": 1, "default": 5 }], "presets": [{ "name": "Inventory status" }] }
+{% endschema %}

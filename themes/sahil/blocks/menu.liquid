@@ -1,0 +1,15 @@
+{%- assign m = block.settings.menu | default: linklists.footer -%}
+<nav {{ block.shopify_attributes }}>
+  {%- if block.settings.heading != blank -%}<p class="block-menu__heading">{{ block.settings.heading }}</p>{%- endif -%}
+  <ul role="list" class="block-menu">{%- for link in m.links -%}<li><a href="{{ link.url }}">{{ link.title }}</a></li>{%- endfor -%}</ul>
+</nav>
+{% schema %}
+{
+  "name": "Menu",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Quick links" },
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "footer" }
+  ],
+  "presets": [{ "name": "Menu" }]
+}
+{% endschema %}

@@ -1,0 +1,22 @@
+<delivery-estimate class="delivery-estimate" data-cutoff="{{ block.settings.cutoff_hour }}" data-days="{{ block.settings.days }}" data-friday="{{ block.settings.skip_friday }}" {{ block.shopify_attributes }}>
+  {% render 'icon', name: 'truck' %}
+  <p>
+    <span data-message-before>{{ block.settings.before }}</span>
+    <strong data-countdown></strong>
+    <span data-message-after>{{ block.settings.after }}</span>
+    <strong data-date></strong>
+  </p>
+</delivery-estimate>
+{% schema %}
+{
+  "name": "Delivery estimate",
+  "settings": [
+    { "type": "range", "id": "cutoff_hour", "label": "Order before (hour)", "min": 8, "max": 23, "step": 1, "default": 14 },
+    { "type": "range", "id": "days", "label": "Delivery days after order", "min": 0, "max": 7, "step": 1, "default": 1 },
+    { "type": "checkbox", "id": "skip_friday", "label": "No delivery on Fridays", "default": true },
+    { "type": "text", "id": "before", "label": "Text before the countdown", "default": "Order within" },
+    { "type": "text", "id": "after", "label": "Text before the date", "default": "to get it" }
+  ],
+  "presets": [{ "name": "Delivery estimate" }]
+}
+{% endschema %}

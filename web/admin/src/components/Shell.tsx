@@ -16,8 +16,8 @@ import type { Key } from "../locales/en";
 type NavItem = { to: string; label: Key; icon: ComponentType<{ className?: string }>; perm?: string; soon?: boolean; sub?: boolean };
 const nav: NavItem[] = [
   { to: "", label: "nav.home", icon: House },
-  { to: "/orders", label: "nav.orders", icon: Inbox, perm: "orders.view", soon: true },
-  { to: "/draft_orders", label: "nav.drafts", icon: Inbox, perm: "orders.view", soon: true, sub: true },
+  { to: "/orders", label: "nav.orders", icon: Inbox, perm: "orders.view" },
+  { to: "/draft_orders", label: "nav.drafts", icon: Inbox, perm: "orders.view", sub: true },
   { to: "/orders/abandoned", label: "nav.abandoned", icon: Inbox, perm: "orders.view", sub: true },
   { to: "/products", label: "nav.products", icon: Tag, perm: "products.view" },
   { to: "/collections", label: "nav.collections", icon: Layers, perm: "products.view", sub: true },
@@ -33,7 +33,7 @@ const nav: NavItem[] = [
   { to: "/analytics", label: "nav.analytics", icon: TrendingUp, perm: "analytics.view", soon: true },
   { to: "/marketing", label: "nav.marketing", icon: Megaphone, perm: "marketing.view", soon: true },
   { to: "/discounts", label: "nav.discounts", icon: Percent, perm: "discounts.view" },
-  { to: "/online-store/themes", label: "nav.online_store", icon: Store, perm: "online_store.themes.view", soon: true },
+  { to: "/online-store/themes", label: "nav.online_store", icon: Store, perm: "online_store.themes.view" },
 ];
 
 const navItemCls = "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900";

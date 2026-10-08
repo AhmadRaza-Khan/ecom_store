@@ -2,6 +2,7 @@ package customers
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -39,14 +40,14 @@ func (s *Service) CustomerForOrder(ctx context.Context, tx db.TenantTx, b OrderB
 	if email != nil {
 		if c, err := q.CustomerByEmail(ctx, email); err == nil {
 			return &c.ID, nil
-		} else if err != pgx.ErrNoRows {
+		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
 	}
 	if ph != nil {
 		if c, err := q.CustomerByPhone(ctx, ph); err == nil {
 			return &c.ID, nil
-		} else if err != pgx.ErrNoRows {
+		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
 	}
@@ -57,14 +58,15 @@ func (s *Service) CustomerForOrder(ctx context.Context, tx db.TenantTx, b OrderB
 	if b.AcceptsMarketing && email != nil {
 		in.EmailMarketing = &ConsentInput{State: "subscribed", OptInLevel: "single_opt_in"}
 	}
+	// An address the customer form rejects never blocks an order: it's
+	// checked first (a failed create can't be retried in this transaction).
 	if b.Address != nil && b.Address.CountryCode != "" {
-		in.Addresses = []AddressInput{{Address: *b.Address, Default: true}}
+		ai := AddressInput{Address: *b.Address, Default: true}
+		if s.checkAddress(ctx, &ai) == nil {
+			in.Addresses = []AddressInput{ai}
+		}
 	}
 	c, err := s.create(ctx, tx, q, in)
-	if err != nil && len(in.Addresses) > 0 {
-		in.Addresses = nil // an address the customer form rejects never blocks an order
-		c, err = s.create(ctx, tx, q, in)
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -91,5 +93,32 @@ func (s *Service) RecordOrder(ctx context.Context, tx db.TenantTx, id uuid.UUID,
 // AdjustSpent subtracts refunds (and cancellations) from the total spent.
 func (s *Service) AdjustSpent(ctx context.Context, tx db.TenantTx, id uuid.UUID, delta int64) error {
 	_, err := tx.Exec(ctx, `UPDATE customers SET total_spent = greatest(total_spent + $2, 0) WHERE id = $1`, id, delta)
+	return err
+}
+
+// NewsletterSignup subscribes an email from a storefront form (Shopify's
+// "customer" form): an existing customer is opted in, a new one is created.
+func (s *Service) NewsletterSignup(ctx context.Context, tx db.TenantTx, email string, tags []string) error {
+	e, _, err := contact(ctx, strPtr(email), nil)
+	if err != nil || e == nil {
+		return fieldErr("email", "invalid", "Enter a valid email address.")
+	}
+	q := customersdb.New(tx)
+	consent := &ConsentInput{State: "subscribed", OptInLevel: "single_opt_in"}
+	c, err := q.CustomerByEmail(ctx, e)
+	if err == nil {
+		if c.EmailMarketingState == "subscribed" {
+			return nil
+		}
+		return s.applyConsents(ctx, tx, q, c.ID, CustomerInput{EmailMarketing: consent, Source: "form"})
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	in := CustomerInput{Email: e, EmailMarketing: consent, Source: "form"}
+	if len(tags) > 0 {
+		in.Tags = &tags
+	}
+	_, err = s.create(ctx, tx, q, in)
 	return err
 }
