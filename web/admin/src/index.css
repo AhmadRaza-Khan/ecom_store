@@ -1,12 +1,40 @@
 @import "tailwindcss";
 
+/* Design tokens (sooquna-specs/redesign.md §3). Components use these through
+   Tailwind utilities; no hex values live in components. */
+:root {
+  --brand: #8A1538;
+  --brand-hover: #74112F;
+  --brand-active: #5E0D26;
+  --brand-tint: #F8EEF1;
+  --brand-tint-strong: #F0DCE2;
+  --bg: #FFFFFF;
+  --surface-subtle: #F7F7F8;
+  --surface-muted: #EFEFF1;
+  --border: #E7E7EA;
+  --border-strong: #D4D4D8;
+  --text: #111113;
+  --text-muted: #6B6B76;
+  --text-subtle: #9A9AA5;
+  --success: #1F7A4D;
+  --success-bg: #EAF6EF;
+  --warning: #9A6200;
+  --warning-bg: #FDF4E3;
+  --danger: #B42318;
+  --danger-bg: #FDECEA;
+  --info: #3B5BDB;
+  --info-bg: #EEF2FF;
+  --elevation-card: 0 1px 2px rgb(17 17 19 / 0.04);
+  --elevation-pop: 0 8px 30px rgb(17 17 19 / 0.08);
+}
+
 @theme {
-  /* Self-hosted Geist (Latin, Vercel's typeface) + IBM Plex Sans Arabic.
+  /* Geist (Latin) + IBM Plex Sans Arabic; Geist Mono for IDs, SKUs, amounts.
      Each script's glyphs download only when used (unicode-range). */
   --font-sans: "Geist Variable", "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Type scale: 14px body, 13px secondary, 24px page titles. */
+  /* Type: 14px body, 12–13px meta, 16px section titles, 28px page titles. */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-sm: 0.875rem;
@@ -15,49 +43,75 @@
   --text-base--line-height: 1.375rem;
   --text-lg: 1rem;
   --text-lg--line-height: 1.5rem;
-  --text-xl: 1.5rem;
-  --text-xl--line-height: 2rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.25rem;
 
-  /* Vercel light greys (replace Tailwind's warm stone everywhere). */
-  --color-stone-50: #fafafa;
-  --color-stone-100: #f2f2f2;
-  --color-stone-200: #ebebeb;
-  --color-stone-300: #e3e3e3;
-  --color-stone-400: #c9c9c9;
-  --color-stone-500: #8f8f8f;
-  --color-stone-600: #666666;
-  --color-stone-700: #4d4d4d;
-  --color-stone-800: #2e2e2e;
-  --color-stone-900: #171717;
-  --color-stone-950: #0a0a0a;
+  /* Semantic colours. */
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-tint-strong: var(--brand-tint-strong);
+  --color-subtle: var(--surface-subtle);
+  --color-muted: var(--surface-muted);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-ink: var(--text);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-subtle: var(--text-subtle);
+  --color-success: var(--success);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
 
-  /* Accent and status colours (Geist palette). */
-  --color-blue-500: #3291ff;
-  --color-blue-600: #0070f3;
-  --color-blue-700: #0068d6;
-  --color-sky-50: #f0f7ff;
-  --color-sky-100: #e6f1fe;
-  --color-sky-800: #0062d1;
-  --color-emerald-50: #effbf2;
-  --color-emerald-100: #def7e5;
-  --color-emerald-600: #28a948;
-  --color-emerald-700: #1a7f37;
-  --color-emerald-800: #1a7f37;
-  --color-amber-50: #fff9eb;
-  --color-amber-100: #fff1d6;
-  --color-amber-400: #ffb224;
-  --color-amber-700: #a35200;
-  --color-amber-800: #a35200;
-  --color-red-50: #fff5f5;
-  --color-red-100: #ffe5e5;
-  --color-red-600: #e5484d;
-  --color-red-700: #cd2b31;
+  /* The grey scale pages already use (stone-*) follows the tokens. */
+  --color-stone-50: var(--surface-subtle);
+  --color-stone-100: var(--surface-muted);
+  --color-stone-200: var(--border);
+  --color-stone-300: var(--border-strong);
+  --color-stone-400: var(--text-subtle);
+  --color-stone-500: var(--text-muted);
+  --color-stone-600: var(--text-muted);
+  --color-stone-700: var(--text);
+  --color-stone-800: var(--text);
+  --color-stone-900: var(--text);
+  --color-stone-950: var(--text);
 
-  /* Component canvas: cards sit on the white page as very light grey panels. */
-  --color-canvas: #f7f7f7;
+  /* Accents (links, focus, selection) are the brand; statuses are muted. */
+  --color-blue-500: var(--brand);
+  --color-blue-600: var(--brand);
+  --color-blue-700: var(--brand);
+  --color-sky-50: var(--info-bg);
+  --color-sky-100: var(--info-bg);
+  --color-sky-800: var(--info);
+  --color-emerald-50: var(--success-bg);
+  --color-emerald-100: var(--success-bg);
+  --color-emerald-600: var(--success);
+  --color-emerald-700: var(--success);
+  --color-emerald-800: var(--success);
+  --color-amber-50: var(--warning-bg);
+  --color-amber-100: var(--warning-bg);
+  --color-amber-400: var(--warning);
+  --color-amber-700: var(--warning);
+  --color-amber-800: var(--warning);
+  --color-red-50: var(--danger-bg);
+  --color-red-100: var(--danger-bg);
+  --color-red-600: var(--danger);
+  --color-red-700: var(--danger);
 
-  --radius-xl: 0.75rem;
-  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.08), 0 4px 8px -4px rgb(0 0 0 / 0.04), 0 16px 24px -8px rgb(0 0 0 / 0.06);
+  /* Radii: inputs/buttons 10px, cards 14px, modals/sheets 18px. */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+
+  --shadow-pop: var(--elevation-pop);
+  --shadow-card: var(--elevation-card);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root[lang="ar"] {
@@ -65,27 +119,28 @@
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-white text-sm text-stone-900 antialiased; }
-::selection { @apply bg-blue-600/15; }
-:focus-visible { @apply outline-none ring-2 ring-blue-600/40 ring-offset-1 ring-offset-white; }
+body { @apply bg-white text-sm text-ink antialiased; }
+::selection { @apply bg-brand/15; }
+/* Focus: 2px brand ring at 40% with a 2px offset, on every interactive element. */
+:focus-visible { @apply outline-none ring-2 ring-brand/40 ring-offset-2 ring-offset-white; }
+/* 150ms ease-out on hover and focus. */
+a, button, input, select, textarea, summary { transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out; }
 /* Numbers in tables and totals line up. */
 td, .tabular { font-variant-numeric: tabular-nums; }
 
 @layer components {
-  .surface {
-    @apply rounded-xl border border-stone-200 bg-canvas;
-    /* Inside a card, the lightest tint (row hover, table headers) is one step
-       darker so it still shows on the grey canvas. */
-    --color-stone-50: #efefef;
-  }
-  .btn-primary { @apply bg-stone-900 text-white hover:bg-stone-800 active:bg-stone-950; }
-  .btn-secondary { @apply border border-stone-200 bg-white text-stone-900 hover:border-stone-300 hover:bg-stone-50 active:bg-stone-100; }
-  .btn-critical { @apply bg-red-600 text-white hover:bg-red-700; }
+  /* Cards: white, 1px border, 14px radius, almost no shadow. */
+  .surface { @apply rounded-xl border border-line bg-white shadow-card; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-hover active:bg-brand-active; }
+  .btn-secondary { @apply border border-line-strong bg-white text-ink hover:bg-subtle active:bg-muted; }
+  .btn-critical { @apply bg-danger text-white hover:brightness-90 active:brightness-[.85]; }
+  /* Inputs: 38px, 10px radius, strong border, brand focus ring. */
   .field {
-    @apply block w-full rounded-md border border-stone-200 bg-white px-3 py-1.5 text-sm text-stone-900 placeholder:text-stone-500
-      transition-shadow hover:border-stone-400 focus:border-stone-500 focus:outline-none focus:ring-4 focus:ring-stone-900/[0.06]
-      disabled:bg-stone-50 disabled:text-stone-500;
+    @apply block min-h-[38px] w-full rounded-md border border-line-strong bg-white px-3 py-1.5 text-sm text-ink placeholder:text-ink-subtle
+      hover:border-ink-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/40
+      disabled:bg-subtle disabled:text-ink-muted;
   }
+  textarea.field { min-height: 0; }
 }
 
 /* Rich text editor content */
@@ -95,6 +150,6 @@ td, .tabular { font-variant-numeric: tabular-nums; }
 .prose-sm h4 { font-weight: 600; }
 .prose-sm ul { list-style: disc; padding-inline-start: 1.5em; }
 .prose-sm ol { list-style: decimal; padding-inline-start: 1.5em; }
-.prose-sm blockquote { border-inline-start: 3px solid #e3e3e3; padding-inline-start: 0.8em; color: #616161; }
-.prose-sm a { color: #005bd3; text-decoration: underline; }
-.prose-sm p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #8a8a8a; float: inline-start; height: 0; pointer-events: none; }
+.prose-sm blockquote { border-inline-start: 3px solid var(--border-strong); padding-inline-start: 0.8em; color: var(--text-muted); }
+.prose-sm a { color: var(--brand); text-decoration: underline; }
+.prose-sm p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--text-subtle); float: inline-start; height: 0; pointer-events: none; }

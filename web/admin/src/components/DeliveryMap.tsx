@@ -65,7 +65,7 @@ export default function DeliveryMap({ pin, areas, active, mode, onPin, onPoint, 
     });
     if (pin) {
       const icon = L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 9],
-        html: '<div style="width:18px;height:18px;border-radius:9999px;background:#171717;border:3px solid white;box-shadow:0 1px 4px rgb(0 0 0 / .4)"></div>' });
+        html: '<div style="width:18px;height:18px;border-radius:9999px;background:var(--brand);border:3px solid white;box-shadow:0 1px 4px rgb(0 0 0 / .4)"></div>' });
       const marker = L.marker([pin.lat, pin.lng], { icon, draggable: mode === "pin" }).addTo(g);
       marker.on("dragend", () => {
         const p = marker.getLatLng();
