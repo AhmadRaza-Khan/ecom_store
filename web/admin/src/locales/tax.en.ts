@@ -1,5 +1,5 @@
 const taxEn = {
-  "settings.taxes": "Taxes and duties",
+  "settings.taxes": "Taxes & duties",
   "settings.taxes_hint": "VAT rates, registrations and how tax is calculated",
   "tax.advisor": "Default rates are provided for convenience. Confirm them with your tax advisor before you start selling.",
   "tax.countries": "Where you collect tax",

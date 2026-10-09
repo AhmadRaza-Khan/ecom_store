@@ -29,7 +29,7 @@ export function DraftOrderList() {
     queryKey: ["store", id, "drafts", status, q], enabled: !!id,
     queryFn: () => api<{ data: DraftSummary[]; total: number }>(storePath(id!, `/draft-orders?limit=100&status=${status}&q=${encodeURIComponent(q)}`)),
   });
-  const create = can("orders.create") && <Link to="/store/$handle/draft_orders/$draftId" params={{ handle, draftId: "new" }}><Button variant="primary">{t("draft.create")}</Button></Link>;
+  const create = can("orders.create") && <Link to="/store/$handle/orders/manual/$draftId" params={{ handle, draftId: "new" }}><Button variant="primary">{t("draft.create")}</Button></Link>;
   if (list.isSuccess && list.data.total === 0 && !status && !q) {
     return <Page title={t("draft.title")} actions={create}><Card><EmptyState icon={<FileText className="size-5" />} title={t("draft.empty_title")} body={t("draft.empty_body")} action={create} /></Card></Page>;
   }
@@ -61,7 +61,7 @@ export function DraftOrderList() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {list.data.data.map((d) => (
-                  <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/draft_orders/$draftId", params: { handle, draftId: d.id } })}>
+                  <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/orders/manual/$draftId", params: { handle, draftId: d.id } })}>
                     <td className="px-4 py-2.5 font-semibold" dir="ltr">{d.name}</td>
                     <td className="px-3 py-2.5 text-stone-600">{date(d.updated_at, { dateStyle: "medium", timeStyle: "short" })}</td>
                     <td className="max-w-48 truncate px-3 py-2.5">{d.customer?.name || d.email || <span className="text-stone-400">—</span>}</td>
@@ -131,7 +131,7 @@ export function DraftOrderEditor() {
       qc.setQueryData(["store", id, "drafts", "one", d.id], d);
       qc.invalidateQueries({ queryKey: ["store", id, "drafts"] });
       const v = formOf(d); setF(v); setBase(JSON.stringify(v));
-      if (isNew) navigate({ to: "/store/$handle/draft_orders/$draftId", params: { handle, draftId: d.id }, replace: true });
+      if (isNew) navigate({ to: "/store/$handle/orders/manual/$draftId", params: { handle, draftId: d.id }, replace: true });
     },
     onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
   });
@@ -151,11 +151,11 @@ export function DraftOrderEditor() {
   });
   const remove = useMutation({
     mutationFn: () => api(storePath(id!, `/draft-orders/${draftId}`), { method: "DELETE" }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "drafts"] }); navigate({ to: "/store/$handle/draft_orders", params: { handle } }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "drafts"] }); navigate({ to: "/store/$handle/orders/manual", params: { handle } }); },
     onError: (e) => toast(e.message, true),
   });
 
-  const back = <Link to="/store/$handle/draft_orders" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label={t("draft.title")}>←</Link>;
+  const back = <Link to="/store/$handle/orders/manual" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label={t("draft.title")}>←</Link>;
   if (saved.isError) return <Page title={t("draft.title")} back={back}><ErrorState error={saved.error} /></Page>;
   if (!f) return <Page title="…" back={back}><Card><Skeleton lines={6} /></Card></Page>;
   const done = saved.data?.status === "completed";

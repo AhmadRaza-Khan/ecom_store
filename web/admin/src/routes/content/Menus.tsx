@@ -20,8 +20,8 @@ export function MenuList() {
   const list = useQuery({ queryKey: ["store", id, "menus"], enabled: !!id, queryFn: () => api<{ data: Menu[] }>(storePath(id!, "/menus")) });
   return (
     <Page title={t("menus.title")} actions={<>
-      <Link to="/store/$handle/content/menus/redirects" params={{ handle }}><Button>{t("menus.redirects")}</Button></Link>
-      <Link to="/store/$handle/content/menus/$menuId" params={{ handle, menuId: "new" }}><Button variant="primary">{t("menus.add")}</Button></Link>
+      <Link to="/store/$handle/storefront/menus/redirects" params={{ handle }}><Button>{t("menus.redirects")}</Button></Link>
+      <Link to="/store/$handle/storefront/menus/$menuId" params={{ handle, menuId: "new" }}><Button variant="primary">{t("menus.add")}</Button></Link>
     </>}>
       <Card>
         <div className="-m-5">
@@ -32,7 +32,7 @@ export function MenuList() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {list.data.data.map((m) => (
-                  <tr key={m.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/content/menus/$menuId", params: { handle, menuId: m.id } })}>
+                  <tr key={m.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/menus/$menuId", params: { handle, menuId: m.id } })}>
                     <td className="px-4 py-3 font-medium">{m.title}</td>
                     <td className="px-4 py-3 text-stone-600"><span className="line-clamp-1">{m.items.map((i) => i.title).join(", ")}</span></td>
                   </tr>
@@ -106,13 +106,13 @@ export function MenuEditor() {
       setForm(toForm(m)); setBase(toForm(m));
       qc.invalidateQueries({ queryKey: ["store", id, "menus"] });
       qc.setQueryData(["store", id, "menu", m.id], m);
-      if (isNew) navigate({ to: "/store/$handle/content/menus/$menuId", params: { handle, menuId: m.id }, replace: true, ignoreBlocker: true });
+      if (isNew) navigate({ to: "/store/$handle/storefront/menus/$menuId", params: { handle, menuId: m.id }, replace: true, ignoreBlocker: true });
     },
     onError: (e) => { if (!(e instanceof ApiError && e.errors.length)) toast(e.message, true); },
   });
   const remove = useMutation({
     mutationFn: () => api(storePath(id!, `/menus/${menuId}`), { method: "DELETE" }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "menus"] }); navigate({ to: "/store/$handle/content/menus", params: { handle }, ignoreBlocker: true }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "menus"] }); navigate({ to: "/store/$handle/storefront/menus", params: { handle }, ignoreBlocker: true }); },
     onError: (e) => toast(e.message, true),
   });
 
@@ -159,7 +159,7 @@ export function MenuEditor() {
   if (!isNew && menu.isPending) return <Page title="…" narrow><Card><Skeleton lines={6} /></Card></Page>;
   if (!isNew && menu.isError) return <Page title={t("menus.title")} narrow><ErrorState error={menu.error} /></Page>;
   const err = save.error;
-  const back = <Link to="/store/$handle/content/menus" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
+  const back = <Link to="/store/$handle/storefront/menus" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   const iconBtn = "flex size-7 items-center justify-center rounded text-stone-500 hover:bg-stone-200 hover:text-stone-900 disabled:opacity-30 disabled:hover:bg-transparent";
   return (
     <Page title={isNew ? t("menus.add") : base.title} back={back} narrow>

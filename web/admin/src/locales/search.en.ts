@@ -2,7 +2,7 @@ const searchEn = {
   "nav.search_discovery": "Search & discovery",
 
   "palette.open": "Search",
-  "palette.placeholder": "Search products, orders and customers",
+  "palette.placeholder": "Search pages, settings, products, orders and customers",
   "palette.empty": "No results for “{q}”",
   "palette.hint": "Type to search. ↑ ↓ to move, Enter to open, Esc to close.",
   "palette.group.product": "Products",

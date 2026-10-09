@@ -4,7 +4,7 @@ const searchAr: Record<keyof typeof searchEn, string> = {
   "nav.search_discovery": "البحث والاكتشاف",
 
   "palette.open": "بحث",
-  "palette.placeholder": "ابحث في المنتجات والطلبات والعملاء",
+  "palette.placeholder": "ابحث في الصفحات والإعدادات والمنتجات والطلبات والعملاء",
   "palette.empty": "لا توجد نتائج لـ «{q}»",
   "palette.hint": "اكتب للبحث. ↑ ↓ للتنقل، Enter للفتح، Esc للإغلاق.",
   "palette.group.product": "المنتجات",

@@ -10,6 +10,7 @@ import themesAr from "./themes.ar";
 import contentAr from "./content.ar";
 import domainsAr from "./domains.ar";
 import searchAr from "./search.ar";
+import redesignAr from "./redesign.ar";
 import ordersAr from "./orders.ar";
 import paymentsAr from "./payments.ar";
 
@@ -27,6 +28,7 @@ const ar: Record<Key, string> = {
   ...contentAr,
   ...domainsAr,
   ...searchAr,
+  ...redesignAr,
   "app.name": "سوقنا",
   "common.save": "حفظ",
   "common.discard": "تجاهل",
@@ -119,17 +121,17 @@ const ar: Record<Key, string> = {
   "create.open": "انتقل إلى متجرك",
 
   "nav.collections": "المجموعات",
-  "settings.custom_data": "البيانات المخصصة",
+  "settings.custom_data": "الحقول المخصصة",
   "settings.custom_data_hint": "الحقول والكائنات المخصصة",
-  "nav.home": "الرئيسية",
+  "nav.home": "نظرة عامة",
   "nav.orders": "الطلبات",
   "nav.products": "المنتجات",
   "nav.customers": "العملاء",
   "nav.content": "المحتوى",
   "nav.analytics": "التحليلات",
-  "nav.marketing": "التسويق",
+  "nav.marketing": "الحملات",
   "nav.discounts": "الخصومات",
-  "nav.online_store": "المتجر الإلكتروني",
+  "nav.online_store": "واجهة المتجر",
   "nav.settings": "الإعدادات",
   "nav.view_store": "عرض المتجر",
   "nav.menu": "القائمة",
@@ -178,11 +180,11 @@ const ar: Record<Key, string> = {
   "launch.blocker.policies_unavailable": "إعداد السياسات غير متاح بعد.",
 
   "settings.title": "الإعدادات",
-  "settings.general": "عام",
+  "settings.general": "ملف المتجر",
   "settings.general_hint": "بيانات المتجر والتواصل والتنسيقات",
-  "settings.plan": "الخطة",
+  "settings.plan": "الاشتراك",
   "settings.plan_hint": "خطتك وفترتك التجريبية",
-  "settings.users": "المستخدمون والصلاحيات",
+  "settings.users": "الفريق والأدوار",
   "settings.users_hint": "الموظفون والأدوار والمتعاونون",
   "settings.notifications": "الإشعارات",
   "settings.notifications_hint": "الرسائل المرسلة إليك وإلى عملائك",
@@ -338,11 +340,11 @@ const ar: Record<Key, string> = {
   "content.col.entries": "الإدخالات",
   "settings.customer_privacy": "خصوصية العملاء",
   "settings.customer_privacy_hint": "طلبات بيانات العملاء: التصدير والمسح",
-  "nav.metaobjects": "الكائنات الوصفية",
+  "nav.metaobjects": "المحتوى المخصص",
   "nav.files": "الملفات",
   "nav.gift_cards": "بطاقات الهدايا",
-  "nav.drafts": "المسودات",
-  "nav.abandoned": "عمليات الدفع المتروكة",
+  "nav.drafts": "الطلبات اليدوية",
+  "nav.abandoned": "السلال المستردة",
 };
 
 export default ar;

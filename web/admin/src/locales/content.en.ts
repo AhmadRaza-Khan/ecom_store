@@ -3,9 +3,9 @@ const contentEn = {
   "common.select_all": "Select all",
   "nav.pages": "Pages",
   "nav.preferences": "Preferences",
-  "nav.menus": "Menus",
-  "nav.blog_posts": "Blog posts",
-  "nav.form_submissions": "Form submissions",
+  "nav.menus": "Navigation menus",
+  "nav.blog_posts": "Blog",
+  "nav.form_submissions": "Messages",
 
   // visibility (pages and blog posts)
   "vis.title": "Visibility",

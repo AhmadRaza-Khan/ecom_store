@@ -56,7 +56,7 @@ export function OrderDetail() {
 
   const duplicate = async () => {
     const d = await act.mutateAsync({ path: "/duplicate" }) as unknown as { id: string };
-    navigate({ to: "/store/$handle/draft_orders/$draftId", params: { handle, draftId: d.id } });
+    navigate({ to: "/store/$handle/orders/manual/$draftId", params: { handle, draftId: d.id } });
   };
   const menu = (
     <MenuButton label={<>{t("ord.more_actions")} <MoreHorizontal className="size-4" /></>}>

@@ -5,9 +5,9 @@ const contentAr: Record<keyof typeof contentEn, string> = {
   "common.select_all": "تحديد الكل",
   "nav.pages": "الصفحات",
   "nav.preferences": "التفضيلات",
-  "nav.menus": "القوائم",
-  "nav.blog_posts": "مقالات المدونة",
-  "nav.form_submissions": "رسائل النماذج",
+  "nav.menus": "قوائم التنقل",
+  "nav.blog_posts": "المدونة",
+  "nav.form_submissions": "الرسائل",
 
   "vis.title": "الظهور",
   "vis.visible": "ظاهر",

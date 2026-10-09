@@ -43,7 +43,7 @@ export function RedirectList() {
     onError: (e) => toast(e.message, true),
   });
   const rows = list.data?.data ?? [];
-  const back = <Link to="/store/$handle/content/menus" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
+  const back = <Link to="/store/$handle/storefront/menus" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   const actions = <>
     <Button onClick={() => download(storePath(id!, "/redirects/export"), "redirects.csv").catch((e) => toast(e.message, true))}>{t("redirects.export")}</Button>
     <Button onClick={() => setImporting(true)}>{t("redirects.import")}</Button>

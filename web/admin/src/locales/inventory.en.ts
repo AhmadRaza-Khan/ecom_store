@@ -2,7 +2,7 @@ const inventoryEn = {
   "nav.inventory": "Inventory",
   "nav.transfers": "Transfers",
   "nav.purchase_orders": "Purchase orders",
-  "settings.locations": "Locations",
+  "settings.locations": "Warehouses",
   "settings.locations_hint": "Warehouses, shops and pickup points",
   "settings.inventory": "Inventory",
   "settings.inventory_hint": "Reservations and low-stock alerts",

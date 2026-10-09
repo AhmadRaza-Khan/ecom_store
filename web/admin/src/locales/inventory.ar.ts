@@ -4,7 +4,7 @@ const inventoryAr: Record<keyof typeof inventoryEn, string> = {
   "nav.inventory": "المخزون",
   "nav.transfers": "عمليات النقل",
   "nav.purchase_orders": "أوامر الشراء",
-  "settings.locations": "المواقع",
+  "settings.locations": "المستودعات",
   "settings.locations_hint": "المستودعات والمتاجر ونقاط الاستلام",
   "settings.inventory": "المخزون",
   "settings.inventory_hint": "الحجوزات وتنبيهات انخفاض المخزون",

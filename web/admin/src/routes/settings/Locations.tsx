@@ -38,7 +38,7 @@ export function LocationsSettings() {
   const navigate = useNavigate();
   const locations = useLocations(id);
   const manage = can("settings.general");
-  const open = (locationId: string) => navigate({ to: "/store/$handle/settings/locations/$locationId", params: { handle, locationId } });
+  const open = (locationId: string) => navigate({ to: "/store/$handle/settings/warehouses/$locationId", params: { handle, locationId } });
   return (
     <Page title={t("loc.title")} back={<BackToSettings />} narrow
       actions={manage && <Button variant="primary" onClick={() => open("new")}><Plus className="size-4" />{t("loc.add")}</Button>}>
@@ -111,7 +111,7 @@ export function LocationDetail() {
   const [f, setF] = useState<Form>(base);
   useEffect(() => setF(base), [base]);
   const dirty = JSON.stringify(f) !== JSON.stringify(base) && (!isNew || f.name !== "");
-  const back = () => navigate({ to: "/store/$handle/settings/locations", params: { handle }, ignoreBlocker: true });
+  const back = () => navigate({ to: "/store/$handle/settings/warehouses", params: { handle }, ignoreBlocker: true });
   const refresh = () => qc.invalidateQueries({ queryKey: ["store", id, "locations"] });
 
   const save = useMutation({
@@ -122,7 +122,7 @@ export function LocationDetail() {
     onSuccess: (l) => {
       refresh();
       toast(t("common.saved"));
-      if (isNew) navigate({ to: "/store/$handle/settings/locations/$locationId", params: { handle, locationId: l.id }, replace: true, ignoreBlocker: true });
+      if (isNew) navigate({ to: "/store/$handle/settings/warehouses/$locationId", params: { handle, locationId: l.id }, replace: true, ignoreBlocker: true });
     },
   });
   const act = useMutation({
@@ -132,7 +132,7 @@ export function LocationDetail() {
   if (!isNew && q.isPending) return <Page title="…"><Card><Skeleton lines={5} /></Card></Page>;
   const l = q.data;
   const err = save.error;
-  const backLink = <Link to="/store/$handle/settings/locations" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {t("loc.title")}</Link>;
+  const backLink = <Link to="/store/$handle/settings/warehouses" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {t("loc.title")}</Link>;
 
   return (
     <Page title={isNew ? t("loc.add") : <span className="flex flex-wrap items-center gap-2">{l?.name}{l && !l.is_active && <Badge>{t("loc.inactive")}</Badge>}</span>} back={backLink}>

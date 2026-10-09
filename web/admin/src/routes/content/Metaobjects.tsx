@@ -17,7 +17,7 @@ export function MetaobjectsIndex() {
   const defs = useQuery({ queryKey: ["store", id, "metaobject-definitions"], enabled: !!id,
     queryFn: () => api<{ data: MODef[] }>(storePath(id!, "/metaobject-definitions")) });
   const manage = can("settings.general") && (
-    <Link to="/store/$handle/settings/custom-data" params={{ handle }}><Button>{t("content.manage_definitions")}</Button></Link>
+    <Link to="/store/$handle/settings/custom-fields" params={{ handle }}><Button>{t("content.manage_definitions")}</Button></Link>
   );
   return (
     <Page title={t("content.metaobjects")} actions={manage}>
@@ -32,7 +32,7 @@ export function MetaobjectsIndex() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {defs.data.data.map((d) => (
-                  <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/content/metaobjects/$type", params: { handle, type: d.type } })}>
+                  <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/custom-content/$type", params: { handle, type: d.type } })}>
                     <td className="px-5 py-2.5"><div className="font-medium">{d.name}</div><div className="text-xs text-stone-500" dir="ltr">{d.type}</div></td>
                     <td className="px-5 py-2.5 text-end">{num(d.entries_count)}</td>
                   </tr>

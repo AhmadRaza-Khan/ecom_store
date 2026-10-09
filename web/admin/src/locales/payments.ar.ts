@@ -1,7 +1,7 @@
 import type paymentsEn from "./payments.en";
 
 const paymentsAr: Record<keyof typeof paymentsEn, string> = {
-  "settings.payments": "المدفوعات",
+  "settings.payments": "طرق الدفع",
   "settings.payments_hint": "الدفع بالبطاقة عبر SkipCash والدفع عند الاستلام",
   "pay.title": "المدفوعات",
   "pay.none_active": "لا توجد طرق دفع مفعّلة: لا يمكن للعملاء إتمام الطلب بعد.",

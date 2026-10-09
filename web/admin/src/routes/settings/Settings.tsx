@@ -18,20 +18,20 @@ export function BackToSettings() {
 
 // Shopify's settings order.
 const sections: { to: string; label: Key; hint: Key; icon: ComponentType<{ className?: string }>; perm?: string }[] = [
-  { to: "/general", label: "settings.general", hint: "settings.general_hint", icon: Store, perm: "settings.general" },
-  { to: "/plan", label: "settings.plan", hint: "settings.plan_hint", icon: CreditCard, perm: "billing.view" },
-  { to: "/users", label: "settings.users", hint: "settings.users_hint", icon: UserCog, perm: "staff.view" },
-  { to: "/payments", label: "settings.payments", hint: "settings.payments_hint", icon: Wallet, perm: "settings.payments" },
+  { to: "/store-profile", label: "settings.general", hint: "settings.general_hint", icon: Store, perm: "settings.general" },
+  { to: "/subscription", label: "settings.plan", hint: "settings.plan_hint", icon: CreditCard, perm: "billing.view" },
+  { to: "/team", label: "settings.users", hint: "settings.users_hint", icon: UserCog, perm: "staff.view" },
+  { to: "/payment-methods", label: "settings.payments", hint: "settings.payments_hint", icon: Wallet, perm: "settings.payments" },
   { to: "/checkout", label: "settings.checkout", hint: "settings.checkout_hint", icon: ShoppingCart, perm: "settings.checkout" },
   { to: "/customer-accounts", label: "settings.customer_accounts", hint: "settings.customer_accounts_hint", icon: UserRound, perm: "customers.view" },
   { to: "/shipping", label: "settings.shipping", hint: "settings.shipping_hint", icon: Truck, perm: "settings.shipping" },
   { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", icon: Landmark, perm: "settings.taxes" },
-  { to: "/locations", label: "settings.locations", hint: "settings.locations_hint", icon: MapPin, perm: "settings.general" },
+  { to: "/warehouses", label: "settings.locations", hint: "settings.locations_hint", icon: MapPin, perm: "settings.general" },
   { to: "/inventory", label: "settings.inventory", hint: "settings.inventory_hint", icon: Package, perm: "inventory.view" },
   { to: "/domains", label: "settings.domains", hint: "settings.domains_hint", icon: Globe, perm: "domains.manage" },
   { to: "/policies", label: "policies.title", hint: "policies.settings_hint", icon: FileText, perm: "settings.general" },
   { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", icon: BellRing, perm: "settings.notifications" },
-  { to: "/custom-data", label: "settings.custom_data", hint: "settings.custom_data_hint", icon: Database, perm: "products.view" },
+  { to: "/custom-fields", label: "settings.custom_data", hint: "settings.custom_data_hint", icon: Database, perm: "products.view" },
   { to: "/customer-privacy", label: "settings.customer_privacy", hint: "settings.customer_privacy_hint", icon: ShieldCheck, perm: "customers.view" },
   { to: "/activity", label: "settings.activity", hint: "settings.activity_hint", icon: History, perm: "settings.general" },
   { to: "/store-status", label: "settings.status", hint: "settings.status_hint", icon: Power, perm: "settings.general" },
@@ -116,15 +116,15 @@ export function GeneralSettings() {
   const { id } = useStore();
   const qc = useQueryClient();
   const toast = useToast();
-  const q = useStoreQuery<General>(id, "/settings/general");
+  const q = useStoreQuery<General>(id, "/settings/store-profile");
   const [form, setForm] = useState<General | null>(null);
   useEffect(() => { if (q.data) setForm(q.data); }, [q.data]);
   const dirty = !!form && !!q.data && JSON.stringify(form) !== JSON.stringify(q.data);
 
   const save = useMutation({
-    mutationFn: (g: General) => api<General>(storePath(id!, "/settings/general"), { method: "PATCH", body: g }),
+    mutationFn: (g: General) => api<General>(storePath(id!, "/settings/store-profile"), { method: "PATCH", body: g }),
     onSuccess: (g) => {
-      qc.setQueryData(["store", id, "/settings/general"], g);
+      qc.setQueryData(["store", id, "/settings/store-profile"], g);
       qc.invalidateQueries({ queryKey: ["store", id, "summary"] });
       toast(t("common.saved"));
     },

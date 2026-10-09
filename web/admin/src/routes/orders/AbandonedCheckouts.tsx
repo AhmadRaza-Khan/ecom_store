@@ -57,7 +57,7 @@ export function AbandonedCheckoutList() {
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {rows.map((r) => (
-                  <tr key={r.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/orders/abandoned/$checkoutId", params: { handle, checkoutId: r.id } })}>
+                  <tr key={r.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/orders/recovered/$checkoutId", params: { handle, checkoutId: r.id } })}>
                     <td className="px-4 py-2.5 font-medium" dir="ltr">#{r.token.slice(0, 8)}</td>
                     <td className="px-3 py-2.5 text-stone-600">{date(r.abandoned_at)}</td>
                     <td className="px-3 py-2.5"><div className="truncate">{r.name || r.email || r.phone}</div>{r.name && <div className="truncate text-xs text-stone-500" dir="ltr">{r.email || r.phone}</div>}</td>
@@ -82,7 +82,7 @@ export function AbandonedCheckoutDetail() {
   const { checkoutId } = useParams({ strict: false }) as { checkoutId: string };
   const q = useQuery({ queryKey: ["store", id, "abandoned", "one", checkoutId], enabled: !!id,
     queryFn: () => api<Detail>(storePath(id!, `/abandoned-checkouts/${checkoutId}`)) });
-  const back = <Link to="/store/$handle/orders/abandoned" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label={t("ab.title")}>←</Link>;
+  const back = <Link to="/store/$handle/orders/recovered" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label={t("ab.title")}>←</Link>;
   if (q.isError) return <Page title={t("ab.title")} back={back}><ErrorState error={q.error} retry={() => q.refetch()} /></Page>;
   if (!q.data) return <Page title="…" back={back}><Card><Skeleton lines={6} /></Card></Page>;
   const d = q.data;

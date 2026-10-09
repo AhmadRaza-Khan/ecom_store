@@ -9,6 +9,7 @@ import themesEn from "./themes.en";
 import contentEn from "./content.en";
 import domainsEn from "./domains.en";
 import searchEn from "./search.en";
+import redesignEn from "./redesign.en";
 import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
 
@@ -26,6 +27,7 @@ const en = {
   ...contentEn,
   ...domainsEn,
   ...searchEn,
+  ...redesignEn,
   "app.name": "Sooquna",
   "common.save": "Save",
   "common.discard": "Discard",
@@ -118,17 +120,17 @@ const en = {
   "create.open": "Go to your store",
 
   "nav.collections": "Collections",
-  "settings.custom_data": "Custom data",
+  "settings.custom_data": "Custom fields",
   "settings.custom_data_hint": "Metafields and metaobjects",
-  "nav.home": "Home",
+  "nav.home": "Overview",
   "nav.orders": "Orders",
   "nav.products": "Products",
   "nav.customers": "Customers",
   "nav.content": "Content",
   "nav.analytics": "Analytics",
-  "nav.marketing": "Marketing",
+  "nav.marketing": "Campaigns",
   "nav.discounts": "Discounts",
-  "nav.online_store": "Online Store",
+  "nav.online_store": "Storefront",
   "nav.settings": "Settings",
   "nav.view_store": "View store",
   "nav.menu": "Menu",
@@ -177,11 +179,11 @@ const en = {
   "launch.blocker.policies_unavailable": "Policies setup isn't available yet.",
 
   "settings.title": "Settings",
-  "settings.general": "General",
+  "settings.general": "Store profile",
   "settings.general_hint": "Store details, contact, formats",
-  "settings.plan": "Plan",
+  "settings.plan": "Subscription",
   "settings.plan_hint": "Your plan and trial",
-  "settings.users": "Users and permissions",
+  "settings.users": "Team & roles",
   "settings.users_hint": "Staff, roles and collaborators",
   "settings.notifications": "Notifications",
   "settings.notifications_hint": "Emails sent to you and your customers",
@@ -337,11 +339,11 @@ const en = {
   "content.col.entries": "Entries",
   "settings.customer_privacy": "Customer privacy",
   "settings.customer_privacy_hint": "Data requests from customers: exports and erasures",
-  "nav.metaobjects": "Metaobjects",
+  "nav.metaobjects": "Custom content",
   "nav.files": "Files",
   "nav.gift_cards": "Gift cards",
-  "nav.drafts": "Drafts",
-  "nav.abandoned": "Abandoned checkouts",
+  "nav.drafts": "Manual orders",
+  "nav.abandoned": "Recovered carts",
 } as const;
 
 export type Key = keyof typeof en;

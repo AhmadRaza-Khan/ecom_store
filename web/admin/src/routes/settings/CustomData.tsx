@@ -75,7 +75,7 @@ export function CustomDataSettings() {
                     <div className="font-medium">{d.name}</div>
                     <div className="text-xs text-stone-500" dir="ltr">{d.type} · {t("custom.entries", { n: d.entries_count })}</div>
                   </div>
-                  <Link to="/store/$handle/content/metaobjects/$type" params={{ handle, type: d.type }}><Button>{t("custom.open_entries")}</Button></Link>
+                  <Link to="/store/$handle/storefront/custom-content/$type" params={{ handle, type: d.type }}><Button>{t("custom.open_entries")}</Button></Link>
                   {manage && <Button variant="plain" onClick={() => setMoEditing(d)}>✎</Button>}
                 </li>
               ))}
@@ -191,7 +191,7 @@ export function MetaobjectEntries() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["store", id, "metaobjects", type] }),
   });
   return (
-    <Page title={def?.name ?? type} back={<Link to="/store/$handle/content/metaobjects" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
+    <Page title={def?.name ?? type} back={<Link to="/store/$handle/storefront/custom-content" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
       actions={<Button variant="primary" onClick={() => setEditing("new")}>{t("custom.add_entry")}</Button>} narrow>
       <Card>
         {entries.isPending ? <Skeleton /> : entries.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("custom.no_entries")}</p> : (

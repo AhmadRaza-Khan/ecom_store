@@ -56,7 +56,7 @@ export function OrderList() {
     queryFn: () => api<Record<string, number>>(storePath(id!, "/orders/counts")) });
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
   const filtered = f.q || f.financial_status || f.fulfillment_status || f.delivery_method || f.tab !== "all";
-  const actions = can("orders.create") && <Link to="/store/$handle/draft_orders/$draftId" params={{ handle, draftId: "new" }}><Button variant="primary">{t("ord.create")}</Button></Link>;
+  const actions = can("orders.create") && <Link to="/store/$handle/orders/manual/$draftId" params={{ handle, draftId: "new" }}><Button variant="primary">{t("ord.create")}</Button></Link>;
 
   if (list.isSuccess && rows.length === 0 && !filtered) {
     return (

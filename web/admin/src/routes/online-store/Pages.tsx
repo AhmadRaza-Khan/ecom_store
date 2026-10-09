@@ -31,7 +31,7 @@ export function PageList() {
     onError: (e) => toast(e.message, true),
   });
   const rows = list.data?.data ?? [];
-  const add = <Link to="/store/$handle/online-store/pages/$pageId" params={{ handle, pageId: "new" }}><Button variant="primary">{t("pages.add")}</Button></Link>;
+  const add = <Link to="/store/$handle/storefront/pages/$pageId" params={{ handle, pageId: "new" }}><Button variant="primary">{t("pages.add")}</Button></Link>;
   if (list.isSuccess && rows.length === 0 && !q && !vis) {
     return <Page title={t("pages.title")} actions={add}><Card><EmptyState title={t("pages.empty_title")} body={t("pages.empty_body")} action={add} /></Card></Page>;
   }
@@ -73,7 +73,7 @@ export function PageList() {
                 {rows.map((p) => {
                   const v = visibilityOf(p);
                   return (
-                    <tr key={p.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/online-store/pages/$pageId", params: { handle, pageId: p.id } })}>
+                    <tr key={p.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/pages/$pageId", params: { handle, pageId: p.id } })}>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={p.title} checked={sel.has(p.id)} onChange={() => sel.toggle(p.id)} /></td>
                       <td className="py-3">
                         <div className="flex items-center gap-2"><span className="font-medium">{p.title}</span>
@@ -122,13 +122,13 @@ export function PageEditor() {
       setForm(toForm(p)); setBase(toForm(p));
       qc.invalidateQueries({ queryKey: ["store", id, "pages"] });
       qc.setQueryData(["store", id, "page", p.id], p);
-      if (isNew) navigate({ to: "/store/$handle/online-store/pages/$pageId", params: { handle, pageId: p.id }, replace: true, ignoreBlocker: true });
+      if (isNew) navigate({ to: "/store/$handle/storefront/pages/$pageId", params: { handle, pageId: p.id }, replace: true, ignoreBlocker: true });
     },
     onError: (e) => { if (!(e instanceof ApiError && e.errors.length)) toast(e.message, true); },
   });
   const remove = useMutation({
     mutationFn: () => api(storePath(id!, "/pages/bulk"), { body: { action: "delete", ids: [pageId] } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "pages"] }); navigate({ to: "/store/$handle/online-store/pages", params: { handle }, ignoreBlocker: true }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "pages"] }); navigate({ to: "/store/$handle/storefront/pages", params: { handle }, ignoreBlocker: true }); },
     onError: (e) => toast(e.message, true),
   });
 
@@ -136,7 +136,7 @@ export function PageEditor() {
   if (!isNew && page.isError) return <Page title={t("pages.title")} narrow><ErrorState error={page.error instanceof ApiError && page.error.status === 404 ? new Error(t("pages.not_found")) : page.error} /></Page>;
   const err = save.error;
   const storefront = summary.data?.storefront_url ?? "";
-  const back = <Link to="/store/$handle/online-store/pages" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
+  const back = <Link to="/store/$handle/storefront/pages" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   return (
     <Page title={isNew ? t("pages.add") : base.title} back={back}
       actions={!isNew && base.visible && <a href={`${storefront}/pages/${base.handle}`} target="_blank" rel="noreferrer"><Button>{t("pages.view")}<ExternalLink className="size-3.5 rtl:-scale-x-100" /></Button></a>}>

@@ -1,5 +1,5 @@
 const paymentsEn = {
-  "settings.payments": "Payments",
+  "settings.payments": "Payment methods",
   "settings.payments_hint": "Card payments with SkipCash and cash on delivery",
   "pay.title": "Payments",
   "pay.none_active": "No payment methods are active: customers can't check out yet.",

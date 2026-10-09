@@ -42,15 +42,15 @@ export function ArticleList() {
   const rows = list.data?.data ?? [];
   const actions = (
     <>
-      <Link to="/store/$handle/content/blog-posts/comments" params={{ handle }}><Button><MessageSquare className="size-4" />{t("blog.comments_link")}</Button></Link>
+      <Link to="/store/$handle/storefront/blog/comments" params={{ handle }}><Button><MessageSquare className="size-4" />{t("blog.comments_link")}</Button></Link>
       <Button onClick={() => setManage(true)}>{t("blog.manage")}</Button>
-      <Link to="/store/$handle/content/blog-posts/$articleId" params={{ handle, articleId: "new" }}><Button variant="primary">{t("blog.add")}</Button></Link>
+      <Link to="/store/$handle/storefront/blog/$articleId" params={{ handle, articleId: "new" }}><Button variant="primary">{t("blog.add")}</Button></Link>
     </>
   );
   const manager = manage && <BlogManager onClose={() => setManage(false)} />;
   if (list.isSuccess && rows.length === 0 && !q && !blogId) {
     return <Page title={t("blog.title")} actions={actions}><Card><EmptyState title={t("blog.empty_title")} body={t("blog.empty_body")}
-      action={<Link to="/store/$handle/content/blog-posts/$articleId" params={{ handle, articleId: "new" }}><Button variant="primary">{t("blog.add")}</Button></Link>} /></Card>{manager}</Page>;
+      action={<Link to="/store/$handle/storefront/blog/$articleId" params={{ handle, articleId: "new" }}><Button variant="primary">{t("blog.add")}</Button></Link>} /></Card>{manager}</Page>;
   }
   const allOn = rows.length > 0 && rows.every((a) => sel.has(a.id));
   return (
@@ -87,7 +87,7 @@ export function ArticleList() {
                 {rows.map((a) => {
                   const v = visibilityOf(a);
                   return (
-                    <tr key={a.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/content/blog-posts/$articleId", params: { handle, articleId: a.id } })}>
+                    <tr key={a.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/blog/$articleId", params: { handle, articleId: a.id } })}>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={a.title} checked={sel.has(a.id)} onChange={() => sel.toggle(a.id)} /></td>
                       <td className="py-3">
                         <div className="flex items-center gap-2"><span className="font-medium">{a.title}</span>
@@ -214,13 +214,13 @@ export function ArticleEditor() {
       setForm(toForm(a)); setBase(toForm(a)); setImagePreview(a.image_url);
       qc.invalidateQueries({ queryKey: ["store", id, "articles"] }); qc.invalidateQueries({ queryKey: ["store", id, "blogs"] });
       qc.setQueryData(["store", id, "article", a.id], a);
-      if (isNew) navigate({ to: "/store/$handle/content/blog-posts/$articleId", params: { handle, articleId: a.id }, replace: true, ignoreBlocker: true });
+      if (isNew) navigate({ to: "/store/$handle/storefront/blog/$articleId", params: { handle, articleId: a.id }, replace: true, ignoreBlocker: true });
     },
     onError: (e) => { if (!(e instanceof ApiError && e.errors.length)) toast(e.message, true); },
   });
   const remove = useMutation({
     mutationFn: () => api(storePath(id!, "/articles/bulk"), { body: { action: "delete", ids: [articleId] } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "articles"] }); navigate({ to: "/store/$handle/content/blog-posts", params: { handle }, ignoreBlocker: true }); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "articles"] }); navigate({ to: "/store/$handle/storefront/blog", params: { handle }, ignoreBlocker: true }); },
     onError: (e) => toast(e.message, true),
   });
   const uploadImage = async (file?: File) => {
@@ -237,7 +237,7 @@ export function ArticleEditor() {
   const err = save.error;
   const storefront = summary.data?.storefront_url ?? "";
   const blogHandle = blogs.data?.data.find((b) => b.id === form.blog_id)?.handle ?? "news";
-  const back = <Link to="/store/$handle/content/blog-posts" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
+  const back = <Link to="/store/$handle/storefront/blog" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   return (
     <Page title={isNew ? t("blog.add") : base.title} back={back}
       actions={!isNew && base.visible && art.data && <a href={`${storefront}/blogs/${art.data.blog_handle}/${base.handle}`} target="_blank" rel="noreferrer"><Button>{t("pages.view")}<ExternalLink className="size-3.5 rtl:-scale-x-100" /></Button></a>}>
@@ -318,7 +318,7 @@ export function CommentList() {
   const actionsFor = (s: Comment["status"]): Comment["status"][] =>
     s === "pending" ? ["published", "spam", "removed"] : s === "published" ? ["spam", "removed"] : s === "spam" ? ["pending", "removed"] : ["published"];
   const label = (to: Comment["status"]) => t(to === "published" ? "comments.approve" : to === "spam" ? "comments.mark_spam" : to === "removed" ? "comments.remove" : "comments.not_spam");
-  const back = <Link to="/store/$handle/content/blog-posts" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
+  const back = <Link to="/store/$handle/storefront/blog" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   return (
     <Page title={t("comments.title")} back={back}>
       <Card>
@@ -346,7 +346,7 @@ export function CommentList() {
                         <span className="font-medium text-stone-900">{c.author}</span>
                         <a href={`mailto:${c.email}`} className="hover:underline" dir="ltr">{c.email}</a>
                         <span>·</span>
-                        <Link to="/store/$handle/content/blog-posts/$articleId" params={{ handle, articleId: c.article_id }} className="hover:underline">{t("comments.on", { title: c.article_title })}</Link>
+                        <Link to="/store/$handle/storefront/blog/$articleId" params={{ handle, articleId: c.article_id }} className="hover:underline">{t("comments.on", { title: c.article_title })}</Link>
                         <span>· {relative(c.created_at)}</span>
                       </div>
                       <p className="whitespace-pre-line break-words text-stone-900">{c.body}</p>

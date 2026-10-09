@@ -1,5 +1,5 @@
 const shippingEn = {
-  "settings.shipping": "Shipping and delivery",
+  "settings.shipping": "Shipping & delivery",
   "settings.shipping_hint": "Rates, local delivery, pickup in store and packages",
   "ship.title": "Shipping and delivery",
   "ship.test": "Test your rates",
