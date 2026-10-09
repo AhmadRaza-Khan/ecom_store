@@ -342,3 +342,45 @@ export function SettingRow({ label, description, error, optional, children }: {
     </label>
   );
 }
+
+// ---------- index pages (redesign.md §8.4) ----------
+// SegmentedViews: saved views / status filters as a segmented pill control
+// (replaces text tabs above tables). Same values, same callback.
+export function SegmentedViews<T extends string>({ items, value, onChange, label, className }: {
+  items: { value: T; label: ReactNode; count?: ReactNode }[]; value: T; onChange: (v: T) => void; label?: string; className?: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={cx("inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-muted p-1", className)}>
+      {items.map((it) => {
+        const on = it.value === value;
+        return (
+          <button key={it.value} type="button" role="tab" aria-selected={on} onClick={() => onChange(it.value)}
+            className={cx("inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm",
+              on ? "bg-white font-medium text-ink shadow-card ring-1 ring-line" : "text-ink-muted hover:text-ink")}>
+            {it.label}
+            {it.count !== undefined && it.count !== null && it.count !== 0 && it.count !== "0" && (
+              <span className={cx("rounded-full px-1.5 font-mono text-[11px] leading-4", on ? "bg-brand-tint text-brand" : "bg-white/70 text-ink-muted")}>{it.count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// BulkBar: actions for selected rows, floating at the bottom of the screen.
+export function BulkBar({ label, onClear, children }: { label: ReactNode; onClear?: () => void; children: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <div role="region" aria-label={typeof label === "string" ? label : undefined}
+      className="anim-pop fixed inset-x-0 bottom-6 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-2 rounded-2xl bg-ink px-3 py-2 text-sm text-white shadow-pop">
+      {onClear && (
+        <button type="button" onClick={onClear} aria-label={t("common.cancel")} className="flex size-7 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white">
+          <X className="size-4" />
+        </button>
+      )}
+      <span className="pe-2 font-medium">{label}</span>
+      {children}
+    </div>
+  );
+}

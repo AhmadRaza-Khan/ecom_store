@@ -6,7 +6,7 @@ import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { visibilityOf, type ContentPage } from "../../lib/content";
-import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Page, SaveBar, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Page, SaveBar, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import { useDebounced } from "../products/ProductList";
 import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "../content/shared";
 
@@ -41,27 +41,21 @@ export function PageList() {
       <Card>
         <div className="-m-5">
           <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 p-3">
-            <div className="flex gap-1">
-              {(["", "visible", "hidden"] as const).map((v) => (
-                <button key={v} type="button" onClick={() => setVis(v)} aria-pressed={vis === v}
-                  className={cx("h-8 rounded-md px-3 text-sm", vis === v ? "bg-stone-100 font-medium text-stone-900" : "text-stone-600 hover:bg-stone-50")}>
-                  {t(v ? `pages.filter.${v}` : "pages.filter.all")}</button>
-              ))}
-            </div>
+            <SegmentedViews label={t("pages.title")} value={vis} onChange={setVis}
+              items={(["", "visible", "hidden"] as const).map((v) => ({ value: v, label: t(v ? `pages.filter.${v}` : "pages.filter.all") }))} />
             <Input type="search" className="min-w-40 flex-1" placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           {sel.sel.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50 px-4 py-2 text-sm">
-              <span className="font-medium">{t("pages.selected", { count: sel.sel.size })}</span>
+            <BulkBar label={t("pages.selected", { count: sel.sel.size })} onClear={() => sel.clear()}>
               <Button onClick={() => bulk.mutate("show")} loading={bulk.isPending}>{t("pages.show")}</Button>
               <Button onClick={() => bulk.mutate("hide")} loading={bulk.isPending}>{t("pages.hide")}</Button>
               <Button variant="critical" onClick={async () => {
                 if (await confirmDialog({ title: t("pages.delete_confirm", { count: sel.sel.size }), body: t("pages.delete_body"), confirmLabel: t("common.delete"), tone: "critical" })) bulk.mutate("delete");
               }}>{t("common.delete")}</Button>
-            </div>
+            </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-start text-xs text-stone-500">
                 <tr>
                   <th className="w-10 px-4 py-2"><input type="checkbox" aria-label={t("common.select_all")} checked={allOn} onChange={(e) => sel.setAll(rows.map((p) => p.id), e.target.checked)} /></th>
@@ -69,7 +63,7 @@ export function PageList() {
                   <th className="hidden px-4 py-2 text-start font-medium sm:table-cell">{t("pages.col.updated")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((p) => {
                   const v = visibilityOf(p);
                   return (

@@ -7,7 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { initials, placeOf, useSegments, type Customer } from "../../lib/customers";
 import type { Page as PageT } from "../../lib/catalog";
-import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Page, Skeleton, useToast } from "../../components/ui";
+import { Badge, BulkBar, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Page, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { BulkTagsModal, useDebounced } from "../products/ProductList";
 import { CustomerExportDialog, CustomerImportDialog } from "./ImportExport";
@@ -111,28 +111,29 @@ export function CustomerList() {
     );
   }
 
-  const tab = (key: string, label: string, n?: number | null) => (
-    <button key={key} onClick={() => setSegment(key)}
-      className={cx("flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition-colors",
-        f.segment_id === key ? "border-stone-900 font-medium text-stone-900" : "border-transparent text-stone-500 hover:text-stone-900")}>
-      {label}{n != null && <span className="rounded-full bg-stone-100 px-1.5 text-xs tabular text-stone-600">{num(n)}</span>}
-    </button>
-  );
+  // Segment views: All plus the first segments, as a segmented control.
+  const views = [{ value: "", label: t("cust.all") }, ...(segments.data ?? []).filter((s) => s.default_key !== "abandoned_checkouts").slice(0, 6)
+    .map((s) => ({ value: s.id, label: s.default_key ? t(`seg.default.${s.default_key}` as Key) : s.name, count: s.count != null ? num(s.count) : undefined }))];
 
   return (
     <Page title={t("cust.title")} actions={actions}>
       <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="flex items-center overflow-x-auto border-b border-stone-200 px-2">
-            {tab("", t("cust.all"))}
-            {(segments.data ?? []).filter((s) => s.default_key !== "abandoned_checkouts").slice(0, 6).map((s) =>
-              tab(s.id, s.default_key ? t(`seg.default.${s.default_key}` as Key) : s.name, s.count))}
-            <div className="flex-1" />
-            <Link to="/store/$handle/customers/segments" params={{ handle }} className="shrink-0 px-3 py-2.5 text-sm text-blue-600 hover:underline">{t("seg.all")}</Link>
-          </div>
-          <div className="space-y-2 border-b border-stone-200 p-3">
-            <div className="flex gap-2">
-              <Input type="search" className="flex-1" placeholder={t("cust.search")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("cust.search")} />
+          <div className="space-y-3 border-b border-line p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentedViews label={t("cust.title")} value={f.segment_id} onChange={setSegment} items={views} className="min-w-0" />
+              <Link to="/store/$handle/customers/segments" params={{ handle }} className="shrink-0 px-2 text-sm text-brand hover:underline">{t("seg.all")}</Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input type="search" className="min-w-48 flex-1" placeholder={t("cust.search")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("cust.search")} />
+              <FilterPill label={t("cust.filter.tag")} value={f.tag} onChange={(v) => setF({ ...f, tag: v })}
+                options={(tags.data ?? []).map((x) => ({ value: x.tag }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
+              <FilterPill label={t("cust.filter.email")} value={f.email_marketing} onChange={(v) => setF({ ...f, email_marketing: v })}
+                options={["subscribed", "not_subscribed", "pending", "unsubscribed"].map((v) => ({ value: v, label: t(`cust.sub.${v}` as Key) }))}
+                searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
+              <FilterPill label={t("cust.filter.state")} value={f.state} onChange={(v) => setF({ ...f, state: v })}
+                options={["enabled", "disabled", "invited", "declined"].map((v) => ({ value: v, label: t(`cust.state.${v}` as Key) }))}
+                searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
               <MenuButton label={<>⇅ <span className="hidden sm:inline">{t(`cust.sort.${f.sort}` as Key)}</span></>}>
                 {(close) => sorts.map((s) => (
                   <label key={s} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-stone-50">
@@ -142,29 +143,21 @@ export function CustomerList() {
                 ))}
               </MenuButton>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <FilterPill label={t("cust.filter.tag")} value={f.tag} onChange={(v) => setF({ ...f, tag: v })}
-                options={(tags.data ?? []).map((x) => ({ value: x.tag }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
-              <FilterPill label={t("cust.filter.email")} value={f.email_marketing} onChange={(v) => setF({ ...f, email_marketing: v })}
-                options={["subscribed", "not_subscribed", "pending", "unsubscribed"].map((v) => ({ value: v, label: t(`cust.sub.${v}` as Key) }))}
-                searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
-              <FilterPill label={t("cust.filter.state")} value={f.state} onChange={(v) => setF({ ...f, state: v })}
-                options={["enabled", "disabled", "invited", "declined"].map((v) => ({ value: v, label: t(`cust.state.${v}` as Key) }))}
-                searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
-              {(f.tag || f.email_marketing || f.state || text) && (
-                <button type="button" className="text-sm text-blue-600 hover:underline" onClick={() => { setText(""); setF({ ...f, tag: "", email_marketing: "", state: "", q: "" }); }}>
-                  {t("products.filter.clear_all")}
-                </button>
-              )}
-              <div className="flex-1" />
-              {count.data != null && <span className="text-xs text-stone-500">{t("cust.count", { n: num(count.data) })}</span>}
-            </div>
+            {((f.tag || f.email_marketing || f.state || text) || count.data != null) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {(f.tag || f.email_marketing || f.state || text) && (
+                  <button type="button" className="text-sm text-brand hover:underline" onClick={() => { setText(""); setF({ ...f, tag: "", email_marketing: "", state: "", q: "" }); }}>
+                    {t("products.filter.clear_all")}
+                  </button>
+                )}
+                <div className="flex-1" />
+                {count.data != null && <span className="text-xs text-ink-muted">{t("cust.count", { n: num(count.data) })}</span>}
+              </div>
+            )}
           </div>
 
           {selected.size > 0 && can("customers.edit") && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50 px-3 py-2 text-sm">
-              <span className="font-medium">{t("products.selected", { n: selected.size })}</span>
-              <div className="flex-1" />
+            <BulkBar label={t("products.selected", { n: selected.size })} onClear={() => setSelected(new Set())}>
               <Button disabled={bulk.isPending} onClick={() => setDialog("add_tags")}>{t("products.bulk.add_tags")}</Button>
               <Button disabled={bulk.isPending} onClick={() => setDialog("remove_tags")}>{t("products.bulk.remove_tags")}</Button>
               {can("customers.delete") && (
@@ -172,13 +165,13 @@ export function CustomerList() {
                   if (await confirmDialog({ title: t("cust.bulk.delete_title", { n: selected.size }), body: t("cust.bulk.delete_body"), confirmLabel: t("common.delete"), tone: "critical" })) bulk.mutate({ action: "delete" });
                 }}>{t("common.delete")}</Button>
               )}
-            </div>
+            </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("cust.none_match")}</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
+            <table className="data-table w-full text-sm">
+              <thead className="hidden md:table-header-group">
                 <tr>
                   {can("customers.edit") && <th className="w-10 ps-4"><input type="checkbox" aria-label="select all" checked={rows.length > 0 && selected.size === rows.length}
                     onChange={() => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)))} /></th>}
@@ -189,9 +182,9 @@ export function CustomerList() {
                   <th className="px-4 py-2 text-end font-medium">{t("cust.col.spent")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((c) => (
-                  <tr key={c.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/customers/$customerId", params: { handle, customerId: c.id } })}>
+                  <tr key={c.id} className="cursor-pointer" aria-selected={selected.has(c.id)} onClick={() => navigate({ to: "/store/$handle/customers/$customerId", params: { handle, customerId: c.id } })}>
                     {can("customers.edit") && (
                       <td className="w-10 ps-4" onClick={(e) => e.stopPropagation()}>
                         <input type="checkbox" aria-label={c.display_name} checked={selected.has(c.id)} onChange={(e) => {

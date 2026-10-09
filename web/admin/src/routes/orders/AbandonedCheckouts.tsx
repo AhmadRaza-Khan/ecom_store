@@ -45,7 +45,7 @@ export function AbandonedCheckoutList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={5} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : rows.length === 0 ? (
             <p className="p-6 text-center text-sm text-stone-500">{t("ab.none")}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
                 <tr>
                   <th className="px-4 py-2 text-start font-medium">{t("ab.col.checkout")}</th>
@@ -55,7 +55,7 @@ export function AbandonedCheckoutList() {
                   <th className="px-4 py-2 text-end font-medium">{t("ab.col.total")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/orders/recovered/$checkoutId", params: { handle, checkoutId: r.id } })}>
                     <td className="px-4 py-2.5 font-medium" dir="ltr">#{r.token.slice(0, 8)}</td>
@@ -95,7 +95,7 @@ export function AbandonedCheckoutDetail() {
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title={t("ab.details")}>
-            <ul className="-mx-5 divide-y divide-stone-100 border-y border-stone-100">
+            <ul className="-mx-5 divide-y divide-line border-y border-stone-100">
               {d.pricing?.lines.map((l) => (
                 <li key={l.key} className="flex items-center gap-3 px-5 py-3 text-sm">
                   <div className="size-10 shrink-0 overflow-hidden rounded-md bg-stone-100 ring-1 ring-stone-200">{l.image && <img src={l.image} alt="" className="size-full object-cover" />}</div>

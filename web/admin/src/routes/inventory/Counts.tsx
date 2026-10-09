@@ -25,7 +25,7 @@ export function CountList() {
     <Page title={t("count.title")} back={<Link to="/store/$handle/inventory" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>} actions={add}>
       <Card>
         {list.isPending ? <Skeleton /> : list.isError ? <ErrorState error={list.error} /> : list.data.data.length === 0 ? <EmptyState title={t("count.title")} body={t("count.empty")} action={add} /> : (
-          <ul className="-m-5 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-line">
             {list.data.data.map((c) => (
               <li key={c.id}>
                 <button type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-start text-sm hover:bg-stone-50"
@@ -140,14 +140,14 @@ export function CountDetail() {
             ))}
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="bg-stone-50 text-xs text-stone-500"><tr>
                 <th className="px-4 py-2 text-start font-medium">{t("inv.col.product")}</th>
                 <th className="px-2 py-2 text-end font-medium">{t("count.expected")}</th>
                 <th className="px-2 py-2 text-end font-medium">{t("count.counted")}</th>
                 <th className="px-4 py-2 text-end font-medium">{t("count.variance")}</th>
               </tr></thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {lines.map((l) => (
                   <tr key={l.inventory_item_id}>
                     <td className="px-4 py-2"><div>{variantLabel(l.product_title, l.variant_title)}</div><div className="text-xs text-stone-500" dir="ltr">{l.sku || l.barcode}</div></td>

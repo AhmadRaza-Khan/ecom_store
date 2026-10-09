@@ -7,7 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { meQuery, useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
 import { visibilityOf, type Article, type Blog, type Comment } from "../../lib/content";
-import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, SegmentedViews, Select, Skeleton, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
 import { useDebounced } from "../products/ProductList";
 import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "./shared";
@@ -65,15 +65,14 @@ export function ArticleList() {
             </Select>
           </div>
           {sel.sel.size > 0 && (
-            <div className="flex items-center gap-2 border-b border-stone-200 bg-stone-50 px-4 py-2 text-sm">
-              <span className="font-medium">{t("pages.selected", { count: sel.sel.size })}</span>
+            <BulkBar label={t("pages.selected", { count: sel.sel.size })} onClear={() => sel.clear()}>
               <Button variant="critical" loading={remove.isPending} onClick={async () => {
                 if (await confirmDialog({ title: t("blog.delete_many", { count: sel.sel.size }), confirmLabel: t("common.delete"), tone: "critical" })) remove.mutate();
               }}>{t("common.delete")}</Button>
-            </div>
+            </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
                 <tr>
                   <th className="w-10 px-4 py-2"><input type="checkbox" aria-label={t("common.select_all")} checked={allOn} onChange={(e) => sel.setAll(rows.map((a) => a.id), e.target.checked)} /></th>
@@ -83,7 +82,7 @@ export function ArticleList() {
                   <th className="hidden px-4 py-2 text-start font-medium lg:table-cell">{t("blog.col.updated")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((a) => {
                   const v = visibilityOf(a);
                   return (
@@ -149,7 +148,7 @@ function BlogManager({ onClose }: { onClose: () => void }) {
           </fieldset>
         </div>
       ) : (
-        <ul className="divide-y divide-stone-100">
+        <ul className="divide-y divide-line">
           {blogs.data?.data.map((b) => (
             <li key={b.id} className="flex items-center gap-2 py-2 text-sm">
               <div className="min-w-0 flex-1">
@@ -323,21 +322,18 @@ export function CommentList() {
     <Page title={t("comments.title")} back={back}>
       <Card>
         <div className="-m-5">
-          <div className="flex gap-1 border-b border-stone-200 p-3">
-            {(["pending", "published", "spam", "removed"] as const).map((s) => (
-              <button key={s} type="button" aria-pressed={status === s} onClick={() => { setStatus(s); sel.clear(); }}
-                className={cx("h-8 rounded-md px-3 text-sm", status === s ? "bg-stone-100 font-medium text-stone-900" : "text-stone-600 hover:bg-stone-50")}>{t(`comments.${s}`)}</button>
-            ))}
+          <div className="border-b border-line p-4">
+            <SegmentedViews label={t("comments.title")} value={status} onChange={(s) => { setStatus(s); sel.clear(); }}
+              items={(["pending", "published", "spam", "removed"] as const).map((s) => ({ value: s, label: t(`comments.${s}`) }))} />
           </div>
           {sel.sel.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50 px-4 py-2 text-sm">
-              <span className="font-medium">{t("pages.selected", { count: sel.sel.size })}</span>
+            <BulkBar label={t("pages.selected", { count: sel.sel.size })} onClear={() => sel.clear()}>
               {actionsFor(status).map((to) => <Button key={to} onClick={() => moderate.mutate({ ids: [...sel.sel], to })}>{label(to)}</Button>)}
-            </div>
+            </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div>
             : rows.length === 0 ? <p className="p-6 text-center text-sm text-stone-500">{t("comments.empty")}</p> : (
-              <ul className="divide-y divide-stone-100">
+              <ul className="divide-y divide-line">
                 {rows.map((c) => (
                   <li key={c.id} className="flex gap-3 px-4 py-3 text-sm">
                     <input type="checkbox" className="mt-1" aria-label={c.author} checked={sel.has(c.id)} onChange={() => sel.toggle(c.id)} />

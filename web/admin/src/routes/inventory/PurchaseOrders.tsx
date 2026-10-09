@@ -28,7 +28,7 @@ export function PurchaseOrderList() {
     <Page title={t("po.title")} actions={add}>
       <Card>
         {list.isPending ? <Skeleton /> : list.isError ? <ErrorState error={list.error} /> : list.data.data.length === 0 ? <EmptyState title={t("po.title")} body={t("po.empty")} action={add} /> : (
-          <ul className="-m-5 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-line">
             {list.data.data.map((po) => (
               <li key={po.id}>
                 <button type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-start text-sm hover:bg-stone-50"
@@ -145,7 +145,7 @@ export function PurchaseOrderDetail() {
           <Card title={t("tr.items")} actions={editable && <Button onClick={() => setPicking(true)}>{t("tr.add_items")}</Button>}>
             {draft.lines.length === 0 ? <p className="text-sm text-stone-500">{t("common.none")}</p> : (
               <div className="-mx-4 overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="data-table w-full text-sm">
                   <thead className="bg-stone-50 text-xs text-stone-500"><tr>
                     <th className="px-4 py-2 text-start font-medium">{t("inv.col.product")}</th>
                     <th className="px-2 py-2 text-end font-medium">{t("inv.qty")}</th>
@@ -153,7 +153,7 @@ export function PurchaseOrderDetail() {
                     <th className="px-4 py-2 text-end font-medium">{t("po.total")}</th>
                     {receivable && <th className="px-2 py-2 text-end font-medium">{t("po.receive")}</th>}
                   </tr></thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody className="divide-y divide-line">
                     {draft.lines.map((l, i) => {
                       const line = po.data?.lines?.find((x) => x.inventory_item_id === l.item);
                       const remaining = line ? line.qty - line.received_qty - line.rejected_qty : 0;

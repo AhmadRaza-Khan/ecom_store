@@ -7,7 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { addressBody, addressLines, emptyAddress, useAddressSchema, type Address, type Customer } from "../../lib/customers";
 import type { DiscountInput, DraftLineInput, DraftOrder, DraftSummary, Order } from "../../lib/orders";
-import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SegmentedViews, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
 import { TagsInput } from "../../components/TagsInput";
 import { AddressForm } from "../../components/AddressForm";
@@ -37,19 +37,15 @@ export function DraftOrderList() {
     <Page title={t("draft.title")} actions={create}>
       <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="flex gap-1 overflow-x-auto border-b border-stone-200 px-2 pt-2" role="tablist">
-            {statuses.map((s) => (
-              <button key={s} role="tab" aria-selected={status === s} onClick={() => setStatus(s)}
-                className={cx("whitespace-nowrap rounded-t-lg px-3 py-2 text-sm", status === s ? "bg-stone-100 font-semibold" : "text-stone-600 hover:bg-stone-50")}>
-                {t(`draft.tab.${s || "all"}` as Key)}
-              </button>
-            ))}
+          <div className="border-b border-line p-4">
+            <SegmentedViews label={t("nav.drafts")} value={status} onChange={setStatus}
+              items={statuses.map((s) => ({ value: s, label: t(`draft.tab.${s || "all"}` as Key) }))} />
           </div>
           <div className="border-b border-stone-200 p-3"><Input type="search" placeholder={t("draft.search")} value={text} onChange={(e) => setText(e.target.value)} /></div>
           {list.isPending ? <div className="p-4"><Skeleton lines={5} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : list.data.data.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("draft.none")}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
                 <tr>
                   <th className="px-4 py-2 text-start font-medium">{t("draft.col.draft")}</th>
@@ -59,7 +55,7 @@ export function DraftOrderList() {
                   <th className="px-4 py-2 text-end font-medium">{t("draft.col.total")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {list.data.data.map((d) => (
                   <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/orders/manual/$draftId", params: { handle, draftId: d.id } })}>
                     <td className="px-4 py-2.5 font-semibold" dir="ltr">{d.name}</td>
@@ -186,7 +182,7 @@ export function DraftOrderEditor() {
               </button>
             )}
             {f.lines.length === 0 ? <p className="py-6 text-center text-sm text-stone-500">{t("draft.no_items")}</p> : (
-              <ul className="-mx-5 divide-y divide-stone-100 border-t border-stone-100">
+              <ul className="-mx-5 divide-y divide-line border-t border-stone-100">
                 {f.lines.map((l, i) => {
                   const pl = v?.lines[i];
                   return (

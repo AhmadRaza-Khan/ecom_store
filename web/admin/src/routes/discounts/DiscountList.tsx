@@ -25,7 +25,7 @@ export function CreateDiscountModal({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   return (
     <Modal open title={t("disc.select_type")} onClose={onClose}>
-      <ul className="-mx-5 divide-y divide-stone-100 border-y border-stone-100">
+      <ul className="-mx-5 divide-y divide-line border-y border-stone-100">
         {types.map(({ type, icon: Icon }) => (
           <li key={type}>
             <button type="button" className="flex w-full items-center gap-3 px-5 py-3.5 text-start hover:bg-stone-50"
@@ -98,7 +98,7 @@ export function DiscountList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={5} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : rows.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("disc.none_match")}</p>
           ) : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group"><tr>
                 <th className="px-4 py-2 text-start font-medium">{t("disc.col.title")}</th>
                 <th className="px-3 py-2 text-start font-medium">{t("disc.col.status")}</th>
@@ -107,7 +107,7 @@ export function DiscountList() {
                 <th className="px-3 py-2 text-start font-medium">{t("disc.col.combinations")}</th>
                 <th className="px-4 py-2 text-end font-medium">{t("disc.col.used")}</th>
               </tr></thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((d) => {
                   const combos = (["product", "order", "shipping"] as const).filter((k) => d.combines_with[k]);
                   return (

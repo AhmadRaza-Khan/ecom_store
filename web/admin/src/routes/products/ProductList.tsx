@@ -5,7 +5,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Collection, Page as PageT, ProductSummary } from "../../lib/catalog";
-import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
+import { Badge, BulkBar, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Modal, Page, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { ImportDialog, ExportDialog } from "./ImportExport";
@@ -117,27 +117,11 @@ export function ProductList() {
     <Page title={t("products.title")} actions={actions}>
       <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="flex gap-1 overflow-x-auto border-b border-stone-200 px-2 pt-2">
-            {tabs.map((s) => (
-              <button key={s} onClick={() => setF({ ...f, status: s })}
-                className={cx("whitespace-nowrap rounded-t-lg px-3 py-2 text-sm", f.status === s ? "bg-stone-100 font-semibold" : "text-stone-600 hover:bg-stone-50")}>
-                {t(`products.tab.${s || "all"}` as Key)}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2 border-b border-stone-200 p-3">
-            <div className="flex gap-2">
-              <Input type="search" className="flex-1" placeholder={t("products.search")} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t("products.search")} />
-              <MenuButton label={<>⇅ <span className="hidden sm:inline">{t(`products.sort.${f.sort}` as Key)}</span></>}>
-                {(close) => sorts.map((s) => (
-                  <label key={s} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-stone-50">
-                    <input type="radio" name="sort" checked={f.sort === s} onChange={() => { setF({ ...f, sort: s }); close(); }} />
-                    {t(`products.sort.${s}` as Key)}
-                  </label>
-                ))}
-              </MenuButton>
-            </div>
+          <div className="space-y-3 border-b border-line p-4">
+            <SegmentedViews label={t("products.title")} value={f.status} onChange={(status) => setF({ ...f, status })}
+              items={tabs.map((s) => ({ value: s, label: t(`products.tab.${s || "all"}` as Key) }))} />
             <div className="flex flex-wrap items-center gap-2">
+              <Input type="search" className="min-w-48 flex-1" placeholder={t("products.search")} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t("products.search")} />
               <FilterPill label={t("products.filter.vendor")} value={f.vendor} onChange={(v) => setF({ ...f, vendor: v })}
                 options={(facets.data?.vendors ?? []).map((v) => ({ value: v }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
               <FilterPill label={t("products.filter.type")} value={f.product_type} onChange={(v) => setF({ ...f, product_type: v })}
@@ -147,23 +131,30 @@ export function ProductList() {
               <FilterPill label={t("products.filter.collection")} value={f.collection_id} onChange={(v) => setF({ ...f, collection_id: v })}
                 options={(collections.data?.data ?? []).map((c) => ({ value: c.id, label: c.title }))} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")} />
               {(f.vendor || f.product_type || f.tag || f.collection_id || search) && (
-                <button type="button" className="text-sm text-blue-700 hover:underline" onClick={() => { setSearch(""); setF({ ...f, vendor: "", product_type: "", tag: "", collection_id: "", q: "" }); }}>{t("products.filter.clear_all")}</button>
+                <button type="button" className="text-sm text-brand hover:underline" onClick={() => { setSearch(""); setF({ ...f, vendor: "", product_type: "", tag: "", collection_id: "", q: "" }); }}>{t("products.filter.clear_all")}</button>
               )}
+              <MenuButton label={<>⇅ <span className="hidden sm:inline">{t(`products.sort.${f.sort}` as Key)}</span></>}>
+                {(close) => sorts.map((s) => (
+                  <label key={s} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-stone-50">
+                    <input type="radio" name="sort" checked={f.sort === s} onChange={() => { setF({ ...f, sort: s }); close(); }} />
+                    {t(`products.sort.${s}` as Key)}
+                  </label>
+                ))}
+              </MenuButton>
             </div>
           </div>
 
           {(selected.size > 0 || allMatching) && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50 px-3 py-2 text-sm">
-              <span className="font-medium">{allMatching ? t("products.all_matching_selected") : t("products.selected", { n: selected.size })}</span>
+            <BulkBar label={allMatching ? t("products.all_matching_selected") : t("products.selected", { n: selected.size })}
+              onClear={() => { setSelected(new Set()); setAllMatching(false); }}>
               {!allMatching && selected.size === rows.length && list.hasNextPage && (
-                <Button variant="plain" onClick={() => setAllMatching(true)}>{t("products.select_all_matching")}</Button>
+                <Button size="sm" variant="plain" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setAllMatching(true)}>{t("products.select_all_matching")}</Button>
               )}
-              <div className="flex-1" />
               {can("products.edit") && (
                 <>
                   <Button disabled={bulk.isPending} onClick={() => bulk.mutate({ action: "set_status", status: "active" })}>{t("products.bulk.active")}</Button>
                   <Button disabled={bulk.isPending} onClick={() => bulk.mutate({ action: "set_status", status: "draft" })}>{t("products.bulk.draft")}</Button>
-                  <MenuButton label={t("products.bulk.more")}>
+                  <MenuButton placement="top" label={t("products.bulk.more")}>
                     {(close) => {
                       const item = (label: string, run: () => void, critical = false) => (
                         <button key={label} type="button" role="menuitem" className={cx("block w-full rounded-lg px-2 py-1.5 text-start text-sm hover:bg-stone-50", critical && "text-red-700")}
@@ -190,14 +181,14 @@ export function ProductList() {
                   </MenuButton>
                 </>
               )}
-            </div>
+            </BulkBar>
           )}
 
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
             <p className="p-6 text-center text-sm text-stone-500">{t("products.none_match")}</p>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="hidden bg-stone-50 text-start text-xs text-stone-500 md:table-header-group">
+            <table className="data-table w-full text-sm">
+              <thead className="hidden text-start md:table-header-group">
                 <tr>
                   <th className="w-10 px-3 py-2"><input type="checkbox" aria-label="select all" checked={selected.size === rows.length || allMatching} onChange={toggleAll} /></th>
                   <th className="px-3 py-2 text-start font-medium">{t("products.col.product")}</th>
@@ -207,9 +198,9 @@ export function ProductList() {
                   <th className="px-3 py-2 text-start font-medium">{t("products.col.vendor")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((p) => (
-                  <tr key={p.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/products/$productId", params: { handle, productId: p.id } })}>
+                  <tr key={p.id} className="cursor-pointer" aria-selected={allMatching || sel.has(p.id)} onClick={() => navigate({ to: "/store/$handle/products/$productId", params: { handle, productId: p.id } })}>
                     <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
                       <input type="checkbox" aria-label={p.title} checked={allMatching || sel.has(p.id)} onChange={(e) => {
                         const n = new Set(selected);

@@ -26,11 +26,11 @@ export function MenuList() {
       <Card>
         <div className="-m-5">
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
                 <tr><th className="px-4 py-2 text-start font-medium">{t("menus.col.title")}</th><th className="px-4 py-2 text-start font-medium">{t("menus.col.items")}</th></tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {list.data.data.map((m) => (
                   <tr key={m.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/menus/$menuId", params: { handle, menuId: m.id } })}>
                     <td className="px-4 py-3 font-medium">{m.title}</td>

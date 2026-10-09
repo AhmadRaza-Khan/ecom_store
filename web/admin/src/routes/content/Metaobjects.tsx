@@ -30,7 +30,7 @@ export function MetaobjectsIndex() {
               <thead className="bg-stone-50 text-xs text-stone-500">
                 <tr><th className="px-5 py-2 text-start font-medium">{t("content.col.definition")}</th><th className="px-5 py-2 text-end font-medium">{t("content.col.entries")}</th></tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {defs.data.data.map((d) => (
                   <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/custom-content/$type", params: { handle, type: d.type } })}>
                     <td className="px-5 py-2.5"><div className="font-medium">{d.name}</div><div className="text-xs text-stone-500" dir="ltr">{d.type}</div></td>

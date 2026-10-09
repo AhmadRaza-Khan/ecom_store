@@ -7,7 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Page as PageT } from "../../lib/catalog";
 import { financialTone, fulfillmentTone, type OrderSummary } from "../../lib/orders";
-import { Badge, Button, Card, cx, EmptyState, ErrorState, Input, Page, Skeleton } from "../../components/ui";
+import { Badge, Button, SegmentedViews, Card, cx, EmptyState, ErrorState, Input, Page, Skeleton } from "../../components/ui";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { useDebounced } from "../products/ProductList";
 import type { Key } from "../../locales/en";
@@ -73,18 +73,14 @@ export function OrderList() {
     <Page title={t("ord.title")} actions={actions}>
       <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="flex gap-1 overflow-x-auto border-b border-stone-200 px-2 pt-2" role="tablist">
-            {tabs.map((s) => (
-              <button key={s} role="tab" aria-selected={f.tab === s} onClick={() => setF({ ...f, tab: s })}
-                className={cx("flex items-center gap-1.5 whitespace-nowrap rounded-t-lg px-3 py-2 text-sm", f.tab === s ? "bg-stone-100 font-semibold" : "text-stone-600 hover:bg-stone-50")}>
-                {t(`ord.tab.${s}` as Key)}
-                {!!counts.data?.[s] && <span className="rounded-full bg-stone-200 px-1.5 text-[11px] leading-4 text-stone-700">{num(counts.data[s])}</span>}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2 border-b border-stone-200 p-3">
-            <div className="flex gap-2">
-              <Input type="search" className="flex-1" placeholder={t("ord.search")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("ord.search")} />
+          <div className="space-y-3 border-b border-line p-4">
+            <SegmentedViews label={t("ord.title")} value={f.tab} onChange={(tab) => setF({ ...f, tab })}
+              items={tabs.map((s) => ({ value: s, label: t(`ord.tab.${s}` as Key), count: counts.data?.[s] ? num(counts.data[s]) : undefined }))} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input type="search" className="min-w-48 flex-1" placeholder={t("ord.search")} value={text} onChange={(e) => setText(e.target.value)} aria-label={t("ord.search")} />
+              {pill("ord.filter.payment", "financial_status", financial, "ord.fin")}
+              {pill("ord.filter.fulfillment", "fulfillment_status", fulfillment, "ord.ful")}
+              {pill("ord.filter.delivery", "delivery_method", delivery, "ord.delivery")}
               <MenuButton label={<>⇅ <span className="hidden sm:inline">{t(`ord.sort.${f.sort}` as Key)}</span></>}>
                 {(close) => sorts.map((s) => (
                   <label key={s} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-stone-50">
@@ -94,18 +90,13 @@ export function OrderList() {
                 ))}
               </MenuButton>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {pill("ord.filter.payment", "financial_status", financial, "ord.fin")}
-              {pill("ord.filter.fulfillment", "fulfillment_status", fulfillment, "ord.ful")}
-              {pill("ord.filter.delivery", "delivery_method", delivery, "ord.delivery")}
-            </div>
           </div>
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("ord.none")}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
+              <table className="data-table w-full text-sm">
+                <thead className="hidden md:table-header-group">
                   <tr>
                     <th className="px-4 py-2 text-start font-medium">{t("ord.col.order")}</th>
                     <th className="px-3 py-2 text-start font-medium">{t("ord.col.date")}</th>
@@ -118,12 +109,12 @@ export function OrderList() {
                     <th className="hidden px-4 py-2 text-start font-medium xl:table-cell">{t("ord.col.tags")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-line">
                   {rows.map((r) => (
-                    <tr key={r.id} className={cx("cursor-pointer hover:bg-stone-50", r.state === "cancelled" && "text-stone-500")}
+                    <tr key={r.id} className={cx("cursor-pointer", r.state === "cancelled" && "text-ink-muted")}
                       onClick={() => navigate({ to: "/store/$handle/orders/$orderId", params: { handle, orderId: r.id } })}>
                       <td className="px-4 py-2.5 font-semibold" dir="ltr">
-                        <span className={cx(r.state === "cancelled" && "line-through")}>{r.name}</span>
+                        <span className={cx("font-mono", r.state === "cancelled" && "line-through")}>{r.name}</span>
                         {/* phones: everything in one cell */}
                         <div className="mt-1 flex flex-wrap gap-1 font-normal md:hidden">
                           <PaymentBadge s={r.financial_status} /><FulfillmentBadge s={r.fulfillment_status} />
@@ -131,7 +122,7 @@ export function OrderList() {
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-stone-600">{date(r.processed_at, { dateStyle: "medium", timeStyle: "short" })}</td>
                       <td className="max-w-48 truncate px-3 py-2.5">{r.customer?.name || r.email || r.phone || <span className="text-stone-400">{t("ord.no_customer")}</span>}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-end">{money(Number(r.total), r.currency)}</td>
+                      <td className="num whitespace-nowrap px-3 py-2.5">{money(Number(r.total), r.currency)}</td>
                       <td className="hidden px-3 py-2.5 md:table-cell">
                         <PaymentBadge s={r.financial_status} />
                         {r.state === "cancelled" && <span className="ms-1"><Badge>{t("ord.cancelled")}</Badge></span>}

@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
-import { Banner, Button, Card, confirmDialog, cx, ErrorState, Input, Modal, Page, SaveBar, Select, Skeleton, useToast } from "../../components/ui";
+import { Banner, Button, Card, confirmDialog, ErrorState, Input, Modal, Page, SaveBar, SegmentedViews, Select, Skeleton, useToast } from "../../components/ui";
 import type { Key } from "../../locales/en";
 
 type Filter = { kind: string; key: string; label: string };
@@ -24,13 +24,8 @@ export function SearchDiscoveryPage() {
   return (
     <Page title={t("sd.title")} narrow>
       {overview.data && !overview.data.enabled && <Banner tone="warning">{t("sd.disabled")}</Banner>}
-      <div className="flex gap-1 border-b border-stone-200" role="tablist">
-        {(["filters", "synonyms", "searches"] as const).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-            className={cx("-mb-px border-b-2 px-3 py-2 text-sm", tab === k ? "border-stone-900 font-medium text-stone-900" : "border-transparent text-stone-600 hover:text-stone-900")}>
-            {t(`sd.tab.${k}`)}</button>
-        ))}
-      </div>
+      <SegmentedViews label={t("sd.title")} value={tab} onChange={setTab}
+        items={(["filters", "synonyms", "searches"] as const).map((k) => ({ value: k, label: t(`sd.tab.${k}`) }))} />
       {tab === "filters" && <Filters />}
       {tab === "synonyms" && <Synonyms />}
       {tab === "searches" && <Searches data={overview.data} loading={overview.isPending} enabled={!!overview.data?.enabled} />}

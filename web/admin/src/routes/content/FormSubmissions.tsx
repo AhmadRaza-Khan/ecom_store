@@ -5,7 +5,7 @@ import { api, download, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Submission } from "../../lib/content";
-import { Badge, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Page, Skeleton, useToast } from "../../components/ui";
+import { Badge, BulkBar, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Page, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import { useSelection } from "./shared";
 
 // Content > Form submissions: messages from the storefront contact form.
@@ -33,23 +33,19 @@ export function FormSubmissions() {
     <Page title={t("forms.title")} actions={<Button onClick={() => download(storePath(id!, "/form-submissions/export"), "form-submissions.csv").catch((e) => toast(e.message, true))}>{t("forms.export")}</Button>}>
       <Card>
         <div className="-m-5">
-          <div className="flex items-center gap-1 border-b border-stone-200 p-3">
-            {[false, true].map((s) => (
-              <button key={String(s)} type="button" aria-pressed={spam === s} onClick={() => { setSpam(s); sel.clear(); }}
-                className={cx("h-8 rounded-md px-3 text-sm", spam === s ? "bg-stone-100 font-medium text-stone-900" : "text-stone-600 hover:bg-stone-50")}>
-                {t(s ? "forms.spam" : "forms.inbox")}</button>
-            ))}
-            {!spam && (list.data?.unread ?? 0) > 0 && <span className="ms-auto text-xs text-stone-500">{t("forms.unread", { count: list.data!.unread })}</span>}
+          <div className="flex items-center gap-2 border-b border-line p-4">
+            <SegmentedViews label={t("forms.title")} value={spam ? "spam" : "inbox"} onChange={(v) => { setSpam(v === "spam"); sel.clear(); }}
+              items={[{ value: "inbox", label: t("forms.inbox") }, { value: "spam", label: t("forms.spam") }]} />
+            {!spam && (list.data?.unread ?? 0) > 0 && <span className="ms-auto text-xs text-ink-muted">{t("forms.unread", { count: list.data!.unread })}</span>}
           </div>
           {sel.sel.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 bg-stone-50 px-4 py-2 text-sm">
-              <span className="font-medium">{t("pages.selected", { count: sel.sel.size })}</span>
+            <BulkBar label={t("pages.selected", { count: sel.sel.size })} onClear={() => sel.clear()}>
               <Button onClick={() => mark.mutate({ ids: [...sel.sel], action: "read" })}>{t("forms.mark_read")}</Button>
               <Button onClick={() => mark.mutate({ ids: [...sel.sel], action: "unread" })}>{t("forms.mark_unread")}</Button>
               <Button variant="critical" onClick={async () => {
                 if (await confirmDialog({ title: t("forms.delete_confirm", { count: sel.sel.size }), confirmLabel: t("common.delete"), tone: "critical" })) mark.mutate({ ids: [...sel.sel], action: "delete" });
               }}>{t("forms.delete")}</Button>
-            </div>
+            </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div>
             : rows.length === 0 ? <EmptyState title={t("forms.empty_title")} body={t("forms.empty_body")} icon={<Mail className="size-5" strokeWidth={1.75} />} /> : (

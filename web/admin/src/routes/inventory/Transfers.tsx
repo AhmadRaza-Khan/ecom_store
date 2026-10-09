@@ -29,7 +29,7 @@ export function TransferList() {
     <Page title={t("tr.title")} actions={add}>
       <Card>
         {list.isPending ? <Skeleton /> : list.isError ? <ErrorState error={list.error} /> : list.data.data.length === 0 ? <EmptyState title={t("tr.title")} body={t("tr.empty")} action={add} /> : (
-          <ul className="-m-5 divide-y divide-stone-100">
+          <ul className="-m-5 divide-y divide-line">
             {list.data.data.map((tr) => (
               <li key={tr.id}>
                 <button type="button" className="flex w-full flex-wrap items-center gap-3 px-4 py-3 text-start text-sm hover:bg-stone-50"
@@ -119,8 +119,8 @@ export function TransferDetail() {
       </Card>
       <Card title={t("tr.items")} actions={editable && <Button onClick={() => setPicking(true)}>{t("tr.add_items")}</Button>}>
         {draft.lines.length === 0 ? <p className="text-sm text-stone-500">{t("common.none")}</p> : (
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-stone-100">
+          <table className="data-table w-full text-sm">
+            <tbody className="divide-y divide-line">
               {draft.lines.map((l, i) => {
                 const line = tr.data?.lines?.find((x) => x.inventory_item_id === l.item);
                 const remaining = line ? line.qty - line.received_qty - line.rejected_qty : l.qty;

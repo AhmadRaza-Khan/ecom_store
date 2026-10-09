@@ -7,7 +7,7 @@ import { accessToken } from "../../lib/auth";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Redirect } from "../../lib/content";
-import { Badge, Banner, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
 import { useDebounced } from "../products/ProductList";
 import { useSelection } from "./shared";
 
@@ -63,15 +63,14 @@ export function RedirectList() {
         <div className="-m-5">
           <div className="border-b border-stone-200 p-3"><Input type="search" placeholder={t("common.search")} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
           {sel.sel.size > 0 && (
-            <div className="flex items-center gap-2 border-b border-stone-200 bg-stone-50 px-4 py-2 text-sm">
-              <span className="font-medium">{t("pages.selected", { count: sel.sel.size })}</span>
+            <BulkBar label={t("pages.selected", { count: sel.sel.size })} onClear={() => sel.clear()}>
               <Button variant="critical" loading={remove.isPending} onClick={async () => {
                 if (await confirmDialog({ title: t("redirects.delete_confirm", { count: sel.sel.size }), confirmLabel: t("common.delete"), tone: "critical" })) remove.mutate([...sel.sel]);
               }}>{t("common.delete")}</Button>
-            </div>
+            </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="w-full text-sm">
+            <table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
                 <tr>
                   <th className="w-10 px-4 py-2"><input type="checkbox" aria-label={t("common.select_all")} checked={allOn} onChange={(e) => sel.setAll(rows.map((r) => r.id), e.target.checked)} /></th>
@@ -80,7 +79,7 @@ export function RedirectList() {
                   <th className="px-4 py-2 text-start font-medium">{t("redirects.to")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-line">
                 {rows.map((r) => (
                   <tr key={r.id} className="cursor-pointer hover:bg-stone-50" onClick={() => setEditing(r)}>
                     <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={r.path} checked={sel.has(r.id)} onChange={() => sel.toggle(r.id)} /></td>

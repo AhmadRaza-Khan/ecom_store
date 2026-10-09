@@ -97,7 +97,7 @@ export function InventoryPage() {
             <p className="p-6 text-center text-sm text-stone-500">{t("products.none_match")}</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="data-table w-full text-sm">
                 <thead className="bg-stone-50 text-xs text-stone-500">
                   <tr>
                     <th className="px-3 py-2 text-start font-medium">{t("inv.col.product")}</th>
@@ -109,7 +109,7 @@ export function InventoryPage() {
                     <th className="hidden px-3 py-2 text-end font-medium md:table-cell">{t("inv.col.incoming")}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-line">
                   {rows.map((r) => {
                     const edited = edits[r.inventory_item_id];
                     const low = r.tracked && r.available <= r.low_stock_threshold;
@@ -201,7 +201,7 @@ function ItemDetail({ row, locationId, onClose }: { row: InvRow; locationId: str
       <div>
         <h3 className="mb-2 text-sm font-semibold">{t("inv.history")}</h3>
         {history.isPending ? <Skeleton /> : history.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("inv.history_empty")}</p> : (
-          <ul className="divide-y divide-stone-100 text-sm">
+          <ul className="divide-y divide-line text-sm">
             {history.data?.data.map((h) => (
               <li key={h.id} className="flex items-start justify-between gap-3 py-2">
                 <div>
