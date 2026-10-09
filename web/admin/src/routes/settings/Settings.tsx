@@ -1,103 +1,108 @@
-import { useEffect, useState, type ComponentType } from "react";
-import { Link, Outlet } from "@tanstack/react-router";
-import { BellRing, CreditCard, Database, FileText, Globe, History, Landmark, MapPin, Package, Power, ShieldCheck, ShoppingCart, Store, Truck, UserCog, UserRound, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { ChevronRight } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore, useStoreQuery, type Plan, type Subscription } from "../../lib/store";
-import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
+import { settingsGroups } from "../../lib/navigation";
+import { NAV_STROKE, navIcons } from "../../components/nav-icons";
 import type { Key } from "../../locales/en";
 
-// On wide screens settings has its own side list (Shopify), so the back
-// arrow is only for phones, where each settings page is full screen.
+// On wide screens a settings section has the grouped list beside it, so the
+// back arrow is only for phones, where each section is full screen.
 export function BackToSettings() {
   const { handle } = useStore();
   const { dir } = useI18n();
   return <Link to="/store/$handle/settings" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200 md:hidden" aria-label="Settings">{dir === "rtl" ? "→" : "←"}</Link>;
 }
 
-// Shopify's settings order.
-const sections: { to: string; label: Key; hint: Key; icon: ComponentType<{ className?: string }>; perm?: string }[] = [
-  { to: "/store-profile", label: "settings.general", hint: "settings.general_hint", icon: Store, perm: "settings.general" },
-  { to: "/subscription", label: "settings.plan", hint: "settings.plan_hint", icon: CreditCard, perm: "billing.view" },
-  { to: "/team", label: "settings.users", hint: "settings.users_hint", icon: UserCog, perm: "staff.view" },
-  { to: "/payment-methods", label: "settings.payments", hint: "settings.payments_hint", icon: Wallet, perm: "settings.payments" },
-  { to: "/checkout", label: "settings.checkout", hint: "settings.checkout_hint", icon: ShoppingCart, perm: "settings.checkout" },
-  { to: "/customer-accounts", label: "settings.customer_accounts", hint: "settings.customer_accounts_hint", icon: UserRound, perm: "customers.view" },
-  { to: "/shipping", label: "settings.shipping", hint: "settings.shipping_hint", icon: Truck, perm: "settings.shipping" },
-  { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", icon: Landmark, perm: "settings.taxes" },
-  { to: "/warehouses", label: "settings.locations", hint: "settings.locations_hint", icon: MapPin, perm: "settings.general" },
-  { to: "/inventory", label: "settings.inventory", hint: "settings.inventory_hint", icon: Package, perm: "inventory.view" },
-  { to: "/domains", label: "settings.domains", hint: "settings.domains_hint", icon: Globe, perm: "domains.manage" },
-  { to: "/policies", label: "policies.title", hint: "policies.settings_hint", icon: FileText, perm: "settings.general" },
-  { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", icon: BellRing, perm: "settings.notifications" },
-  { to: "/custom-fields", label: "settings.custom_data", hint: "settings.custom_data_hint", icon: Database, perm: "products.view" },
-  { to: "/customer-privacy", label: "settings.customer_privacy", hint: "settings.customer_privacy_hint", icon: ShieldCheck, perm: "customers.view" },
-  { to: "/activity", label: "settings.activity", hint: "settings.activity_hint", icon: History, perm: "settings.general" },
-  { to: "/store-status", label: "settings.status", hint: "settings.status_hint", icon: Power, perm: "settings.general" },
-];
-
-function useWide() {
-  const query = "(min-width: 768px)";
-  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
-  useEffect(() => {
-    const m = window.matchMedia(query);
-    const on = () => setWide(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
-  }, []);
-  return wide;
-}
-
-// SettingsLayout: the section list beside the open settings page.
+// Settings is a page inside the shell (redesign.md §7): the landing shows
+// the groups as cards; a section opens with the grouped list on the start
+// side (wide screens) or a back arrow (phones).
 export function SettingsLayout() {
   const { t } = useI18n();
   const { handle, can } = useStore();
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const landing = /\/settings\/?$/.test(pathname);
   return (
     <div className="flex min-h-full">
-      <aside className="sticky top-0 hidden w-60 shrink-0 self-start border-e border-stone-200 p-3 md:block">
-        <div className="px-2.5 pb-2 text-sm font-semibold">{t("settings.title")}</div>
-        <nav className="flex flex-col gap-px text-sm" aria-label={t("settings.title")}>
-          {sections.filter((s) => !s.perm || can(s.perm)).map((s) => (
-            <Link key={s.to} to={`/store/$handle/settings${s.to}`} params={{ handle }}
-              className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
-              activeProps={{ className: "bg-stone-100 font-medium !text-stone-900" }}>
-              <s.icon className="size-4 shrink-0" aria-hidden /><span className="truncate">{t(s.label)}</span>
-            </Link>
-          ))}
-        </nav>
-      </aside>
+      {!landing && (
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-60 shrink-0 self-start overflow-y-auto border-e border-line p-3 md:block">
+          <Link to="/store/$handle/settings" params={{ handle }} className="block rounded-md px-2.5 pb-3 pt-1 text-sm font-semibold text-ink hover:text-brand">{t("settings.title")}</Link>
+          <nav className="space-y-4 text-sm" aria-label={t("settings.title")}>
+            {settingsGroups.map((g) => {
+              const sections = g.sections.filter((x) => !x.perm || can(x.perm));
+              if (sections.length === 0) return null;
+              return (
+                <div key={g.id} className="space-y-0.5">
+                  <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-subtle">{t(g.label)}</div>
+                  {sections.map((x) => {
+                    const Icon = navIcons[x.icon];
+                    return (
+                      <Link key={x.to} to={`/store/$handle/settings${x.to}`} params={{ handle }}
+                        className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-ink-muted hover:bg-muted hover:text-ink"
+                        activeProps={{ className: "bg-brand-tint font-medium !text-brand" }}>
+                        <Icon className="size-4 shrink-0" strokeWidth={NAV_STROKE} aria-hidden /><span className="truncate">{t(x.label)}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </nav>
+        </aside>
+      )}
       <div className="min-w-0 flex-1"><Outlet /></div>
     </div>
   );
 }
 
-// /settings: the list on phones; General on wide screens (Shopify opens there).
+// /settings: the groups as cards (icon, title, description, sections).
 export function SettingsIndex() {
-  return useWide() ? <GeneralSettings /> : <SettingsHub />;
-}
-
-export function SettingsHub() {
   const { t } = useI18n();
   const { handle, can } = useStore();
   return (
-    <Page title={t("settings.title")} narrow>
-      <Card>
-        <ul className="-m-2 divide-y divide-stone-100">
-          {sections.filter((s) => !s.perm || can(s.perm)).map((s) => (
-            <li key={s.to}>
-              <Link to={`/store/$handle/settings${s.to}`} params={{ handle }} className="flex items-start gap-3 rounded-lg p-3 hover:bg-stone-50">
-                <s.icon className="mt-0.5 size-4 shrink-0 text-stone-500" aria-hidden />
-                <div>
-                  <div className="text-sm font-medium">{t(s.label)}</div>
-                  <div className="text-sm text-stone-600">{t(s.hint)}</div>
+    <Page title={t("settings.title")} description={t("settings.landing_hint")}>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {settingsGroups.map((g) => {
+          const sections = g.sections.filter((x) => !x.perm || can(x.perm));
+          if (sections.length === 0) return null;
+          const Icon = navIcons[g.icon];
+          return (
+            <section key={g.id} className="surface flex flex-col p-5">
+              <div className="flex items-start gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand" aria-hidden>
+                  <Icon className="size-5" strokeWidth={NAV_STROKE} />
+                </span>
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold text-ink">{t(g.label)}</h2>
+                  <p className="text-[13px] text-ink-muted">{t(g.hint)}</p>
                 </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      <p className="text-sm text-stone-500">{t("settings.other")}</p>
+              </div>
+              <ul className="mt-4 divide-y divide-line border-t border-line">
+                {sections.map((x) => {
+                  const SIcon = navIcons[x.icon];
+                  return (
+                    <li key={x.to}>
+                      <Link to={`/store/$handle/settings${x.to}`} params={{ handle }} className="group flex items-center gap-3 py-2.5 text-sm">
+                        <SIcon className="size-4 shrink-0 text-ink-muted group-hover:text-brand" strokeWidth={NAV_STROKE} aria-hidden />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium text-ink group-hover:text-brand">{t(x.label)}</span>
+                          <span className="block truncate text-xs text-ink-muted">{t(x.hint)}</span>
+                        </span>
+                        <ChevronRight className="size-4 shrink-0 text-ink-subtle rtl:-scale-x-100" aria-hidden />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      <p className="text-sm text-ink-muted">{t("settings.other")}</p>
     </Page>
   );
 }
@@ -142,35 +147,35 @@ export function GeneralSettings() {
       {conflict ? <Banner tone="critical" action={<Button onClick={() => q.refetch()}>{t("common.retry")}</Button>}>{t("general.conflict")}</Banner>
         : err && <Banner tone="critical">{err.message}</Banner>}
       <Card title={t("general.details")}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("general.name")} error={fieldError(err, "name")}><Input value={form.name} onChange={set("name")} /></Field>
-          <Field label={t("general.legal_name")} error={fieldError(err, "legal_name")}><Input value={form.legal_name} onChange={set("legal_name")} /></Field>
-          <Field label={t("general.contact_email")} error={fieldError(err, "contact_email")}><Input type="email" dir="ltr" value={form.contact_email} onChange={set("contact_email")} /></Field>
-          <Field label={t("general.sender_name")}><Input value={form.sender_name} onChange={set("sender_name")} /></Field>
-          <Field label={t("general.phone")} optional error={fieldError(err, "support_phone")}><Input type="tel" dir="ltr" value={form.support_phone} onChange={set("support_phone")} /></Field>
-          <Field label={t("general.tax_no")} optional><Input value={form.tax_registration_no} onChange={set("tax_registration_no")} /></Field>
-        </div>
+        <SettingRows>
+          <SettingRow label={t("general.name")} error={fieldError(err, "name")}><Input value={form.name} onChange={set("name")} /></SettingRow>
+          <SettingRow label={t("general.legal_name")} error={fieldError(err, "legal_name")}><Input value={form.legal_name} onChange={set("legal_name")} /></SettingRow>
+          <SettingRow label={t("general.contact_email")} error={fieldError(err, "contact_email")}><Input type="email" dir="ltr" value={form.contact_email} onChange={set("contact_email")} /></SettingRow>
+          <SettingRow label={t("general.sender_name")}><Input value={form.sender_name} onChange={set("sender_name")} /></SettingRow>
+          <SettingRow label={t("general.phone")} optional error={fieldError(err, "support_phone")}><Input type="tel" dir="ltr" value={form.support_phone} onChange={set("support_phone")} /></SettingRow>
+          <SettingRow label={t("general.tax_no")} optional><Input value={form.tax_registration_no} onChange={set("tax_registration_no")} /></SettingRow>
+        </SettingRows>
       </Card>
       <Card title={t("general.formats")}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("general.timezone")} error={fieldError(err, "timezone")}><Input dir="ltr" value={form.timezone} onChange={set("timezone")} /></Field>
-          <Field label={t("general.currency")}><Input value={form.currency} disabled /></Field>
-          <Field label={t("general.unit_system")}>
+        <SettingRows>
+          <SettingRow label={t("general.timezone")} error={fieldError(err, "timezone")}><Input dir="ltr" value={form.timezone} onChange={set("timezone")} /></SettingRow>
+          <SettingRow label={t("general.currency")}><Input value={form.currency} disabled /></SettingRow>
+          <SettingRow label={t("general.unit_system")}>
             <Select value={form.unit_system} onChange={set("unit_system")}>
               <option value="metric">{t("general.metric")}</option><option value="imperial">{t("general.imperial")}</option>
             </Select>
-          </Field>
-          <Field label={t("general.weight_unit")}>
+          </SettingRow>
+          <SettingRow label={t("general.weight_unit")}>
             <Select value={form.weight_unit} onChange={set("weight_unit")}>{["kg", "g", "lb", "oz"].map((u) => <option key={u}>{u}</option>)}</Select>
-          </Field>
-        </div>
+          </SettingRow>
+        </SettingRows>
       </Card>
       <Card title={t("general.order_ids")}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("general.prefix")}><Input dir="ltr" value={form.order_prefix} onChange={set("order_prefix")} /></Field>
-          <Field label={t("general.suffix")}><Input dir="ltr" value={form.order_suffix} onChange={set("order_suffix")} /></Field>
-        </div>
-        <p className="mt-2 text-sm text-stone-500" dir="ltr">{form.order_prefix}1001{form.order_suffix}</p>
+        <SettingRows>
+          <SettingRow label={t("general.prefix")}><Input dir="ltr" value={form.order_prefix} onChange={set("order_prefix")} /></SettingRow>
+          <SettingRow label={t("general.suffix")}><Input dir="ltr" value={form.order_suffix} onChange={set("order_suffix")} /></SettingRow>
+        </SettingRows>
+        <p className="pt-4 text-sm text-ink-muted" dir="ltr">{form.order_prefix}1001{form.order_suffix}</p>
       </Card>
     </Page>
   );
@@ -199,7 +204,7 @@ export function PlanSettings() {
       <Banner tone="info">{t("plan.paid_soon")}</Banner>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         {plans.map((p) => (
-          <Card key={p.id} className={p.id === sub.plan.id ? "ring-2 ring-stone-900" : ""}>
+          <Card key={p.id} className={p.id === sub.plan.id ? "ring-2 ring-brand" : ""}>
             <div className="space-y-2">
               <div className="font-semibold">{p.name}</div>
               <div className="text-sm">{t("plan.per_month", { price: price(p) })}</div>

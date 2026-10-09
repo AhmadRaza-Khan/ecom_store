@@ -317,3 +317,28 @@ export function SaveBar({ dirty, saving, onSave, onDiscard }: { dirty: boolean; 
     </div>
   );
 }
+
+// ---------- settings rows (redesign.md §7.3) ----------
+// SettingRows lists two-column rows inside a Card: label and description on
+// the start side, the control on the end side, 1px dividers between rows.
+export function SettingRows({ children }: { children: ReactNode }) {
+  return <div className="-my-5 divide-y divide-line">{children}</div>;
+}
+
+export function SettingRow({ label, description, error, optional, children }: {
+  label: ReactNode; description?: ReactNode; error?: string; optional?: boolean; children: ReactNode;
+}) {
+  const { t } = useI18n();
+  return (
+    <label className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
+      <span className="space-y-0.5">
+        <span className="block text-sm font-medium text-ink md:pt-2">{label} {optional && <span className="font-normal text-ink-subtle">({t("common.optional")})</span>}</span>
+        {description && <span className="block text-[13px] text-ink-muted">{description}</span>}
+      </span>
+      <span className="block space-y-1">
+        {children}
+        {error && <span className="flex items-center gap-1 text-xs text-danger"><CircleAlert className="size-3.5" />{error}</span>}
+      </span>
+    </label>
+  );
+}

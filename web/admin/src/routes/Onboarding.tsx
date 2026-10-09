@@ -67,7 +67,7 @@ export function Onboarding() {
             <div className="grid gap-3 sm:grid-cols-2">
               {(["merchant", "partner"] as const).map((k) => (
                 <button type="button" key={k} onClick={() => setType(k)} aria-pressed={type === k}
-                  className={cx("rounded-xl border p-3 text-start", type === k ? "border-stone-900 ring-2 ring-stone-900" : "border-stone-300 hover:bg-stone-50")}>
+                  className={cx("rounded-xl border p-3 text-start", type === k ? "border-stone-900 ring-2 ring-brand" : "border-stone-300 hover:bg-stone-50")}>
                   <div className="font-medium">{t(`onboarding.${k}`)}</div>
                   <div className="text-sm text-stone-600">{t(`onboarding.${k}_hint`)}</div>
                 </button>

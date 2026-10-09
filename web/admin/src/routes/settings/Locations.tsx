@@ -153,14 +153,14 @@ export function LocationDetail() {
           </Card>
           <Card title={<span className="flex items-center gap-2"><Truck className="size-4" />{t("loc.fulfillment")}</span>}>
             <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 accent-stone-900" disabled={!manage} checked={f.fulfils_online_orders} onChange={(e) => setF({ ...f, fulfils_online_orders: e.target.checked })} />
+              <input type="checkbox" className="mt-0.5 accent-brand" disabled={!manage} checked={f.fulfils_online_orders} onChange={(e) => setF({ ...f, fulfils_online_orders: e.target.checked })} />
               <span><span className="block font-medium">{t("loc.fulfils")}</span><span className="block text-stone-500">{t("loc.fulfils_hint")}</span></span>
             </label>
           </Card>
           <Card title={<span className="flex items-center gap-2"><Store className="size-4" />{t("loc.pickup_title")}</span>}>
             <fieldset disabled={!manage} className="space-y-3 text-sm">
               <label className="flex items-start gap-3">
-                <input type="checkbox" className="mt-0.5 accent-stone-900" checked={f.pickup_enabled} onChange={(e) => setF({ ...f, pickup_enabled: e.target.checked })} />
+                <input type="checkbox" className="mt-0.5 accent-brand" checked={f.pickup_enabled} onChange={(e) => setF({ ...f, pickup_enabled: e.target.checked })} />
                 <span><span className="block font-medium">{t("loc.pickup")}</span><span className="block text-stone-500">{t("loc.pickup_hint")}</span></span>
               </label>
               {f.pickup_enabled && (

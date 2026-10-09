@@ -13,8 +13,8 @@ function Choice<T extends string>({ value, options, onChange, disabled, prefix }
   return (
     <div className="space-y-2">
       {options.map((o) => (
-        <label key={o} className={cx("flex cursor-pointer gap-3 rounded-lg border p-3 text-sm transition-colors", value === o ? "border-stone-900 bg-stone-50" : "border-stone-200 hover:border-stone-300", disabled && "cursor-default opacity-70")}>
-          <input type="radio" className="mt-0.5 accent-stone-900" disabled={disabled} checked={value === o} onChange={() => onChange(o)} />
+        <label key={o} className={cx("flex cursor-pointer gap-3 rounded-lg border p-3 text-sm transition-colors", value === o ? "border-brand bg-brand-tint" : "border-stone-200 hover:border-stone-300", disabled && "cursor-default opacity-70")}>
+          <input type="radio" className="mt-0.5 accent-brand" disabled={disabled} checked={value === o} onChange={() => onChange(o)} />
           <span><span className="block font-medium">{t(`${prefix}.${o}` as Key)}</span><span className="block text-stone-500">{t(`${prefix}.${o}_hint` as Key)}</span></span>
         </label>
       ))}

@@ -89,7 +89,7 @@ function PickerModal({ kind, initialQuery, value, onClose, onDone }: { kind: Pic
           {rows.data?.map((r) => (
             <li key={r.id}>
               <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-sm hover:bg-stone-50">
-                <input type="checkbox" className="accent-stone-900" checked={picked.has(r.id)} onChange={(e) => {
+                <input type="checkbox" className="accent-brand" checked={picked.has(r.id)} onChange={(e) => {
                   const n = new Map(picked);
                   if (e.target.checked) n.set(r.id, { id: r.id, title: r.title }); else n.delete(r.id);
                   setPicked(n);

@@ -44,8 +44,8 @@ export function MergeDialog({ targetId, sourceId, onClose, onMerged }: { targetI
       <div className="grid gap-1.5 sm:grid-cols-2">
         {(["target", "source"] as const).map((side) => (
           <label key={side} className={cx("flex cursor-pointer items-start gap-2 rounded-md border px-2 py-1.5",
-            (keep[key] ?? "target") === side ? "border-stone-900 bg-stone-50" : "border-stone-200 hover:border-stone-300")}>
-            <input type="radio" className="mt-1 accent-stone-900" name={key} checked={(keep[key] ?? "target") === side} onChange={() => setKeep({ ...keep, [key]: side })} />
+            (keep[key] ?? "target") === side ? "border-brand bg-brand-tint" : "border-stone-200 hover:border-stone-300")}>
+            <input type="radio" className="mt-1 accent-brand" name={key} checked={(keep[key] ?? "target") === side} onChange={() => setKeep({ ...keep, [key]: side })} />
             <span className="min-w-0 break-words" dir="auto">{show(c[side])}</span>
           </label>
         ))}

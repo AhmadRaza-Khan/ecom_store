@@ -117,7 +117,7 @@ export function CheckoutSettingsPage() {
               </div>
             </Field>
             <Field label={t("co.radius", { n: f.button_radius })}>
-              <input type="range" min={0} max={24} value={f.button_radius} disabled={!edit} onChange={(e) => set("button_radius", Number(e.target.value))} className="w-full accent-stone-900" />
+              <input type="range" min={0} max={24} value={f.button_radius} disabled={!edit} onChange={(e) => set("button_radius", Number(e.target.value))} className="w-full accent-brand" />
             </Field>
             <div className="flex items-center gap-3 text-sm text-stone-600">
               {t("co.sample")}

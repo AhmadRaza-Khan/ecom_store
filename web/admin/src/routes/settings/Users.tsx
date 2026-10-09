@@ -285,8 +285,8 @@ function ApproveWizard({ req, resume, onClose }: { req: Request; resume?: Resume
           <legend className="mb-2 text-sm font-medium">{t("collab.duration")}</legend>
           {durations.map((d) => (
             <label key={d} className={cx("flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
-              duration === d ? "border-stone-900 bg-stone-50" : "border-stone-200 hover:border-stone-300")}>
-              <input type="radio" name="duration" className="accent-stone-900" checked={duration === d} onChange={() => setDuration(d)} />
+              duration === d ? "border-brand bg-brand-tint" : "border-stone-200 hover:border-stone-300")}>
+              <input type="radio" name="duration" className="accent-brand" checked={duration === d} onChange={() => setDuration(d)} />
               {d === "never" ? t("collab.never") : d === "custom" ? t("collab.custom") : t("collab.days", { n: d })}
             </label>
           ))}

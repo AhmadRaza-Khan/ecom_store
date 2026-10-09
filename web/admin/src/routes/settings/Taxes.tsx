@@ -62,14 +62,14 @@ export function TaxSettings() {
               <fieldset className="space-y-1.5">
                 <legend className="mb-1 font-medium">{t("tax.rounding")}</legend>
                 {(["per_line", "per_invoice"] as const).map((r) => (
-                  <label key={r} className="flex items-start gap-2"><input type="radio" className="mt-0.5 accent-stone-900" disabled={!edit} checked={f.rounding === r}
+                  <label key={r} className="flex items-start gap-2"><input type="radio" className="mt-0.5 accent-brand" disabled={!edit} checked={f.rounding === r}
                     onChange={() => setF({ ...f, rounding: r })} /><span>{t(`tax.rounding.${r}` as Key)}</span></label>
                 ))}
               </fieldset>
               <fieldset className="space-y-1.5">
                 <legend className="mb-1 font-medium">{t("tax.display")}</legend>
                 {(["inclusive", "exclusive"] as const).map((d) => (
-                  <label key={d} className="flex items-start gap-2"><input type="radio" className="mt-0.5 accent-stone-900" disabled={!edit} checked={f.display_mode === d}
+                  <label key={d} className="flex items-start gap-2"><input type="radio" className="mt-0.5 accent-brand" disabled={!edit} checked={f.display_mode === d}
                     onChange={() => setF({ ...f, display_mode: d })} /><span>{t(`tax.display.${d}` as Key)}</span></label>
                 ))}
               </fieldset>

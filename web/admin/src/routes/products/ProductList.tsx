@@ -286,7 +286,7 @@ function BulkCollectionsModal({ remove, count, collections, saving, onClose, onS
           {shown.map((c) => (
             <li key={c.id}>
               <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-sm hover:bg-stone-50">
-                <input type="checkbox" className="accent-stone-900" checked={picked.has(c.id)} onChange={(e) => {
+                <input type="checkbox" className="accent-brand" checked={picked.has(c.id)} onChange={(e) => {
                   const next = new Set(picked);
                   if (e.target.checked) next.add(c.id); else next.delete(c.id);
                   setPicked(next);

@@ -21,7 +21,7 @@ const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(10)), 
 function Radio({ checked, onChange, label, children, disabled }: { checked: boolean; onChange: () => void; label: ReactNode; children?: ReactNode; disabled?: boolean }) {
   return (
     <div>
-      <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="radio" className="accent-stone-900" disabled={disabled} checked={checked} onChange={onChange} />{label}</label>
+      <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="radio" className="accent-brand" disabled={disabled} checked={checked} onChange={onChange} />{label}</label>
       {checked && children && <div className="mt-2 ps-6">{children}</div>}
     </div>
   );
@@ -30,7 +30,7 @@ function Radio({ checked, onChange, label, children, disabled }: { checked: bool
 function Check({ checked, onChange, label, children, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; children?: ReactNode; disabled?: boolean }) {
   return (
     <div>
-      <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="accent-stone-900" disabled={disabled} checked={checked} onChange={(e) => onChange(e.target.checked)} />{label}</label>
+      <label className="flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="accent-brand" disabled={disabled} checked={checked} onChange={(e) => onChange(e.target.checked)} />{label}</label>
       {checked && children && <div className="mt-2 ps-6">{children}</div>}
     </div>
   );
@@ -260,8 +260,8 @@ export function DiscountEditor() {
                 <Radio checked={f.shipping.countries.length > 0} disabled={disabled} onChange={() => set("shipping", { ...f.shipping, countries: [summary.data?.country ?? "QA"] })} label={t("disc.selected_countries")}>
                   <div className="flex flex-wrap gap-2">
                     {countryList.map((c) => (
-                      <label key={c} className={cx("flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm", f.shipping.countries.includes(c) ? "border-stone-900 bg-stone-50" : "border-stone-200")}>
-                        <input type="checkbox" className="accent-stone-900" disabled={disabled} checked={f.shipping.countries.includes(c)}
+                      <label key={c} className={cx("flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm", f.shipping.countries.includes(c) ? "border-brand bg-brand-tint" : "border-stone-200")}>
+                        <input type="checkbox" className="accent-brand" disabled={disabled} checked={f.shipping.countries.includes(c)}
                           onChange={(e) => set("shipping", { ...f.shipping, countries: e.target.checked ? [...f.shipping.countries, c] : f.shipping.countries.filter((x) => x !== c) })} />
                         {countryName(c, locale)}
                       </label>

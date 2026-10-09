@@ -130,6 +130,8 @@ body { @apply bg-white text-sm text-ink antialiased; }
 :focus-visible { @apply outline-none ring-2 ring-brand/40 ring-offset-2 ring-offset-white; }
 /* 150ms ease-out on hover and focus. */
 a, button, input, select, textarea, summary { transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out; }
+/* Checkboxes, radios and ranges in the brand colour. */
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--brand); }
 /* Numbers in tables and totals line up. */
 td, .tabular { font-variant-numeric: tabular-nums; }
 

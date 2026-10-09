@@ -224,7 +224,7 @@ function PackageModal({ pkg, onClose }: { pkg: Package | null; onClose: () => vo
       <div className="grid grid-cols-3 gap-2">
         {(["box", "envelope", "soft_package"] as const).map((k) => (
           <button key={k} type="button" aria-pressed={f.type === k} onClick={() => setF({ ...f, type: k })}
-            className={`rounded-lg border p-3 text-sm ${f.type === k ? "border-stone-900 ring-2 ring-stone-900" : "border-stone-300 hover:bg-stone-50"}`}>
+            className={`rounded-lg border p-3 text-sm ${f.type === k ? "border-stone-900 ring-2 ring-brand" : "border-stone-300 hover:bg-stone-50"}`}>
             {t(`ship.pkg.${k}` as Key)}
           </button>
         ))}

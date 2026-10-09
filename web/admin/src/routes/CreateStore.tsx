@@ -91,7 +91,7 @@ export function CreateStore() {
                 <div className="flex flex-wrap gap-3 pt-1">
                   {colors.map((c) => (
                     <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)}
-                      className={cx("size-10 rounded-full ring-offset-2", color === c && "ring-2 ring-stone-900")} style={{ background: c }} />
+                      className={cx("size-10 rounded-full ring-offset-2", color === c && "ring-2 ring-brand")} style={{ background: c }} />
                   ))}
                 </div>
               </Field>
