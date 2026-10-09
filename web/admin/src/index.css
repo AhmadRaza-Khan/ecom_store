@@ -24,6 +24,9 @@
   --danger-bg: #FDECEA;
   --info: #3B5BDB;
   --info-bg: #EEF2FF;
+  /* Status icons on the dark toast. */
+  --success-on-dark: #7EE2A8;
+  --danger-on-dark: #FF8A80;
   --elevation-card: 0 1px 2px rgb(17 17 19 / 0.04);
   --elevation-pop: 0 8px 30px rgb(17 17 19 / 0.08);
 }
@@ -67,6 +70,8 @@
   --color-danger-bg: var(--danger-bg);
   --color-info: var(--info);
   --color-info-bg: var(--info-bg);
+  --color-success-on-dark: var(--success-on-dark);
+  --color-danger-on-dark: var(--danger-on-dark);
 
   /* The grey scale pages already use (stone-*) follows the tokens. */
   --color-stone-50: var(--surface-subtle);
@@ -142,6 +147,17 @@ td, .tabular { font-variant-numeric: tabular-nums; }
   }
   textarea.field { min-height: 0; }
 }
+
+/* Motion: 200ms for sheets and modals, no bounce. */
+@keyframes pop-in { from { opacity: 0; transform: translateY(4px) scale(.99); } to { opacity: 1; transform: none; } }
+@keyframes sheet-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes sheet-in-rtl { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes rise-in { from { transform: translateY(100%); } to { transform: none; } }
+.anim-pop { animation: pop-in 200ms ease-out; }
+.anim-sheet { animation: sheet-in 200ms ease-out; }
+[dir="rtl"] .anim-sheet { animation-name: sheet-in-rtl; }
+.anim-sheet-up { animation: rise-in 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .anim-pop, .anim-sheet, .anim-sheet-up { animation: none; } }
 
 /* Rich text editor content */
 .prose-sm p { margin: 0.4em 0; }

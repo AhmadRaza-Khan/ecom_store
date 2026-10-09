@@ -9,17 +9,20 @@ import { ApiError } from "../lib/api";
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 type Variant = "primary" | "secondary" | "plain" | "critical";
-export function Button({ variant = "secondary", loading, className, children, ...rest }:
-  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) {
+// Button: primary (brand), secondary (white, bordered), plain (ghost),
+// critical (danger). 36px tall, 32px small, 10px radius.
+export function Button({ variant = "secondary", size, loading, className, children, ...rest }:
+  ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: "sm"; loading?: boolean }) {
   return (
     <button
       {...rest}
       disabled={rest.disabled || loading}
       className={cx(
-        "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50",
+        size === "sm" ? "h-8 px-2.5" : "h-9 px-3.5",
         variant === "primary" && "btn-primary",
         variant === "secondary" && "btn-secondary",
-        variant === "plain" && "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+        variant === "plain" && "text-ink-muted hover:bg-muted hover:text-ink",
         variant === "critical" && "btn-critical",
         className,
       )}
@@ -38,8 +41,8 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
   return (
     <section className={cx("surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-9 items-center justify-between gap-3 px-5 pt-4">
-          {title && <h2 className="text-base font-semibold text-stone-900">{title}</h2>}
+        <header className="flex min-h-9 items-center justify-between gap-3 px-5 pt-5">
+          {title && <h2 className="text-lg font-semibold text-ink">{title}</h2>}
           {actions}
         </header>
       )}
@@ -48,13 +51,20 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
   );
 }
 
-export function Page({ title, back, actions, children, narrow }: { title: ReactNode; back?: ReactNode; actions?: ReactNode; children: ReactNode; narrow?: boolean }) {
+// Page: large title, an optional one-line description, actions on the end
+// side. 32px padding on desktop, 16px on phones.
+export function Page({ title, description, back, actions, children, narrow }: {
+  title: ReactNode; description?: ReactNode; back?: ReactNode; actions?: ReactNode; children: ReactNode; narrow?: boolean;
+}) {
   return (
-    <div className={cx("mx-auto w-full space-y-5 px-4 py-6 sm:px-8 sm:py-8", narrow ? "max-w-3xl" : "max-w-6xl")}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {back}
-          <h1 className="truncate text-xl font-semibold tracking-tight text-stone-900">{title}</h1>
+    <div className={cx("mx-auto w-full space-y-6 px-4 py-6 sm:px-8 sm:py-8", narrow ? "max-w-3xl" : "max-w-6xl")}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-1.5">
+          {back && <div className="pt-1">{back}</div>}
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+            {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
+          </div>
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
@@ -65,10 +75,10 @@ export function Page({ title, back, actions, children, narrow }: { title: ReactN
 
 type Tone = "info" | "warning" | "critical" | "success";
 const tones: Record<Tone, string> = {
-  info: "bg-sky-50 ring-sky-800/15 text-stone-900 [&_svg]:text-sky-800",
-  warning: "bg-amber-50 ring-amber-700/20 text-stone-900 [&_svg]:text-amber-700",
-  critical: "bg-red-50 ring-red-600/20 text-stone-900 [&_svg]:text-red-600",
-  success: "bg-emerald-50 ring-emerald-600/20 text-stone-900 [&_svg]:text-emerald-600",
+  info: "bg-info-bg ring-info/15 text-ink [&_svg]:text-info",
+  warning: "bg-warning-bg ring-warning/20 text-ink [&_svg]:text-warning",
+  critical: "bg-danger-bg ring-danger/20 text-ink [&_svg]:text-danger",
+  success: "bg-success-bg ring-success/20 text-ink [&_svg]:text-success",
 };
 const toneIcon: Record<Tone, ReactNode> = {
   info: <Info className="size-5 shrink-0" />, warning: <TriangleAlert className="size-5 shrink-0" />,
@@ -85,12 +95,12 @@ export function Banner({ tone = "info", children, action }: { tone?: Tone; child
 
 export function Badge({ tone, children }: { tone?: Tone | "neutral"; children: ReactNode }) {
   return (
-    <span className={cx("inline-flex h-5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-medium",
-      tone === "success" && "bg-emerald-100 text-emerald-800",
-      tone === "warning" && "bg-amber-100 text-amber-800",
-      tone === "critical" && "bg-red-100 text-red-700",
-      tone === "info" && "bg-sky-100 text-sky-800",
-      (!tone || tone === "neutral") && "bg-stone-100 text-stone-600")}>
+    <span className={cx("inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium",
+      tone === "success" && "bg-success-bg text-success",
+      tone === "warning" && "bg-warning-bg text-warning",
+      tone === "critical" && "bg-danger-bg text-danger",
+      tone === "info" && "bg-info-bg text-info",
+      (!tone || tone === "neutral") && "bg-muted text-ink-muted")}>
       {tone && tone !== "neutral" && <span aria-hidden className="size-1.5 rounded-full bg-current opacity-80" />}
       {children}
     </span>
@@ -125,9 +135,9 @@ export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement
 export function EmptyState({ title, body, action, icon }: { title: ReactNode; body?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-16 text-center">
-      <div className="flex size-12 items-center justify-center rounded-xl border border-stone-200 bg-white text-stone-600 shadow-sm" aria-hidden>{icon ?? <Inbox className="size-5" strokeWidth={1.75} />}</div>
-      <h2 className="text-base font-semibold text-stone-900">{title}</h2>
-      {body && <p className="max-w-sm text-sm text-stone-600">{body}</p>}
+      <div className="flex size-14 items-center justify-center rounded-full bg-brand-tint text-brand [&_svg]:size-6" aria-hidden>{icon ?? <Inbox className="size-6" strokeWidth={1.75} />}</div>
+      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      {body && <p className="max-w-sm text-sm text-ink-muted">{body}</p>}
       {action && <div className="pt-1">{action}</div>}
     </div>
   );
@@ -136,7 +146,7 @@ export function EmptyState({ title, body, action, icon }: { title: ReactNode; bo
 export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
     <div className="animate-pulse space-y-3" aria-busy>
-      {Array.from({ length: lines }, (_, i) => <div key={i} className="h-4 rounded bg-stone-200" style={{ width: `${90 - i * 15}%` }} />)}
+      {Array.from({ length: lines }, (_, i) => <div key={i} className="h-4 rounded-md bg-muted" style={{ width: `${90 - i * 15}%` }} />)}
     </div>
   );
 }
@@ -158,7 +168,11 @@ export function fieldError(err: unknown, field: string): string | undefined {
 
 const modalStack: object[] = [];
 
-export function Modal({ open, title, onClose, children, footer, size = "md" }: { open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: "sm" | "md" }) {
+// Modal: centred, 18px radius. variant="sheet" slides in from the end side
+// (create/edit forms); content and behaviour are the same.
+export function Modal({ open, title, onClose, children, footer, size = "md", variant = "dialog" }: {
+  open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: "sm" | "md"; variant?: "dialog" | "sheet";
+}) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
@@ -174,15 +188,19 @@ export function Modal({ open, title, onClose, children, footer, size = "md" }: {
     };
   }, [open]);
   if (!open) return null;
+  const sheet = variant === "sheet";
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-white/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal aria-label={typeof title === "string" ? title : undefined} className={cx("w-full overflow-hidden rounded-t-xl bg-white shadow-[var(--shadow-pop)] sm:rounded-xl", size === "sm" ? "max-w-md" : "max-w-lg")}>
-        <header className="flex items-center justify-between gap-3 px-5 py-4 text-base font-semibold">
+    <div className={cx("fixed inset-0 z-50 flex bg-ink/20 backdrop-blur-[2px]", sheet ? "justify-end" : "items-end justify-center p-0 sm:items-center sm:p-4")}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal aria-label={typeof title === "string" ? title : undefined}
+        className={cx("flex w-full flex-col overflow-hidden bg-white shadow-pop",
+          sheet ? "anim-sheet h-full max-w-lg rounded-s-2xl" : cx("anim-pop rounded-t-2xl sm:rounded-2xl", size === "sm" ? "max-w-md" : "max-w-lg"))}>
+        <header className="flex items-center justify-between gap-3 px-6 py-5 text-lg font-semibold">
           {title}
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-stone-600 hover:bg-stone-200"><X className="size-4" /></button>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-ink-muted hover:bg-muted hover:text-ink"><X className="size-4" /></button>
         </header>
-        <div className="max-h-[70vh] space-y-4 overflow-y-auto px-5 pb-5">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-stone-200 bg-stone-50 px-5 py-3">{footer}</footer>}
+        <div className={cx("space-y-4 overflow-y-auto px-6 pb-6", sheet ? "flex-1" : "max-h-[70vh]")}>{children}</div>
+        {footer && <footer className="flex justify-end gap-2 border-t border-line bg-subtle px-6 py-3.5">{footer}</footer>}
       </div>
     </div>
   );
@@ -272,8 +290,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2">
         {items.map((m) => (
-          <div key={m.id} className={cx("flex items-center gap-2 rounded-lg border bg-white px-4 py-3 text-sm font-medium shadow-[var(--shadow-pop)]", m.error ? "border-red-100 text-red-700" : "border-stone-200 text-stone-900")}>
-            {m.error ? <CircleAlert className="size-4" /> : <CircleCheck className="size-4 text-emerald-600" />}{m.text}</div>
+          <div key={m.id} role={m.error ? "alert" : "status"} className="anim-pop flex items-center gap-2 rounded-xl bg-ink px-4 py-3 text-sm font-medium text-white shadow-pop">
+            {m.error ? <CircleAlert className="size-4 text-danger-on-dark" /> : <CircleCheck className="size-4 text-success-on-dark" />}{m.text}</div>
         ))}
       </div>
     </ToastCtx.Provider>
@@ -288,9 +306,10 @@ export function SaveBar({ dirty, saving, onSave, onDiscard }: { dirty: boolean; 
     disabled: !dirty, enableBeforeUnload: dirty,
   });
   if (!dirty) return null;
+  // Sticky at the bottom while the form is dirty (redesign.md §7.3).
   return (
-    <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-stone-200 bg-white/90 px-4 backdrop-blur sm:px-6">
-      <span className="flex items-center gap-2 text-sm font-medium text-stone-900"><span className="size-2 rounded-full bg-amber-400" aria-hidden />{t("common.unsaved")}</span>
+    <div className="anim-sheet-up fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-between gap-3 border-t border-line bg-white px-4 sm:px-8">
+      <span className="flex items-center gap-2 text-sm font-medium text-ink"><span className="size-2 rounded-full bg-warning" aria-hidden />{t("common.unsaved")}</span>
       <div className="flex gap-2">
         <Button variant="secondary" onClick={onDiscard} disabled={saving}>{t("common.discard")}</Button>
         <Button variant="primary" onClick={onSave} loading={saving}>{t("common.save")}</Button>
