@@ -87,7 +87,7 @@ export function OrderDetail() {
   const open = o.fulfillment_orders.filter((f) => f.status !== "closed" && f.status !== "cancelled" && f.lines.some((l) => l.remaining > 0));
   const refundedLines = o.lines.filter((l) => l.refunded_quantity > 0);
   return (
-    <Page back={back} actions={actions} title={
+    <Page sticky back={back} actions={actions} title={
       <span className="flex flex-wrap items-center gap-2"><span dir="ltr">{o.name}</span>
         <PaymentBadge s={o.financial_status} /><FulfillmentBadge s={o.fulfillment_status} />
         {o.state === "archived" && <Badge>{t("ord.state.archived")}</Badge>}

@@ -184,7 +184,7 @@ function ExistingCustomer({ id: customerId }: { id: string }) {
   );
 
   return (
-    <Page title={title} back={back(handle, t("cust.title"))} actions={menu}>
+    <Page sticky title={title} back={back(handle, t("cust.title"))} actions={menu}>
       {c.erased_at && <Banner tone="warning">{t("cust.erased_banner", { date: date(c.erased_at) })}</Banner>}
       {c.pii_masked && <Banner tone="info">{t("cust.pii_masked")}</Banner>}
       <div className="grid gap-5 lg:grid-cols-3">

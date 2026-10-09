@@ -128,7 +128,7 @@ export function CollectionEditor() {
   if (!isNew && col.isError) return <Page title={t("collections.title")}><ErrorState error={col.error} /></Page>;
   const err = save.error;
   return (
-    <Page title={isNew ? t("collections.add") : base.title} back={<Link to="/store/$handle/collections" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}>
+    <Page sticky title={isNew ? t("collections.add") : base.title} back={<Link to="/store/$handle/collections" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}>
       {!disabled && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setForm(base)} />}
       {err && <Banner tone="critical">{err instanceof ApiError && err.status === 409 ? t("product.conflict") : err.message}</Banner>}
       <div className="grid gap-4 lg:grid-cols-3">

@@ -53,12 +53,15 @@ export function Card({ title, actions, children, className }: { title?: ReactNod
 
 // Page: large title, an optional one-line description, actions on the end
 // side. 32px padding on desktop, 16px on phones.
-export function Page({ title, description, back, actions, children, narrow }: {
-  title: ReactNode; description?: ReactNode; back?: ReactNode; actions?: ReactNode; children: ReactNode; narrow?: boolean;
+// sticky: the header (title, status badges, primary actions) stays in view
+// while the page scrolls (detail pages, redesign.md §8.5).
+export function Page({ title, description, back, actions, children, narrow, sticky }: {
+  title: ReactNode; description?: ReactNode; back?: ReactNode; actions?: ReactNode; children: ReactNode; narrow?: boolean; sticky?: boolean;
 }) {
   return (
     <div className={cx("mx-auto w-full space-y-6 px-4 py-6 sm:px-8 sm:py-8", narrow ? "max-w-3xl" : "max-w-6xl")}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className={cx("flex flex-wrap items-start justify-between gap-3",
+        sticky && "sticky top-14 z-20 -mx-4 -mt-6 border-b border-line bg-white/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:-mt-8 sm:px-8")}>
         <div className="flex min-w-0 items-start gap-1.5">
           {back && <div className="pt-1">{back}</div>}
           <div className="min-w-0">

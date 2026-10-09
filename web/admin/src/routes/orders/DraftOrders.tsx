@@ -163,7 +163,7 @@ export function DraftOrderEditor() {
   const setLine = (i: number, p: Partial<DraftLineInput>) => set({ lines: f.lines.map((l, j) => (j === i ? { ...l, ...p } : l)) });
   const title = isNew ? t("draft.new") : <span dir="ltr">{saved.data?.name}</span>;
   return (
-    <Page back={back} title={title} actions={!isNew && edit && (
+    <Page sticky back={back} title={title} actions={!isNew && edit && (
       <Button variant="plain" aria-label={t("common.delete")} onClick={async () => {
         if (await confirmDialog({ title: t("draft.delete_title"), body: t("draft.delete_body"), tone: "critical", confirmLabel: t("common.delete") })) remove.mutate();
       }}><Trash2 className="size-4" /></Button>

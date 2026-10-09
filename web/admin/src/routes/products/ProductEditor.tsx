@@ -184,7 +184,7 @@ export function ProductEditor() {
   const disabled = !canEdit;
 
   return (
-    <Page title={isNew ? t("product.new") : form.title || base.title} back={back}
+    <Page sticky title={isNew ? t("product.new") : form.title || base.title} back={back}
       actions={!isNew && (
         <>
           <Badge tone={statusTone(base.status)}>{t(`status.${base.status}` as Key)}</Badge>
