@@ -8,7 +8,7 @@ import { Button, Card, ErrorState, Input, Page, Skeleton } from "../../component
 import { TrackingFields, useOrder, useOrderAction } from "./OrderDetail";
 import type { Key } from "../../locales/en";
 
-// Shopify: Fulfill items — quantities per line, tracking, notify customer.
+// Fulfill items — quantities per line, tracking, notify customer.
 export function FulfillOrder() {
   const { t } = useI18n();
   const { handle } = useStore();

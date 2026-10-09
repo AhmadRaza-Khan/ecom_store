@@ -24,7 +24,7 @@ async function importCSV(storeId: string, file: File): Promise<ImportResult> {
 
 const sample = "Redirect from,Redirect to\n/old-page,/pages/about\n/summer-sale,/collections/summer\n";
 
-// Shopify: Content > Menus > URL redirects.
+// Storefront > Navigation menus > URL redirects.
 export function RedirectList() {
   const { t } = useI18n();
   const { id, handle } = useStore();

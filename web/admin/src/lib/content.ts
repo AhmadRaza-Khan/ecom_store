@@ -44,7 +44,7 @@ export type Submission = {
   page_url: string; spam_score: number; created_at: string; read_at: string | null;
 };
 
-// Visibility the way Shopify's editors show it.
+// Visibility the way the editors show it.
 export type Visibility = "visible" | "hidden" | "scheduled";
 export const visibilityOf = (x: { visible: boolean; publish_at: string | null }): Visibility =>
   x.visible ? "visible" : x.publish_at ? "scheduled" : "hidden";

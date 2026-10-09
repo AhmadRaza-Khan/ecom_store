@@ -16,7 +16,7 @@ const paymentsEn = {
   "pay.activate": "Activate",
   "pay.deactivate": "Deactivate",
   "pay.manual": "Manual payment methods",
-  "pay.manual_hint": "Payments made outside your online store. Orders stay pending until you mark them paid.",
+  "pay.manual_hint": "Payments made outside your storefront. Orders stay pending until you mark them paid.",
   "pay.cod": "Cash on Delivery (COD)",
   "pay.cod_hint": "Customers pay when the order is delivered.",
   "pay.cod_intro": "Customers pay the driver in cash (or by card, if your driver carries a terminal).",

@@ -20,7 +20,7 @@ type Detail = Abandoned & {
   marketing_email: boolean; locale: string; last_activity_at: string;
 };
 
-// Shopify: Orders > Abandoned checkouts — buyers who gave contact details
+// Orders > Recovered carts — buyers who gave contact details
 // and left. The recovery link takes them back to their checkout.
 export function AbandonedCheckoutList() {
   const { t, date, money } = useI18n();

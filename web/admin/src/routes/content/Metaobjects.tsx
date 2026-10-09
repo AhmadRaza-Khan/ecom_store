@@ -9,7 +9,7 @@ import { Button, Card, EmptyState, ErrorState, Page, Skeleton } from "../../comp
 type MODef = { id: string; type: string; name: string; entries_count: number; updated_at?: string };
 
 // Content > Metaobjects: one row per definition with its entry count; the
-// definitions themselves are managed in Settings > Custom data (as in Shopify).
+// definitions themselves are managed in Settings > Custom fields.
 export function MetaobjectsIndex() {
   const { t, num } = useI18n();
   const { id, handle, can } = useStore();

@@ -12,7 +12,7 @@ import type { Key } from "../../locales/en";
 
 const protectedMenus = new Set(["main-menu", "footer"]);
 
-// Shopify: Content > Menus.
+// Storefront > Navigation menus.
 export function MenuList() {
   const { t } = useI18n();
   const { id, handle } = useStore();
@@ -246,7 +246,7 @@ function ItemModal({ row, onClose, onSave }: { row: Row; onClose: () => void; on
   );
 }
 
-// LinkPicker: Shopify's link field — fixed pages, resources by type, or a
+// LinkPicker: the link field — fixed pages, resources by type, or a
 // typed web address.
 function LinkPicker({ onPick }: { onPick: (x: { type: LinkType; ref?: string; url?: string; href?: string; title: string }) => void }) {
   const { t } = useI18n();

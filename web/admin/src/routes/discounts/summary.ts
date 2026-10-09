@@ -8,7 +8,7 @@ const count = (it: { product_ids: string[]; variant_ids: string[]; collection_id
     : it.collection_ids.length ? t("dsum.n_collections", { n: it.collection_ids.length })
       : t("dsum.n_products", { n: it.product_ids.length + it.variant_ids.length });
 
-// summarize renders Shopify's discount summary lines.
+// summarize renders the discount summary lines.
 export function summarize(d: Discount, t: T, money: (n: number, c: string) => string, date: (d: string) => string): string[] {
   const m = (v?: string) => money(Number(v || 0), d.currency);
   const out: string[] = [];

@@ -8,7 +8,7 @@ import type { Media } from "../../lib/catalog";
 import { Button, Card, cx, Field, Input, Modal, Spinner, Textarea, useToast } from "../../components/ui";
 
 // StagedMedia is media added to a product that isn't saved yet; the editor
-// attaches it right after the first save (Shopify lets you add media before
+// attaches it right after the first save (media can be added before
 // the product exists).
 export type StagedMedia = { key: string; asset_id?: string; external_url?: string; alt: string; preview?: string };
 

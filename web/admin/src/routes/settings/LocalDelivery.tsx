@@ -14,7 +14,7 @@ const DeliveryMap = lazy(() => import("../../components/DeliveryMap"));
 
 const dayKeys = ["ship.day.0", "ship.day.1", "ship.day.2", "ship.day.3", "ship.day.4", "ship.day.5", "ship.day.6"] as const;
 
-// LocalDeliveryEditor is Shopify's "Local delivery" page for one location:
+// LocalDeliveryEditor is the "Local delivery" page for one location:
 // on/off, the map pin, delivery areas (distance, drawn area or zone/postal
 // codes) with price, minimum and free-over, and the delivery calendar.
 export function LocalDeliveryEditor() {

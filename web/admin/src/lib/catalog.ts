@@ -6,7 +6,7 @@ export type Variant = {
   cost?: string | null; taxable: boolean; tax_code: string; requires_shipping: boolean; weight: number; weight_unit: string;
   inventory_policy: string; image_media_id: string | null; hs_code: string; country_of_origin: string | null; inventory_item_id?: string | null;
   inventory_tracked?: boolean;
-  // New variants only: starting stock per location (Shopify's inventoryQuantities).
+  // New variants only: starting stock per location (inventory quantities).
   inventory_quantities?: { location_id: string; available: number }[];
 };
 

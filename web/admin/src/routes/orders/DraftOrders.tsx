@@ -17,7 +17,7 @@ import type { Key } from "../../locales/en";
 
 const statuses = ["", "open", "completed"] as const;
 
-// Shopify: Orders > Drafts — orders taken by phone or WhatsApp.
+// Orders > Manual orders — orders taken by phone or WhatsApp.
 export function DraftOrderList() {
   const { t, money, date } = useI18n();
   const { id, handle, can } = useStore();

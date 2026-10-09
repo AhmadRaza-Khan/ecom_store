@@ -14,7 +14,7 @@ type Term = { term: string; searches: number; results: number };
 
 type Tab = "filters" | "synonyms" | "searches";
 
-// Shopify's Search & Discovery app, built in: Online Store > Search & discovery.
+// Storefront > Search & discovery: filters, synonyms and search terms.
 export function SearchDiscoveryPage() {
   const { t } = useI18n();
   const { id } = useStore();

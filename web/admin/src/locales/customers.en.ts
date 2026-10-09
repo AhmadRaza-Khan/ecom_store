@@ -141,7 +141,7 @@ const customersEn = {
   "cust.deleted": "Customer deleted.",
 
   "cust.import_title": "Import customers",
-  "cust.import_hint": "Upload a CSV in Shopify's customer format. A row needs an email or a phone number.",
+  "cust.import_hint": "Upload a customer CSV in the standard export format used by most e-commerce platforms. A row needs an email or a phone number.",
   "cust.import_rows": "{n} rows",
   "cust.import_update": "Update customers that already exist (matched by email or phone)",
   "cust.export_title": "Export customers",
@@ -205,7 +205,7 @@ const customersEn = {
   "seg.default.vip": "VIP (top 10% spend)",
   "seg.default.at_risk": "At risk",
   "seg.default.email_subscribers": "Email subscribers",
-  "seg.default.abandoned_checkouts": "Abandoned checkouts (30 days)",
+  "seg.default.abandoned_checkouts": "Recovered carts (30 days)",
   "seg.name": "Name",
   "seg.name_placeholder": "e.g. Doha VIPs",
   "seg.query": "Conditions",
@@ -258,7 +258,7 @@ const customersEn = {
   "acct.method.passwordless_hint": "Shoppers get a 6-digit code by email. No passwords to forget.",
   "acct.method.classic": "Email and password",
   "acct.method.classic_hint": "Shoppers create a password.",
-  "acct.theme_note": "Sign-in pages appear in your online store theme.",
+  "acct.theme_note": "Sign-in pages appear in your storefront theme.",
 
   "tl.marketing": "{channel} marketing: {state}",
   "tl.customer.created": "Customer was created",

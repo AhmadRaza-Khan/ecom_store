@@ -42,7 +42,7 @@ function useSearchRows(kind: PickKind, q: string, enabled: boolean) {
 
 const searchKey = { product: "picker.search_products", collection: "picker.search_collections", segment: "picker.search_segments", customer: "picker.search_customers" } as const;
 
-// ResourcePicker: Shopify's "Browse" pattern — a search field that opens a
+// ResourcePicker: the "Browse" pattern — a search field that opens a
 // modal list with checkboxes, and the chosen items listed underneath.
 export function ResourcePicker({ kind, value, onChange, disabled }: { kind: PickKind; value: Ref[]; onChange: (v: Ref[]) => void; disabled?: boolean }) {
   const { t } = useI18n();

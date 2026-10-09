@@ -12,7 +12,7 @@ import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "../content/
 
 const RichText = lazy(() => import("../../components/RichText"));
 
-// Shopify: Online Store > Pages.
+// Storefront > Pages.
 export function PageList() {
   const { t, relative } = useI18n();
   const { id, handle } = useStore();

@@ -46,7 +46,7 @@ async function uploadZip(storeId: string, file: File) {
   return body as Theme;
 }
 
-// Shopify: Online Store > Themes — the live theme on top, the theme library
+// Storefront > Themes — the live theme on top, the theme library
 // (installed, unpublished themes) below, and "Add theme".
 export function ThemesPage() {
   const { t, relative } = useI18n();

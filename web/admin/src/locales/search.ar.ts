@@ -28,7 +28,7 @@ const searchAr: Record<keyof typeof searchEn, string> = {
   "sd.kind.tag": "الوسم",
   "sd.kind.category": "الفئة",
   "sd.kind.option": "خيار المنتج",
-  "sd.kind.metafield": "حقل وصفي للمنتج",
+  "sd.kind.metafield": "حقل مخصص للمنتج",
   "sd.move_up": "تحريك لأعلى",
   "sd.move_down": "تحريك لأسفل",
   "sd.synonyms_hint": "الكلمات في المجموعة الواحدة تجد المنتجات نفسها. استخدمها للتهجئات المختلفة وللغتين، مثل «عباية، abaya، abaaya».",

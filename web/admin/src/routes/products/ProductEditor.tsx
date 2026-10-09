@@ -369,7 +369,7 @@ export function ProductEditor() {
   );
 }
 
-// Shopify hides SKU and barcode behind a checkbox until the product has one.
+// SKU and barcode stay hidden behind a checkbox until the product has one.
 function SkuFields({ sku, barcode, disabled, onChange }: { sku: string; barcode: string; disabled: boolean; onChange: (p: { sku?: string; barcode?: string }) => void }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(!!(sku || barcode));

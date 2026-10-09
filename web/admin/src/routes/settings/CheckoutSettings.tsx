@@ -18,7 +18,7 @@ type CheckoutSettings = {
   logo_asset_id: string | null; logo_url?: string; accent_color: string; button_radius: number; version: number;
 };
 
-// Settings > Checkout (Shopify): how buyers are contacted, which fields the
+// Settings > Checkout: how buyers are contacted, which fields the
 // form asks for, marketing consent, tipping, order processing and style.
 export function CheckoutSettingsPage() {
   const { t } = useI18n();

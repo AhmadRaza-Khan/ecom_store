@@ -16,7 +16,7 @@ const toForm = (p: Preferences): Form => ({ version: p.version, home_title: p.ho
   share_image_asset_id: p.share_image_asset_id, password_enabled: p.password_enabled, password: "", password_message: p.password_message,
   spam_protection: p.spam_protection, blocked_countries: p.blocked_countries });
 
-// Shopify: Online Store > Preferences.
+// Storefront > Preferences.
 export function PreferencesPage() {
   const { t } = useI18n();
   const { id, handle, summary } = useStore();

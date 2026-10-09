@@ -25,7 +25,7 @@ const contentEn = {
   // pages
   "pages.title": "Pages",
   "pages.add": "Add page",
-  "pages.empty_title": "Add pages to your online store",
+  "pages.empty_title": "Add pages to your storefront",
   "pages.empty_body": "Write clear page titles and descriptions to improve your search engine optimization (SEO) and help customers find your website.",
   "pages.col.title": "Title",
   "pages.col.updated": "Updated",

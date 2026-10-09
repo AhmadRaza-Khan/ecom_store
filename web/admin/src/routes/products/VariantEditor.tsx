@@ -10,7 +10,7 @@ import { Banner, Button, Card, confirmDialog, cx, ErrorState, Field, fieldError,
 import { CountrySelect } from "../../components/CountrySelect";
 import { StockEditor } from "./InventoryCard";
 
-// VariantEditor is Shopify's variant detail page: the variant list on the
+// VariantEditor is the variant detail page: the variant list on the
 // side, and the variant's own options, pricing, inventory, shipping and image.
 export function VariantEditor() {
   const { t, money } = useI18n();

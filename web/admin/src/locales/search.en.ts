@@ -26,7 +26,7 @@ const searchEn = {
   "sd.kind.tag": "Tag",
   "sd.kind.category": "Category",
   "sd.kind.option": "Product option",
-  "sd.kind.metafield": "Product metafield",
+  "sd.kind.metafield": "Product custom field",
   "sd.move_up": "Move up",
   "sd.move_down": "Move down",
   "sd.synonyms_hint": "Words in a group find the same products. Use it for spellings and both languages, like “عباية, abaya, abaaya”.",

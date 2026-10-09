@@ -37,7 +37,7 @@ export function FulfillmentBadge({ s }: { s: OrderSummary["fulfillment_status"] 
   return <Badge tone={fulfillmentTone(s)}>{t(`ord.ful.${s}` as Key)}</Badge>;
 }
 
-// Shopify: Orders — tabs for what needs attention, search, filters, and a
+// Orders — tabs for what needs attention, search, filters, and a
 // dense table with payment and fulfillment badges.
 export function OrderList() {
   const { t, money, date, num } = useI18n();

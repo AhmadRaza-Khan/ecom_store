@@ -94,7 +94,7 @@ export type RefundCalc = {
   subtotal: string; tax: string; shipping: string; suggested: string; available: string; shipping_refundable: string;
 };
 
-// Shopify's badge colours: attention (yellow) for what needs action.
+// the badge colours: attention (yellow) for what needs action.
 export const financialTone = (s: FinancialStatus) =>
   s === "paid" ? "neutral" : s === "pending" || s === "partially_paid" || s === "authorized" ? "warning" : "neutral";
 export const fulfillmentTone = (s: FulfillmentStatus) =>

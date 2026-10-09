@@ -14,7 +14,7 @@ type Provider = {
   cod?: COD; return_url?: string; webhook_url?: string; currencies: string[]; version: number;
 };
 
-// Settings > Payments (Shopify): payment providers that take cards, and
+// Settings > Payment methods: payment providers that take cards, and
 // manual methods like cash on delivery.
 export function PaymentsSettings() {
   const { t } = useI18n();

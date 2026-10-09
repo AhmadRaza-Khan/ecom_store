@@ -6,7 +6,7 @@ import { useStore } from "../../lib/store";
 import { fromLocalInput, toLocalInput, type Visibility } from "../../lib/content";
 import { Button, Card, Field, Input, Select, Textarea } from "../../components/ui";
 
-// VisibilityCard: Shopify's Visible / Hidden radio with an optional
+// VisibilityCard: the Visible / Hidden radio with an optional
 // "Set visibility date" (scheduled publishing).
 export function VisibilityCard({ visible, publishAt, publishedAt, disabled, onChange }: {
   visible: boolean; publishAt: string | null; publishedAt: string | null; disabled?: boolean;

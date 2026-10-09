@@ -19,7 +19,7 @@ const useBlogs = () => {
   return useQuery({ queryKey: ["store", id, "blogs"], enabled: !!id, queryFn: () => api<{ data: Blog[] }>(storePath(id!, "/blogs")) });
 };
 
-// Shopify: Content > Blog posts.
+// Storefront > Blog.
 export function ArticleList() {
   const { t, relative } = useI18n();
   const { id, handle } = useStore();
@@ -192,7 +192,7 @@ export function ArticleEditor() {
   const [imagePreview, setImagePreview] = useState<string | undefined>();
   useEffect(() => { if (art.data) { setForm(toForm(art.data)); setBase(toForm(art.data)); setImagePreview(art.data.image_url); } }, [art.data]);
   useEffect(() => {
-    // New posts go to the first blog (Shopify creates "News" if there's none).
+    // New posts go to the first blog (a "News" blog is created if there's none).
     const first = blogs.data?.data[0]?.id;
     if (isNew && first && !form.blog_id) { setForm((f) => ({ ...f, blog_id: first })); setBase((b) => ({ ...b, blog_id: first })); }
   }, [blogs.data, isNew, form.blog_id]);
@@ -298,7 +298,7 @@ export function ArticleEditor() {
   );
 }
 
-// Comments: moderation queue by status (Shopify: Blog posts > Comments).
+// Comments: moderation queue by status (Blog > Comments).
 export function CommentList() {
   const { t, relative } = useI18n();
   const { id, handle } = useStore();

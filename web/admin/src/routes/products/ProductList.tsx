@@ -12,7 +12,7 @@ import { ImportDialog, ExportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
 
 const tabs = ["", "active", "draft", "archived"] as const;
-// Shopify's product index sorts.
+// the product index sorts.
 const sorts = ["title", "-title", "-created_at", "created_at", "-updated_at", "updated_at", "inventory", "-inventory", "product_type", "-product_type", "vendor", "-vendor"] as const;
 
 export const statusTone = (s: string) => (s === "active" ? "success" : s === "draft" ? "info" : s === "archived" ? "neutral" : "warning") as "success";
@@ -85,7 +85,7 @@ export function ProductList() {
   });
   const count = allMatching ? Infinity : selected.size;
   const toggleAll = () => setSelected(selected.size === rows.length ? new Set() : new Set(rows.map((r) => r.id)));
-  // Shopify's inventory column.
+  // the inventory column.
   const inventory = (p: ProductSummary) => {
     if (p.tracked_variants === 0) return <span className="text-stone-500">{t("products.inv.untracked")}</span>;
     const text = p.variants_count > 1 ? t("products.inv.for_variants", { n: num(p.total_inventory), v: p.tracked_variants }) : t("products.inv.in_stock", { n: num(p.total_inventory) });

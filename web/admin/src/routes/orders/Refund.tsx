@@ -10,7 +10,7 @@ import { Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, Skele
 import { useOrder, useOrderAction } from "./OrderDetail";
 import { useDebounced } from "../products/ProductList";
 
-// Shopify: Refund — quantities per item (unshipped first, then returned),
+// Refund — quantities per item (unshipped first, then returned),
 // restock, shipping, a live summary, and an editable refund amount.
 export function RefundOrder() {
   const { t, money } = useI18n();

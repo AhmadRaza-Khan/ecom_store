@@ -634,7 +634,7 @@ function ConsentsModal({ customerId, onClose }: { customerId: string; onClose: (
 }
 
 
-// The customer's latest orders (Shopify shows the last one expanded; we list
+// The customer's latest orders (the latest is shown expanded; we list
 // the last five with badges and link to the filtered index).
 function CustomerOrders({ customerId }: { customerId: string }) {
   const { t, money, date } = useI18n();

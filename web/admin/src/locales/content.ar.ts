@@ -25,7 +25,7 @@ const contentAr: Record<keyof typeof contentEn, string> = {
 
   "pages.title": "الصفحات",
   "pages.add": "إضافة صفحة",
-  "pages.empty_title": "أضف صفحات إلى متجرك الإلكتروني",
+  "pages.empty_title": "أضف صفحات إلى واجهة متجرك",
   "pages.empty_body": "اكتب عناوين وأوصافاً واضحة للصفحات لتحسين ظهورك في محركات البحث ومساعدة العملاء في العثور على موقعك.",
   "pages.col.title": "العنوان",
   "pages.col.updated": "آخر تحديث",

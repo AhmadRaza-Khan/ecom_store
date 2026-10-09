@@ -13,7 +13,7 @@ import type { Key } from "../../locales/en";
 
 const RichText = lazy(() => import("../../components/RichText"));
 
-// Shopify's smart collection conditions.
+// the smart collection conditions.
 const columns = ["title", "type", "category", "vendor", "tag", "price", "compare_at_price", "weight", "inventory_stock", "variant_title"] as const;
 const relationsFor = (col: string) =>
   col === "tag" || col === "category" ? ["equals", "not_equals"]

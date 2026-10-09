@@ -143,7 +143,7 @@ const customersAr: Record<keyof typeof customersEn, string> = {
   "cust.deleted": "حُذف العميل.",
 
   "cust.import_title": "استيراد العملاء",
-  "cust.import_hint": "ارفع ملف CSV بتنسيق عملاء Shopify. يحتاج كل صف إلى بريد أو رقم هاتف.",
+  "cust.import_hint": "ارفع ملف CSV للعملاء بصيغة التصدير المعتادة في معظم منصات التجارة الإلكترونية. يحتاج كل صف إلى بريد إلكتروني أو رقم هاتف.",
   "cust.import_rows": "{n} صف",
   "cust.import_update": "تحديث العملاء الموجودين (المطابقة بالبريد أو الهاتف)",
   "cust.export_title": "تصدير العملاء",
@@ -207,7 +207,7 @@ const customersAr: Record<keyof typeof customersEn, string> = {
   "seg.default.vip": "كبار العملاء (أعلى 10٪ إنفاقًا)",
   "seg.default.at_risk": "معرّضون للفقدان",
   "seg.default.email_subscribers": "مشتركو البريد",
-  "seg.default.abandoned_checkouts": "سلال متروكة (30 يومًا)",
+  "seg.default.abandoned_checkouts": "السلال المستردة (30 يوماً)",
   "seg.name": "الاسم",
   "seg.name_placeholder": "مثال: كبار عملاء الدوحة",
   "seg.query": "الشروط",

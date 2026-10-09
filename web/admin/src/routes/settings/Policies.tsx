@@ -14,7 +14,7 @@ const order = ["refund", "privacy", "terms", "shipping", "contact", "legal"];
 type Form = Record<string, { title: string; body_html: string; version: number }>;
 const toForm = (list: Policy[]): Form => Object.fromEntries(list.map((p) => [p.kind, { title: p.title, body_html: p.body_html, version: p.version }]));
 
-// Shopify: Settings > Policies. Every policy saves on one Save.
+// Settings > Policies. Every policy saves on one Save.
 export function PoliciesSettings() {
   const { t } = useI18n();
   const { id, summary, can } = useStore();

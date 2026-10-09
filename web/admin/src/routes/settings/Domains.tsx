@@ -22,7 +22,7 @@ const tone: Record<Status, "success" | "warning" | "critical" | "info" | "neutra
   connected: "success", pending: "info", ssl_pending: "info", misconfigured: "warning", proxied: "warning", disconnected: "critical", redirect_only: "neutral",
 };
 
-// Shopify: Settings > Domains.
+// Settings > Domains.
 export function DomainsSettings() {
   const { t, date } = useI18n();
   const { id, summary } = useStore();
