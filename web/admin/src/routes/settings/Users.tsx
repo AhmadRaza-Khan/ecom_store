@@ -156,7 +156,7 @@ function InviteModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
 
 // The approval survives the step-up sign-in round trip (same tab).
 type Resume = { id: string; duration: string; date: string };
-const RESUME_KEY = "ecom.resume.collab-approve";
+const RESUME_KEY = "sooquna.resume.collab-approve";
 function readResume(): Resume | null {
   try {
     const raw = sessionStorage.getItem(RESUME_KEY);

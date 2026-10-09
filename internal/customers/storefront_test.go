@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 func TestStorefrontAccountHTTP(t *testing.T) {
@@ -27,7 +27,7 @@ func TestStorefrontAccountHTTP(t *testing.T) {
 
 	send := func(method, path string, body any, headers map[string]string, cookie *http.Cookie) *httptest.ResponseRecorder {
 		raw, _ := json.Marshal(body)
-		req := httptest.NewRequestWithContext(t.Context(), method, "https://acme.myecom.test"+path, bytes.NewReader(raw))
+		req := httptest.NewRequestWithContext(t.Context(), method, "https://acme.sooquna.test"+path, bytes.NewReader(raw))
 		req.Header.Set("Content-Type", "application/json")
 		for k, v := range headers {
 			req.Header.Set(k, v)
@@ -39,7 +39,7 @@ func TestStorefrontAccountHTTP(t *testing.T) {
 		r.ServeHTTP(rec, req)
 		return rec
 	}
-	ok := map[string]string{csrfHeader: "1", "Origin": "https://acme.myecom.test"}
+	ok := map[string]string{csrfHeader: "1", "Origin": "https://acme.sooquna.test"}
 
 	assert.Equal(t, http.StatusForbidden, send(http.MethodPost, "/account/api/code", map[string]string{"email": "a@example.com"}, nil, nil).Code,
 		"no CSRF header")

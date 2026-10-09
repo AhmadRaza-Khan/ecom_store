@@ -8,35 +8,37 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/billing"
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/checkout"
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/discounts"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/inventory"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/orders"
-	"github.com/ecom-platform/ecom/internal/partner"
-	"github.com/ecom-platform/ecom/internal/payments"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/shipping"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/tax"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/theme"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/orders"
+	"github.com/sooquna/sooquna/internal/partner"
+	"github.com/sooquna/sooquna/internal/payments"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/tax"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme"
 )
 
 // Config is shared by api and worker (env).
 type Config struct {
 	AdminURL string `env:"ADMIN_URL,required"`
-	// STOREFRONT_DOMAIN: stores live at {handle}.{domain} (myecom.com).
+	// STOREFRONT_DOMAIN: stores live at {handle}.{domain} (sooquna.store).
 	StorefrontDomain string `env:"STOREFRONT_DOMAIN,required"`
 	// TRIAL_ALLOWS_LAUNCH lets trial stores remove their password (specs 06 §5).
 	TrialAllowsLaunch bool `env:"TRIAL_ALLOWS_LAUNCH" envDefault:"false"`
@@ -46,10 +48,17 @@ type Config struct {
 	GotenbergURL string `env:"GOTENBERG_URL"`
 	// API_URL hosts inbound payment webhooks.
 	APIURL string `env:"API_URL"`
+	// Custom domains (specs 22): where merchants point their DNS, which
+	// resolvers verification asks, and (locally) trusting Caddy's own CA.
+	IngressIPv4        []string `env:"INGRESS_IPV4" envSeparator:","`
+	IngressIPv6        []string `env:"INGRESS_IPV6" envSeparator:","`
+	DomainsCNAMETarget string   `env:"DOMAINS_CNAME_TARGET"`
+	DomainsDNSServers  []string `env:"DOMAINS_DNS_SERVERS" envSeparator:","`
+	DomainsInsecureTLS bool     `env:"DOMAINS_WARMUP_INSECURE" envDefault:"false"`
 }
 
 type Deps struct {
-	Platform *pgxpool.Pool // ecom_platform
+	Platform *pgxpool.Pool // sooquna_platform
 	Tenant   *db.TenantDB
 	Cache    redis.Cmdable
 	Jobs     *jobs.Client
@@ -79,6 +88,8 @@ type Services struct {
 	Payments  *payments.Service
 	Orders    *orders.Service
 	Themes    *theme.Service
+	Content   *content.Service
+	Domains   *domains.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -113,9 +124,16 @@ func Build(c Config, d Deps) *Services {
 	pay := payments.NewService(payments.Config{StorefrontURL: st.StorefrontURL, APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, co, d.Resolver, d.Log)
 	st.RegisterGuideCheck("setup_payments", pay.HasPaymentMethod)
 	themes := theme.NewService(d.Tenant, d.Cache, d.Jobs, d.Log)
+	cont := content.NewService(content.Config{AdminURL: c.AdminURL, Argon2: d.Argon2}, d.Tenant, d.Cache, d.Jobs, ms, n, d.Log)
+	cat.SetRedirector(cont)
+	st.RegisterStep(cont.ProvisioningStep())
+	dom := domains.NewService(domains.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, AdminURL: c.AdminURL,
+		IngressIPv4: c.IngressIPv4, IngressIPv6: c.IngressIPv6, CNAMETarget: c.DomainsCNAMETarget, DNSServers: c.DomainsDNSServers,
+		WarmupInsecure: c.DomainsInsecureTLS}, d.Platform, d.Tenant, d.Cache, d.Jobs, d.Resolver, n, d.Log)
+	st.RegisterStep(dom.ProvisioningStep())
 	st.RegisterStep(themes.ProvisioningStep())
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes, Content: cont, Domains: dom}
 }

@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/oauth/oauthdb"
+	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
 )
 
 // CleanupArgs deletes expired codes, tokens, PKCE/OIDC/PAR sessions and JTIs.
@@ -17,7 +17,7 @@ func (CleanupArgs) Kind() string { return "oauth.cleanup" }
 
 type CleanupWorker struct {
 	river.WorkerDefaults[CleanupArgs]
-	Pool *pgxpool.Pool // ecom_platform
+	Pool *pgxpool.Pool // sooquna_platform
 }
 
 func (w *CleanupWorker) Work(ctx context.Context, _ *river.Job[CleanupArgs]) error {

@@ -82,7 +82,7 @@ VALUES ($1, (SELECT coalesce(sum(size_bytes + coalesce((SELECT sum((v->>'size'):
              FROM assets WHERE store_id = $1 AND deleted_at IS NULL))
 ON CONFLICT (store_id) DO UPDATE SET bytes_used = excluded.bytes_used, updated_at = now();
 
--- Cross-store maintenance (worker, ecom_platform pool): every query filters by
+-- Cross-store maintenance (worker, sooquna_platform pool): every query filters by
 -- store_id explicitly because that role bypasses RLS.
 
 -- name: ExpiredUploads :many

@@ -12,15 +12,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/catalog/catalogdb"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog/catalogdb"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/store"
 )
 
 var ErrCollectionNotFound = errs.NotFound("collection_not_found", "Collection not found.")
@@ -217,6 +217,9 @@ func (s *Service) UpdateCollection(ctx context.Context, id uuid.UUID, in Collect
 			TemplateSuffix: in.TemplateSuffix, SeoTitle: in.SEOTitle, SeoDescription: in.SEODescription,
 			PublishedAt: collectionPublished(cur.PublishedAt, in.Published), Version: in.Version})
 		if err != nil {
+			return err
+		}
+		if err := s.handleMoved(ctx, tx, "/collections/", cur.Handle, c.Handle); err != nil {
 			return err
 		}
 		if c.Kind == catalogdb.CollectionKindSmart && (string(cur.Rules) != string(c.Rules) || cur.Disjunctive != c.Disjunctive) {

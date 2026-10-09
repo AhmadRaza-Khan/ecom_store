@@ -11,10 +11,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/discounts/discountsdb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/pricing"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/discounts/discountsdb"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/pricing"
 )
 
 // CustomerRef identifies the buyer for eligibility and once-per-customer.

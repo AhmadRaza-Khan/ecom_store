@@ -20,18 +20,18 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 var (
@@ -570,6 +570,10 @@ func (s *Service) put(ctx context.Context, tx db.TenantTx, id uuid.UUID, path st
 	if _, err := tx.Exec(ctx, `UPDATE themes SET version = version + 1 WHERE id = $1`, id); err != nil {
 		return err
 	}
+	// A theme changed: cached storefront pages go (a cheap epoch bump).
+	if err := s.events.Emit(ctx, tx, "theme.updated", outbox.Resource{Type: "theme", ID: id.String()}, nil); err != nil {
+		return err
+	}
 	return audit.Write(ctx, tx, audit.Entry{Action: "theme.file_saved", ResourceType: "theme", ResourceID: id.String(), Metadata: map[string]any{"path": path}})
 }
 
@@ -700,6 +704,23 @@ func (s *Service) CreatePreview(ctx context.Context, id uuid.UUID, storefrontURL
 		return Preview{}, err
 	}
 	return Preview{URL: strings.TrimRight(storefrontURL, "/") + "/?preview_theme=" + token, ExpiresAt: time.Now().Add(previewTTL)}, nil
+}
+
+// LivePreview is a preview link for the live theme: staff see their store
+// even while it's behind its password (Shopify's "View your online store").
+func (s *Service) LivePreview(ctx context.Context, storefrontURL string) (Preview, error) {
+	if err := authz.Require(ctx, authz.ThemesView); err != nil {
+		return Preview{}, err
+	}
+	var id uuid.UUID
+	if err := s.inStore(ctx, func(tx db.TenantTx) error {
+		var err error
+		id, _, err = s.EnsureMain(ctx, tx)
+		return err
+	}); err != nil {
+		return Preview{}, err
+	}
+	return s.CreatePreview(ctx, id, storefrontURL)
 }
 
 // ResolvePreview returns the theme a preview token shows.

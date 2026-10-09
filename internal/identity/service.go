@@ -1,6 +1,6 @@
 // Package identity is the platform identity realm (specs 01): merchants, staff,
 // partners and ops users. It owns users, credentials, MFA and login sessions on
-// accounts.ecom.com. OAuth token issuance lives in package oauth.
+// accounts.sooquna.com. OAuth token issuance lives in package oauth.
 package identity
 
 import (
@@ -22,15 +22,15 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/identity/identitydb"
-	"github.com/ecom-platform/ecom/internal/platform/clock"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/identity/identitydb"
+	"github.com/sooquna/sooquna/internal/platform/clock"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
 )
 
 type (
@@ -64,7 +64,7 @@ var (
 )
 
 type Config struct {
-	AccountsURL     string        // https://accounts.ecom.com, for links in emails
+	AccountsURL     string        // https://accounts.sooquna.com, for links in emails
 	SessionIdle     time.Duration // sliding expiry
 	SessionAbsolute time.Duration
 	MFAChallengeTTL time.Duration
@@ -136,7 +136,7 @@ func New(cfg Config, d Deps) (*Service, error) {
 	}
 	wa, err := webauthn.New(&webauthn.Config{
 		RPID:          cfg.WebAuthnRPID,
-		RPDisplayName: "ecom",
+		RPDisplayName: "Sooquna",
 		RPOrigins:     cfg.WebAuthnOrigins,
 	})
 	if err != nil {

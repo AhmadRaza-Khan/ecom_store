@@ -15,16 +15,16 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/customers/customersdb"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/customers/customersdb"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
 // Storefront customer accounts (specs 01 §4, 10 §3). Everything here runs on

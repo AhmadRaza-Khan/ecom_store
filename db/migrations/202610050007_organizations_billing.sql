@@ -1,5 +1,5 @@
 -- Organizations & partners (specs 05) and plans/subscriptions (specs 29, trial
--- stage). Global tables (ecom_platform). Tables with a store_id column here are
+-- stage). Global tables (sooquna_platform). Tables with a store_id column here are
 -- on the RLS lint allowlist: they are platform-owned, not merchant data.
 
 -- +goose Up
@@ -224,10 +224,10 @@ INSERT INTO plans (id, key, name, interval, price_minor, features, limits, sort,
 
 REVOKE ALL ON organizations, organization_members, organization_invitations, partner_profiles, merchant_profiles,
   signup_attribution, collaborator_requests, store_transfers, partner_referrals, partner_earnings, partner_payouts,
-  subscriptions, user_store_visits FROM ecom_app, ecom_readonly;
+  subscriptions, user_store_visits FROM sooquna_app, sooquna_readonly;
 -- Plans are public catalogue data.
-GRANT SELECT ON plans TO ecom_app, ecom_readonly;
-REVOKE INSERT, UPDATE, DELETE ON plans FROM ecom_app;
+GRANT SELECT ON plans TO sooquna_app, sooquna_readonly;
+REVOKE INSERT, UPDATE, DELETE ON plans FROM sooquna_app;
 
 -- +goose Down
 DROP INDEX store_members_user_idx;

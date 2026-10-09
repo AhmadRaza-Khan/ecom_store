@@ -13,8 +13,8 @@ help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 .env: ## Create .env from the example with freshly generated local secrets
-	@kr=$$(go run ./cmd/ecomctl secret keyring) && hm=$$(go run ./cmd/ecomctl secret hmac) && \
-	mk=$$(go run ./cmd/ecomctl secret hmac) && \
+	@kr=$$(go run ./cmd/sooqunactl secret keyring) && hm=$$(go run ./cmd/sooqunactl secret hmac) && \
+	mk=$$(go run ./cmd/sooqunactl secret hmac) && \
 	awk -v kr="$$kr" -v hm="$$hm" -v mk="$$mk" '/^ENCRYPTION_KEYS=$$/{print "ENCRYPTION_KEYS=" kr; next} /^OAUTH_HMAC_SECRETS=$$/{print "OAUTH_HMAC_SECRETS=" hm; next} /^MEDIA_SIGNING_KEY=$$/{print "MEDIA_SIGNING_KEY=" mk; next} {print}' \
 	  .env.example > .env && echo "created .env with generated local secrets"
 
@@ -27,7 +27,7 @@ dev: .env up migrate ## Start dependencies, migrate, and run api/storefront/work
 	@$(MAKE) --no-print-directory -j4 dev-api dev-storefront dev-worker admin-dev
 
 .PHONY: admin-dev admin-build admin-check
-admin-dev: ## Run the admin SPA dev server (served at https://admin.ecom.test:8443 via Caddy)
+admin-dev: ## Run the admin SPA dev server (served at https://admin.sooquna.test:8443 via Caddy)
 	@mkdir -p tmp/logs && npm --prefix web/admin run dev 2>&1 | tee tmp/logs/admin.log
 
 admin-build: ## Type-check and build the admin SPA into web/admin/dist
@@ -58,8 +58,8 @@ obs-up: ## Start Grafana LGTM (traces/logs/metrics) at http://localhost:3300
 	$(COMPOSE) --profile observability up -d lgtm
 
 .PHONY: psql
-psql: ## psql into the local database as ecom_owner
-	$(COMPOSE) exec postgres psql -U ecom_owner -d ecom
+psql: ## psql into the local database as sooquna_owner
+	$(COMPOSE) exec postgres psql -U sooquna_owner -d sooquna
 
 ## ---- database ----
 
@@ -111,11 +111,11 @@ vuln: ## Run govulncheck
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
-LDFLAGS := -s -w -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Version=$(VERSION) \
-           -X github.com/ecom-platform/ecom/internal/platform/buildinfo.Commit=$(COMMIT)
-BINS    := api storefront worker migrate ecomctl
+LDFLAGS := -s -w -X github.com/sooquna/sooquna/internal/platform/buildinfo.Version=$(VERSION) \
+           -X github.com/sooquna/sooquna/internal/platform/buildinfo.Commit=$(COMMIT)
+BINS    := api storefront worker migrate sooqunactl
 
-STATIC_BINS := api migrate ecomctl
+STATIC_BINS := api migrate sooqunactl
 VIPS_BINS   := storefront worker
 
 .PHONY: build
@@ -126,6 +126,6 @@ build: ## Build all binaries into ./bin (storefront/worker need libvips-dev)
 .PHONY: images
 images: ## Build distroless images for all binaries
 	@for b in api migrate; do docker build -f deploy/docker/Dockerfile --target static --build-arg BIN=$$b \
-	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t ecom-$$b:$(VERSION) . || exit 1; done
+	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t sooquna-$$b:$(VERSION) . || exit 1; done
 	@for b in $(VIPS_BINS); do docker build -f deploy/docker/Dockerfile --target vips --build-arg BIN=$$b --build-arg CGO=1 \
-	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t ecom-$$b:$(VERSION) . || exit 1; done
+	  --build-arg VERSION=$(VERSION) --build-arg COMMIT=$(COMMIT) -t sooquna-$$b:$(VERSION) . || exit 1; done

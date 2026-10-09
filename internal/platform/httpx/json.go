@@ -11,14 +11,14 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/otel"
 )
 
 const DefaultMaxBodyBytes = 1 << 20
 
 // ProblemTypeBase prefixes problem `type` URIs; each code has a docs anchor.
-const ProblemTypeBase = "https://ecom.com/docs/api/errors#"
+const ProblemTypeBase = "https://sooquna.com/docs/api/errors#"
 
 // Problem is an RFC 9457 problem details body.
 type Problem struct {

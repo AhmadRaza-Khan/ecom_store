@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/errs"
 )
 
 func TestHasher(t *testing.T) {

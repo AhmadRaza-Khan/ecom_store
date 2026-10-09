@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
-	"github.com/ecom-platform/ecom/themes"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/themes"
 )
 
 // The first-party themes must pass the theme check (they ship to every store).

@@ -18,9 +18,9 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/otel"
 )
 
 const HeaderRequestID = "X-Request-Id"

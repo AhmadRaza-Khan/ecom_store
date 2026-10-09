@@ -10,14 +10,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/catalog/catalogdb"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/shell"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog/catalogdb"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/shell"
 )
 
 // BulkInput applies one action to the selected products, or to every product

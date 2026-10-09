@@ -12,10 +12,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/theme"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 func testState(t *testing.T, files themepkg.Files) *state {
@@ -97,4 +97,13 @@ func TestThemeCheckReportsLines(t *testing.T) {
 	probs = themepkg.CheckFile(themepkg.Files{"sections/y.liquid": []byte("a\nb\n{% schema %}\n{\"name\": \"Y\",,}\n{% endschema %}")}, "sections/y.liquid")
 	require.NotEmpty(t, probs)
 	assert.Equal(t, 4, probs[0].Line, "%v", probs)
+}
+
+// Trusted HTML that a filter hands back unchanged stays trusted (themes
+// write `img | image_tag: alt: a | default: b`, which defaults the whole
+// tag); text never becomes trusted that way.
+func TestPassThroughFiltersKeepTrustedHTML(t *testing.T) {
+	st := testState(t, themepkg.Files{"templates/x.liquid": []byte(`{{ tag | default: 'none' }}|{{ evil | default: 'none' }}|{{ tag | append: '!' }}`)})
+	out := render1(t, st, "templates/x.liquid", map[string]any{"tag": html(`<img src="a.jpg" alt="">`), "evil": "<img src=x onerror=alert(1)>"})
+	assert.Equal(t, `<img src="a.jpg" alt="">|&lt;img src=x onerror=alert(1)&gt;|&lt;img src=&#34;a.jpg&#34; alt=&#34;&#34;&gt;!`, out)
 }

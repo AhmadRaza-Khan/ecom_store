@@ -4,12 +4,12 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
 
 	"golang.org/x/text/unicode/norm"
 )
 
-// Handles become {handle}.myecom.com: DNS labels, 3–63 chars.
+// Handles become {handle}.sooquna.store: DNS labels, 3–63 chars.
 const (
 	minHandle = 3
 	maxHandle = 63
@@ -17,17 +17,17 @@ const (
 
 // reserved handles (specs 06 §3) plus platform hostnames.
 var reserved = map[string]bool{
-	"admin": true, "api": true, "www": true, "mail": true, "shop": true, "store": true, "stores": true, "help": true,
+	"admin": true, "api": true, "www": true, "mail": true, "shop": true, "shops": true, "store": true, "stores": true, "help": true,
 	"support": true, "status": true, "cdn": true, "docs": true, "accounts": true, "account": true, "partners": true,
 	"partner": true, "app": true, "apps": true, "checkout": true, "billing": true, "ops": true, "static": true,
 	"assets": true, "media": true, "s3": true, "smtp": true, "ftp": true, "blog": true, "dev": true, "staging": true,
 	"test": true, "demo": true, "login": true, "signup": true, "root": true, "null": true, "undefined": true,
-	"myecom": true, "ecomstatic": true, "security": true, "abuse": true, "postmaster": true, "webmaster": true,
+	"sooquna": true, "sooqunacdn": true, "security": true, "abuse": true, "postmaster": true, "webmaster": true,
 }
 
-// blocked fragments: ecom* impersonation and a minimal profanity list (the
+// blocked fragments: sooquna* impersonation and a minimal profanity list (the
 // full list is maintained by trust & safety, module 31).
-var blockedPrefixes = []string{"ecom", "xn--"}
+var blockedPrefixes = []string{"sooquna", "xn--"}
 var blockedWords = []string{"fuck", "shit", "porn", "nazi"}
 
 // arabicToLatin is a simple, readable transliteration for handle suggestions.

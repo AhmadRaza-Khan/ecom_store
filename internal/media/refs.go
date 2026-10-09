@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/media/mediadb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/media/mediadb"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/storage"
 )
 
 // SetReferences records which assets a resource uses (field -> asset ids), so

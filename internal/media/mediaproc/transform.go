@@ -16,16 +16,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ecom-platform/ecom/internal/media"
+	"github.com/sooquna/sooquna/internal/media"
 
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"golang.org/x/sync/singleflight"
 
-	"github.com/ecom-platform/ecom/internal/media/mediadb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/media/mediadb"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/storage"
 )
 
 // Transform parameters (specs 24 §3): width, optional height and crop, bucketed

@@ -1,7 +1,7 @@
 // Package storage wraps the S3 API of Cloudflare R2 (SeaweedFS locally).
 //
-// Buckets: ecom-assets is public through the CDN (immutable keys, cached
-// forever); ecom-private is reachable only through short-lived signed URLs.
+// Buckets: sooquna-assets is public through the CDN (immutable keys, cached
+// forever); sooquna-private is reachable only through short-lived signed URLs.
 // Tenant objects always live under stores/{store_id}/ (specs 02 §5).
 package storage
 
@@ -31,9 +31,9 @@ type Config struct {
 	Region        string `env:"S3_REGION" envDefault:"auto"`
 	AccessKeyID   string `env:"S3_ACCESS_KEY_ID,required"`
 	SecretKey     string `env:"S3_SECRET_ACCESS_KEY,required"`
-	PublicBucket  string `env:"S3_BUCKET_PUBLIC" envDefault:"ecom-assets"`
-	PrivateBucket string `env:"S3_BUCKET_PRIVATE" envDefault:"ecom-private"`
-	// PublicBaseURL serves the public bucket (https://cdn.ecomstatic.com in
+	PublicBucket  string `env:"S3_BUCKET_PUBLIC" envDefault:"sooquna-assets"`
+	PrivateBucket string `env:"S3_BUCKET_PRIVATE" envDefault:"sooquna-private"`
+	// PublicBaseURL serves the public bucket (https://cdn.sooquna-cdn.com in
 	// production; the S3 endpoint + bucket locally).
 	PublicBaseURL string `env:"MEDIA_PUBLIC_BASE_URL,required"`
 	// BrowserEndpoint is the S3 endpoint as browsers see it, for presigned

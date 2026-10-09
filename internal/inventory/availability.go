@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/inventory/inventorydb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/inventory/inventorydb"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
 // Availability is what the cart's stock check needs (specs 11 §1).

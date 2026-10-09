@@ -11,13 +11,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/partner/partnerdb"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/partner/partnerdb"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/store"
 )
 
 const platformAudited = "user-level action; audited on the store when one is affected"
@@ -353,7 +353,7 @@ func (ExpireTransfersArgs) Kind() string { return "partner.expire_transfers" }
 
 type ExpireTransfersWorker struct {
 	river.WorkerDefaults[ExpireTransfersArgs]
-	Pool *pgxpool.Pool // ecom_platform
+	Pool *pgxpool.Pool // sooquna_platform
 }
 
 func (w *ExpireTransfersWorker) Work(ctx context.Context, _ *river.Job[ExpireTransfersArgs]) error {

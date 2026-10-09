@@ -21,9 +21,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/checkout"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 // Stand-ins for payments (12) and orders (13): cash on delivery, and an
@@ -74,7 +74,7 @@ type shopRes struct {
 
 func (s *shopper) do(method, path, contentType string, body io.Reader, hdr ...string) (shopRes, []byte) {
 	s.t.Helper()
-	req := httptest.NewRequestWithContext(s.t.Context(), method, "https://shop.myecom.test"+path, body)
+	req := httptest.NewRequestWithContext(s.t.Context(), method, "https://shop.sooquna.test"+path, body)
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
@@ -109,7 +109,7 @@ func (s *shopper) json(method, path string, body any, hdr ...string) (int, map[s
 }
 
 func (s *shopper) api(method, token, sub string, body any) (int, map[string]any) {
-	return s.json(method, "/checkouts/"+token+"/api"+sub, body, "X-Ecom-Checkout", "1")
+	return s.json(method, "/checkouts/"+token+"/api"+sub, body, "X-Sooquna-Checkout", "1")
 }
 
 // storeWithStock: a location, a General profile with a Standard rate, and a

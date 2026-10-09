@@ -14,11 +14,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/notify/notifydb"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/mailer"
+	"github.com/sooquna/sooquna/internal/notify/notifydb"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/mailer"
 )
 
 // SendWorker renders and delivers queued messages. A provider outage leaves

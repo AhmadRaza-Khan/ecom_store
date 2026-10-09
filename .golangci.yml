@@ -53,4 +53,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/ecom-platform/ecom
+        - github.com/sooquna/sooquna

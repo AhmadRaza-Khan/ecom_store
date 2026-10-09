@@ -15,11 +15,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
 // StoreRoutes mounts Settings > Payments. Changes need settings.payments and
@@ -182,7 +182,7 @@ func (ReconcileArgs) Kind() string { return "payments.reconcile" }
 type ReconcileWorker struct {
 	river.WorkerDefaults[ReconcileArgs]
 	Payments *Service
-	Pool     *pgxpool.Pool // ecom_platform
+	Pool     *pgxpool.Pool // sooquna_platform
 	Log      *slog.Logger
 }
 

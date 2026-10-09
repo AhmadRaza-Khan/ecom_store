@@ -15,12 +15,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 type resolverEnv struct {
@@ -62,9 +62,9 @@ func (e *resolverEnv) addStore(t *testing.T, handle, status string, hosts ...str
 func TestResolverByHostAndCache(t *testing.T) {
 	ctx := context.Background()
 	e := newResolverEnv(t)
-	id := e.addStore(t, "demo", "active", "demo.myecom.com", "shop.example.qa")
+	id := e.addStore(t, "demo", "active", "demo.sooquna.store", "shop.example.qa")
 
-	for _, host := range []string{"demo.myecom.com", "DEMO.myecom.com:443", "shop.example.qa."} {
+	for _, host := range []string{"demo.sooquna.store", "DEMO.sooquna.store:443", "shop.example.qa."} {
 		sc, err := e.res.ByHost(ctx, host)
 		require.NoError(t, err, host)
 		assert.Equal(t, id, sc.ID)
@@ -76,24 +76,24 @@ func TestResolverByHostAndCache(t *testing.T) {
 	// Served from cache: a DB change is invisible until invalidated.
 	_, err := e.owner.Exec(ctx, `UPDATE stores SET status = 'paused' WHERE id = $1`, id)
 	require.NoError(t, err)
-	sc, err := e.res.ByHost(ctx, "demo.myecom.com")
+	sc, err := e.res.ByHost(ctx, "demo.sooquna.store")
 	require.NoError(t, err)
 	assert.Equal(t, tenancy.StatusActive, sc.Status)
 
 	require.NoError(t, e.res.InvalidateStore(ctx, id))
-	sc, err = e.res.ByHost(ctx, "demo.myecom.com")
+	sc, err = e.res.ByHost(ctx, "demo.sooquna.store")
 	require.NoError(t, err)
 	assert.Equal(t, tenancy.StatusPaused, sc.Status)
 
 	// Unknown hosts are negatively cached.
-	_, err = e.res.ByHost(ctx, "nobody.myecom.com")
+	_, err = e.res.ByHost(ctx, "nobody.sooquna.store")
 	assert.ErrorIs(t, err, tenancy.ErrStoreNotFound)
-	_, err = e.owner.Exec(ctx, `INSERT INTO domains_index (hostname, store_id) VALUES ('nobody.myecom.com', $1)`, id)
+	_, err = e.owner.Exec(ctx, `INSERT INTO domains_index (hostname, store_id) VALUES ('nobody.sooquna.store', $1)`, id)
 	require.NoError(t, err)
-	_, err = e.res.ByHost(ctx, "nobody.myecom.com")
+	_, err = e.res.ByHost(ctx, "nobody.sooquna.store")
 	assert.ErrorIs(t, err, tenancy.ErrStoreNotFound, "negative cache entry should still apply")
-	require.NoError(t, e.res.InvalidateHost(ctx, "nobody.myecom.com"))
-	sc, err = e.res.ByHost(ctx, "nobody.myecom.com")
+	require.NoError(t, e.res.InvalidateHost(ctx, "nobody.sooquna.store"))
+	sc, err = e.res.ByHost(ctx, "nobody.sooquna.store")
 	require.NoError(t, err)
 	assert.Equal(t, id, sc.ID)
 
@@ -117,10 +117,10 @@ func TestResolverByID(t *testing.T) {
 
 func TestStorefrontMiddleware(t *testing.T) {
 	e := newResolverEnv(t)
-	e.addStore(t, "open", "active", "open.myecom.com")
-	e.addStore(t, "frozen", "frozen", "frozen.myecom.com")
-	e.addStore(t, "closed", "closed", "closed.myecom.com")
-	e.addStore(t, "new", "provisioning", "new.myecom.com")
+	e.addStore(t, "open", "active", "open.sooquna.store")
+	e.addStore(t, "frozen", "frozen", "frozen.sooquna.store")
+	e.addStore(t, "closed", "closed", "closed.sooquna.store")
+	e.addStore(t, "new", "provisioning", "new.sooquna.store")
 
 	r := httpx.NewRouter("test", e.log, httpx.NewHealth())
 	r.With(tenancy.StorefrontMiddleware(e.res)).Get("/", func(w http.ResponseWriter, r *http.Request) {
@@ -135,11 +135,11 @@ func TestStorefrontMiddleware(t *testing.T) {
 		code int
 		body string
 	}{
-		{"open.myecom.com", http.StatusOK, "open"},
-		{"frozen.myecom.com", http.StatusOK, "frozen"}, // renderer shows password page
-		{"closed.myecom.com", http.StatusNotFound, ""},
-		{"new.myecom.com", http.StatusNotFound, ""},
-		{"unknown.myecom.com", http.StatusNotFound, ""},
+		{"open.sooquna.store", http.StatusOK, "open"},
+		{"frozen.sooquna.store", http.StatusOK, "frozen"}, // renderer shows password page
+		{"closed.sooquna.store", http.StatusNotFound, ""},
+		{"new.sooquna.store", http.StatusNotFound, ""},
+		{"unknown.sooquna.store", http.StatusNotFound, ""},
 		{"10.0.0.1", http.StatusNotFound, ""},
 	}
 	for _, tt := range tests {

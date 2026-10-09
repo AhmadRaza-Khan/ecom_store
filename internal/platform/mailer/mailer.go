@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
 )
 
 type Message struct {
@@ -45,7 +45,7 @@ type SMTPConfig struct {
 	Port     int    `env:"SMTP_PORT" envDefault:"51025"`
 	Username string `env:"SMTP_USERNAME"`
 	Password string `env:"SMTP_PASSWORD"`
-	From     string `env:"MAIL_FROM" envDefault:"ecom <no-reply@ecom.test>"`
+	From     string `env:"MAIL_FROM" envDefault:"Sooquna <no-reply@sooquna.test>"`
 	// StartTLS is required whenever credentials are configured.
 	StartTLS bool `env:"SMTP_STARTTLS" envDefault:"false"`
 }

@@ -198,7 +198,11 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--fg); outlin
 .banner__media img, .banner__media .placeholder { width: 100%; height: 100%; object-fit: cover; }
 .banner__media .placeholder { color: transparent; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 40%, #d9c3a5), #8a5a3b 55%, #3b2a20); }
 .banner__media::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--overlay, .25); }
-.banner--small { min-height: 22rem; } .banner--medium { min-height: 30rem; } .banner--large { min-height: min(42rem, 85vh); } .banner--full { min-height: 100svh; }
+/* --header-group-h: announcement bar + header, measured by theme.js; heroes
+   never run past the bottom of the screen. */
+.banner--small { min-height: 22rem; } .banner--medium { min-height: 30rem; }
+.banner--large { min-height: min(42rem, calc(100svh - var(--header-group-h, 6.5rem))); }
+.banner--full { min-height: calc(100svh - var(--header-group-h, 6.5rem)); }
 .banner__content { position: relative; z-index: 1; display: flex; padding-block: 2.5rem; }
 .banner--center .banner__content { align-items: center; justify-content: center; text-align: center; }
 .banner--bottom-start .banner__content { align-items: end; }
@@ -459,3 +463,28 @@ body:has(.sticky-cart:not([hidden])) .whatsapp-float { inset-block-end: 5.5rem; 
 .size-table th { font-weight: 600; background: var(--soft); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* ---------- pages, blog, contact ---------- */
+.page-title { margin-block-end: 1.5rem; }
+.shopify-policy__container h1 { margin-block-end: 1.5rem; }
+.contact-form { display: grid; gap: 1rem; }
+.contact-form__grid { display: grid; gap: 1rem; }
+@media (min-width: 750px) { .contact-form__grid { grid-template-columns: 1fr 1fr; } }
+.field { display: grid; gap: .35rem; }
+.field textarea { resize: vertical; }
+.blog-head { display: grid; gap: 1rem; margin-block-end: 2rem; }
+.tag-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tag-list .pill { padding: .35rem .8rem; font-size: .85rem; }
+.pill.is-active { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.article-card { display: grid; gap: .5rem; }
+.article-card__media { display: block; overflow: hidden; border-radius: var(--radius); background: var(--soft); }
+.article-card__title { font-size: 1.15rem; margin: 0; }
+.article { display: grid; gap: 1rem; }
+.article .eyebrow a { text-decoration: underline; text-underline-offset: 3px; }
+.article__image { overflow: hidden; border-radius: var(--radius); margin-block: 1rem; }
+.article__body { font-size: 1.05rem; line-height: 1.75; }
+.article__body iframe { width: 100%; aspect-ratio: 16 / 9; height: auto; border: 0; border-radius: var(--radius); }
+.comments { margin-block-start: 3rem; padding-block-start: 2rem; border-block-start: 1px solid var(--line); display: grid; gap: 1.25rem; }
+.comment { padding-block-end: 1rem; border-block-end: 1px solid var(--line); }
+.comment__meta { margin: 0 0 .35rem; font-size: .88rem; color: var(--muted); }
+.comment-form { display: grid; gap: 1rem; margin-block-start: 1rem; }

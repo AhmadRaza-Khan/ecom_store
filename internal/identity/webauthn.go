@@ -15,11 +15,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/identity/identitydb"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/identity/identitydb"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
 var errWebAuthnFailed = errs.Unauthenticated("webauthn_failed", "Security key verification failed. Please try again.")

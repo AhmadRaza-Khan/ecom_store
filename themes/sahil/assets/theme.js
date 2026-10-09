@@ -9,6 +9,16 @@
     const n = (minor / 10 ** d).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
     return symbols[cur] ? symbols[cur] + n : `${cur} ${n}`;
   };
+  // Header group height (announcement bar + header) for full-screen heroes.
+  const headerGroup = document.querySelectorAll('.shopify-section-group-header-group');
+  const setHeaderHeight = () => {
+    let h = 0;
+    headerGroup.forEach((el) => { h += el.getBoundingClientRect().height; });
+    document.documentElement.style.setProperty('--header-group-h', `${Math.round(h)}px`);
+  };
+  setHeaderHeight();
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(setHeaderHeight); headerGroup.forEach((el) => ro.observe(el)); }
+
   const sectionsURL = (ids) => `${location.pathname}?sections=${ids.join(',')}`;
   const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
   const fetchJSON = async (url, opts = {}) => {
@@ -59,7 +69,7 @@
       else if (!document.querySelector('[data-cart-page]')) location.href = strings.rootUrl.replace(/\/$/, '') + '/cart';
     },
   };
-  window.EcomCart = cart;
+  window.SooqunaCart = cart;
 
   class CartDrawer extends HTMLElement {
     connectedCallback() {

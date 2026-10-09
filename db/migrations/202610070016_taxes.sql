@@ -17,8 +17,8 @@ CREATE TABLE tax_rates (
   CHECK (effective_to IS NULL OR effective_to > effective_from)
 );
 CREATE INDEX tax_rates_lookup_idx ON tax_rates (country, region, effective_from DESC);
-GRANT SELECT ON tax_rates TO ecom_app, ecom_readonly;
-REVOKE INSERT, UPDATE, DELETE ON tax_rates FROM ecom_app;
+GRANT SELECT ON tax_rates TO sooquna_app, sooquna_readonly;
+REVOKE INSERT, UPDATE, DELETE ON tax_rates FROM sooquna_app;
 
 -- Defaults the merchant confirms (specs 15: verify with a GCC tax advisor).
 INSERT INTO tax_rates (country, rate, name, name_ar, effective_from) VALUES

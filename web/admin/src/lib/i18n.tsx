@@ -21,12 +21,12 @@ const I18n = createContext<Ctx | null>(null);
 
 function initial(): Locale {
   try {
-    const saved = localStorage.getItem("ecom.locale");
+    const saved = localStorage.getItem("sooquna.locale");
     if (saved === "en" || saved === "ar") return saved;
   } catch {
     /* storage unavailable */
   }
-  return navigator.language.toLowerCase().startsWith("ar") ? "ar" : "en";
+  return "en"; // Arabic only once chosen with the language switch
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -48,7 +48,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       dir,
       setLocale: (l) => {
         try {
-          localStorage.setItem("ecom.locale", l);
+          localStorage.setItem("sooquna.locale", l);
         } catch {
           /* storage unavailable */
         }

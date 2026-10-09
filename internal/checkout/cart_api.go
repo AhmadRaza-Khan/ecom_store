@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 // CartCookie holds the cart token on the store domain (Shopify: "cart").

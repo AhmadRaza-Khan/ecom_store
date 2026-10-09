@@ -109,7 +109,7 @@ CREATE TABLE oauth_consents (
 );
 
 REVOKE ALL ON oauth_clients, oauth_auth_codes, oauth_access_tokens, oauth_refresh_tokens, oauth_pkce,
-  oauth_oidc, oauth_par, oauth_jti_denylist, oauth_signing_keys, oauth_consents FROM ecom_app, ecom_readonly;
+  oauth_oidc, oauth_par, oauth_jti_denylist, oauth_signing_keys, oauth_consents FROM sooquna_app, sooquna_readonly;
 
 -- First-party clients (the admin SPA) are upserted by the api at boot from config,
 -- so each environment registers only its own redirect URIs.

@@ -13,7 +13,7 @@
             {%- else -%}
               {%- assign loading = 'lazy' -%}{%- if forloop.first -%}{%- assign loading = 'eager' -%}{%- endif -%}
               <a href="{{ media | image_url: width: 2000 }}" class="gallery__zoom" target="_blank" rel="noopener" aria-label="{{ 'products.product.zoom' | t }}">
-                {{ media | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 55vw, 100vw', loading: loading, preload: forloop.first, alt: media.alt | default: product.title }}
+                {%- assign image_alt = media.alt | default: product.title -%}{{ media | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 55vw, 100vw', loading: loading, preload: forloop.first, alt: image_alt }}
               </a>
             {%- endif -%}
           </li>

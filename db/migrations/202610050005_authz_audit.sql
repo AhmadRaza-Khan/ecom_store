@@ -154,9 +154,9 @@ CREATE POLICY tenant_isolation ON audit_events
   WITH CHECK (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid);
 
 -- Append-only: no UPDATE/DELETE for anyone but the owner (retention job).
-REVOKE UPDATE, DELETE, TRUNCATE ON audit_events FROM ecom_app, ecom_platform;
-REVOKE ALL ON platform_audit_events FROM ecom_app, ecom_readonly;
-REVOKE UPDATE, DELETE, TRUNCATE ON platform_audit_events FROM ecom_platform;
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_events FROM sooquna_app, sooquna_platform;
+REVOKE ALL ON platform_audit_events FROM sooquna_app, sooquna_readonly;
+REVOKE UPDATE, DELETE, TRUNCATE ON platform_audit_events FROM sooquna_platform;
 
 -- Invitation and transfer acceptance: the accepting user is not yet a member, so
 -- the app cannot know the store. These lookups return only the store id.
@@ -177,7 +177,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION store_of_invitation(bytea), store_of_ownership_transfer(bytea), stores_of_user(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION store_of_invitation(bytea), store_of_ownership_transfer(bytea), stores_of_user(uuid) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION store_of_invitation(bytea), store_of_ownership_transfer(bytea), stores_of_user(uuid) TO sooquna_app, sooquna_platform;
 
 -- Generic monthly partition maintenance (SECURITY DEFINER: the worker does not
 -- own the tables). New partitions are revoked from the app roles so rows can
@@ -198,7 +198,7 @@ BEGIN
     IF to_regclass(part) IS NULL THEN
       EXECUTE format('CREATE TABLE %I PARTITION OF %I FOR VALUES FROM (%L) TO (%L)',
                      part, p_table, m, (m + interval '1 month')::date);
-      EXECUTE format('REVOKE ALL ON %I FROM ecom_app, ecom_platform, ecom_readonly', part);
+      EXECUTE format('REVOKE ALL ON %I FROM sooquna_app, sooquna_platform, sooquna_readonly', part);
     END IF;
   END LOOP;
 END;
@@ -229,7 +229,7 @@ END;
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION ensure_monthly_partitions(text, date, int), drop_monthly_partitions(text, int) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ensure_monthly_partitions(text, date, int), drop_monthly_partitions(text, int) TO ecom_platform;
+GRANT EXECUTE ON FUNCTION ensure_monthly_partitions(text, date, int), drop_monthly_partitions(text, int) TO sooquna_platform;
 
 SELECT ensure_monthly_partitions('audit_events', (now() - interval '1 month')::date, 4);
 SELECT ensure_monthly_partitions('platform_audit_events', (now() - interval '1 month')::date, 4);

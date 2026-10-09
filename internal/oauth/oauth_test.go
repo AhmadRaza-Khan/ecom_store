@@ -21,19 +21,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 const (
-	issuer   = "https://accounts.ecom.test"
-	audience = "https://api.ecom.test"
-	adminCB  = "https://admin.ecom.test/bff/callback"
+	issuer   = "https://accounts.sooquna.test"
+	audience = "https://api.sooquna.test"
+	adminCB  = "https://admin.sooquna.test/bff/callback"
 	password = "velvet-otter-sings-at-dawn"
 )
 
@@ -83,7 +83,7 @@ func newEnv(t *testing.T) *env {
 	require.NoError(t, err)
 	mem := &audit.Memory{}
 	ids, err := identity.New(identity.Config{AccountsURL: issuer, Argon2: identity.FastArgon2,
-		WebAuthnRPID: "ecom.test", WebAuthnOrigins: []string{issuer}},
+		WebAuthnRPID: "sooquna.test", WebAuthnOrigins: []string{issuer}},
 		identity.Deps{DB: db.NewPlatformDB(pool), Cache: valkeytest.New(t), Jobs: jc, Audit: mem, Keyring: kr, Log: log})
 	require.NoError(t, err)
 
@@ -93,8 +93,8 @@ func newEnv(t *testing.T) *env {
 	srv.SetAccounts(fakeAccounts{ids: ids})
 	ids.SetTokenRevoker(srv.Store())
 	require.NoError(t, srv.UpsertClient(ctx, ClientSpec{
-		ID: "ecom-admin", Name: "ecom Admin", Public: true, RedirectURIs: []string{adminCB},
-		PostLogoutRedirectURIs: []string{"https://admin.ecom.test/"},
+		ID: "sooquna-admin", Name: "Sooquna Admin", Public: true, RedirectURIs: []string{adminCB},
+		PostLogoutRedirectURIs: []string{"https://admin.sooquna.test/"},
 		GrantTypes:             []string{"authorization_code", "refresh_token"}, Scopes: FirstPartyScopes,
 		Audience: []string{audience}, FirstParty: true,
 	}))
@@ -176,7 +176,7 @@ func authorizeQuery(clientID, redirect, challenge, method, extra string) string 
 func (e *env) codeFlow(t *testing.T, cookie string) map[string]any {
 	t.Helper()
 	verifier, challenge := pkce()
-	resp := e.get(t, authorizeQuery("ecom-admin", adminCB, challenge, "S256", ""), cookie)
+	resp := e.get(t, authorizeQuery("sooquna-admin", adminCB, challenge, "S256", ""), cookie)
 	require.Contains(t, []int{http.StatusFound, http.StatusSeeOther}, resp.StatusCode)
 	loc, err := url.Parse(resp.Header.Get("Location"))
 	require.NoError(t, err)
@@ -187,22 +187,22 @@ func (e *env) codeFlow(t *testing.T, cookie string) map[string]any {
 
 	status, tok := e.post(t, "/oauth/token", url.Values{
 		"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {adminCB},
-		"client_id": {"ecom-admin"}, "code_verifier": {verifier},
+		"client_id": {"sooquna-admin"}, "code_verifier": {verifier},
 	}, "", "")
 	require.Equal(t, http.StatusOK, status, "token response: %v", tok)
 	return tok
 }
 
 func (e *env) refresh(t *testing.T, rt string) (int, map[string]any) {
-	return e.post(t, "/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {rt}, "client_id": {"ecom-admin"}}, "", "")
+	return e.post(t, "/oauth/token", url.Values{"grant_type": {"refresh_token"}, "refresh_token": {rt}, "client_id": {"sooquna-admin"}}, "", "")
 }
 
 func TestPKCERequired(t *testing.T) {
 	e := newEnv(t)
 	_, cookie := e.login(t, "pkce@example.com")
 	for name, q := range map[string]string{
-		"no PKCE":    authorizeQuery("ecom-admin", adminCB, "", "", ""),
-		"plain PKCE": authorizeQuery("ecom-admin", adminCB, "abcdefghijklmnopqrstuvwxyz0123456789abcdefgh", "plain", ""),
+		"no PKCE":    authorizeQuery("sooquna-admin", adminCB, "", "", ""),
+		"plain PKCE": authorizeQuery("sooquna-admin", adminCB, "abcdefghijklmnopqrstuvwxyz0123456789abcdefgh", "plain", ""),
 	} {
 		resp := e.get(t, q, cookie)
 		loc, err := url.Parse(resp.Header.Get("Location"))
@@ -211,7 +211,7 @@ func TestPKCERequired(t *testing.T) {
 		assert.Empty(t, loc.Query().Get("code"), name)
 	}
 	// Implicit flow is not available.
-	q := strings.Replace(authorizeQuery("ecom-admin", adminCB, "x", "S256", ""), "response_type=code", "response_type=token", 1)
+	q := strings.Replace(authorizeQuery("sooquna-admin", adminCB, "x", "S256", ""), "response_type=code", "response_type=token", 1)
 	resp := e.get(t, q, cookie)
 	assert.Contains(t, resp.Header.Get("Location"), "error=")
 }
@@ -222,7 +222,7 @@ func TestCodeFlowTokensAndVerifier(t *testing.T) {
 
 	// Not signed in: sent to the login page with a return URL.
 	_, challenge := pkce()
-	resp := e.get(t, authorizeQuery("ecom-admin", adminCB, challenge, "S256", ""), "")
+	resp := e.get(t, authorizeQuery("sooquna-admin", adminCB, challenge, "S256", ""), "")
 	assert.Equal(t, http.StatusFound, resp.StatusCode)
 	assert.True(t, strings.HasPrefix(resp.Header.Get("Location"), "/login?return_to=%2Foauth%2Fauthorize"))
 
@@ -238,7 +238,7 @@ func TestCodeFlowTokensAndVerifier(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, res.User.ID, p.UserID)
 	assert.Equal(t, res.Session.ID, p.SessionID)
-	assert.Equal(t, "ecom-admin", p.ClientID)
+	assert.Equal(t, "sooquna-admin", p.ClientID)
 	assert.ElementsMatch(t, []string{"openid", "profile", "email", "offline_access", "admin"}, p.Scopes)
 	assert.Equal(t, []string{"pwd"}, p.AMR)
 	assert.WithinDuration(t, res.Session.AuthTime, p.AuthTime, time.Second)
@@ -313,7 +313,7 @@ func TestRevocationEndpoint(t *testing.T) {
 	e := newEnv(t)
 	_, cookie := e.login(t, "rv@example.com")
 	tok := e.codeFlow(t, cookie)
-	status, _ := e.post(t, "/oauth/revoke", url.Values{"token": {tok["refresh_token"].(string)}, "client_id": {"ecom-admin"}}, "", "")
+	status, _ := e.post(t, "/oauth/revoke", url.Values{"token": {tok["refresh_token"].(string)}, "client_id": {"sooquna-admin"}}, "", "")
 	assert.Equal(t, http.StatusOK, status)
 	status, _ = e.refresh(t, tok["refresh_token"].(string))
 	assert.Equal(t, http.StatusBadRequest, status)
@@ -322,7 +322,7 @@ func TestRevocationEndpoint(t *testing.T) {
 func TestPromptCreateStartsAtSignup(t *testing.T) {
 	e := newEnv(t)
 	_, challenge := pkce()
-	resp := e.get(t, authorizeQuery("ecom-admin", adminCB, challenge, "S256", "&prompt=create"), "")
+	resp := e.get(t, authorizeQuery("sooquna-admin", adminCB, challenge, "S256", "&prompt=create"), "")
 	require.Equal(t, http.StatusFound, resp.StatusCode)
 	u, err := url.Parse(resp.Header.Get("Location"))
 	require.NoError(t, err)
@@ -335,7 +335,7 @@ func TestPromptLoginForcesReauth(t *testing.T) {
 	e := newEnv(t)
 	res, cookie := e.login(t, "pl@example.com")
 	_, challenge := pkce()
-	resp := e.get(t, authorizeQuery("ecom-admin", adminCB, challenge, "S256", "&prompt=login"), cookie)
+	resp := e.get(t, authorizeQuery("sooquna-admin", adminCB, challenge, "S256", "&prompt=login"), cookie)
 	require.Equal(t, http.StatusFound, resp.StatusCode)
 	loginURL, err := url.Parse(resp.Header.Get("Location"))
 	require.NoError(t, err)
@@ -355,7 +355,7 @@ func TestPromptLoginForcesReauth(t *testing.T) {
 	assert.Contains(t, resp.Header.Get("Location"), "code=", "fresh login satisfies the request")
 
 	// prompt=none without a session answers login_required instead of redirecting to login.
-	resp = e.get(t, authorizeQuery("ecom-admin", adminCB, challenge, "S256", "&prompt=none"), "")
+	resp = e.get(t, authorizeQuery("sooquna-admin", adminCB, challenge, "S256", "&prompt=none"), "")
 	assert.Contains(t, resp.Header.Get("Location"), "error=login_required")
 }
 
@@ -501,7 +501,7 @@ func TestBFF(t *testing.T) {
 	res, sid := e.login(t, "bff@example.com")
 	kr, err := crypto.ParseKeyring(crypto.GenerateKeyringSpec("bff"))
 	require.NoError(t, err)
-	b := NewBFF(e.srv, "https://admin.ecom.test", kr, valkeytest.New(t), e.verifier.log)
+	b := NewBFF(e.srv, "https://admin.sooquna.test", kr, valkeytest.New(t), e.verifier.log)
 	r := chi.NewRouter()
 	b.Routes(r)
 	call := func(method, target string, cookies []*http.Cookie, hdr map[string]string) *httptest.ResponseRecorder {
@@ -539,7 +539,7 @@ func TestBFF(t *testing.T) {
 
 	rec = call(http.MethodGet, "/bff/callback?"+cb.RawQuery, []*http.Cookie{txCookie}, nil)
 	require.Equal(t, http.StatusFound, rec.Code, rec.Body.String())
-	assert.Equal(t, "https://admin.ecom.test/store/demo/orders", rec.Header().Get("Location"))
+	assert.Equal(t, "https://admin.sooquna.test/store/demo/orders", rec.Header().Get("Location"))
 	rt := cookieFrom(t, rec.Header(), bffRefreshCookie)
 	require.NotNil(t, rt)
 	assert.Equal(t, http.SameSiteStrictMode, rt.SameSite)
@@ -548,7 +548,7 @@ func TestBFF(t *testing.T) {
 
 	// 3. Access token for the SPA (CSRF header required).
 	assert.Equal(t, http.StatusForbidden, call(http.MethodPost, "/bff/token", []*http.Cookie{rt}, nil).Code)
-	csrf := map[string]string{bffCSRFHeader: bffCSRFValue, "Origin": "https://admin.ecom.test"}
+	csrf := map[string]string{bffCSRFHeader: bffCSRFValue, "Origin": "https://admin.sooquna.test"}
 	assert.Equal(t, http.StatusForbidden, call(http.MethodPost, "/bff/token", []*http.Cookie{rt},
 		map[string]string{bffCSRFHeader: bffCSRFValue, "Origin": "https://evil.example"}).Code)
 
@@ -588,15 +588,15 @@ func TestBFF(t *testing.T) {
 	newRT := &http.Cookie{Name: bffRefreshCookie, Value: a.rt}
 	rec = call(http.MethodPost, "/bff/logout", []*http.Cookie{newRT}, csrf)
 	require.Equal(t, http.StatusOK, rec.Code)
-	assert.Contains(t, rec.Body.String(), "/logout?client_id=ecom-admin")
+	assert.Contains(t, rec.Body.String(), "/logout?client_id=sooquna-admin")
 	time.Sleep(50 * time.Millisecond)
 	status, _ := e.refresh(t, a.rt)
 	assert.Equal(t, http.StatusBadRequest, status)
 
 	// The accounts logout honours the registered post-logout URI for client_id.
-	resp = e.get(t, "/logout?client_id=ecom-admin&post_logout_redirect_uri="+url.QueryEscape("https://admin.ecom.test/"), sid)
-	assert.Equal(t, "https://admin.ecom.test/", resp.Header.Get("Location"))
-	resp = e.get(t, "/logout?client_id=ecom-admin&post_logout_redirect_uri="+url.QueryEscape("https://evil.example/"), "")
+	resp = e.get(t, "/logout?client_id=sooquna-admin&post_logout_redirect_uri="+url.QueryEscape("https://admin.sooquna.test/"), sid)
+	assert.Equal(t, "https://admin.sooquna.test/", resp.Header.Get("Location"))
+	resp = e.get(t, "/logout?client_id=sooquna-admin&post_logout_redirect_uri="+url.QueryEscape("https://evil.example/"), "")
 	assert.Equal(t, "/login?logged_out=1", resp.Header.Get("Location"), "unregistered URIs are ignored")
 }
 

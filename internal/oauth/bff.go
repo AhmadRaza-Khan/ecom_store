@@ -17,28 +17,28 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
 )
 
 // Cookie names. __Host- cookies are Secure, Path=/ and host-only (specs 01 §7).
 const (
-	bffTxCookie      = "__Host-ecom_bff_tx"
-	bffRefreshCookie = "__Host-ecom_admin_rt"
+	bffTxCookie      = "__Host-sooquna_bff_tx"
+	bffRefreshCookie = "__Host-sooquna_admin_rt"
 	bffCSRFHeader    = "X-Requested-With"
-	bffCSRFValue     = "ecom-admin"
+	bffCSRFValue     = "sooquna-admin"
 )
 
 // BFF is the thin backend-for-frontend for the admin SPA (specs 01 §3): it
-// runs the authorization-code + PKCE flow as the public client "ecom-admin",
+// runs the authorization-code + PKCE flow as the public client "sooquna-admin",
 // keeps the refresh token in an httpOnly SameSite=Strict cookie on the admin
 // host, and hands the SPA short-lived access tokens to keep in memory only.
 type BFF struct {
 	ClientID string
 	Scopes   []string
-	AdminURL string // https://admin.ecom.com
+	AdminURL string // https://admin.sooquna.com
 	Issuer   string // browser-facing authorization server
 
 	token   http.Handler // the authorization server's token endpoint, called in-process
@@ -50,7 +50,7 @@ type BFF struct {
 
 func NewBFF(s *Server, adminURL string, keyring crypto.Keyring, rc redis.Cmdable, log *slog.Logger) *BFF {
 	return &BFF{
-		ClientID: "ecom-admin", Scopes: []string{"openid", "profile", "email", "offline_access", "admin"},
+		ClientID: "sooquna-admin", Scopes: []string{"openid", "profile", "email", "offline_access", "admin"},
 		AdminURL: strings.TrimRight(adminURL, "/"), Issuer: s.cfg.Issuer,
 		token: http.HandlerFunc(s.token), revoke: http.HandlerFunc(s.revoke),
 		keyring: keyring, rc: rc, log: log,

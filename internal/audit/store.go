@@ -13,10 +13,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ecom-platform/ecom/internal/audit/auditdb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/audit/auditdb"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/otel"
 )
 
 // Actor is who performed the request; set by the Admin API middleware (or a
@@ -198,7 +198,7 @@ func truncate(s string, n int) string {
 // platform_audit_events, and mirrors them to the structured log; security
 // alerts go to the log at WARN for the security channel.
 type PlatformRecorder struct {
-	Pool *pgxpool.Pool // ecom_platform
+	Pool *pgxpool.Pool // sooquna_platform
 	Log  *slog.Logger
 }
 

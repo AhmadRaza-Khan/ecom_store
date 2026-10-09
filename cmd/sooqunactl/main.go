@@ -1,9 +1,9 @@
-// Command ecomctl is the ops CLI.
+// Command sooqunactl is the ops CLI.
 //
-//	ecomctl keys rotate        create a new OAuth signing key (keeps the previous one active)
-//	ecomctl keys list          list active signing keys
-//	ecomctl secret keyring     print a new ENCRYPTION_KEYS entry (prepend it to rotate)
-//	ecomctl secret hmac        print a new OAUTH_HMAC_SECRETS entry
+//	sooqunactl keys rotate        create a new OAuth signing key (keeps the previous one active)
+//	sooqunactl keys list          list active signing keys
+//	sooqunactl secret keyring     print a new ENCRYPTION_KEYS entry (prepend it to rotate)
+//	sooqunactl secret hmac        print a new OAUTH_HMAC_SECRETS entry
 package main
 
 import (
@@ -18,14 +18,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/oauth/oauthdb"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
-const usage = "usage: ecomctl keys rotate|list | secret keyring|hmac"
+const usage = "usage: sooqunactl keys rotate|list | secret keyring|hmac"
 
 type cfg struct {
 	PlatformDatabaseURL string `env:"DATABASE_PLATFORM_URL,required"`
@@ -34,7 +34,7 @@ type cfg struct {
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "ecomctl:", err)
+		fmt.Fprintln(os.Stderr, "sooqunactl:", err)
 		os.Exit(1)
 	}
 }

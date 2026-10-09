@@ -18,7 +18,7 @@ export async function uploadFile(storeId: string, file: File, purpose: string, o
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
     xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error(`upload failed (${xhr.status})`)));
     // A network-level failure: usually the storage host doesn't resolve or its
-    // certificate isn't trusted (locally: s3.ecom.test in /etc/hosts + Caddy CA).
+    // certificate isn't trusted (locally: s3.sooquna.test in /etc/hosts + Caddy CA).
     xhr.onerror = () => reject(new Error(`Couldn't reach file storage at ${new URL(ticket.url).host}. Check your connection and try again.`));
     xhr.send(file);
   });

@@ -1,5 +1,5 @@
 {
-  "layout.footer": "وصلتك هذه الرسالة لأنك تدير {store} على ecom.",
+  "layout.footer": "وصلتك هذه الرسالة لأنك تدير {store} على سوقنا.",
   "layout.fallback": "إذا لم يعمل الزر، انسخ هذا الرابط في المتصفح:",
   "layout.greeting": "مرحبًا {name}،",
   "store_welcome.subject": "متجرك {store} جاهز",
@@ -85,5 +85,12 @@
   "refund_notification.footer": "وصلتك هذه الرسالة من {store}.",
   "new_order.subject": "طلب جديد {order}",
   "new_order.body": "لديك طلب جديد {order} بقيمة {total}.",
-  "new_order.title": "طلب جديد {order} · {total}"
+  "new_order.title": "طلب جديد {order} · {total}",
+  "contact_form.subject": "رسالة جديدة من {name}",
+  "contact_form.body": "كتب {name} ({email} {phone}) عبر نموذج التواصل في متجرك: «{message}» {fields}",
+  "contact_form.action": "فتح رسائل النماذج",
+  "contact_form.title": "رسالة جديدة من {name}",
+  "comment_pending.title": "تعليق جديد على «{article}» بانتظار الموافقة",
+  "domain_connected.title": "تم ربط النطاق {domain}",
+  "domain_disconnected.title": "تم فصل النطاق {domain}"
 }

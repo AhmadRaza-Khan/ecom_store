@@ -18,8 +18,8 @@ import (
 	"github.com/ccojocar/zxcvbn-go"
 	"golang.org/x/crypto/argon2"
 
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/errs"
 )
 
 // Argon2Params are argon2id cost parameters. Production: m=64MiB, t=3, p=2
@@ -124,7 +124,7 @@ func (h *HIBP) Breached(ctx context.Context, password string) (bool, error) {
 		return false, err
 	}
 	req.Header.Set("Add-Padding", "true")
-	req.Header.Set("User-Agent", "ecom-platform")
+	req.Header.Set("User-Agent", "sooquna-platform")
 	resp, err := h.Client.Do(req)
 	if err != nil {
 		return false, fmt.Errorf("hibp: %w", err)

@@ -13,15 +13,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/discounts"
-	"github.com/ecom-platform/ecom/internal/inventory"
-	"github.com/ecom-platform/ecom/internal/platform/address"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/phone"
-	"github.com/ecom-platform/ecom/internal/pricing"
-	"github.com/ecom-platform/ecom/internal/shipping"
+	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/platform/address"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/phone"
+	"github.com/sooquna/sooquna/internal/pricing"
+	"github.com/sooquna/sooquna/internal/shipping"
 )
 
 var (

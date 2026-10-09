@@ -6,8 +6,8 @@ import (
 
 	"github.com/ory/fosite"
 
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/oauth/oauthdb"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
 )
 
 // Client is a registered OAuth client.

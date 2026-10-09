@@ -9,16 +9,16 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/checkout"
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/discounts"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/platform/address"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/shipping"
-	"github.com/ecom-platform/ecom/internal/tax"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/platform/address"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/tax"
 )
 
 // newOrder is everything an order is made of (checkout or draft).

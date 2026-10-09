@@ -23,22 +23,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	appsvc "github.com/ecom-platform/ecom/internal/app"
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/shell"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	appsvc "github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/shell"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 const pw = "velvet-otter-sings-at-dawn"
@@ -53,7 +53,7 @@ func fakeAuth(...string) func(http.Handler) http.Handler {
 				return
 			}
 			age, _ := time.ParseDuration(r.Header.Get("X-Test-Auth-Age"))
-			p := oauth.Principal{Subject: uid.String(), UserID: uid, SessionID: uuid.New(), ClientID: "ecom-admin",
+			p := oauth.Principal{Subject: uid.String(), UserID: uid, SessionID: uuid.New(), ClientID: "sooquna-admin",
 				Scopes: []string{"admin"}, AuthTime: time.Now().Add(-age), AMR: strings.Fields(r.Header.Get("X-Test-AMR"))}
 			next.ServeHTTP(w, r.WithContext(oauth.WithPrincipal(r.Context(), p)))
 		})
@@ -83,7 +83,7 @@ type env struct {
 	rc        *redis.Client
 	bus       *outbox.Bus
 	tdb       *db.TenantDB
-	plat      *pgxpool.Pool // ecom_platform
+	plat      *pgxpool.Pool // sooquna_platform
 	owner     *pgx.Conn
 	storeID   uuid.UUID
 	ownerID   uuid.UUID
@@ -111,17 +111,17 @@ func newEnv(t *testing.T) *env {
 	require.NoError(t, err)
 	kr, err := crypto.ParseKeyring(crypto.GenerateKeyringSpec("t"))
 	require.NoError(t, err)
-	idsvc, err := identity.New(identity.Config{AccountsURL: "https://accounts.ecom.test", Argon2: identity.FastArgon2,
-		WebAuthnRPID: "ecom.test", WebAuthnOrigins: []string{"https://accounts.ecom.test"}},
+	idsvc, err := identity.New(identity.Config{AccountsURL: "https://accounts.sooquna.test", Argon2: identity.FastArgon2,
+		WebAuthnRPID: "sooquna.test", WebAuthnOrigins: []string{"https://accounts.sooquna.test"}},
 		identity.Deps{DB: db.NewPlatformDB(plat), Cache: rc, Jobs: jc, Audit: &audit.Memory{}, Keyring: kr, Log: log})
 	require.NoError(t, err)
 	resolver := tenancy.NewResolver(app, rc, log)
-	svc := appsvc.Build(appsvc.Config{AdminURL: "https://admin.ecom.test", StorefrontDomain: "myecom.test"}, appsvc.Deps{
+	svc := appsvc.Build(appsvc.Config{AdminURL: "https://admin.sooquna.test", StorefrontDomain: "sooquna.test", IngressIPv4: []string{"203.0.113.10"}}, appsvc.Deps{
 		Platform: plat, Tenant: db.NewTenantDB(app), Cache: rc, Jobs: jc, Identity: idsvc, Resolver: resolver,
-		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Keyring: kr, Log: log})
+		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()
@@ -439,7 +439,7 @@ func TestAuditLogListing(t *testing.T) {
 	app := e.owner // owner bypasses; check grants instead
 	var canUpdate, canDelete bool
 	require.NoError(t, app.QueryRow(context.Background(),
-		`SELECT has_table_privilege('ecom_app','audit_events','UPDATE'), has_table_privilege('ecom_app','audit_events','DELETE')`).Scan(&canUpdate, &canDelete))
+		`SELECT has_table_privilege('sooquna_app','audit_events','UPDATE'), has_table_privilege('sooquna_app','audit_events','DELETE')`).Scan(&canUpdate, &canDelete))
 	assert.False(t, canUpdate)
 	assert.False(t, canDelete)
 	assert.NotContains(t, e.logs.String(), "without an audit event")

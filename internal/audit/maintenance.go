@@ -24,7 +24,7 @@ func (PartitionsArgs) Kind() string { return "audit.partitions" }
 
 type PartitionsWorker struct {
 	river.WorkerDefaults[PartitionsArgs]
-	Pool *pgxpool.Pool // ecom_platform
+	Pool *pgxpool.Pool // sooquna_platform
 	Log  *slog.Logger
 }
 

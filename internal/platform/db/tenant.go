@@ -16,7 +16,7 @@ import (
 // ErrNoStore is returned when WithStore is called with the nil UUID.
 var ErrNoStore = errors.New("db: store id is required")
 
-// TenantDB is the ecom_app pool (RLS enforced). Its only way to run queries is
+// TenantDB is the sooquna_app pool (RLS enforced). Its only way to run queries is
 // WithStore, so tenant tables can never be queried without a store context.
 type TenantDB struct {
 	pool *pgxpool.Pool
@@ -79,7 +79,7 @@ func (d *TenantDB) WithStore(ctx context.Context, storeID uuid.UUID, fn func(Ten
 // do: the narrow lookup functions (store_context_by_*) and River.
 func (d *TenantDB) Pool() *pgxpool.Pool { return d.pool }
 
-// PlatformDB is the ecom_platform pool (BYPASSRLS): global tables and cross-store
+// PlatformDB is the sooquna_platform pool (BYPASSRLS): global tables and cross-store
 // jobs only. It is a distinct type so platform access is explicit at every call
 // site; each use is audited (module 03).
 type PlatformDB struct {

@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ecom-platform/ecom/internal/media"
+	"github.com/sooquna/sooquna/internal/media"
 
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/google/uuid"
@@ -27,11 +27,11 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/ecom-platform/ecom/internal/media/mediadb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/netsafe"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/media/mediadb"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/netsafe"
+	"github.com/sooquna/sooquna/internal/platform/storage"
 )
 
 // ---------- worker ----------
@@ -497,13 +497,13 @@ func (w *importWorker) Work(ctx context.Context, job *river.Job[media.ImportArgs
 	return p.process(ctx, storeID, a.ID)
 }
 
-// ---------- cleanup (cross-store, ecom_platform pool) ----------
+// ---------- cleanup (cross-store, sooquna_platform pool) ----------
 
 // CleanupWorker expires uploads never completed (24h), purges files deleted
 // more than 30 days ago, and recomputes storage usage (specs 24 §7).
 type CleanupWorker struct {
 	river.WorkerDefaults[media.CleanupArgs]
-	Pool  *pgxpool.Pool // ecom_platform (bypasses RLS: every query filters by store_id)
+	Pool  *pgxpool.Pool // sooquna_platform (bypasses RLS: every query filters by store_id)
 	Store *storage.Store
 	Log   *slog.Logger
 }

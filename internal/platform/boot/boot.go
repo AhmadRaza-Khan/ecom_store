@@ -12,21 +12,21 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/platform/buildinfo"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/otel"
 )
 
 type Base struct {
 	Service  string
 	Config   config.Common
 	Log      *slog.Logger
-	DB       *pgxpool.Pool  // ecom_app role, RLS enforced
+	DB       *pgxpool.Pool  // sooquna_app role, RLS enforced
 	Tenant   *db.TenantDB   // the only way to query tenant tables
-	Platform *db.PlatformDB // ecom_platform role; nil unless DATABASE_PLATFORM_URL is set
+	Platform *db.PlatformDB // sooquna_platform role; nil unless DATABASE_PLATFORM_URL is set
 	Cache    *redis.Client
 	Health   *httpx.Health
 

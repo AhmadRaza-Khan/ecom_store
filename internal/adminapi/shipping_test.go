@@ -13,11 +13,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/shipping"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 func (e *env) provisionShipping() {
@@ -251,7 +251,9 @@ func TestDeliverySlotCapacity(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 
 	ctx := tenancy.NewContext(context.Background(), tenancy.StoreContext{ID: e.storeID, Timezone: "Asia/Qatar", Currency: "QAR"})
-	day := time.Now().AddDate(0, 0, 2).Format(time.DateOnly)
+	qatarTZ, _ := time.LoadLocation("Asia/Qatar") // slot days are the store's days, not the test machine's
+	now := time.Now().In(qatarTZ)
+	day := now.AddDate(0, 0, 2).Format(time.DateOnly)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	booked, full := 0, 0
@@ -291,7 +293,7 @@ func TestDeliverySlotCapacity(t *testing.T) {
 	}))
 	// Tomorrow is fine; today is before the lead time.
 	err := e.tdb.WithStore(ctx, e.storeID, func(tx db.TenantTx) error {
-		return e.svc.Shipping.BookSlot(ctx, tx, uuid.MustParse(doha), time.Now().Format(time.DateOnly), "09:00-12:00", "early", time.Now().Add(time.Minute))
+		return e.svc.Shipping.BookSlot(ctx, tx, uuid.MustParse(doha), now.Format(time.DateOnly), "09:00-12:00", "early", time.Now().Add(time.Minute))
 	})
 	assert.ErrorIs(t, err, shipping.ErrSlotUnavailable)
 

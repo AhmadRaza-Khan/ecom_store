@@ -16,7 +16,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 
-	"github.com/ecom-platform/ecom/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/platform/storage"
 )
 
 const (

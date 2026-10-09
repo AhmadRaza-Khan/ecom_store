@@ -110,6 +110,15 @@ var Before = map[string]Prereq{
 		return append(append(itemPrereq(s, n), locationPrereq(s, n)...), Row{"stock_counts", map[string]any{"store_id": s,
 			"id": fixedID(s, n, "count"), "number": 9000 + n, "location_id": fixedID(s, n, "location")}})
 	},
+	"domain_check_logs": func(s uuid.UUID, n int) []Row {
+		return []Row{{"domains", map[string]any{"store_id": s, "id": fixedID(s, n, "domain"), "hostname": fmt.Sprintf("pd%d.example", n),
+			"kind": "custom", "verification_token": "t"}}}
+	},
+	"articles": blogPrereq,
+	"comments": func(s uuid.UUID, n int) []Row {
+		return append(blogPrereq(s, n), Row{"articles", map[string]any{"store_id": s, "id": fixedID(s, n, "article"),
+			"blog_id": fixedID(s, n, "blog"), "title": "A", "handle": fmt.Sprintf("pa-%d", n)}})
+	},
 	"theme_files":         themePrereq,
 	"theme_file_versions": themePrereq,
 	"order_lines":         orderPrereq,
@@ -204,6 +213,43 @@ var Rows = map[string]RowFunc{
 	},
 	"theme_file_versions": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "path": "snippets/x.liquid"}
+	},
+	"pages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "title": "P", "handle": fmt.Sprintf("p-%d-%s", n, uuid.NewString()[:8])}
+	},
+	"blogs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "title": "B", "handle": fmt.Sprintf("b-%d-%s", n, uuid.NewString()[:8])}
+	},
+	"articles": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "blog_id": fixedID(s, n, "blog"), "title": "A",
+			"handle": fmt.Sprintf("a-%d-%s", n, uuid.NewString()[:8])}
+	},
+	"comments": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "article_id": fixedID(s, n, "article"), "author": "C",
+			"email": fmt.Sprintf("c%d@example.com", n), "body": "hi"}
+	},
+	"menus": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "title": "M", "handle": fmt.Sprintf("m-%d-%s", n, uuid.NewString()[:8])}
+	},
+	"redirects": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "path": fmt.Sprintf("/old-%d-%s", n, uuid.NewString()[:8]), "target": "/new"}
+	},
+	"policies": func(s uuid.UUID, n int) map[string]any {
+		kinds := []string{"refund", "privacy", "terms", "shipping", "contact", "legal"}
+		return map[string]any{"store_id": s, "kind": kinds[n%len(kinds)], "title": "Policy"}
+	},
+	"online_store_prefs": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"contact_submissions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "email": fmt.Sprintf("m%d@example.com", n)}
+	},
+	"domains": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "hostname": fmt.Sprintf("d%d-%s.example", n, uuid.NewString()[:8]), "kind": "custom",
+			"verification_token": "t"}
+	},
+	"domain_check_logs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "domain_id": fixedID(s, n, "domain"), "result": "{}"}
 	},
 	"orders": func(s uuid.UUID, n int) map[string]any {
 		return orderRow(s, n, uuid.New())
@@ -519,4 +565,8 @@ func orderPrereq(s uuid.UUID, n int) []Row {
 
 func themePrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"themes", map[string]any{"store_id": s, "id": fixedID(s, n, "theme"), "name": "T", "role": "unpublished", "source": "upload"}}}
+}
+
+func blogPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"blogs", map[string]any{"store_id": s, "id": fixedID(s, n, "blog"), "title": "B", "handle": fmt.Sprintf("pb-%d", n)}}}
 }

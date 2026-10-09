@@ -18,11 +18,11 @@ import (
 	"github.com/redis/go-redis/v9"
 	"rsc.io/qr"
 
-	"github.com/ecom-platform/ecom/internal/identity/identitydb"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/identity/identitydb"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
 // MFA methods offered at the second-factor step.
@@ -201,7 +201,7 @@ func (s *Service) BeginTOTP(ctx context.Context, sess Session) (TOTPSetup, error
 		return TOTPSetup{}, errs.Internal(err)
 	}
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer: "ecom", AccountName: u.Email, Period: totpPeriod, Digits: otp.DigitsSix,
+		Issuer: "Sooquna", AccountName: u.Email, Period: totpPeriod, Digits: otp.DigitsSix,
 		Algorithm: otp.AlgorithmSHA1, SecretSize: 20,
 	})
 	if err != nil {

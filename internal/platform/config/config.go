@@ -23,12 +23,12 @@ const (
 
 // Common is configuration shared by every binary.
 type Common struct {
-	Env       Env    `env:"ECOM_ENV" envDefault:"local"`
+	Env       Env    `env:"SOOQUNA_ENV" envDefault:"local"`
 	LogLevel  string `env:"LOG_LEVEL" envDefault:"info"`
 	LogFormat string `env:"LOG_FORMAT" envDefault:"json"` // json | text
 
-	DatabaseURL string `env:"DATABASE_URL,required"` // ecom_app role (RLS enforced)
-	// ecom_platform role (BYPASSRLS) for global tables; optional, only binaries
+	DatabaseURL string `env:"DATABASE_URL,required"` // sooquna_app role (RLS enforced)
+	// sooquna_platform role (BYPASSRLS) for global tables; optional, only binaries
 	// that touch global tables configure it.
 	PlatformDatabaseURL string `env:"DATABASE_PLATFORM_URL"`
 	ValkeyURL           string `env:"VALKEY_URL,required"`
@@ -50,7 +50,7 @@ func (c Common) Validate() error {
 	switch c.Env {
 	case EnvLocal, EnvTest, EnvStaging, EnvProduction:
 	default:
-		errs = append(errs, fmt.Errorf("ECOM_ENV: unknown environment %q", c.Env))
+		errs = append(errs, fmt.Errorf("SOOQUNA_ENV: unknown environment %q", c.Env))
 	}
 	if _, err := c.SlogLevel(); err != nil {
 		errs = append(errs, fmt.Errorf("LOG_LEVEL: %w", err))

@@ -20,15 +20,15 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/notify/notifydb"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/events"
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/mailer"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/notify/notifydb"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/events"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/mailer"
 )
 
 //go:embed locales/*.json
@@ -202,7 +202,7 @@ func severityOf(typ string) string {
 
 func (s *Service) info(ctx context.Context, storeID uuid.UUID) (StoreInfo, error) {
 	if s.stores == nil {
-		return StoreInfo{Name: "ecom", Locale: "en"}, nil
+		return StoreInfo{Name: "Sooquna", Locale: "en"}, nil
 	}
 	return s.stores.Info(ctx, storeID)
 }

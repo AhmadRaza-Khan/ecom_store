@@ -19,7 +19,7 @@ try {
   const p = new URLSearchParams(location.search);
   const utm = Object.fromEntries([...p].filter(([k]) => k.startsWith("utm_")));
   if (Object.keys(utm).length || p.get("ref"))
-    sessionStorage.setItem("ecom.attribution", JSON.stringify({ utm, ref: p.get("ref") ?? "", landing_url: location.href }));
+    sessionStorage.setItem("sooquna.attribution", JSON.stringify({ utm, ref: p.get("ref") ?? "", landing_url: location.href }));
 } catch { /* storage unavailable */ }
 
 const queryClient = new QueryClient({

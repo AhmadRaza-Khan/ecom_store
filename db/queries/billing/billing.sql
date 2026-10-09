@@ -1,4 +1,4 @@
--- Platform billing (ecom_platform pool).
+-- Platform billing (sooquna_platform pool).
 
 -- name: GetPlanByKey :one
 SELECT * FROM plans WHERE key = $1;

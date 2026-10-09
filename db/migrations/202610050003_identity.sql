@@ -1,5 +1,5 @@
 -- Platform identity realm (specs 01 §5). Global tables: no store_id, no RLS.
--- Only ecom_platform may access them; the app role is revoked below.
+-- Only sooquna_platform may access them; the app role is revoked below.
 
 -- +goose Up
 CREATE TYPE user_status AS ENUM ('active', 'suspended', 'deleted');
@@ -69,7 +69,7 @@ CREATE TABLE user_recovery_codes (
 );
 CREATE INDEX user_recovery_codes_user_id_idx ON user_recovery_codes (user_id) WHERE used_at IS NULL;
 
--- Login sessions on accounts.ecom.com. The cookie holds a random token; only its
+-- Login sessions on accounts.sooquna.com. The cookie holds a random token; only its
 -- SHA-256 is stored. OAuth tokens carry the session id as `sid`.
 CREATE TABLE user_sessions (
   id            uuid PRIMARY KEY,
@@ -118,7 +118,7 @@ CREATE TABLE login_attempts (
 ) PARTITION BY RANGE (created_at);
 CREATE INDEX login_attempts_email_created_idx ON login_attempts (email, created_at);
 
--- Partition maintenance runs from the worker (ecom_platform), which does not own
+-- Partition maintenance runs from the worker (sooquna_platform), which does not own
 -- the table, so it goes through these narrow SECURITY DEFINER functions.
 -- +goose StatementBegin
 -- Creates monthly partitions from the month of `from_month` for `months` months.
@@ -162,12 +162,12 @@ $$;
 -- +goose StatementEnd
 
 REVOKE ALL ON FUNCTION ensure_login_attempt_partitions(date, int), drop_old_login_attempt_partitions(int) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ensure_login_attempt_partitions(date, int), drop_old_login_attempt_partitions(int) TO ecom_platform;
+GRANT EXECUTE ON FUNCTION ensure_login_attempt_partitions(date, int), drop_old_login_attempt_partitions(int) TO sooquna_platform;
 
 SELECT ensure_login_attempt_partitions((now() - interval '1 month')::date, 4);
 
 REVOKE ALL ON users, user_passwords, user_identities, user_mfa_totp, user_webauthn_credentials,
-  user_recovery_codes, user_sessions, auth_tokens, login_attempts FROM ecom_app, ecom_readonly;
+  user_recovery_codes, user_sessions, auth_tokens, login_attempts FROM sooquna_app, sooquna_readonly;
 
 -- +goose Down
 DROP TABLE login_attempts;

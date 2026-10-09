@@ -18,17 +18,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/discounts"
-	"github.com/ecom-platform/ecom/internal/inventory"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/money"
-	"github.com/ecom-platform/ecom/internal/shipping"
-	"github.com/ecom-platform/ecom/internal/tax"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/tax"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 type Config struct {

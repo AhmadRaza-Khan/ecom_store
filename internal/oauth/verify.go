@@ -15,9 +15,9 @@ import (
 	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/otel"
 )
 
 var errInvalidToken = errors.New("oauth: invalid token")
@@ -61,7 +61,7 @@ func verifyWith(ctx context.Context, keys *KeyManager, issuer, token string, che
 	return c, nil
 }
 
-// Principal is the authenticated caller of api.ecom.com.
+// Principal is the authenticated caller of api.sooquna.com.
 type Principal struct {
 	Subject   string
 	UserID    uuid.UUID // zero for client_credentials (custom app) tokens
@@ -87,7 +87,7 @@ func WithPrincipal(ctx context.Context, p Principal) context.Context {
 	return context.WithValue(ctx, principalKey{}, p)
 }
 
-// Verifier validates access tokens for a resource server (api.ecom.com).
+// Verifier validates access tokens for a resource server (api.sooquna.com).
 type Verifier struct {
 	keys     *KeyManager
 	issuer   string
@@ -135,19 +135,19 @@ func (v *Verifier) Authenticate(scopes ...string) func(http.Handler) http.Handle
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 			if !ok || raw == "" {
-				w.Header().Set("WWW-Authenticate", `Bearer realm="ecom"`)
+				w.Header().Set("WWW-Authenticate", `Bearer realm="sooquna"`)
 				httpx.WriteError(w, r, errs.Unauthenticated("missing_token", "Authentication required."))
 				return
 			}
 			p, err := v.Verify(r.Context(), strings.TrimSpace(raw))
 			if err != nil {
-				w.Header().Set("WWW-Authenticate", `Bearer realm="ecom", error="invalid_token"`)
+				w.Header().Set("WWW-Authenticate", `Bearer realm="sooquna", error="invalid_token"`)
 				httpx.WriteError(w, r, errs.Unauthenticated("invalid_token", "The access token is invalid or expired."))
 				return
 			}
 			for _, sc := range scopes {
 				if !p.HasScope(sc) {
-					w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer realm="ecom", error="insufficient_scope", scope=%q`, strings.Join(scopes, " ")))
+					w.Header().Set("WWW-Authenticate", fmt.Sprintf(`Bearer realm="sooquna", error="insufficient_scope", scope=%q`, strings.Join(scopes, " ")))
 					httpx.WriteError(w, r, errs.Forbidden("insufficient_scope", "The access token lacks a required scope."))
 					return
 				}
@@ -173,7 +173,7 @@ func RequireRecentAuth(maxAge time.Duration, requireMFA bool) func(http.Handler)
 			mfa := !requireMFA || slices.Contains(p.AMR, "mfa")
 			if !fresh || !mfa {
 				w.Header().Set("WWW-Authenticate", fmt.Sprintf(
-					`Bearer realm="ecom", error="insufficient_user_authentication", error_description="Re-authentication required", max_age=%s`,
+					`Bearer realm="sooquna", error="insufficient_user_authentication", error_description="Re-authentication required", max_age=%s`,
 					strconv.Itoa(int(maxAge.Seconds()))))
 				httpx.WriteError(w, r, errs.Unauthenticated("step_up_required", "Please confirm your identity to continue."))
 				return

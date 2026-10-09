@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/osteele/liquid"
 
-	"github.com/ecom-platform/ecom/internal/media/mediaproc"
+	"github.com/sooquna/sooquna/internal/media/mediaproc"
 )
 
 func esc(s string) string { return template.HTMLEscapeString(s) }
@@ -641,6 +641,8 @@ func addFilters(e *liquid.Engine) {
 	reg("font_face", func(v any, st *state, _ ...any) any { return html("") })
 	reg("font_url", func(v any, st *state) string { return "" })
 	reg("font_modify", func(v any, _ ...any) any { return v })
+
+	e.RegisterFilter("__loop", guardLoop)
 
 	// --- blank / empty (see preprocess) ---
 	reg("__blank", func(v any) bool { return isEmpty(v, true) })

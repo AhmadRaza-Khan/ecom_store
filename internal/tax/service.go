@@ -16,17 +16,17 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/money"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
-	"github.com/ecom-platform/ecom/internal/tax/taxdb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/tax/taxdb"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 // GCC countries always appear in the settings list (specs 15 seeds them).

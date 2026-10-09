@@ -15,17 +15,17 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/customers/customersdb"
-	"github.com/ecom-platform/ecom/internal/platform/csvx"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/shell"
-	"github.com/ecom-platform/ecom/internal/shell/shelldb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/customers/customersdb"
+	"github.com/sooquna/sooquna/internal/platform/csvx"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/shell"
+	"github.com/sooquna/sooquna/internal/shell/shelldb"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 const (

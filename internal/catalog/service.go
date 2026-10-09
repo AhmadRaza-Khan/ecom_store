@@ -19,15 +19,15 @@ import (
 	"github.com/microcosm-cc/bluemonday"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/catalog/catalogdb"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/money"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog/catalogdb"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 // Limits (specs 08 §1-2).
@@ -72,15 +72,39 @@ type VariantRef struct {
 
 type Service struct {
 	tdb    *db.TenantDB
-	pool   *pgxpool.Pool // ecom_platform: global scheduled-publish sweep
+	pool   *pgxpool.Pool // sooquna_platform: global scheduled-publish sweep
 	jobs   *jobs.Client
 	rc     redis.Cmdable
 	events outbox.Emitter
 	media  *media.Service
 	log    *slog.Logger
 
-	mu        sync.RWMutex
-	inventory InventoryHooks
+	mu         sync.RWMutex
+	inventory  InventoryHooks
+	redirector Redirector
+}
+
+// Redirector keeps old URLs working when a handle changes (module 21).
+type Redirector interface {
+	AutoRedirect(ctx context.Context, tx db.TenantTx, from, to string) error
+}
+
+// SetRedirector wires module 21.
+func (s *Service) SetRedirector(r Redirector) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.redirector = r
+}
+
+// handleMoved leaves a redirect from the old URL to the new one.
+func (s *Service) handleMoved(ctx context.Context, tx db.TenantTx, prefix, from, to string) error {
+	s.mu.RLock()
+	r := s.redirector
+	s.mu.RUnlock()
+	if r == nil || from == to {
+		return nil
+	}
+	return r.AutoRedirect(ctx, tx, prefix+from, prefix+to)
 }
 
 func NewService(tdb *db.TenantDB, pool *pgxpool.Pool, jc *jobs.Client, rc redis.Cmdable, ms *media.Service, log *slog.Logger) *Service {

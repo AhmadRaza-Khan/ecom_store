@@ -41,6 +41,9 @@ const themesAr: Record<keyof typeof themesEn, string> = {
   "themes.code_editor_soon": "محرر الكود قادم قريباً. نزّل القالب لتعديل ملفاته.",
   "themes.dev_title": "تبني قالبك الخاص؟",
   "themes.dev_body": "تتبع القوالب نظام Online Store 2.0: قوالب Liquid وقوالب JSON وأقسام وكتل. نزّل «ساحل» كنقطة بداية وارفع ملف zip الخاص بك.",
+  "themes.errors_title": "أخطاء القالب ({n})",
+  "themes.errors_clear": "مسح",
+  "themes.errors_hint": "واجه متجرك المنشور أخطاء Liquid هذه خلال آخر 7 أيام. يرى المتسوقون باقي الصفحة؛ ويُحذف الجزء المعطّل.",
 };
 
 export default themesAr;

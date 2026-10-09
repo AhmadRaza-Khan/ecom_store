@@ -17,20 +17,20 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/billing"
-	"github.com/ecom-platform/ecom/internal/billing/billingdb"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/money"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/billing/billingdb"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 var (
@@ -49,7 +49,7 @@ type Orgs interface {
 }
 
 type Config struct {
-	StorefrontDomain  string // myecom.com: stores live at {handle}.{StorefrontDomain}
+	StorefrontDomain  string // sooquna.store: stores live at {handle}.{StorefrontDomain}
 	AdminURL          string
 	TrialAllowsLaunch bool // business switch (specs 06 §5)
 	// StorefrontPort is appended to storefront links when set (local dev
@@ -89,6 +89,19 @@ func (s *Service) StorefrontHost(handle string) string { return handle + "." + s
 // StorefrontURL is the link merchants open (with the dev port when set).
 func (s *Service) StorefrontURL(handle string) string {
 	return StorefrontURLFor(s.cfg.StorefrontDomain, s.cfg.StorefrontPort, handle)
+}
+
+// PrimaryURL is the storefront at its primary domain (a connected custom
+// domain once one is primary, 22), else the platform subdomain.
+func (s *Service) PrimaryURL(primaryHost, handle string) string {
+	if primaryHost == "" {
+		return s.StorefrontURL(handle)
+	}
+	u := "https://" + primaryHost
+	if s.cfg.StorefrontPort != "" {
+		u += ":" + s.cfg.StorefrontPort
+	}
+	return u
 }
 
 // StorefrontURLFor builds https://{handle}.{domain}[:port] (processes
@@ -227,6 +240,17 @@ func (s *Service) insertStore(ctx context.Context, storeID uuid.UUID, handle, na
 			if err := s.billing.CanStartTrial(ctx, billingdb.New(tx), orgID); err != nil {
 				return err
 			}
+		}
+		// An old handle another store renamed away from stays reserved
+		// (it redirects for 90 days, specs 22 §1); expired ones are freed.
+		var reservedHost bool
+		if err := tx.QueryRow(ctx, `WITH gone AS (DELETE FROM domains_index WHERE hostname = $1 AND expires_at <= now())
+			SELECT EXISTS (SELECT 1 FROM domains_index WHERE hostname = $1 AND (expires_at IS NULL OR expires_at > now()))`,
+			s.StorefrontHost(handle)).Scan(&reservedHost); err != nil {
+			return err
+		}
+		if reservedHost {
+			return ErrHandleTaken
 		}
 		q := storedb.New(tx)
 		if _, err := q.InsertStore(ctx, storedb.InsertStoreParams{
@@ -425,6 +449,9 @@ func (s *Service) UpdateGeneral(ctx context.Context, in General) (General, error
 		return audit.Write(ctx, tx, audit.Entry{Action: "store.settings_updated", ResourceType: "store", ResourceID: id.String(),
 			Changes: audit.Diff(before, after)})
 	})
+	if err == nil {
+		_ = s.purgeStorefront(ctx, id)
+	}
 	if err != nil {
 		return General{}, wrap(err)
 	}

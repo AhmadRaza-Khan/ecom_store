@@ -59,6 +59,18 @@ const DraftOrderEditor = lazyRouteComponent(() => import("./routes/orders/DraftO
 const AbandonedCheckoutList = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutList");
 const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutDetail");
 const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
+const DomainsSettings = lazyRouteComponent(() => import("./routes/settings/Domains"), "DomainsSettings");
+const PoliciesSettings = lazyRouteComponent(() => import("./routes/settings/Policies"), "PoliciesSettings");
+const PageList = lazyRouteComponent(() => import("./routes/online-store/Pages"), "PageList");
+const PageEditor = lazyRouteComponent(() => import("./routes/online-store/Pages"), "PageEditor");
+const PreferencesPage = lazyRouteComponent(() => import("./routes/online-store/Preferences"), "PreferencesPage");
+const ArticleList = lazyRouteComponent(() => import("./routes/content/BlogPosts"), "ArticleList");
+const ArticleEditor = lazyRouteComponent(() => import("./routes/content/BlogPosts"), "ArticleEditor");
+const CommentList = lazyRouteComponent(() => import("./routes/content/BlogPosts"), "CommentList");
+const MenuList = lazyRouteComponent(() => import("./routes/content/Menus"), "MenuList");
+const MenuEditor = lazyRouteComponent(() => import("./routes/content/Menus"), "MenuEditor");
+const RedirectList = lazyRouteComponent(() => import("./routes/content/Redirects"), "RedirectList");
+const FormSubmissions = lazyRouteComponent(() => import("./routes/content/FormSubmissions"), "FormSubmissions");
 const root = createRootRoute({ component: Outlet });
 const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store | typeof settings = root) =>
   createRoute({ getParentRoute: () => parent, path, component });
@@ -93,6 +105,13 @@ const routeTree = root.addChildren([
     r("/content/metaobjects", MetaobjectsIndex, store),
     r("/content/metaobjects/$type", MetaobjectEntries, store),
     r("/content/files", FilesSettings, store),
+    r("/content/menus", MenuList, store),
+    r("/content/menus/redirects", RedirectList, store),
+    r("/content/menus/$menuId", MenuEditor, store),
+    r("/content/blog-posts", ArticleList, store),
+    r("/content/blog-posts/comments", CommentList, store),
+    r("/content/blog-posts/$articleId", ArticleEditor, store),
+    r("/content/forms", FormSubmissions, store),
     createRoute({ getParentRoute: () => store, path: "/settings/files", beforeLoad: ({ params }) => { throw redirect({ to: "/store/$handle/content/files", params }); } }),
     createRoute({ getParentRoute: () => store, path: "/customers/privacy", beforeLoad: ({ params }) => { throw redirect({ to: "/store/$handle/settings/customer-privacy", params }); } }),
     settings.addChildren([
@@ -110,6 +129,8 @@ const routeTree = root.addChildren([
       r("/locations", LocationsSettings, settings),
       r("/locations/$locationId", LocationDetail, settings),
       r("/inventory", InventorySettings, settings),
+      r("/domains", DomainsSettings, settings),
+      r("/policies", PoliciesSettings, settings),
       r("/notifications", NotificationSettings, settings),
       r("/custom-data", CustomDataSettings, settings),
       r("/customer-privacy", PrivacyRequests, settings),
@@ -131,6 +152,9 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
     r("/online-store/themes", ThemesPage, store),
+    r("/online-store/pages", PageList, store),
+    r("/online-store/pages/$pageId", PageEditor, store),
+    r("/online-store/preferences", PreferencesPage, store),
     r("/orders", OrderList, store),
     r("/orders/$orderId", OrderDetail, store),
     createRoute({ getParentRoute: () => store, path: "/orders/$orderId/fulfill", component: FulfillOrder,

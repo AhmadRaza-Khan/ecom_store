@@ -8,9 +8,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/osteele/liquid"
 
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/theme"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 // compiled is one theme version prepared for rendering: parsed templates

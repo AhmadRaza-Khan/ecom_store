@@ -7,10 +7,10 @@ node_modules/
 dist/
 .DS_Store
 .idea/
-/ecom-specs/
+/sooquna-specs/
 # Binaries from `go build ./cmd/<name>` run at the repo root (use `make build` -> ./bin).
 /api
 /worker
 /storefront
 /migrate
-/ecomctl
+/sooqunactl

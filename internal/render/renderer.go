@@ -1,6 +1,7 @@
 package render
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -13,32 +14,38 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/checkout"
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/media/mediaproc"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/theme"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/media/mediaproc"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 type Config struct {
-	// MediaBaseURL is the image transform host (https://cdn.ecomstatic.com).
+	// MediaBaseURL is the image transform host (https://cdn.sooquna-cdn.com).
 	MediaBaseURL string
 	Signer       mediaproc.Signer
 	Argon2       identity.Argon2Params
 	IPSource     httpx.ClientIPSource
+	// AdminURL may frame the storefront (theme editor, module 20).
+	AdminURL string
+	// PublicPort is added to redirects to the primary domain (dev: 8443).
+	PublicPort string
 }
 
 type Renderer struct {
@@ -50,21 +57,24 @@ type Renderer struct {
 	customers *customers.Service
 	hasher    *identity.Hasher
 	limiter   *ratelimit.Limiter
+	content   *content.Service
+	rc        redis.Cmdable
+	gates     gates
 	cache     themeCache
 	log       *slog.Logger
 }
 
-func New(cfg Config, tdb *db.TenantDB, themes *theme.Service, ms *media.Service, co *checkout.Service, cust *customers.Service,
+func New(cfg Config, tdb *db.TenantDB, rc redis.Cmdable, themes *theme.Service, ms *media.Service, co *checkout.Service, cust *customers.Service,
 	limiter *ratelimit.Limiter, log *slog.Logger) *Renderer {
 	if co != nil {
 		co.SetThemedCart(true)
 	}
-	return &Renderer{cfg: cfg, tdb: tdb, themes: themes, media: ms, checkout: co, customers: cust, hasher: identity.NewHasher(cfg.Argon2), limiter: limiter,
+	return &Renderer{cfg: cfg, tdb: tdb, themes: themes, media: ms, checkout: co, customers: cust, hasher: identity.NewHasher(cfg.Argon2), limiter: limiter, rc: rc,
 		cache: themeCache{m: map[uuid.UUID]*compiled{}}, log: log}
 }
 
 const (
-	previewCookie  = "ecom_preview_theme"
+	previewCookie  = "sooquna_preview_theme"
 	passwordCookie = "storefront_digest"
 )
 
@@ -76,9 +86,17 @@ func (r *Renderer) Routes(rt chi.Router) {
 	rt.Get("/collections", r.page("list-collections", r.prepListCollections))
 	rt.Get("/collections/{handle}", r.page("collection", r.prepCollection))
 	rt.Get("/collections/{handle}/products/{product}", r.productRoute)
-	rt.Get("/search", r.page("search", r.prepSearch))
-	rt.Get("/search/suggest.json", r.httpSuggest)
-	rt.Get("/search/suggest", r.page("search", r.prepSuggest))
+	rt.Get("/blogs/{blog}", func(w http.ResponseWriter, req *http.Request) {
+		if h, ok := strings.CutSuffix(chi.URLParam(req, "blog"), ".atom"); ok {
+			r.httpAtom(w, req, h)
+			return
+		}
+		r.page("blog", r.prepBlog)(w, req)
+	})
+	r.contentRoutes(rt)
+	rt.Get("/search", r.limited(r.page("search", r.prepSearch)))
+	rt.Get("/search/suggest.json", r.limited(r.httpSuggest))
+	rt.Get("/search/suggest", r.limited(r.page("search", r.prepSuggest)))
 	rt.Get("/cart", r.page("cart", r.prepCart))
 	rt.Get("/custom/{name}", r.page("custom_page", r.prepCustomPage))
 	rt.Get("/recommendations/products", r.page("product", r.prepRecommendations))
@@ -87,7 +105,7 @@ func (r *Renderer) Routes(rt chi.Router) {
 	rt.Post("/password", r.httpPassword)
 	rt.Post("/contact", r.httpContact)
 	rt.Get("/cdn/shop/t/{theme}/assets/{file}", r.httpAsset)
-	rt.Get("/robots.txt", r.httpRobots)
+	r.seoRoutes(rt)
 	rt.NotFound(r.page("404", r.prep404))
 }
 
@@ -106,12 +124,32 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			http.NotFound(w, req)
 			return
 		}
-		ctx, cancel := context.WithTimeout(req.Context(), 4*time.Second)
+		// Page cache first: a hit needs no database and no theme.
+		cacheable := r.rc != nil && cacheableRequest(req) && sc.StorefrontMode() == tenancy.StorefrontOpen
+		var key string
+		if cacheable {
+			var err error
+			if key, err = r.pageKey(req.Context(), sc, req); err != nil {
+				cacheable = false
+			} else if p, hit := r.cacheGet(req.Context(), key); hit {
+				r.write(w, sc, pageType, p.status, p.ctype, p.body, true, "HIT")
+				return
+			}
+		}
+		release, err := r.gates.acquire(req.Context(), sc.ID)
+		if err != nil {
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, "This store is very busy. Please try again in a moment.", http.StatusServiceUnavailable)
+			return
+		}
+		defer release()
+		ctx, cancel := context.WithTimeout(req.Context(), 2*renderBudget)
 		defer cancel()
 		var out []byte
 		var status int
 		var ctype = "text/html; charset=utf-8"
-		err := r.tdb.WithStore(ctx, sc.ID, func(tx db.TenantTx) error {
+		shareable := cacheable
+		err = r.tdb.WithStore(ctx, sc.ID, func(tx db.TenantTx) error {
 			st, err := r.newState(ctx, tx, req, sc, w)
 			if err != nil {
 				return err
@@ -120,6 +158,21 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			if pageType != "password" && st.locked() {
 				http.Redirect(w, req, st.rootURL()+"/password", http.StatusFound)
 				return errHandled
+			}
+			if st.preview || st.shopSettings().passwordProtected {
+				shareable = false // personal (preview) or not public yet
+			}
+			// "Force redirect even if the page exists" (21 §4).
+			if target, kind, ok := content.LookupRedirect(ctx, tx, req.URL.Path, req.URL.RawQuery, true); ok {
+				http.Redirect(w, req, target, kind) //nolint:gosec // the merchant's own redirect
+				return errHandled
+			}
+			if prefs := st.prefs(); len(prefs.BlockedCountries) > 0 {
+				shareable = false // depends on the visitor's country
+				if c := strings.ToUpper(req.Header.Get("CF-IPCountry")); c != "" && slices.Contains(prefs.BlockedCountries, c) {
+					status, out = http.StatusForbidden, []byte(blockedPage(st))
+					return nil
+				}
 			}
 			if status, err = prep(st, w); err != nil {
 				return err
@@ -132,6 +185,8 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			tpl := st.templatePath(st.templateName, st.templateSuffix)
 			var content string
 			switch {
+			case st.policyHTML != "":
+				content, st.layout = st.policyHTML, "theme"
 			case strings.HasPrefix(st.templateName, "custom_pages/"):
 				st.layout = "theme"
 				if c := st.c.schema(st.templateName); c.Layout != nil && (*c.Layout == "none" || *c.Layout == "false") {
@@ -141,6 +196,8 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 				if err != nil {
 					content += st.errorHTML(st.templateName, err)
 				}
+			case tpl == "" && builtinTemplates[st.templateName]:
+				content, st.layout = st.builtinTemplate(), "theme"
 			case tpl == "":
 				content = st.errorHTML("templates/"+st.templateName, fmt.Errorf("the theme has no %s template", st.templateName))
 				st.layout = "theme"
@@ -153,6 +210,9 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			page := st.renderLayout(content)
 			if st.previewing() {
 				page = injectBeforeBody(page, previewBar(st))
+			}
+			if err := ctx.Err(); err != nil {
+				return fmt.Errorf("render took too long: %w", err)
 			}
 			out = []byte(page)
 			return nil
@@ -169,17 +229,42 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			http.Error(w, "This page is too large.", http.StatusInternalServerError)
 			return
 		}
-		h := w.Header()
-		h.Set("Content-Type", ctype)
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		h.Set("Cache-Control", "private, no-cache") // page cache: module 17
 		if status == 0 {
 			status = http.StatusOK
 		}
-		w.WriteHeader(status)
-		_, _ = w.Write(out)
+		if shareable && (status == http.StatusOK || status == http.StatusNotFound) {
+			r.cacheSet(context.WithoutCancel(req.Context()), key, cachedPage{status: status, ctype: ctype, body: out})
+		} else {
+			shareable = false
+		}
+		r.write(w, sc, pageType, status, ctype, out, shareable, "MISS")
 	}
+}
+
+// noindexPages are never in search results (specs 17 §6).
+var noindexPages = map[string]bool{"search": true, "cart": true, "password": true, "404": true}
+
+// write sends a page with the storefront's security and caching headers.
+func (r *Renderer) write(w http.ResponseWriter, sc tenancy.StoreContext, pageType string, status int, ctype string, body []byte, shared bool, cacheState string) {
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	h.Set("Permissions-Policy", "camera=(), microphone=(), browsing-topics=()")
+	// Themes run merchant JS, so scripts aren't restricted; framing (only the
+	// admin's theme editor), plugins and <base> hijacks are.
+	frame := "'self'"
+	if r.cfg.AdminURL != "" {
+		frame += " " + strings.TrimRight(r.cfg.AdminURL, "/")
+	}
+	h.Set("Content-Security-Policy", "frame-ancestors "+frame+"; object-src 'none'; base-uri 'self'; upgrade-insecure-requests")
+	if noindexPages[pageType] || sc.StorefrontMode() != tenancy.StorefrontOpen {
+		h.Set("X-Robots-Tag", "noindex")
+	}
+	h.Set("X-Cache", cacheState)
+	cacheHeaders(h, shared, sc.ID.String())
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
 }
 
 func sectionIDs(req *http.Request) []string {
@@ -319,10 +404,20 @@ func (st *state) langOf() string {
 }
 
 func (st *state) rootURL() string {
-	if st.lang != st.c.defaultLang && st.lang != strings.ToLower(st.sc.PrimaryLocale) {
+	if st.lang != st.primaryLang() {
 		return "/" + st.lang
 	}
 	return ""
+}
+
+// primaryLang is the language served without a URL prefix: the store's
+// primary language when the theme has it, else the theme's default. Every
+// other language lives under /{lang}.
+func (st *state) primaryLang() string {
+	if l := strings.ToLower(st.sc.PrimaryLocale); st.c.locales[l] != nil {
+		return l
+	}
+	return st.c.defaultLang
 }
 
 func (st *state) origin() string {
@@ -418,17 +513,29 @@ func (st *state) finishGlobals() {
 		"money_format": "{{amount}} " + st.sc.Currency, "money_with_currency_format": "{{amount}} " + st.sc.Currency,
 		"locale": st.lang, "description": "", "enabled_payment_types": s.paymentTypes, "policies": []any{},
 		"customer_accounts_enabled": true, "customer_accounts_optional": true, "id": st.sc.ID.String(), "brand": s.brand,
-		"published_locales": st.languages(), "password_message": st.translate("general.password_page.default_message", "")})
+		"published_locales": st.languages(), "password_message": st.prefs().PasswordMessage})
 	shop.lazy = func(k string) (any, bool) {
-		if k == "metafields" {
+		switch k {
+		case "metafields":
 			return st.l.metafields("store", st.sc.ID), true
+		case "policies":
+			return st.l.policies(), true
+		case "refund_policy", "privacy_policy", "terms_of_service", "shipping_policy", "contact_information", "legal_notice":
+			want := map[string]string{"refund_policy": "refund", "privacy_policy": "privacy", "terms_of_service": "terms", "shipping_policy": "shipping",
+				"contact_information": "contact", "legal_notice": "legal"}[k]
+			for _, p := range st.l.policies() {
+				if p.(*Obj).Str("kind") == want {
+					return p, true
+				}
+			}
+			return nil, true
 		}
 		return nil, false
 	}
 	g["shop"] = shop
 	g["settings"] = st.l.settingsObj(st.c.settingsDefs, st.c.settings)
 	root := st.rootURL()
-	locale := map[string]any{"iso_code": st.lang, "name": langName(st.lang), "endonym_name": langName(st.lang), "primary": st.lang == st.c.defaultLang,
+	locale := map[string]any{"iso_code": st.lang, "name": langName(st.lang), "endonym_name": langName(st.lang), "primary": st.lang == st.primaryLang(),
 		"root_url": root + "/", "direction": map[bool]string{true: "rtl", false: "ltr"}[strings.HasPrefix(st.lang, "ar")]}
 	g["request"] = map[string]any{"host": st.req.Host, "path": st.req.URL.Path, "origin": origin, "locale": locale, "page_type": st.pageType,
 		"design_mode": false, "visual_preview_mode": false}
@@ -442,7 +549,7 @@ func (st *state) finishGlobals() {
 	available := make([]any, 0, len(langs))
 	for _, l := range langs {
 		available = append(available, map[string]any{"iso_code": l, "name": langName(l.(string)), "endonym_name": langName(l.(string)),
-			"primary": l == st.c.defaultLang, "root_url": map[bool]string{true: "/", false: "/" + l.(string)}[l == st.c.defaultLang]})
+			"primary": l == st.primaryLang(), "root_url": map[bool]string{true: "/", false: "/" + l.(string)}[l == st.primaryLang()]})
 	}
 	country := map[string]any{"iso_code": st.sc.Country, "name": st.sc.Country, "currency": map[string]any{"iso_code": st.sc.Currency, "symbol": st.sc.Currency}}
 	g["localization"] = map[string]any{"language": locale, "available_languages": nonNil(available), "country": country,
@@ -474,20 +581,50 @@ func (st *state) finishGlobals() {
 		}
 		return p, true
 	}}
-	g["pages"] = &Obj{kind: "pages", fields: map[string]any{}}
-	g["blogs"] = &Obj{kind: "blogs", fields: map[string]any{}}
+	g["pages"] = &Obj{kind: "pages", fields: map[string]any{}, lazy: func(k string) (any, bool) {
+		p, _, err := st.l.pageByHandle(k)
+		if err != nil || p == nil {
+			return nil, false
+		}
+		return p, true
+	}}
+	g["blogs"] = &Obj{kind: "blogs", fields: map[string]any{}, lazy: func(k string) (any, bool) {
+		b, err := st.l.blogByHandle(k)
+		if err != nil || b == nil {
+			return nil, false
+		}
+		return st.l.blogObj(b, ""), true
+	}}
+	prefs := st.prefs()
+	if st.pageType == "index" {
+		if prefs.HomeTitle != "" {
+			g["page_title"] = prefs.HomeTitle
+		}
+		if prefs.HomeDescription != "" {
+			g["page_description"] = prefs.HomeDescription
+		}
+	}
+	if _, ok := g["page_image"]; !ok && prefs.ShareImageAssetID != nil {
+		if img := st.l.imageObj(*prefs.ShareImageAssetID, st.sc.Name, 1); img != nil {
+			g["page_image"] = img
+		}
+	}
 	g["cart"] = st.cartObj()
 	g["customer"] = st.customerObj()
 	g["theme"] = map[string]any{"id": st.c.id.String(), "name": st.c.name, "role": st.role}
 	g["template"] = newObj("template", st.templateName, map[string]any{"name": st.templateName, "suffix": nilIfEmpty(st.templateSuffix),
 		"directory": nil})
-	g["powered_by_link"] = html(`<a target="_blank" rel="nofollow" href="https://ecom.com">Powered by ecom</a>`)
+	g["powered_by_link"] = html(`<a target="_blank" rel="nofollow" href="https://sooquna.com">Powered by Sooquna</a>`)
 	g["current_page"] = max(1, atoi(st.query("page")))
 	if _, ok := g["page_title"]; !ok {
 		g["page_title"] = st.sc.Name
 	}
 	if _, ok := g["canonical_url"]; !ok {
 		g["canonical_url"] = origin + st.req.URL.Path
+	}
+	// Paginated pages are their own canonical (page 2 isn't page 1).
+	if p := atoi(st.query("page")); p > 1 {
+		g["canonical_url"] = str(g["canonical_url"]) + "?page=" + strconv.Itoa(p)
 	}
 	if _, ok := g["page_description"]; !ok {
 		g["page_description"] = ""
@@ -497,7 +634,7 @@ func (st *state) finishGlobals() {
 func (st *state) languages() []any {
 	var out []any
 	for l := range st.c.locales {
-		if l == st.c.defaultLang {
+		if l == st.primaryLang() {
 			out = append([]any{l}, out...)
 		} else {
 			out = append(out, l)
@@ -588,7 +725,7 @@ func (st *state) customerObj() any {
 
 // ---------- page preparation ----------
 
-func (r *Renderer) prepIndex(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prepIndex(st *state, w http.ResponseWriter) (int, error) {
 	st.globals["page_title"] = st.sc.Name
 	return 0, nil
 }
@@ -607,7 +744,7 @@ func (r *Renderer) productRoute(w http.ResponseWriter, req *http.Request) {
 	r.page("product", r.prepProduct)(w, req)
 }
 
-func (r *Renderer) prepProduct(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prepProduct(st *state, w http.ResponseWriter) (int, error) {
 	handle := chi.URLParam(st.req, "handle")
 	if p := chi.URLParam(st.req, "product"); p != "" {
 		handle = p
@@ -618,7 +755,7 @@ func (r *Renderer) prepProduct(st *state, _ http.ResponseWriter) (int, error) {
 		return 0, err
 	}
 	if p == nil {
-		return r.prep404(st, nil)
+		return r.prep404(st, w)
 	}
 	st.globals["product"] = p
 	st.templateSuffix = p.Str("template_suffix")
@@ -626,7 +763,7 @@ func (r *Renderer) prepProduct(st *state, _ http.ResponseWriter) (int, error) {
 		st.templateSuffix = v
 	}
 	st.globals["page_title"] = firstNonEmpty(p.Str("seo_title"), p.Str("title"))
-	st.globals["page_description"] = firstNonEmpty(p.Str("seo_description"), truncate(stripTags(str(p.Get("description"))), 160))
+	st.globals["page_description"] = firstNonEmpty(p.Str("seo_description"), metaDescription(stripTags(str(p.Get("description")))))
 	st.globals["canonical_url"] = st.origin() + p.Str("url")
 	st.globals["recommendations"] = st.recommendationsObj(p)
 	return 0, nil
@@ -670,7 +807,7 @@ func (r *Renderer) prepRecommendations(st *state, w http.ResponseWriter) (int, e
 	return 0, nil
 }
 
-func (r *Renderer) prepCollection(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prepCollection(st *state, w http.ResponseWriter) (int, error) {
 	handle := chi.URLParam(st.req, "handle")
 	var c *Obj
 	if handle == "all" {
@@ -682,22 +819,22 @@ func (r *Renderer) prepCollection(st *state, _ http.ResponseWriter) (int, error)
 		}
 	}
 	if c == nil {
-		return r.prep404(st, nil)
+		return r.prep404(st, w)
 	}
 	st.globals["collection"] = c
 	st.templateSuffix = c.Str("template_suffix")
 	st.globals["page_title"] = firstNonEmpty(c.Str("seo_title"), c.Str("title"))
-	st.globals["page_description"] = firstNonEmpty(c.Str("seo_description"), truncate(stripTags(str(c.Get("description"))), 160))
+	st.globals["page_description"] = firstNonEmpty(c.Str("seo_description"), metaDescription(stripTags(str(c.Get("description")))))
 	st.globals["canonical_url"] = st.origin() + c.Str("url")
 	return 0, nil
 }
 
-func (r *Renderer) prepListCollections(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prepListCollections(st *state, w http.ResponseWriter) (int, error) {
 	st.globals["page_title"] = st.translate("collections.general.title", "Collections")
 	return 0, nil
 }
 
-func (r *Renderer) prepSearch(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prepSearch(st *state, w http.ResponseWriter) (int, error) {
 	q := strings.TrimSpace(st.query("q"))
 	if len([]rune(q)) > 200 {
 		q = string([]rune(q)[:200])
@@ -746,7 +883,7 @@ func (r *Renderer) prepSuggest(st *state, w http.ResponseWriter) (int, error) {
 	return 0, nil
 }
 
-func (r *Renderer) prepCart(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prepCart(st *state, w http.ResponseWriter) (int, error) {
 	st.globals["page_title"] = st.translate("sections.cart.title", "Your cart")
 	return 0, nil
 }
@@ -762,13 +899,25 @@ func (r *Renderer) prepCustomPage(st *state, w http.ResponseWriter) (int, error)
 	st.pageType = "custom_page"
 	settings := st.l.settingsObj(schema.Settings, nil)
 	title := firstNonEmpty(schema.SEO["title"], schema.Name, name)
-	st.globals["custom_page"] = newObj("custom_page", title, map[string]any{"name": name, "title": title, "url": "/custom/" + name, "settings": settings})
+	st.globals["custom_page"] = newObj("custom_page", title, map[string]any{"name": name, "title": title, "url": st.rootURL() + "/custom/" + name, "settings": settings})
 	st.globals["page_title"] = title
 	st.globals["page_description"] = schema.SEO["description"]
 	return 0, nil
 }
 
-func (r *Renderer) prep404(st *state, _ http.ResponseWriter) (int, error) {
+func (r *Renderer) prep404(st *state, w http.ResponseWriter) (int, error) {
+	if w != nil {
+		handled, err := r.notFound(st, w)
+		if err != nil {
+			return 0, err
+		}
+		if handled {
+			return 0, errHandled
+		}
+		if st.pageType == "metaobject" {
+			return 0, nil
+		}
+	}
 	st.pageType, st.templateName, st.templateSuffix = "404", "404", ""
 	st.globals["page_title"] = st.translate("templates.404.title", "Page not found")
 	return http.StatusNotFound, nil
@@ -843,6 +992,31 @@ func (r *Renderer) httpContact(w http.ResponseWriter, req *http.Request) {
 		back = ref.Path
 	}
 	typ := req.PostForm.Get("form_type")
+	if typ == "contact" && r.content != nil {
+		ctx := req.Context()
+		fields := map[string]string{}
+		for k, v := range req.PostForm {
+			if name, ok := strings.CutPrefix(k, "contact["); ok && len(v) > 0 {
+				name = strings.TrimSuffix(name, "]")
+				switch name {
+				case "name", "email", "phone", "body", "website":
+				default:
+					fields[name] = v[0]
+				}
+			}
+		}
+		err := r.tdb.WithStore(ctx, sc.ID, func(tx db.TenantTx) error {
+			return r.content.SubmitContact(ctx, tx, content.ContactInput{Name: req.PostForm.Get("contact[name]"), Email: req.PostForm.Get("contact[email]"),
+				Phone: req.PostForm.Get("contact[phone]"), Body: req.PostForm.Get("contact[body]"), Fields: fields, PageURL: back,
+				IP: httpx.ClientIP(req, r.cfg.IPSource), Honey: req.PostForm.Get("contact[website]")})
+		})
+		q := "?form_type=contact&contact_posted=true#contact_form"
+		if err != nil {
+			q = "?form_type=contact&contact_error=email#contact_form"
+		}
+		http.Redirect(w, req, back+q, http.StatusSeeOther) //nolint:gosec // same-host path only
+		return
+	}
 	if typ != "customer" || r.customers == nil {
 		http.Redirect(w, req, back, http.StatusSeeOther) //nolint:gosec // same-host path only
 		return
@@ -911,13 +1085,6 @@ func (r *Renderer) httpAsset(w http.ResponseWriter, req *http.Request) {
 		return
 	}
 	_, _ = w.Write(b)
-}
-
-func (r *Renderer) httpRobots(w http.ResponseWriter, req *http.Request) {
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	//nolint:gosec // plain text, and the host matched a store's domain
-	_, _ = fmt.Fprintf(w, "User-agent: *\nDisallow: /cart\nDisallow: /checkout\nDisallow: /checkouts/\nDisallow: /account\nDisallow: /search\nDisallow: /password\nDisallow: /recommendations/\n\nSitemap: https://%s/sitemap.xml\n", req.Host)
 }
 
 // ---------- JSON endpoints ----------
@@ -1048,6 +1215,45 @@ func (r *Renderer) httpRecommendationsJSON(w http.ResponseWriter, req *http.Requ
 	})
 }
 
+// limited caps expensive endpoints (search) per visitor and store (specs 17 §8).
+func (r *Renderer) limited(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, req *http.Request) {
+		if r.limiter != nil {
+			if sc, ok := tenancy.FromContext(req.Context()); ok {
+				key := "sf_search:" + sc.ID.String() + ":" + httpx.ClientIP(req, r.cfg.IPSource).String()
+				if res, err := r.limiter.Allow(req.Context(), key, ratelimit.PerMinute(60, 30)); err == nil && !res.Allowed {
+					w.Header().Set("Retry-After", strconv.Itoa(int(res.RetryAfter.Seconds())+1))
+					http.Error(w, "Too many searches. Try again in a moment.", http.StatusTooManyRequests)
+					return
+				}
+			}
+		}
+		next(w, req)
+	}
+}
+
+// PrimaryDomain 301s storefront requests on other hosts (old handles, www,
+// extra custom domains) to the store's primary domain, keeping the path.
+func (r *Renderer) PrimaryDomain(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		sc, ok := tenancy.FromContext(req.Context())
+		if !ok || sc.PrimaryHost == "" || (req.Method != http.MethodGet && req.Method != http.MethodHead) {
+			next.ServeHTTP(w, req)
+			return
+		}
+		host, err := tenancy.NormalizeHost(req.Host)
+		if err != nil || host == sc.PrimaryHost || slices.Contains(sc.NoRedirectHosts, host) {
+			next.ServeHTTP(w, req)
+			return
+		}
+		target := "https://" + sc.PrimaryHost
+		if r.cfg.PublicPort != "" && r.cfg.PublicPort != "443" {
+			target += ":" + r.cfg.PublicPort
+		}
+		http.Redirect(w, req, target+req.URL.RequestURI(), http.StatusMovedPermanently) //nolint:gosec // host is the store's own primary domain
+	})
+}
+
 // ---------- locale prefix ----------
 
 type langKey struct{}
@@ -1063,6 +1269,12 @@ func LocaleMiddleware(next http.Handler) http.Handler {
 				r2.URL.Path = strings.TrimPrefix(p, "/"+l)
 				if r2.URL.Path == "" {
 					r2.URL.Path = "/"
+				}
+				// Under r.Mount chi routes on its own copy of the path.
+				if rctx := chi.RouteContext(req.Context()); rctx != nil && rctx.RoutePath != "" {
+					if rp := strings.TrimPrefix(rctx.RoutePath, "/"+l); rp != rctx.RoutePath {
+						rctx.RoutePath = cmp.Or(rp, "/")
+					}
 				}
 				next.ServeHTTP(w, r2)
 				return
@@ -1083,7 +1295,9 @@ func firstNonEmpty(vals ...string) string {
 	return ""
 }
 
-func truncate(s string, n int) string {
+// metaDescription cuts text to what search engines show (160 characters).
+func metaDescription(s string) string {
+	const n = 160
 	r := []rune(s)
 	if len(r) <= n {
 		return s
@@ -1103,4 +1317,19 @@ func previewBar(st *state) string {
 		`padding:10px 14px;border-radius:10px;background:#111;color:#fff;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)">` +
 		`<span>Previewing <strong>` + esc(st.c.name) + `</strong>` + map[bool]string{true: "", false: " (not live)"}[st.role == "main"] + `</span>` +
 		`<a href="/?preview_theme=" style="color:#fff;text-decoration:underline">Exit preview</a></div>`
+}
+
+// prefs loads Online Store > Preferences once per render.
+func (st *state) prefs() content.StorefrontPrefs {
+	if st.prefsLoaded == nil {
+		p := content.LoadStorefrontPrefs(st.ctx, st.tx)
+		st.prefsLoaded = &p
+	}
+	return *st.prefsLoaded
+}
+
+func blockedPage(st *state) string {
+	return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>` +
+		esc(st.sc.Name) + `</title></head><body style="font:16px/1.5 system-ui,sans-serif;display:grid;place-content:center;min-height:100vh;margin:0;text-align:center">` +
+		`<h1 style="font-size:1.4rem">` + esc(st.sc.Name) + `</h1><p>This store isn't available in your country.</p></body></html>`
 }

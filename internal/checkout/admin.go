@@ -16,11 +16,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/platform/address"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/platform/address"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
 )
 
 // StoreRoutes mounts the admin API: Settings > Checkout and Orders >
@@ -241,7 +241,7 @@ func (SweepArgs) Kind() string { return "checkout.sweep" }
 
 type SweepWorker struct {
 	river.WorkerDefaults[SweepArgs]
-	Pool *pgxpool.Pool // ecom_platform: across stores
+	Pool *pgxpool.Pool // sooquna_platform: across stores
 	Log  *slog.Logger
 }
 

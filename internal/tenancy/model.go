@@ -10,7 +10,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/ecom-platform/ecom/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/platform/otel"
 )
 
 // Status is the store lifecycle state (stores.status).
@@ -86,6 +86,9 @@ type StoreContext struct {
 	// PrimaryHost is where the storefront lives ("" before provisioning);
 	// other hosts redirect to it.
 	PrimaryHost string `json:"primary_host"`
+	// NoRedirectHosts serve the store as they are (market domains, domains
+	// set not to redirect, 22 §1).
+	NoRedirectHosts []string `json:"no_redirect_hosts,omitempty"`
 }
 
 func (sc StoreContext) StorefrontMode() StorefrontMode {

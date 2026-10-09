@@ -40,7 +40,7 @@ export function useStoreEvents(storeId: string | undefined, onEvent: (e: StoreEv
         };
         for (const type of [
           "notification.created", "provisioning.step", "provisioning.finished",
-          "asset.ready", "asset.failed", "job.progress", "job.finished",
+          "asset.ready", "asset.failed", "job.progress", "job.finished", "domain.updated",
         ]) es.addEventListener(type, dispatch as EventListener);
         const reopen = () => {
           es?.close();

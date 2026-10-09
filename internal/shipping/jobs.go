@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
 // ExpireSlotHoldsArgs frees delivery slots held by checkouts that were never
@@ -22,7 +22,7 @@ func (ExpireSlotHoldsArgs) Kind() string { return "shipping.expire_slot_holds" }
 type ExpireSlotHoldsWorker struct {
 	river.WorkerDefaults[ExpireSlotHoldsArgs]
 	Shipping *Service
-	Pool     *pgxpool.Pool // ecom_platform: finds expired holds across stores
+	Pool     *pgxpool.Pool // sooquna_platform: finds expired holds across stores
 }
 
 func (w *ExpireSlotHoldsWorker) Work(ctx context.Context, _ *river.Job[ExpireSlotHoldsArgs]) error {

@@ -70,8 +70,8 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f deploy/compose/postgres/01_database.sql
       - name: Up, down, up (every migration must be reversible locally)
         env:
-          ECOM_ENV: test
-          MIGRATE_DATABASE_URL: postgres://ecom_owner:ecom_owner@localhost:5432/ecom?sslmode=disable
+          SOOQUNA_ENV: test
+          MIGRATE_DATABASE_URL: postgres://sooquna_owner:sooquna_owner@localhost:5432/sooquna?sslmode=disable
         run: |
           go run ./cmd/migrate up
           go run ./cmd/migrate down
@@ -118,5 +118,5 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.bin }}
 
   # Deploy to staging (main) and promotion to production (tags) are added once the
-  # staging environment exists: cosign signing, migrate as ecom_owner, rolling deploy,
+  # staging environment exists: cosign signing, migrate as sooquna_owner, rolling deploy,
   # smoke tests (specs 35 §3).

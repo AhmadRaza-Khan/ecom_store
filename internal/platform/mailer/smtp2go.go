@@ -109,7 +109,7 @@ func (s *SMTP2GO) Send(ctx context.Context, m Message) (string, error) {
 // Config selects and configures the provider.
 type Config struct {
 	Provider      string `env:"MAIL_PROVIDER"` // smtp2go | smtp; default: smtp2go when a key is set
-	FromName      string `env:"MAIL_FROM_NAME" envDefault:"ecom"`
+	FromName      string `env:"MAIL_FROM_NAME" envDefault:"Sooquna"`
 	SMTP2GOKey    string `env:"SMTP2GO_API_KEY"`
 	SMTP2GOSender string `env:"SMTP2GO_SENDER"` // verified sender address
 	SMTP          SMTPConfig

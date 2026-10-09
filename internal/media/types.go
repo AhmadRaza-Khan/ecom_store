@@ -8,15 +8,15 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/media/mediadb"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/media/mediadb"
 )
 
 // Purpose says what an upload is for: where it is stored, which types and
 // sizes are allowed, and which permission is needed.
 type Purpose struct {
 	Key        string
-	Public     bool // ecom-assets (CDN) vs ecom-private (signed URLs)
+	Public     bool // sooquna-assets (CDN) vs sooquna-private (signed URLs)
 	Permission authz.Permission
 	Kinds      map[mediadb.AssetKind]bool
 	Types      map[string]bool // sniffed content types allowed

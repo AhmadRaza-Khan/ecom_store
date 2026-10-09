@@ -20,14 +20,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/platform/clock"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/platform/clock"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 const goodPassword = "velvet-otter-sings-at-dawn"
@@ -74,8 +74,8 @@ func newEnv(t *testing.T) *env {
 	fc := clock.NewFake(time.Now())
 	mem := &audit.Memory{}
 	svc, err := New(Config{
-		AccountsURL: "https://accounts.ecom.test", Argon2: FastArgon2,
-		WebAuthnRPID: "ecom.test", WebAuthnOrigins: []string{"https://accounts.ecom.test"},
+		AccountsURL: "https://accounts.sooquna.test", Argon2: FastArgon2,
+		WebAuthnRPID: "sooquna.test", WebAuthnOrigins: []string{"https://accounts.sooquna.test"},
 	}, Deps{
 		DB: db.NewPlatformDB(pool), Cache: valkeytest.New(t), Jobs: jc, Audit: mem, Keyring: kr,
 		Breaches: fakeBreaches{}, Clock: fc, Log: log,
@@ -271,7 +271,7 @@ func TestTOTPAndRecoveryCodes(t *testing.T) {
 
 	setup, err := e.svc.BeginTOTP(ctx, s.Session)
 	require.NoError(t, err)
-	assert.Contains(t, setup.OTPAuthURI, "otpauth://totp/ecom:m@example.com")
+	assert.Contains(t, setup.OTPAuthURI, "otpauth://totp/Sooquna:m@example.com")
 	assert.True(t, strings.HasPrefix(setup.QRSVG, "<svg"))
 
 	_, err = e.svc.ConfirmTOTP(ctx, s.Session, "000000", e.client)
@@ -385,7 +385,7 @@ func TestPasskeyAndSecurityKey(t *testing.T) {
 	ctx := context.Background()
 	e := newEnv(t)
 	s := e.signup(t, "pk@example.com")
-	rp := virtualwebauthn.RelyingParty{Name: "ecom", ID: "ecom.test", Origin: "https://accounts.ecom.test"}
+	rp := virtualwebauthn.RelyingParty{Name: "Sooquna", ID: "sooquna.test", Origin: "https://accounts.sooquna.test"}
 
 	register := func(passkey bool, auth virtualwebauthn.Authenticator, cred virtualwebauthn.Credential) []string {
 		t.Helper()
@@ -470,10 +470,10 @@ func TestRenderEmail(t *testing.T) {
 	assert.Error(t, err)
 
 	m, err := RenderEmail(SendEmailArgs{Template: EmailVerify, To: "x@example.com", Locale: "en",
-		Vars: map[string]string{"email": "<b>x</b>", "link": "https://accounts.ecom.test/verify-email?token=abc"}})
+		Vars: map[string]string{"email": "<b>x</b>", "link": "https://accounts.sooquna.test/verify-email?token=abc"}})
 	require.NoError(t, err)
 	assert.NotContains(t, m.HTML, "<b>x</b>", "variables are HTML-escaped")
-	assert.Contains(t, m.HTML, "https://accounts.ecom.test/verify-email?token=abc")
+	assert.Contains(t, m.HTML, "https://accounts.sooquna.test/verify-email?token=abc")
 }
 
 func TestFederatedLoginAndLinking(t *testing.T) {

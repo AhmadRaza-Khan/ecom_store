@@ -12,15 +12,15 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/catalog/catalogdb"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog/catalogdb"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/store"
 )
 
 // ---------- input ----------
@@ -511,7 +511,10 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in ProductInput) (Pr
 		changes := audit.Diff(productAuditView(cur), productAuditView(p))
 		meta := map[string]any{"variants": len(n.variants)}
 		if cur.Handle != p.Handle {
-			meta["previous_handle"] = cur.Handle // module 21 offers a redirect
+			meta["previous_handle"] = cur.Handle
+			if err := s.handleMoved(ctx, tx, "/products/", cur.Handle, p.Handle); err != nil {
+				return err
+			}
 		}
 		if err := audit.Write(ctx, tx, audit.Entry{Action: "product.updated", ResourceType: resourceProduct, ResourceID: id.String(),
 			Changes: changes, Metadata: meta}); err != nil {

@@ -17,7 +17,7 @@ func (LoginAttemptPartitionsArgs) Kind() string { return "identity.login_attempt
 
 type LoginAttemptPartitionsWorker struct {
 	river.WorkerDefaults[LoginAttemptPartitionsArgs]
-	Pool *pgxpool.Pool // ecom_platform
+	Pool *pgxpool.Pool // sooquna_platform
 	Log  *slog.Logger
 }
 

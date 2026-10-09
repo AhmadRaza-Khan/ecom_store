@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/ecom-platform/ecom/internal/platform/phone"
+	"github.com/sooquna/sooquna/internal/platform/phone"
 )
 
 // Address is the common shape. Country-specific parts live in Extra (Qatar

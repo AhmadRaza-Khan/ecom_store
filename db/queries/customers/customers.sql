@@ -312,7 +312,7 @@ UPDATE customer_tokens SET used_at = now() WHERE id = $1 AND used_at IS NULL;
 -- name: ExpireTokens :exec
 UPDATE customer_tokens SET used_at = now() WHERE customer_id = @customer_id AND purpose = @purpose AND used_at IS NULL;
 
--- ---------- platform sweeps (ecom_platform pool) ----------
+-- ---------- platform sweeps (sooquna_platform pool) ----------
 
 -- name: DeleteExpiredOTPs :execrows
 DELETE FROM customer_otp_challenges WHERE expires_at < now() - interval '1 day';

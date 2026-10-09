@@ -1,6 +1,6 @@
 // Package oauth is the embedded OAuth 2.1 / OpenID Connect authorization server
 // (specs 01 §3) built on ory/fosite, plus the access-token verifier used by
-// api.ecom.com and the admin SPA's BFF.
+// api.sooquna.com and the admin SPA's BFF.
 package oauth
 
 import (
@@ -21,12 +21,12 @@ import (
 	jose "github.com/go-jose/go-jose/v4"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ecom-platform/ecom/internal/oauth/oauthdb"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
 )
 
-// ErrNoSigningKey means no active key exists; run `ecomctl keys rotate`.
-var ErrNoSigningKey = errors.New("oauth: no active signing key (run: ecomctl keys rotate)")
+// ErrNoSigningKey means no active key exists; run `sooqunactl keys rotate`.
+var ErrNoSigningKey = errors.New("oauth: no active signing key (run: sooqunactl keys rotate)")
 
 const (
 	activeKeys     = 2 // the signer plus its predecessor, so in-flight tokens verify
@@ -40,7 +40,7 @@ type signingKey struct {
 
 // KeyManager holds the ES256 signing keys, envelope-encrypted in Postgres and
 // cached in memory. Every node reloads periodically, and immediately when it
-// meets an unknown kid, so `ecomctl keys rotate` propagates without restarts.
+// meets an unknown kid, so `sooqunactl keys rotate` propagates without restarts.
 type KeyManager struct {
 	q       *oauthdb.Queries
 	keyring crypto.Keyring
@@ -101,7 +101,7 @@ func (k *KeyManager) snapshot(ctx context.Context) ([]signingKey, error) {
 }
 
 // Ensure loads keys and, if none exist and autoCreate is set (local/test only),
-// creates the first one. Production keys are created with `ecomctl keys rotate`.
+// creates the first one. Production keys are created with `sooqunactl keys rotate`.
 func (k *KeyManager) Ensure(ctx context.Context, autoCreate bool) error {
 	if err := k.load(ctx); err != nil {
 		return err

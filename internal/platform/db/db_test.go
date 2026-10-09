@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
 )
 
 func TestMigratedDatabaseRoles(t *testing.T) {
@@ -25,9 +25,9 @@ func TestMigratedDatabaseRoles(t *testing.T) {
 	require.NoError(t, app.QueryRow(ctx,
 		`SELECT current_user, current_setting('statement_timeout'), rolbypassrls
 		   FROM pg_roles WHERE rolname = current_user`).Scan(&role, &timeout, &bypass))
-	assert.Equal(t, "ecom_app", role)
+	assert.Equal(t, "sooquna_app", role)
 	assert.Equal(t, "5s", timeout)
-	assert.False(t, bypass, "ecom_app must never bypass RLS")
+	assert.False(t, bypass, "sooquna_app must never bypass RLS")
 
 	// The app role cannot change the schema.
 	_, err = app.Exec(ctx, `CREATE TABLE should_fail (id int)`)

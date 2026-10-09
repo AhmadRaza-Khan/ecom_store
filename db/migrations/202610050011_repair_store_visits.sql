@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS user_store_visits (
   last_opened_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, store_id)
 );
-REVOKE ALL ON user_store_visits FROM ecom_app, ecom_readonly;
+REVOKE ALL ON user_store_visits FROM sooquna_app, sooquna_readonly;
 
 -- +goose Down
 -- Nothing: 0007 owns these objects.

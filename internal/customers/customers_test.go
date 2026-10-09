@@ -19,25 +19,25 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/customers/customersdb"
-	"github.com/ecom-platform/ecom/internal/customers/segmentql"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/s3test"
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/customers/customersdb"
+	"github.com/sooquna/sooquna/internal/customers/segmentql"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/s3test"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 type env struct {
@@ -70,7 +70,7 @@ func newEnv(t *testing.T) *env {
 	ms := media.NewService(tdb, storage.New(s3test.New(t)), jc, rc, nil, log)
 	cat := catalog.NewService(tdb, app, jc, rc, ms, log)
 	n := notify.NewService(tdb, platform, jc, rc, nil, nil, log)
-	s := NewService(Config{StorefrontURL: func(h string) string { return "https://" + h + ".myecom.test" }, Argon2: identity.FastArgon2},
+	s := NewService(Config{StorefrontURL: func(h string) string { return "https://" + h + ".sooquna.test" }, Argon2: identity.FastArgon2},
 		tdb, platform, jc, rc, cat, ms, n, nil, log)
 
 	e := &env{t: t, s: s, owner: owner, media: ms}
@@ -558,7 +558,7 @@ func TestClassicAccountsAndInvites(t *testing.T) {
 	_, link := e.lastEmail("customer_account_invite")
 	u, err := url.Parse(link)
 	require.NoError(t, err)
-	assert.Equal(t, "acme.myecom.test", u.Host)
+	assert.Equal(t, "acme.sooquna.test", u.Host)
 	_, err = e.s.Activate(sf, u.Query().Get("token"), "short", buyer)
 	assert.Equal(t, "invalid_too_short", code(t, err))
 	_, err = e.s.Activate(sf, u.Query().Get("token"), "guest's own pass", buyer)

@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/ecom-platform/ecom/internal/checkout"
+	"github.com/sooquna/sooquna/internal/checkout"
 )
 
 // The signature matches SkipCash's Node reference implementation

@@ -92,7 +92,7 @@ type ExpiredUploadsRow struct {
 	StorageKey string    `json:"storage_key"`
 }
 
-// Cross-store maintenance (worker, ecom_platform pool): every query filters by
+// Cross-store maintenance (worker, sooquna_platform pool): every query filters by
 // store_id explicitly because that role bypasses RLS.
 func (q *Queries) ExpiredUploads(ctx context.Context, limit int32) ([]ExpiredUploadsRow, error) {
 	rows, err := q.db.Query(ctx, expiredUploads, limit)

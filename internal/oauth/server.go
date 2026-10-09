@@ -19,10 +19,10 @@ import (
 	"github.com/ory/fosite/compose"
 	"github.com/ory/fosite/token/jwt"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/oauth/oauthdb"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
 )
 
 const parPrefix = "urn:ietf:params:oauth:request_uri:"
@@ -32,8 +32,8 @@ const parPrefix = "urn:ietf:params:oauth:request_uri:"
 var FirstPartyScopes = []string{"openid", "profile", "email", "offline_access", "admin"}
 
 type Config struct {
-	Issuer          string   // https://accounts.ecom.com
-	APIAudience     string   // https://api.ecom.com
+	Issuer          string   // https://accounts.sooquna.com
+	APIAudience     string   // https://api.sooquna.com
 	HMACSecret      []byte   // >= 32 bytes; signs opaque codes and refresh tokens
 	RotatedSecrets  [][]byte // previous secrets, still accepted
 	AccessTokenTTL  time.Duration
@@ -61,7 +61,7 @@ func (c *Config) defaults() {
 	}
 }
 
-// Accounts is the accounts.ecom.com web layer: who is signed in, and where to
+// Accounts is the accounts.sooquna.com web layer: who is signed in, and where to
 // send the browser to sign in or consent.
 type Accounts interface {
 	Current(r *http.Request) (identity.Session, identity.User, bool)

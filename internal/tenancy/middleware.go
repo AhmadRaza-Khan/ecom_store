@@ -7,7 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
 )
 
 // StorefrontMiddleware resolves the store from the Host header. Unknown hosts and

@@ -293,8 +293,8 @@ END $$;
 -- +goose StatementEnd
 
 -- The taxonomy is public catalogue data.
-GRANT SELECT ON taxonomy_categories TO ecom_app, ecom_readonly;
-REVOKE INSERT, UPDATE, DELETE ON taxonomy_categories FROM ecom_app;
+GRANT SELECT ON taxonomy_categories TO sooquna_app, sooquna_readonly;
+REVOKE INSERT, UPDATE, DELETE ON taxonomy_categories FROM sooquna_app;
 
 -- +goose Down
 DROP TABLE metaobjects;

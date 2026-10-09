@@ -1,6 +1,6 @@
-# ecom
+# Sooquna
 
-Multi-tenant commerce platform: a modular monolith in Go. Specs live in [ecom-specs/](ecom-specs/);
+Multi-tenant commerce platform: a modular monolith in Go. Specs live in [sooquna-specs/](sooquna-specs/);
 start with `00_architecture_and_conventions.txt` and `00_build_order.txt`.
 
 ## Quick start
@@ -19,18 +19,18 @@ make dev        # start dependencies, run migrations, hot-reload api/storefront/
 | api               | http://localhost:8081 (ops: 127.0.0.1:9081/metrics)      |
 | storefront        | http://localhost:8080 (ops: 127.0.0.1:9080/metrics)      |
 | worker            | ops only: 127.0.0.1:9082/metrics, /readyz                |
-| Postgres 17       | localhost:55432, db `ecom` (`make psql`)                 |
+| Postgres 17       | localhost:55432, db `sooquna` (`make psql`)                 |
 | Valkey 8          | localhost:56379                                          |
 | Meilisearch       | http://localhost:57700                                   |
-| S3 (R2 stand-in)  | http://localhost:58333, buckets `ecom-assets`, `ecom-private` |
+| S3 (R2 stand-in)  | http://localhost:58333, buckets `sooquna-assets`, `sooquna-private` |
 | Mailpit           | http://localhost:58025                                   |
 | Gotenberg         | http://localhost:53000                                   |
-| Accounts (login)  | https://accounts.ecom.test:8443 (signup, login, MFA, /account, OAuth/OIDC) |
-| Admin             | https://admin.ecom.test:8443 (React SPA from `make admin-dev`; BFF at /bff/*, API proxied at /api/*) |
-| Admin API         | https://api.ecom.test:8443/admin/v1/me (Bearer token) |
-| Storefronts       | https://{handle}.myecom.test:8443 |
-| Media CDN         | https://cdn.ecom.test:8443 (public files, `/t/...` image transforms) |
-| S3 uploads        | https://s3.ecom.test:8443 (presigned browser uploads) |
+| Accounts (login)  | https://accounts.sooquna.test:8443 (signup, login, MFA, /account, OAuth/OIDC) |
+| Admin             | https://admin.sooquna.test:8443 (React SPA from `make admin-dev`; BFF at /bff/*, API proxied at /api/*) |
+| Admin API         | https://api.sooquna.test:8443/admin/v1/me (Bearer token) |
+| Storefronts       | https://{handle}.sooquna.test:8443 |
+| Media CDN         | https://cdn.sooquna.test:8443 (public files, `/t/...` image transforms) |
+| S3 uploads        | https://s3.sooquna.test:8443 (presigned browser uploads) |
 | Grafana (opt-in)  | http://localhost:3300 after `make obs-up`               |
 
 Host ports are offset from the defaults so they don't collide with locally installed services.
@@ -40,11 +40,11 @@ Host ports are offset from the defaults so they don't collide with locally insta
 For the fixed hosts, `/etc/hosts` is enough:
 
 ```
-127.0.0.1 accounts.ecom.test admin.ecom.test api.ecom.test cdn.ecom.test s3.ecom.test demo.myecom.test
+127.0.0.1 accounts.sooquna.test admin.sooquna.test api.sooquna.test cdn.sooquna.test s3.sooquna.test demo.sooquna.test
 ```
 
 Each storefront handle needs its own line, or use dnsmasq for a wildcard:
-`echo 'address=/.test/127.0.0.1' | sudo tee /etc/dnsmasq.d/ecom-test.conf`.
+`echo 'address=/.test/127.0.0.1' | sudo tee /etc/dnsmasq.d/sooquna-test.conf`.
 
 Trust Caddy's local CA in your browser (needed for passkeys; other pages work after clicking through
 the warning):
@@ -62,7 +62,7 @@ Then import `caddy-root.crt` as a trusted authority:
 - `accounts`, `api` and `admin` hosts are all served by `cmd/api`, routed by Host.
 - `make .env` generates local `ENCRYPTION_KEYS` and `OAUTH_HMAC_SECRETS`. In production they come
   from the secret manager.
-- Signing keys: `go run ./cmd/ecomctl keys rotate` (every 90 days); `keys list` shows them. Locally
+- Signing keys: `go run ./cmd/sooqunactl keys rotate` (every 90 days); `keys list` shows them. Locally
   the first key is created automatically.
 - Turnstile is skipped locally when `TURNSTILE_SECRET` is empty; it is required in staging and production.
 - Google/Apple sign-in turn on when their `GOOGLE_*` / `APPLE_*` variables are set.
@@ -88,7 +88,7 @@ Then import `caddy-root.crt` as a trusted authority:
 
 ## Merchant journey (phase 1: modules 05, 06, 07, 23, 29)
 
-Open https://admin.ecom.test:8443: sign up (or "Create account" sends `prompt=create`), answer the
+Open https://admin.sooquna.test:8443: sign up (or "Create account" sends `prompt=create`), answer the
 onboarding questions (merchant or partner), create a store in the 3-step wizard and watch it provision
 live (SSE). The store lands in a 14-day trial; the admin has Home with the setup guide and Settings
 (General, Plan, Users & permissions, Notifications with email log, Files, Activity log, Store status).
@@ -151,12 +151,12 @@ import/export (Shopify columns) and Settings → Customer accounts.
 
 - `internal/customers`: customers, addresses, consents (append-only history), timeline, merge
   (the merged id keeps resolving), erasure (row kept for orders, personal data removed), privacy
-  requests, CSV jobs, and the storefront account realm (email code or password, `__ecom_cs` session
+  requests, CSV jobs, and the storefront account realm (email code or password, `__sooquna_cs` session
   cookie, invites, resets) at `https://{store}/account/api/*` on the storefront binary.
 - `internal/customers/segmentql`: the segment language (`number_of_orders >= 3 AND
   last_order_date > -90d`) parsed to an AST and compiled to parameterized SQL; fuzzed
   (`go test ./internal/customers/segmentql -fuzz FuzzCompile`). Large segments are snapshotted
-  nightly. `ECOM_PERF=1 go test ./internal/customers -run TestSegmentPerformance` checks the 2s
+  nightly. `SOOQUNA_PERF=1 go test ./internal/customers -run TestSegmentPerformance` checks the 2s
   budget on 1M customers (takes a few minutes).
 - `internal/platform/phone` (E.164 via libphonenumber) and `internal/platform/address` (country
   schemas, validation, printing) are shared with checkout and shipping later.
@@ -337,13 +337,93 @@ Online Store 2.0-style themes, rendered by the storefront (`cmd/storefront`).
 - **Sahil** (first theme): fashion/lifestyle, Arabic-first. 29 sections, 33 theme blocks, 3 presets
   (Sand, Night, Bloom), cart drawer, quick view, predictive search, sticky add to cart, variant swatches,
   size chart (custom page), COD badges, delivery estimate, WhatsApp button, countdown; vanilla JS only.
-- Next (module 17): page cache and invalidation, sitemaps, render CPU/loop limits, CSP per theme.
-  Menus and pages come with module 21 (themes get a generated main menu until then).
+- Menus and pages come with module 21 (themes get a generated main menu until then).
+
+## Storefront rendering (phase 3: module 17)
+
+- **Page cache** (`internal/render/cache.go`): anonymous visitors without a cart get pages from Valkey
+  (5 min, keyed by store cache epoch, status, language and normalized URL; tracking parameters ignored).
+  Product, collection, inventory, location, theme, store and content events bump the store's epoch
+  (`render.Subscribe`, worker); store settings and launch bump it directly. Shareable responses carry
+  `Cache-Control: public, s-maxage=60` and `Cache-Tag: store-{id}`; personal ones `private, no-store`.
+  Measured on a test store: rendered pages 17–30 ms p50, cache hits under 1 ms.
+- **Render limits**: every loop goes through a guard (10,000 iterations per loop, 100,000 per page;
+  over that the loop is cut short and the error recorded), 8 concurrent renders per store and process
+  (then 503), a 4 s wall clock, 5 MB output, 200 sections, nesting depth 10.
+- **Theme errors**: Liquid errors render as nothing on the live site (inline in previews) and are kept
+  7 days per theme; Online Store > Themes lists them.
+- **SEO**: `/sitemap.xml` index with products, collections and pages sitemaps (50,000 URLs per file,
+  hreflang alternates, product images); `robots.txt` overridable with `templates/robots.txt.liquid`
+  (`{{ robots.default }}`); stores behind their password aren't crawled; paginated canonicals;
+  `X-Robots-Tag: noindex` on search, cart, password and 404.
+- **Domains & headers**: other hosts 301 to the store's primary domain (path kept); CSP limits framing
+  to the admin (theme editor), plugins and `<base>`; search is rate limited per visitor (60/min).
+- Not yet: streaming the `<head>` early, a data (fragment) cache layer, CDN tag purges.
+
+## Online store content (phase 3: module 21)
+
+- **Admin** (Shopify's placement): Online Store > Pages and Preferences; Content > Menus (with URL
+  redirects), Blog posts (blogs, comments) and Form submissions; Settings > Policies. API under
+  `/admin/v1/stores/{id}/` — `pages`, `blogs`, `articles`, `comments`, `menus`, `link-targets`,
+  `theme-templates`, `redirects` (+ CSV `import`/`export`), `policies/{kind}`,
+  `online-store/preferences`, `form-submissions` (`internal/content`).
+- **Pages and blog posts**: rich text sanitized on write (bluemonday; video iframes from YouTube, Vimeo and
+  Google Maps only), Visible / Hidden / scheduled (`content.publish_scheduled` runs every minute),
+  alternate theme templates and custom pages. Changing a page, blog, post, product or collection handle
+  adds a 301 from the old URL.
+- **Comments**: per blog — disabled, moderated, or auto-published. Honeypot and link heuristics send
+  likely spam to the Spam tab; pending comments notify staff.
+- **Menus**: up to 3 levels and 250 items. Items link by id (product, collection, page, blog, post),
+  so handle changes follow; deleted targets are flagged in the editor and left out of the store. New
+  stores get `main-menu` and `footer`; those two can't be deleted.
+- **URL redirects**: unique per path (case-insensitive), loops refused, query strings carried over,
+  optional "redirect even if the page exists". The CSV import reports bad rows and keeps the good ones.
+- **Policies**: refund, privacy, terms, shipping, contact and legal are drafted from the store details
+  (English or Arabic) and served at `/policies/{handle}`.
+- **Preferences**: home page title and description, social sharing image, storefront password and
+  message, spam filtering, blocked countries (`CF-IPCountry`).
+- **Storefront**: `/pages/{handle}` (`contact` template posts to `/contact`; messages are stored
+  and emailed to the store's contact email), `/blogs/{blog}`, `/tagged/{tag}`, `.atom` feed,
+  `/blogs/{blog}/{post}` with comments, `/policies/{handle}`, and `/{type}/{handle}` for entries of
+  renderable metaobject definitions (with `templates/metaobject/{type}`). Themes without page, blog or article
+  templates get a plain built-in layout. Content events purge the page cache.
+- Not yet: a theme update action (stores keep their installed copy of Sahil), translated page content,
+  reCAPTCHA-style challenges.
+
+## Domains & SSL (phase 3: module 22)
+
+- **Settings > Domains** (`internal/domains`, API `/admin/v1/stores/{id}/domains`): the store's own
+  `{handle}.sooquna.store` address plus connected custom domains, one primary. Other domains 301 to the
+  primary (path and query kept) unless set not to redirect.
+- **Connect**: the hostname is checked (valid, IDN → punycode, not ours, not on the brand/bank
+  blocklist, at most 20 per store); connecting `example.com` adds `www.example.com` too. The admin
+  shows the records to add — `A @ → INGRESS_IPV4` for apex domains, `CNAME → shops.{STOREFRONT_DOMAIN}`
+  for subdomains, and a `TXT _sooquna-challenge` record when another store has the domain — next to what
+  DNS currently answers.
+- **Verification** (`domains.verify` job): every minute for 15 minutes, then every 15 minutes up to
+  72 hours, or "Verify now". It accepts A/AAAA at the ingress or a CNAME chain ending at the target,
+  explains Cloudflare's proxy (orange cloud), and checks that CAA allows Let's Encrypt. Once verified
+  the host goes into `domains_index`, and `domains.warmup` makes the first HTTPS request so Caddy
+  issues the certificate ("SSL pending" → "Connected", staff notified).
+- **SSL**: Caddy on-demand TLS asks the storefront's `/internal/domain-check?domain=` first, which
+  answers 200 only for hosts a live store serves (rate-limited per host). A `Provisioner` interface
+  (`CaddyOnDemand` now; Cloudflare for SaaS later) wraps it.
+- **Health** (`domains.monitor`, daily): DNS still pointing here and the certificate valid for 14+ days.
+  DNS gone for 7 days → disconnected, staff notified, the primary falls back to the store address.
+  Check logs are kept 30 days.
+- **Store address**: renaming the handle is allowed every 30 days; the old address redirects, and stays
+  reserved, for 90 days.
+- **Local try-out**: `.env` has `INGRESS_IPV4=127.0.0.1` and `DOMAINS_WARMUP_INSECURE=true`, and with
+  no `DOMAINS_DNS_SERVERS` the system resolver (which reads `/etc/hosts`) is used. Add e.g.
+  `127.0.0.1 noor-shop.test www.noor-shop.test` to `/etc/hosts`, connect `noor-shop.test`, and open
+  `https://noor-shop.test:8443`.
+- Not yet: buying domains, the email sender domain (SPF/DKIM), Apple Pay domain registration (comes
+  with Apple Pay, module 12), market domains (28), shared certificate storage across Caddy nodes (35).
 
 ## Database
 
-- Roles (`db/bootstrap/roles.sql`): `ecom_owner` runs migrations, `ecom_app` is used by the apps
-  with RLS enforced, `ecom_platform` is for global tables, `ecom_readonly` is for read access.
+- Roles (`db/bootstrap/roles.sql`): `sooquna_owner` runs migrations, `sooquna_app` is used by the apps
+  with RLS enforced, `sooquna_platform` is for global tables, `sooquna_readonly` is for read access.
 - New migration: `make migration name=add_things` creates `db/migrations/YYYYMMDDHHMM_add_things.sql`.
 - Migrations run through `cmd/migrate` (goose, then River's queue tables) with `lock_timeout=3s`.
   They are forward-only in staging and production.

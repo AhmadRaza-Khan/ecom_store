@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/errs"
 )
 
 // HostRouter dispatches by Host header (hostname only, case-insensitive) to the

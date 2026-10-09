@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   ArrowLeftRight, Bell as BellIcon, ChevronsUpDown, ClipboardList, ExternalLink, FileText, House, Inbox, Layers, Megaphone, Menu,
-  Package, Percent, Settings, Store, Tag, TrendingUp, Users,
+  Package, Percent, Settings, Store, Tag, TrendingUp, Users, Eye,
 } from "lucide-react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,10 +30,15 @@ const nav: NavItem[] = [
   { to: "/content", label: "nav.content", icon: FileText },
   { to: "/content/metaobjects", label: "nav.metaobjects", icon: FileText, perm: "online_store.content", sub: true },
   { to: "/content/files", label: "nav.files", icon: FileText, sub: true },
+  { to: "/content/menus", label: "nav.menus", icon: FileText, perm: "online_store.content", sub: true },
+  { to: "/content/blog-posts", label: "nav.blog_posts", icon: FileText, perm: "online_store.content", sub: true },
+  { to: "/content/forms", label: "nav.form_submissions", icon: FileText, perm: "online_store.content", sub: true },
   { to: "/analytics", label: "nav.analytics", icon: TrendingUp, perm: "analytics.view", soon: true },
   { to: "/marketing", label: "nav.marketing", icon: Megaphone, perm: "marketing.view", soon: true },
   { to: "/discounts", label: "nav.discounts", icon: Percent, perm: "discounts.view" },
   { to: "/online-store/themes", label: "nav.online_store", icon: Store, perm: "online_store.themes.view" },
+  { to: "/online-store/pages", label: "nav.pages", icon: Store, perm: "online_store.content", sub: true },
+  { to: "/online-store/preferences", label: "nav.preferences", icon: Store, perm: "online_store.content", sub: true },
 ];
 
 const navItemCls = "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900";
@@ -131,8 +136,8 @@ export function TopBar({ children }: { children?: ReactNode }) {
   return (
     <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-stone-200 bg-white/85 px-3 backdrop-blur sm:px-4">
       <Link to="/stores" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-stone-900">
-        <span className="flex size-6 items-center justify-center rounded-md bg-stone-900 text-[11px] font-bold text-white" aria-hidden>e</span>
-        <span className="hidden sm:inline">ecom</span>
+        <span className="flex size-6 items-center justify-center rounded-md bg-stone-900 text-[11px] font-bold text-white" aria-hidden>S</span>
+        <span className="hidden sm:inline">Sooquna</span>
       </Link>
       <div className="flex flex-1 items-center gap-1">{children}</div>
       <LanguageSwitch />
@@ -182,6 +187,7 @@ export function StoreLayout() {
     }
     if (e.type.startsWith("job.")) qc.invalidateQueries({ queryKey: ["store", id, "jobs", (e.data as { id?: string } | null)?.id] });
     if (e.type.startsWith("provisioning.")) qc.invalidateQueries({ queryKey: ["store", id] });
+    if (e.type === "domain.updated") qc.invalidateQueries({ queryKey: ["store", id, "domains"] });
   });
 
   if (lookup.isError) return (<><TopBar /><div className="p-6"><ErrorState error={lookup.error} /></div></>);
@@ -204,17 +210,44 @@ export function StoreLayout() {
   const shown = visible.filter((n) => !n.sub || groupOf.get(n.to) === openGroup)
     .map((n) => (n.to === "/content" ? { ...n, to: can("online_store.content") ? "/content/metaobjects" : "/content/files", group: "/content" } : { ...n, group: n.to }));
 
+  // Opens the live storefront through a staff preview link. The tab opens
+  // first (popup blockers allow it), then goes to the link.
+  const viewStore = async () => {
+    const tab = window.open("about:blank", "_blank");
+    try {
+      const p = await api<{ url: string }>(storePath(id!, "/themes/live/preview"), { body: {} });
+      if (tab) tab.location.href = p.url; else window.open(p.url, "_blank");
+    } catch {
+      tab?.close();
+      if (summary.data?.storefront_url) window.open(summary.data.storefront_url, "_blank", "noopener");
+    }
+  };
+
   const navList = (
     <nav className="flex h-full flex-col gap-px p-3 text-sm" aria-label={t("nav.menu")}>
-      {shown.map((n) => (
-        <Link key={n.group} to={`/store/$handle${n.to}`} params={{ handle }} onClick={() => setMenu(false)}
-          aria-current={activeTo === n.group ? "page" : undefined}
-          className={cx(navItemCls, n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500", activeTo === n.group && navActive.className)}>
-          {!n.sub && <n.icon className="size-4 shrink-0" aria-hidden />}
-          <span className="flex-1 truncate">{t(n.label)}</span>
-          {n.soon && <span className="rounded-full border border-stone-200 px-1.5 text-[10px] leading-4 text-stone-500">{t("common.coming_soon")}</span>}
-        </Link>
-      ))}
+      {shown.map((n) => {
+        const eye = n.to === "/online-store/themes";
+        const link = (
+          <Link key={n.group} to={`/store/$handle${n.to}`} params={{ handle }} onClick={() => setMenu(false)}
+            aria-current={activeTo === n.group ? "page" : undefined}
+            className={cx(navItemCls, eye && "pe-9", n.sub && "ms-[18px] border-s border-stone-200 !rounded-s-none ps-4", n.soon && "text-stone-500", activeTo === n.group && navActive.className)}>
+            {!n.sub && <n.icon className="size-4 shrink-0" aria-hidden />}
+            <span className="flex-1 truncate">{t(n.label)}</span>
+            {n.soon && <span className="rounded-full border border-stone-200 px-1.5 text-[10px] leading-4 text-stone-500">{t("common.coming_soon")}</span>}
+          </Link>
+        );
+        if (!eye) return link;
+        // Shopify's eye icon: opens the storefront as staff (past the password).
+        return (
+          <div key={n.group} className="group/eye relative">
+            {link}
+            <button type="button" onClick={() => void viewStore()} title={t("nav.view_store")} aria-label={t("nav.view_store")}
+              className="absolute inset-y-0 end-1 my-auto flex size-6 items-center justify-center rounded text-stone-600 hover:bg-stone-200 hover:text-stone-900">
+              <Eye className="size-3.5" />
+            </button>
+          </div>
+        );
+      })}
       <div className="flex-1" />
       <Link to="/store/$handle/settings" params={{ handle }} onClick={() => setMenu(false)} activeProps={navActive} className={navItemCls}>
         <Settings className="size-4 shrink-0" aria-hidden /><span>{t("nav.settings")}</span>

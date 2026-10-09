@@ -4,7 +4,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
 )
 
 // ---------- job args ----------

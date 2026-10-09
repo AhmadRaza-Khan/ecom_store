@@ -23,7 +23,7 @@ CREATE TABLE assets (
   focal_y          real CHECK (focal_y BETWEEN 0 AND 1),
   dominant_color   text,
   blurhash         text,
-  public           boolean NOT NULL,       -- ecom-assets (CDN) vs ecom-private (signed URLs)
+  public           boolean NOT NULL,       -- sooquna-assets (CDN) vs sooquna-private (signed URLs)
   staging_key      text,                   -- private upload object, removed after processing
   storage_key      text,                   -- processed original
   variants         jsonb NOT NULL DEFAULT '[]', -- [{"width":640,"format":"webp","key":"...","size":123}]

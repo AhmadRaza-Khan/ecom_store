@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 // ---------- images ----------
@@ -45,7 +45,7 @@ func (l *loader) imageObj(id uuid.UUID, alt string, position int) *Obj {
 // ---------- products ----------
 
 func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, options []productOption) *Obj {
-	url := "/products/" + p.Handle
+	url := l.localURL("/products/" + p.Handle)
 	o := newObj("product", p.Title, map[string]any{
 		"id": p.ID.String(), "title": p.Title, "handle": p.Handle, "url": url, "description": html(p.Body), "content": html(p.Body),
 		"vendor": p.Vendor, "type": p.Type, "tags": p.Tags, "template_suffix": p.Suffix, "gift_card?": p.GiftCard,
@@ -221,7 +221,7 @@ func (l *loader) variantObj(product *Obj, v variantRow, options []productOption)
 		"id": v.ID.String(), "title": title, "price": v.Price, "compare_at_price": compare, "available": available, "sku": v.SKU,
 		"barcode": v.Barcode, "option1": deref(v.O1), "option2": deref(v.O2), "option3": deref(v.O3), "options": opts,
 		"requires_shipping": v.Shipping, "taxable": v.Taxable, "weight": v.Grams, "weight_unit": v.Unit,
-		"inventory_management": map[bool]any{true: "ecom", false: nil}[v.Tracked], "inventory_policy": v.Policy,
+		"inventory_management": map[bool]any{true: "sooquna", false: nil}[v.Tracked], "inventory_policy": v.Policy,
 		"url": product.Str("url") + "?variant=" + v.ID.String(), "product": product, "selling_plan_allocations": []any{},
 		"quantity_rule": map[string]any{"min": 1, "max": nil, "increment": 1},
 	})
@@ -244,7 +244,7 @@ func (l *loader) variantObj(product *Obj, v variantRow, options []productOption)
 
 func (l *loader) collectionObj(c collRow) *Obj {
 	o := newObj("collection", c.Title, map[string]any{
-		"id": c.ID.String(), "title": c.Title, "handle": c.Handle, "url": "/collections/" + c.Handle, "description": html(c.Body),
+		"id": c.ID.String(), "title": c.Title, "handle": c.Handle, "url": l.localURL("/collections/" + c.Handle), "description": html(c.Body),
 		"products_count": c.Count, "all_products_count": c.Count, "template_suffix": c.Suffix, "published_at": c.PublishedAt,
 		"updated_at": c.UpdatedAt, "default_sort_by": dbSort(c.Sort), "filters": []any{}, "seo_title": c.SEOTitle, "seo_description": c.SEODesc,
 	})
@@ -264,7 +264,7 @@ func (l *loader) allProductsCollection() *Obj {
 	var n int
 	_ = l.tx.QueryRow(l.ctx, `SELECT count(*) FROM products p WHERE `+publishedProduct).Scan(&n)
 	o := newObj("collection", "Products", map[string]any{"id": "all", "title": l.st.translate("collections.all.title", "Products"),
-		"handle": "all", "url": "/collections/all", "description": html(""), "products_count": n, "all_products_count": n,
+		"handle": "all", "url": l.localURL("/collections/all"), "description": html(""), "products_count": n, "all_products_count": n,
 		"default_sort_by": "created-descending", "filters": []any{}, "template_suffix": ""})
 	l.wireCollection(o, nil, "created-descending")
 	return o
@@ -443,7 +443,7 @@ func (l *loader) resolveSetting(typ string, v any) any {
 		if s == "" {
 			return nil
 		}
-		return newObj("custom_page", s, map[string]any{"name": s, "url": "/custom/" + s})
+		return newObj("custom_page", s, map[string]any{"name": s, "url": l.localURL("/custom/" + s)})
 	}
 	return v
 }
@@ -486,4 +486,13 @@ func assetOf(v any) (media.Asset, bool) {
 	}
 	a, ok := o.fields["__asset"].(media.Asset)
 	return a, ok
+}
+
+// localURL puts a storefront path under the current language's prefix
+// (/en/products/x on an Arabic-first store), as Shopify's url attributes do.
+func (l *loader) localURL(path string) string {
+	if l.st == nil {
+		return path
+	}
+	return l.st.rootURL() + path
 }

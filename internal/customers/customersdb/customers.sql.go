@@ -363,7 +363,7 @@ const deleteExpiredOTPs = `-- name: DeleteExpiredOTPs :execrows
 DELETE FROM customer_otp_challenges WHERE expires_at < now() - interval '1 day'
 `
 
-// ---------- platform sweeps (ecom_platform pool) ----------
+// ---------- platform sweeps (sooquna_platform pool) ----------
 func (q *Queries) DeleteExpiredOTPs(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteExpiredOTPs)
 	if err != nil {

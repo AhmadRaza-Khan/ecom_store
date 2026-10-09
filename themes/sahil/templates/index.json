@@ -2,7 +2,7 @@
   "sections": {
     "hero": {
       "type": "image-banner",
-      "settings": { "height": "large", "position": "bottom-start", "overlay": 30, "color_scheme": "3" },
+      "settings": { "height": "full", "position": "bottom-start", "overlay": 30, "color_scheme": "3" },
       "blocks": {
         "eyebrow": { "type": "text", "settings": { "text": "<p>New season</p>", "style": "caption" } },
         "heading": { "type": "heading", "settings": { "heading": "Effortless pieces for warm days", "size": "h1", "tag": "h1" } },

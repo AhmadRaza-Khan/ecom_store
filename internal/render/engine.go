@@ -15,7 +15,7 @@ import (
 	"github.com/osteele/liquid/render"
 	"github.com/osteele/liquid/values"
 
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 // html marks trusted output (our own filters, sanitized rich text): it isn't
@@ -75,11 +75,24 @@ func wrapFilter(fn any) any {
 				}
 			}
 		}
+		safe, wasSafe := args[0].Interface().(values.SafeValue)
 		args[0] = v
+		var res []reflect.Value
 		if ft.IsVariadic() {
-			return fv.CallSlice(args)
+			res = fv.CallSlice(args)
+		} else {
+			res = fv.Call(args)
 		}
-		return fv.Call(args)
+		// A filter that hands trusted HTML back unchanged (default, strip on
+		// clean markup…) keeps it trusted: `img | image_tag | default: x`
+		// must not print the tag as text.
+		if wasSafe && len(res) > 0 && out[0] == anyType {
+			if r, ok := res[0].Interface().(string); ok && r == str(safe.Value) {
+				res[0] = reflect.New(anyType).Elem()
+				res[0].Set(reflect.ValueOf(html(r)))
+			}
+		}
+		return res
 	}).Interface()
 }
 
@@ -156,6 +169,8 @@ func preprocess(src string) string {
 	// state as their first argument.
 	src = delimRe.ReplaceAllStringFunc(src, func(m string) string {
 		if strings.HasPrefix(m, "{%") {
+			// Every loop goes through the render limits (see guardLoop).
+			m = loopRe.ReplaceAllString(m, "${1}${2} $3 in ($4 | __loop: __state)")
 			m = blankRe.ReplaceAllString(m, "($1 | __$3) $2 true")
 		}
 		// `| f: key: v` → `| f: __kw, key: v` (keyword-first arguments).
@@ -175,6 +190,7 @@ var (
 	// `x == blank` / `x != empty`: Shopify's special literals become filter
 	// calls (the library has no blank/empty).
 	blankRe     = regexp.MustCompile(`([\w.\[\]'"?-]+)\s*(==|!=)\s*(blank|empty)\b`)
+	loopRe      = regexp.MustCompile(`^(\{%-?\s*)(for|tablerow)\s+(\w+)\s+in\s+(\S+)`)
 	kwFirstRe   = regexp.MustCompile(`\|\s*([a-z_][a-z0-9_]*)\s*:\s*([a-z_][a-z0-9_-]*)\s*:`)
 	delimRe     = regexp.MustCompile(`(?s)\{\{.*?\}\}|\{%.*?%\}`)
 	ctxFilterRe = regexp.MustCompile(`\|\s*(` + strings.Join(contextFilters, "|") + `)\b(\s*:)?`)

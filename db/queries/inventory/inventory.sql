@@ -95,7 +95,7 @@ DELETE FROM inventory_reservations WHERE checkout_id = $1;
 UPDATE inventory_reservations SET expires_at = $2 WHERE checkout_id = $1;
 
 -- name: ExpiredCheckouts :many
--- Platform-wide sweep (ecom_platform pool).
+-- Platform-wide sweep (sooquna_platform pool).
 SELECT DISTINCT store_id, checkout_id FROM inventory_reservations WHERE expires_at <= now() LIMIT 500;
 
 -- ---------- counters & settings ----------

@@ -11,19 +11,19 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 )
 
 // SessionCookie holds the buyer's session on the store's own domain
 // (specs 01 §4). Never shared with the platform or other stores.
-const SessionCookie = "__ecom_cs"
+const SessionCookie = "__sooquna_cs"
 
 // csrfHeader must accompany every storefront account request; a
 // cross-site form cannot set it, and Origin must match the store host.
-const csrfHeader = "X-Ecom-Storefront"
+const csrfHeader = "X-Sooquna-Storefront"
 
 var errCSRF = errs.Forbidden("csrf", "Reload the page and try again.")
 

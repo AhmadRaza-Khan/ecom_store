@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 func TestPublishReadResume(t *testing.T) {

@@ -13,7 +13,7 @@
 <div class="card{% if second and settings.card_secondary_image %} card--hover{% endif %}">
   <a href="{{ product.url }}" class="card__media" aria-label="{{ product.title }}">
     {%- if img -%}
-      {{ img | image_url: width: 720 | image_tag: sizes: sizes, loading: loading, class: 'card__img', alt: img.alt | default: product.title }}
+      {%- assign image_alt = img.alt | default: product.title -%}{{ img | image_url: width: 720 | image_tag: sizes: sizes, loading: loading, class: 'card__img', alt: image_alt }}
       {%- if second and settings.card_secondary_image -%}
         {{ second | image_url: width: 720 | image_tag: sizes: sizes, loading: 'lazy', class: 'card__img card__img--second', alt: '' }}
       {%- endif -%}

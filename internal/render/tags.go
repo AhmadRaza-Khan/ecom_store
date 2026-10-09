@@ -12,7 +12,7 @@ import (
 	"github.com/osteele/liquid"
 	"github.com/osteele/liquid/render"
 
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 // splitArgs splits on top-level commas (not inside quotes).
@@ -258,12 +258,17 @@ func addTags(e *liquid.Engine) {
 			return "", err
 		}
 		action, ok := formActions[typ]
-		if !ok {
-			return "", ctx.Errorf("unknown form type %q", typ)
-		}
 		var subject any
 		if len(positional) > 0 {
 			subject, _ = ctx.EvaluateString(positional[0])
+		}
+		if typ == "new_comment" {
+			if a, isObj := unsafe(subject).(*Obj); isObj && a.Str("comment_post_url") != "" {
+				action, ok = a.Str("comment_post_url"), true
+			}
+		}
+		if !ok {
+			return "", ctx.Errorf("unknown form type %q", typ)
 		}
 		id := str(params["id"])
 		if id == "" {
@@ -274,8 +279,16 @@ func addTags(e *liquid.Engine) {
 		}
 		st := stateOf(ctx.Bindings())
 		posted := st != nil && st.query("form_type") == typ
-		ctx.Set("form", newObj("form", "", map[string]any{"id": id, "errors": nil, "posted_successfully?": posted && st.query("contact_posted") == "true",
-			"email": "", "body": "", "name": ""}))
+		var formErrors any
+		if posted && (st.query("contact_error") != "" || st.query("comment_error") != "") {
+			msg := st.translate("general.form.error", "Check your details and try again.")
+			if st.query("comment_error") == "rate" {
+				msg = st.translate("general.form.too_many", "Too many attempts. Try again in a minute.")
+			}
+			formErrors = map[string]any{"messages": map[string]any{"form": msg}, "form": msg, "size": 1}
+		}
+		ctx.Set("form", newObj("form", "", map[string]any{"id": id, "errors": formErrors, "posted_successfully?": posted && st.query("contact_posted") == "true",
+			"moderated?": st.query("comment_status") == "pending", "email": "", "body": "", "name": "", "author": ""}))
 		inner, err := ctx.InnerString()
 		if err != nil {
 			return "", err
@@ -338,7 +351,7 @@ func addTags(e *liquid.Engine) {
 	// {% style %}: section-scoped CSS that stays live in the editor.
 	e.RegisterBlock("style", func(ctx render.Context) (string, error) {
 		inner, err := ctx.InnerString()
-		return `<style data-ecom>` + strings.ReplaceAll(inner, "</style", `<\/style`) + `</style>`, err
+		return `<style data-Sooquna>` + strings.ReplaceAll(inner, "</style", `<\/style`) + `</style>`, err
 	})
 	// {% stylesheet %} / {% javascript %}: once per page, whatever renders them.
 	once := func(open, close string) func(ctx render.Context) (string, error) {

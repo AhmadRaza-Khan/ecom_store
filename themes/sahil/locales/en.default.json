@@ -68,6 +68,10 @@
     },
     "share": {
       "button": "Share"
+    },
+    "form": {
+      "error": "Check your details and try again.",
+      "too_many": "Too many attempts. Try again in a minute."
     }
   },
   "newsletter": {
@@ -188,6 +192,40 @@
     "404": {
       "title": "Page not found",
       "subtext": "The page you were looking for doesn’t exist or has moved."
+    }
+  },
+  "contact": {
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "comment": "Message",
+      "send": "Send",
+      "success": "Thanks for your message. We'll get back to you soon."
+    }
+  },
+  "blogs": {
+    "article": {
+      "tags": "Tags",
+      "all": "All",
+      "none": "No posts yet.",
+      "by_author": "By {{ author }}",
+      "view_all": "View all"
+    },
+    "comments": {
+      "title": {
+        "zero": "Comments",
+        "one": "1 comment",
+        "other": "{{ count }} comments"
+      },
+      "leave": "Leave a comment",
+      "name": "Name",
+      "email": "Email",
+      "message": "Comment",
+      "post": "Post comment",
+      "success": "Your comment was posted.",
+      "moderated": "Thanks! Your comment will appear once it's approved.",
+      "moderated_note": "Comments are approved before they appear."
     }
   }
 }

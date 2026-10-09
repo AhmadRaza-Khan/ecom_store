@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
 // VariantTaxInfo is what tax calculation needs about a variant (module 15).

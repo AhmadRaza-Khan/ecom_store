@@ -1,5 +1,5 @@
 {
-  "layout.footer": "You received this email because you manage {store} on ecom.",
+  "layout.footer": "You received this email because you manage {store} on Sooquna.",
   "layout.fallback": "If the button does not work, copy this link into your browser:",
   "layout.greeting": "Hello {name},",
   "store_welcome.subject": "Your store {store} is ready",
@@ -85,5 +85,12 @@
   "refund_notification.footer": "You received this email from {store}.",
   "new_order.subject": "New order {order}",
   "new_order.body": "You have a new order {order} for {total}.",
-  "new_order.title": "New order {order} · {total}"
+  "new_order.title": "New order {order} · {total}",
+  "contact_form.subject": "New message from {name}",
+  "contact_form.body": "{name} ({email} {phone}) wrote through your store's contact form: “{message}” {fields}",
+  "contact_form.action": "Open form submissions",
+  "contact_form.title": "New message from {name}",
+  "comment_pending.title": "New comment on “{article}” awaits approval",
+  "domain_connected.title": "{domain} is connected",
+  "domain_disconnected.title": "{domain} was disconnected"
 }

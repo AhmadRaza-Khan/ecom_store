@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/platform/money"
 )
 
 // Rate is a tax rate in hundredths of a percent: 500 = 5%, 1500 = 15%.

@@ -1,4 +1,4 @@
-// Package billing is how ecom gets paid (specs 29). This stage implements plans,
+// Package billing is how Sooquna gets paid (specs 29). This stage implements plans,
 // limits and trials; charging (gateway, invoices, dunning) arrives in phase 4.
 package billing
 
@@ -17,12 +17,12 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/billing/billingdb"
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/clock"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/billing/billingdb"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/clock"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
 const (
@@ -62,7 +62,7 @@ type Notifier interface {
 }
 
 type Service struct {
-	pool      *pgxpool.Pool // ecom_platform
+	pool      *pgxpool.Pool // sooquna_platform
 	rc        redis.Cmdable
 	clock     clock.Clock
 	log       *slog.Logger

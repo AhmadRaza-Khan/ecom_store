@@ -1,4 +1,4 @@
-// Package auth is the accounts.ecom.com web layer (specs 01 §6): server-rendered
+// Package auth is the accounts.sooquna.com web layer (specs 01 §6): server-rendered
 // pages, the same-site JSON API they call, social sign-in, and the glue the
 // OAuth server needs (current session, login and consent URLs).
 package auth
@@ -19,14 +19,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
-	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 )
 
 //go:embed templates/*.html
@@ -43,17 +43,17 @@ var Messages = i18n.MustLoad(localesFS, "locales")
 
 // Cookies. __Host- cookies are Secure, Path=/, host-only (specs 01 §7).
 const (
-	cookieSession = "__Host-ecom_sid"
-	cookieDevice  = "__Host-ecom_device"
-	cookieCSRF    = "__Host-ecom_csrf"
-	cookieMFA     = "__Host-ecom_mfa"
-	cookieSocial  = "__Host-ecom_social"
-	cookieLang    = "ecom_lang"
+	cookieSession = "__Host-sooquna_sid"
+	cookieDevice  = "__Host-sooquna_device"
+	cookieCSRF    = "__Host-sooquna_csrf"
+	cookieMFA     = "__Host-sooquna_mfa"
+	cookieSocial  = "__Host-sooquna_social"
+	cookieLang    = "sooquna_lang"
 	headerCSRF    = "X-CSRF-Token"
 )
 
 type Config struct {
-	BaseURL          string // https://accounts.ecom.com
+	BaseURL          string // https://accounts.sooquna.com
 	Env              config.Env
 	ClientIPSource   httpx.ClientIPSource
 	TurnstileSiteKey string
@@ -63,7 +63,7 @@ type Config struct {
 	// AssetVersion is set from a hash of the static files (cache busting).
 	AssetVersion string
 	// SiteURL is the public website (help, privacy, terms links); derived
-	// from BaseURL when empty (accounts.ecom.com -> ecom.com).
+	// from BaseURL when empty (accounts.sooquna.com -> sooquna.com).
 	SiteURL string
 }
 
@@ -302,7 +302,8 @@ func cacheForever(next http.Handler) http.Handler {
 
 type localeKey struct{}
 
-// locale picks en/ar: ?lang= (remembered in a cookie) > cookie > Accept-Language.
+// locale picks en/ar: ?lang= (remembered in a cookie) > cookie > English.
+// The browser's languages aren't used: Arabic only when someone chooses it.
 func (h *Handler) locale(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		pref := ""
@@ -312,7 +313,7 @@ func (h *Handler) locale(next http.Handler) http.Handler {
 		} else if c, err := r.Cookie(cookieLang); err == nil {
 			pref = c.Value
 		}
-		loc := i18n.Negotiate(pref, r.Header.Get("Accept-Language"))
+		loc := i18n.Negotiate(pref, "")
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), localeKey{}, loc)))
 	})
 }

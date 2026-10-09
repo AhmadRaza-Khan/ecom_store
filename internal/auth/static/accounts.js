@@ -1,4 +1,4 @@
-// accounts.ecom.com client script. No framework, no inline handlers (strict CSP).
+// accounts.sooquna.com client script. No framework, no inline handlers (strict CSP).
 (() => {
   "use strict";
   const $ = (sel, root = document) => root.querySelector(sel);
@@ -158,7 +158,7 @@
     const blob = new Blob([$("[data-codes-panel]").dataset.codes + "\n"], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "ecom-recovery-codes.txt";
+    a.download = "sooquna-recovery-codes.txt";
     a.click();
     URL.revokeObjectURL(a.href);
   });

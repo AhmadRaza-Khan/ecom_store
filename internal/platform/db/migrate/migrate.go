@@ -1,5 +1,5 @@
 // Package migrate applies goose schema migrations and River's queue tables.
-// It runs as ecom_owner from CI (cmd/migrate), never on app boot.
+// It runs as sooquna_owner from CI (cmd/migrate), never on app boot.
 package migrate
 
 import (
@@ -18,7 +18,7 @@ import (
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
 	"github.com/riverqueue/river/rivermigrate"
 
-	ecomdb "github.com/ecom-platform/ecom/db"
+	sooqunadb "github.com/sooquna/sooquna/db"
 )
 
 // lockTimeout keeps migrations from queueing behind long-held locks and
@@ -32,7 +32,7 @@ type Migrator struct {
 	log   *slog.Logger
 }
 
-// Open connects with ownerURL (the ecom_owner role).
+// Open connects with ownerURL (the sooquna_owner role).
 func Open(ctx context.Context, ownerURL string, log *slog.Logger) (*Migrator, error) {
 	connCfg, err := pgx.ParseConfig(ownerURL)
 	if err != nil {
@@ -54,7 +54,7 @@ func Open(ctx context.Context, ownerURL string, log *slog.Logger) (*Migrator, er
 		return nil, fmt.Errorf("migrate: open pool: %w", err)
 	}
 
-	fsys, err := fs.Sub(ecomdb.Migrations, "migrations")
+	fsys, err := fs.Sub(sooqunadb.Migrations, "migrations")
 	if err != nil {
 		return nil, err
 	}

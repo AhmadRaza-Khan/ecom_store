@@ -14,35 +14,38 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
-	"github.com/ecom-platform/ecom/internal/app"
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/billing"
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/checkout"
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/idempotency"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/inventory"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/media/mediaproc"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/outbox"
-	"github.com/ecom-platform/ecom/internal/partner"
-	"github.com/ecom-platform/ecom/internal/payments"
-	"github.com/ecom-platform/ecom/internal/platform/boot"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/mailer"
-	"github.com/ecom-platform/ecom/internal/platform/netsafe"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/shell"
-	"github.com/ecom-platform/ecom/internal/shipping"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/idempotency"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/media/mediaproc"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/outbox"
+	"github.com/sooquna/sooquna/internal/partner"
+	"github.com/sooquna/sooquna/internal/payments"
+	"github.com/sooquna/sooquna/internal/platform/boot"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/mailer"
+	"github.com/sooquna/sooquna/internal/platform/netsafe"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/shell"
+	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 type cfg struct {
@@ -138,6 +141,7 @@ func run() error {
 	bus := outbox.NewBus()
 	svc.Catalog.Subscribe(bus, resolver)
 	svc.Customers.Subscribe(bus)
+	render.Subscribe(bus, b.Cache) // storefront page cache purge
 	bus.Register(workers, b.Tenant, clientFn, b.Log)
 	runner := shell.Runner{TDB: b.Tenant, RC: b.Cache}
 	svc.Catalog.RegisterWorkers(workers, resolver, clientFn, runner)
@@ -154,6 +158,8 @@ func run() error {
 	river.AddWorker(workers, &shipping.ExpireSlotHoldsWorker{Shipping: svc.Shipping, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &checkout.SweepWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &payments.ReconcileWorker{Payments: svc.Payments, Pool: b.Platform.Pool(), Log: b.Log})
+	river.AddWorker(workers, &content.PublishWorker{Content: svc.Content, Pool: b.Platform.Pool(), Log: b.Log})
+	svc.Domains.Workers(workers)
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -177,6 +183,8 @@ func run() error {
 			shipping.ExpireSlotHoldsJob(),
 			checkout.SweepJob(),
 			payments.ReconcileJob(),
+			content.PublishJob(),
+			domains.MonitorJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

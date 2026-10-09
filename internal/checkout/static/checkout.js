@@ -17,7 +17,7 @@
     try {
       res = await fetch(url, {
         method, credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json", "X-Ecom-Checkout": "1" },
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-Sooquna-Checkout": "1" },
         body: data === undefined ? undefined : JSON.stringify(data),
       });
     } catch {

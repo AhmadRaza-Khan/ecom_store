@@ -1,11 +1,16 @@
 # Local Caddy: mirrors the production host layout (specs 00_architecture §1, 35 §4)
-# using *.ecom.test / *.myecom.test and Caddy's internal CA.
+# using *.sooquna.test / *.sooquna.test and Caddy's internal CA.
 # Resolve *.test to 127.0.0.1 with dnsmasq (see README) and trust the CA once:
 #   docker compose -f deploy/compose/docker-compose.yml exec caddy caddy trust
 {
 	local_certs
 	servers {
 		trusted_proxies static private_ranges
+	}
+	# Custom domains (specs 22 §3): a certificate is issued on the first
+	# request, only for hosts the storefront says a live store serves.
+	on_demand_tls {
+		ask http://host.docker.internal:8080/internal/domain-check
 	}
 }
 
@@ -23,14 +28,14 @@
 	lb_try_interval 250ms
 }
 
-api.ecom.test, accounts.ecom.test {
+api.sooquna.test, accounts.sooquna.test {
 	# Metrics and pprof live on the ops listener, never exposed here.
 	reverse_proxy host.docker.internal:8081 {
 		import api_upstream
 	}
 }
 
-admin.ecom.test {
+admin.sooquna.test {
 	# The BFF (OAuth code flow + refresh-token cookie) lives in the api binary.
 	handle /bff/* {
 		reverse_proxy host.docker.internal:8081 {
@@ -42,7 +47,7 @@ admin.ecom.test {
 	handle_path /api/* {
 		reverse_proxy host.docker.internal:8081 {
 			import api_upstream
-			header_up Host api.ecom.test
+			header_up Host api.sooquna.test
 		}
 	}
 	# The admin SPA (module 07): Vite dev server (`make admin-dev`), with HMR
@@ -52,26 +57,38 @@ admin.ecom.test {
 	}
 }
 
-# Media CDN (cdn.ecomstatic.com in production): on-the-fly transforms are served
+# Media CDN (cdn.sooquna-cdn.com in production): on-the-fly transforms are served
 # by the storefront binary; everything else straight from the public bucket.
-cdn.ecom.test {
+cdn.sooquna.test {
 	handle /t/* {
 		reverse_proxy host.docker.internal:8080
 	}
 	handle {
-		rewrite * /ecom-assets{uri}
+		rewrite * /sooquna-assets{uri}
 		reverse_proxy s3:8333
 	}
 }
 
 # S3 endpoint for presigned browser uploads. Host is passed through unchanged
 # because it is part of the request signature.
-s3.ecom.test {
+s3.sooquna.test {
 	reverse_proxy s3:8333
 }
 
-*.myecom.test {
+*.sooquna.test {
 	tls internal
+	reverse_proxy host.docker.internal:8080 {
+		import app_headers
+		health_uri /readyz
+		health_interval 5s
+	}
+}
+
+# Merchants' connected domains (any other host): on-demand certificates.
+https:// {
+	tls internal {
+		on_demand
+	}
 	reverse_proxy host.docker.internal:8080 {
 		import app_headers
 		health_uri /readyz

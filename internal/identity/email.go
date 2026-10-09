@@ -11,8 +11,8 @@ import (
 
 	"github.com/riverqueue/river"
 
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
-	"github.com/ecom-platform/ecom/internal/platform/mailer"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/platform/mailer"
 )
 
 //go:embed locales/*.json

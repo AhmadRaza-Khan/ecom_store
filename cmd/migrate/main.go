@@ -1,4 +1,4 @@
-// Command migrate applies database migrations as ecom_owner. It runs as a CI deploy
+// Command migrate applies database migrations as sooquna_owner. It runs as a CI deploy
 // step, never on app boot.
 //
 //	migrate up       apply pending migrations (schema, then River), then reference data
@@ -17,17 +17,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/catalog/taxonomy"
-	"github.com/ecom-platform/ecom/internal/platform/buildinfo"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/db/migrate"
-	"github.com/ecom-platform/ecom/internal/platform/otel"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
-	"github.com/ecom-platform/ecom/themes"
+	"github.com/sooquna/sooquna/internal/catalog/taxonomy"
+	"github.com/sooquna/sooquna/internal/platform/buildinfo"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/db/migrate"
+	"github.com/sooquna/sooquna/internal/platform/otel"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/themes"
 )
 
 type cfg struct {
-	Env       config.Env `env:"ECOM_ENV" envDefault:"local"`
+	Env       config.Env `env:"SOOQUNA_ENV" envDefault:"local"`
 	OwnerURL  string     `env:"MIGRATE_DATABASE_URL,required"`
 	LogFormat string     `env:"LOG_FORMAT" envDefault:"json"`
 }

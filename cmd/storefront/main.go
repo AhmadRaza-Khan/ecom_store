@@ -1,4 +1,4 @@
-// Command storefront renders Liquid storefronts and checkout for *.myecom.com and
+// Command storefront renders Liquid storefronts and checkout for *.sooquna.store and
 // merchant custom domains.
 package main
 
@@ -17,19 +17,20 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ecom-platform/ecom/internal/app"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/media/mediaproc"
-	"github.com/ecom-platform/ecom/internal/platform/boot"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/render"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/media/mediaproc"
+	"github.com/sooquna/sooquna/internal/platform/boot"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 type cfg struct {
@@ -37,7 +38,7 @@ type cfg struct {
 	HTTPAddr string `env:"STOREFRONT_HTTP_ADDR" envDefault:":8080"`
 	Storage  storage.Config
 	// The image transform service (/t/...) answers on the media host
-	// (cdn.ecomstatic.com in production); every other host is a storefront.
+	// (cdn.sooquna-cdn.com in production); every other host is a storefront.
 	MediaHost       string `env:"MEDIA_TRANSFORM_HOST,required"`
 	MediaSigningKey string `env:"MEDIA_SIGNING_KEY,required"`
 	OpsAddr         string `env:"STOREFRONT_OPS_ADDR" envDefault:"127.0.0.1:9080"`
@@ -50,6 +51,8 @@ type cfg struct {
 	// ENCRYPTION_KEYS decrypt merchants' payment credentials (SkipCash).
 	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"`
 	APIURL         string `env:"API_URL"`
+	// ADMIN_URL may frame the storefront (theme editor).
+	AdminURL string `env:"ADMIN_URL"`
 }
 
 func main() {
@@ -106,13 +109,17 @@ func run() error {
 	if c.StorefrontPort != "" && c.StorefrontPort != "443" {
 		mediaBase += ":" + c.StorefrontPort
 	}
-	renderer := render.New(render.Config{MediaBaseURL: mediaBase, Signer: mediaproc.Signer{Key: signingKey}, Argon2: c.Argon2, IPSource: c.ClientIPSource},
-		b.Tenant, svc.Themes, svc.Media, svc.Checkout, svc.Customers, ratelimit.New(b.Cache), b.Log)
+	renderer := render.New(render.Config{MediaBaseURL: mediaBase, Signer: mediaproc.Signer{Key: signingKey}, Argon2: c.Argon2, IPSource: c.ClientIPSource,
+		AdminURL: c.AdminURL, PublicPort: c.StorefrontPort},
+		b.Tenant, b.Cache, svc.Themes, svc.Media, svc.Checkout, svc.Customers, ratelimit.New(b.Cache), b.Log)
+
+	renderer.SetContent(svc.Content)
 
 	shop := chi.NewRouter()
 	shop.Use(render.LocaleMiddleware)
 	shop.Group(func(r chi.Router) {
 		r.Use(tenancy.StorefrontMiddleware(stores))
+		r.Use(renderer.PrimaryDomain)
 		svc.Customers.StorefrontRoutes(r, ratelimit.New(b.Cache))
 		svc.Checkout.StorefrontRoutes(r)
 		svc.Payments.StorefrontRoutes(r)
@@ -121,6 +128,14 @@ func run() error {
 	})
 
 	r := httpx.NewRouter("storefront", b.Log, b.Health)
+	// Caddy's on-demand TLS asks here before getting a certificate (22 §3).
+	askLimit := ratelimit.New(b.Cache)
+	r.Get("/internal/domain-check", domains.AskHandler(
+		func(ctx context.Context, host string) (bool, error) { return domains.Served(ctx, b.DB, host) },
+		func(ctx context.Context, host string) bool {
+			res, err := askLimit.Allow(ctx, "tls_ask:"+strings.ToLower(host), ratelimit.PerMinute(10, 10))
+			return err != nil || res.Allowed
+		}))
 	r.Mount("/", hostSplit(c.MediaHost, images, shop))
 
 	return httpx.Serve(ctx, b.Log, b.Health,

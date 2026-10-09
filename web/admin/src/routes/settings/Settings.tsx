@@ -1,6 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { Link, Outlet } from "@tanstack/react-router";
-import { BellRing, CreditCard, Database, History, Landmark, MapPin, Package, Power, ShieldCheck, ShoppingCart, Store, Truck, UserCog, UserRound, Wallet } from "lucide-react";
+import { BellRing, CreditCard, Database, FileText, Globe, History, Landmark, MapPin, Package, Power, ShieldCheck, ShoppingCart, Store, Truck, UserCog, UserRound, Wallet } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
@@ -28,6 +28,8 @@ const sections: { to: string; label: Key; hint: Key; icon: ComponentType<{ class
   { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", icon: Landmark, perm: "settings.taxes" },
   { to: "/locations", label: "settings.locations", hint: "settings.locations_hint", icon: MapPin, perm: "settings.general" },
   { to: "/inventory", label: "settings.inventory", hint: "settings.inventory_hint", icon: Package, perm: "inventory.view" },
+  { to: "/domains", label: "settings.domains", hint: "settings.domains_hint", icon: Globe, perm: "domains.manage" },
+  { to: "/policies", label: "policies.title", hint: "policies.settings_hint", icon: FileText, perm: "settings.general" },
   { to: "/notifications", label: "settings.notifications", hint: "settings.notifications_hint", icon: BellRing, perm: "settings.notifications" },
   { to: "/custom-data", label: "settings.custom_data", hint: "settings.custom_data_hint", icon: Database, perm: "products.view" },
   { to: "/customer-privacy", label: "settings.customer_privacy", hint: "settings.customer_privacy_hint", icon: ShieldCheck, perm: "customers.view" },

@@ -1,0 +1,9 @@
+<article class="article-card">
+  <a href="{{ article.url }}" class="article-card__media ratio-landscape">
+    {%- if article.image -%}{%- assign image_alt = article.image.alt | default: article.title -%}{{ article.image | image_url: width: 720 | image_tag: sizes: '(min-width: 990px) 33vw, 80vw', alt: image_alt }}
+    {%- else -%}{{ 'image' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+  </a>
+  <p class="caption">{{ article.published_at | date: '%B %-d, %Y' }}{% if article.author != blank %} · {{ article.author }}{% endif %}</p>
+  <h3 class="article-card__title"><a href="{{ article.url }}">{{ article.title }}</a></h3>
+  {%- if show_excerpt -%}<p class="muted">{{ article.excerpt_or_content | strip_html | truncatewords: 24 }}</p>{%- endif -%}
+</article>

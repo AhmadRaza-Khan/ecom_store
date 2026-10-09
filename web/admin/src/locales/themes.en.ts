@@ -39,6 +39,9 @@ const themesEn = {
   "themes.code_editor_soon": "The code editor is coming soon. Download the theme to edit its files.",
   "themes.dev_title": "Building your own theme?",
   "themes.dev_body": "Themes follow Online Store 2.0: Liquid templates, JSON templates, sections and blocks. Download Sahil as a starting point and upload your .zip.",
+  "themes.errors_title": "Theme errors ({n})",
+  "themes.errors_clear": "Clear",
+  "themes.errors_hint": "Your live store hit these Liquid errors in the last 7 days. Shoppers see the rest of the page; the broken part is left out.",
 } as const;
 
 export default themesEn;

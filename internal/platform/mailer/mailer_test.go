@@ -26,7 +26,7 @@ func TestSMTP2GO(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	m, err := NewSMTP2GO("secret-key", &mail.Address{Name: "Ecom-shop", Address: "noreply@example.com"})
+	m, err := NewSMTP2GO("secret-key", &mail.Address{Name: "Sooquna-shop", Address: "noreply@example.com"})
 	require.NoError(t, err)
 	m.URL = srv.URL
 	ctx := context.Background()
@@ -35,7 +35,7 @@ func TestSMTP2GO(t *testing.T) {
 		Headers: map[string]string{"Reply-To": "help@example.com"}})
 	require.NoError(t, err)
 	assert.Equal(t, "e1", id, "provider id returned for webhook matching")
-	assert.Equal(t, `"Ecom-shop" <noreply@example.com>`, got.Sender)
+	assert.Equal(t, `"Sooquna-shop" <noreply@example.com>`, got.Sender)
 	assert.Equal(t, []string{`"Sara" <sara@example.com>`}, got.To)
 	assert.Equal(t, "مرحبا", got.Subject)
 	assert.Equal(t, []smtp2goHeader{{"Reply-To", "help@example.com"}}, got.CustomHeaders)
@@ -61,6 +61,6 @@ func TestNewSelectsProvider(t *testing.T) {
 	_, p, err = New(Config{SMTP: SMTPConfig{Host: "localhost", Port: 1025, From: "x <x@example.com>"}})
 	require.NoError(t, err)
 	assert.Equal(t, "smtp", p)
-	_, _, err = New(Config{SMTP2GOKey: "k", SMTP2GOSender: "Ecom-shop"})
+	_, _, err = New(Config{SMTP2GOKey: "k", SMTP2GOSender: "Sooquna-shop"})
 	assert.Error(t, err, "sender must be an address")
 }

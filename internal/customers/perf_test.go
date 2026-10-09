@@ -12,14 +12,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
 // TestSegmentPerformance checks specs 10 §9: segment queries answer in under
-// 2s for a store with 1M customers. Slow to set up; run with ECOM_PERF=1.
+// 2s for a store with 1M customers. Slow to set up; run with SOOQUNA_PERF=1.
 func TestSegmentPerformance(t *testing.T) {
-	if os.Getenv("ECOM_PERF") == "" {
-		t.Skip("set ECOM_PERF=1 to run")
+	if os.Getenv("SOOQUNA_PERF") == "" {
+		t.Skip("set SOOQUNA_PERF=1 to run")
 	}
 	e := newEnv(t)
 	ctx := context.Background()
@@ -54,11 +54,11 @@ func TestSegmentPerformance(t *testing.T) {
 	for _, d := range DefaultSegments {
 		queries = append(queries, d.Query)
 	}
-	if only := os.Getenv("ECOM_PERF_ONLY"); only != "" {
+	if only := os.Getenv("SOOQUNA_PERF_ONLY"); only != "" {
 		queries = []string{only}
 	}
 	for _, q := range queries {
-		if os.Getenv("ECOM_PERF_EXPLAIN") != "" {
+		if os.Getenv("SOOQUNA_PERF_EXPLAIN") != "" {
 			_, sql, args, err := e.s.compileQuery(e.ctx, q, nil)
 			require.NoError(t, err)
 			require.NoError(t, e.s.tdb.WithStore(e.ctx, e.store, func(tx db.TenantTx) error {

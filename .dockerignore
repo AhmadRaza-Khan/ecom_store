@@ -3,6 +3,6 @@
 bin
 tmp
 web/**/node_modules
-ecom-specs
-ecom-specs.zip
+sooquna-specs
+sooquna-specs.zip
 coverage.out

@@ -13,7 +13,7 @@ const services = ["theme_development", "store_setup", "marketing", "integrations
 // Attribution captured from the landing URL (utm_*, ref) survives the login redirect via sessionStorage.
 function attribution() {
   try {
-    const raw = sessionStorage.getItem("ecom.attribution");
+    const raw = sessionStorage.getItem("sooquna.attribution");
     if (raw) return JSON.parse(raw);
   } catch { /* unavailable */ }
   return undefined;

@@ -273,7 +273,7 @@ type CreateOrgParams struct {
 	PartnerStatus *PartnerStatus `json:"partner_status"`
 }
 
-// Organizations & partners (ecom_platform pool). Queries touching tenant
+// Organizations & partners (sooquna_platform pool). Queries touching tenant
 // tables (store_members) filter by store_id explicitly: this role bypasses RLS.
 func (q *Queries) CreateOrg(ctx context.Context, arg CreateOrgParams) (Organization, error) {
 	row := q.db.QueryRow(ctx, createOrg,

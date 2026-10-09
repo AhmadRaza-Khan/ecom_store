@@ -1,13 +1,13 @@
 {
   "identities": [
     {
-      "name": "ecom-local",
-      "credentials": [{ "accessKey": "ecom-local", "secretKey": "ecom-local-secret" }],
+      "name": "sooquna-local",
+      "credentials": [{ "accessKey": "sooquna-local", "secretKey": "sooquna-local-secret" }],
       "actions": ["Admin", "Read", "List", "Tagging", "Write"]
     },
     {
       "name": "anonymous",
-      "actions": ["Read:ecom-assets"]
+      "actions": ["Read:sooquna-assets"]
     }
   ]
 }

@@ -138,7 +138,7 @@ func (c *Client) Fetch(ctx context.Context, rawURL string, maxBytes int64) ([]by
 	if err != nil {
 		return nil, "", err
 	}
-	req.Header.Set("User-Agent", "ecom-media-import/1.0")
+	req.Header.Set("User-Agent", "sooquna-media-import/1.0")
 	resp, err := c.hc.Do(req)
 	if err != nil {
 		return nil, "", err

@@ -1,9 +1,9 @@
 -- Multitenancy (specs 02): global store registry, host index, and the first
 -- tenant-owned table (idempotency_keys) with the standard RLS pattern.
 --
--- Global tables are not readable by ecom_app directly. The app resolves stores via
+-- Global tables are not readable by sooquna_app directly. The app resolves stores via
 -- the narrow SECURITY DEFINER lookup functions below; everything else goes through
--- the ecom_platform pool.
+-- the sooquna_platform pool.
 
 -- +goose Up
 CREATE TABLE store_cells (
@@ -36,7 +36,7 @@ CREATE TRIGGER stores_set_updated_at BEFORE UPDATE ON stores
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- hostname -> store, for the storefront resolver. Holds the default
--- {handle}.myecom.com host and verified custom domains (module 22). Hostnames
+-- {handle}.sooquna.store host and verified custom domains (module 22). Hostnames
 -- are stored normalised: lowercase ASCII (punycode), no port, no trailing dot.
 CREATE TABLE domains_index (
   hostname   text PRIMARY KEY CHECK (hostname = lower(hostname) AND hostname !~ '[:/]' AND hostname !~ '\.$'),
@@ -50,7 +50,7 @@ CREATE UNIQUE INDEX domains_index_one_primary_idx ON domains_index (store_id) WH
 CREATE TRIGGER domains_index_set_updated_at BEFORE UPDATE ON domains_index
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
-REVOKE ALL ON store_cells, stores, domains_index FROM ecom_app, ecom_readonly;
+REVOKE ALL ON store_cells, stores, domains_index FROM sooquna_app, sooquna_readonly;
 
 -- Narrow lookups for the app role. They return only what request routing needs.
 -- +goose StatementBegin
@@ -74,7 +74,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO sooquna_app, sooquna_platform;
 
 -- Idempotency-Key storage (00_architecture §7). Tenant-owned: standard RLS pattern.
 -- NULLIF: once a pooled session has used app.store_id, current_setting() returns ''

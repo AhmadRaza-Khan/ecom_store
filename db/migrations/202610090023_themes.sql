@@ -31,8 +31,8 @@ CREATE TABLE library_theme_files (
   PRIMARY KEY (key, version, path),
   FOREIGN KEY (key, version) REFERENCES library_themes (key, version) ON DELETE CASCADE
 );
-GRANT SELECT ON library_blobs, library_themes, library_theme_files TO ecom_app, ecom_readonly;
-REVOKE INSERT, UPDATE, DELETE ON library_blobs, library_themes, library_theme_files FROM ecom_app;
+GRANT SELECT ON library_blobs, library_themes, library_theme_files TO sooquna_app, sooquna_readonly;
+REVOKE INSERT, UPDATE, DELETE ON library_blobs, library_themes, library_theme_files FROM sooquna_app;
 
 CREATE TYPE theme_role AS ENUM ('main', 'unpublished', 'development');
 CREATE TABLE themes (

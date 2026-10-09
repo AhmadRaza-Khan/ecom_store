@@ -106,7 +106,7 @@ BEGIN
 END $$;
 -- +goose StatementEnd
 -- The ledger is append-only: corrections are new rows.
-REVOKE UPDATE, DELETE ON payment_transactions FROM ecom_app;
+REVOKE UPDATE, DELETE ON payment_transactions FROM sooquna_app;
 -- Webhooks are written by the platform role (they arrive without a session).
 
 -- +goose Down

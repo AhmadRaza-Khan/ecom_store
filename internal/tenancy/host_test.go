@@ -9,11 +9,11 @@ import (
 
 func TestNormalizeHost(t *testing.T) {
 	valid := map[string]string{
-		"demo.myecom.com":            "demo.myecom.com",
-		"Demo.MyEcom.COM":            "demo.myecom.com",
-		"demo.myecom.com:8443":       "demo.myecom.com",
-		"demo.myecom.com.":           "demo.myecom.com",
-		"demo.myecom.com.:443":       "demo.myecom.com",
+		"demo.sooquna.store":         "demo.sooquna.store",
+		"Demo.Sooquna.STORE":         "demo.sooquna.store",
+		"demo.sooquna.store:8443":    "demo.sooquna.store",
+		"demo.sooquna.store.":        "demo.sooquna.store",
+		"demo.sooquna.store.:443":    "demo.sooquna.store",
 		"shop.example.qa":            "shop.example.qa",
 		"münchen.example.com":        "xn--mnchen-3ya.example.com",
 		"xn--mnchen-3ya.example.com": "xn--mnchen-3ya.example.com",
@@ -29,10 +29,10 @@ func TestNormalizeHost(t *testing.T) {
 
 	invalid := []string{
 		"", ".", "localhost", "127.0.0.1", "127.0.0.1:8080", "[::1]", "[::1]:443", "::1",
-		"demo..myecom.com", ".demo.myecom.com", "-demo.myecom.com", "demo-.myecom.com",
-		"demo_shop.myecom.com", "demo.myecom.com:", "demo.myecom.com:abc", "demo.myecom.com:80:80",
-		"demo myecom.com", "demo/x.myecom.com", strings.Repeat("a", 64) + ".com",
-		strings.Repeat("abcdefghi.", 30) + "com", "evil.com\x00.myecom.com",
+		"demo..sooquna.store", ".demo.sooquna.store", "-demo.sooquna.store", "demo-.sooquna.store",
+		"demo_shop.sooquna.store", "demo.sooquna.store:", "demo.sooquna.store:abc", "demo.sooquna.store:80:80",
+		"demo sooquna.store", "demo/x.sooquna.store", strings.Repeat("a", 64) + ".com",
+		strings.Repeat("abcdefghi.", 30) + "com", "evil.com\x00.sooquna.store",
 	}
 	for _, in := range invalid {
 		_, err := NormalizeHost(in)
@@ -44,7 +44,7 @@ func TestNormalizeHost(t *testing.T) {
 // (specs 02 §9): output is canonical, idempotent and safe to use as a key.
 func FuzzNormalizeHost(f *testing.F) {
 	for _, s := range []string{
-		"demo.myecom.com", "DEMO.myecom.com:443", "demo.myecom.com.", "xn--mnchen-3ya.de",
+		"demo.sooquna.store", "DEMO.sooquna.store:443", "demo.sooquna.store.", "xn--mnchen-3ya.de",
 		"münchen.de", "127.0.0.1", "[::1]:80", "a..b", "ex\u00e9mple.com", "\u202edemo.com",
 	} {
 		f.Add(s)

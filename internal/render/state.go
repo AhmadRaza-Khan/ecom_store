@@ -11,10 +11,13 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"time"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 // state is one page render: the theme, the request, data access and limits.
@@ -38,17 +41,44 @@ type state struct {
 	selectedVariant string
 	preview         bool // errors are shown inline (theme preview)
 
-	depth    int
-	sections int
-	styles   map[string]bool
-	counters map[string]int
-	stack    []*Obj
-	menus    map[string]any
-	closest  map[string]any
-	logged   int
+	depth       int
+	sections    int
+	styles      map[string]bool
+	counters    map[string]int
+	stack       []*Obj
+	menus       map[string]any
+	closest     map[string]any
+	policyHTML  string
+	prefsLoaded *content.StorefrontPrefs
+	logged      int
+	loops       int  // loop iterations so far (limits.go)
+	loopsCut    bool // a loop hit the limit
 }
 
 func (st *state) String() string { return "" }
+
+// problem records a theme error: logged, and kept per theme (7 days, one
+// entry per file and message) for the admin's "Theme errors" panel.
+func (st *state) problem(path string, err error) {
+	st.logErr(path, err)
+	if st.r.rc == nil || errors.Is(err, context.Canceled) {
+		return
+	}
+	msg := err.Error()
+	if len(msg) > 500 {
+		msg = msg[:500]
+	}
+	key := theme.ErrorsKey(st.sc.ID, st.c.id)
+	raw, _ := json.Marshal(theme.RenderError{Path: path, Message: msg, URL: st.req.URL.Path, At: time.Now().UTC()})
+	ctx := st.ctx
+	if n, _ := st.r.rc.HLen(ctx, key).Result(); n >= 100 {
+		return
+	}
+	pipe := st.r.rc.Pipeline()
+	pipe.HSet(ctx, key, path+"|"+msg, raw)
+	pipe.Expire(ctx, key, 7*24*time.Hour)
+	_, _ = pipe.Exec(ctx)
+}
 
 func (st *state) logErr(what string, err error) {
 	if st.logged > 20 || errors.Is(err, context.Canceled) {
@@ -63,7 +93,7 @@ func (st *state) path() string          { return st.req.URL.Path }
 
 func (st *state) linklists() map[string]any {
 	if st.menus == nil {
-		st.menus = st.l.linklists()
+		st.menus = st.l.contentLinklists()
 	}
 	return st.menus
 }
@@ -121,7 +151,7 @@ func (st *state) translate(key, fallback string) string {
 const maxDepth = 10
 
 func (st *state) errorHTML(path string, err error) string {
-	st.logErr(path, err)
+	st.problem(path, err)
 	if st.preview {
 		return `<div style="padding:8px 12px;margin:8px;border:1px solid #f87171;background:#fef2f2;color:#991b1b;font:13px/1.4 monospace;border-radius:6px">` +
 			template.HTMLEscapeString(fmt.Sprintf("Liquid error (%s): %v", path, err)) + `</div>`
@@ -376,11 +406,11 @@ func (st *state) header() string {
 			"cart_change_url": "/cart/change", "cart_update_url": "/cart/update", "cart_url": "/cart", "predictive_search_url": "/search/suggest"},
 		"design_mode": false, "page_type": st.pageType})
 	var b strings.Builder
-	b.WriteString(`<meta name="generator" content="ecom">`)
+	b.WriteString(`<meta name="generator" content="Sooquna">`)
 	if st.role != "main" || st.sc.StorefrontMode() != tenancy.StorefrontOpen {
 		b.WriteString(`<meta name="robots" content="noindex,nofollow">`)
 	}
-	b.WriteString(`<script>window.Ecom=window.Shopify=` + safeJSON(cfg) + `;</script>`)
+	b.WriteString(`<script>window.Sooquna=window.Shopify=` + safeJSON(cfg) + `;</script>`)
 	return b.String()
 }
 

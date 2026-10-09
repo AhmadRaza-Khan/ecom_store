@@ -101,7 +101,7 @@ const getPlanByKey = `-- name: GetPlanByKey :one
 SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at FROM plans WHERE key = $1
 `
 
-// Platform billing (ecom_platform pool).
+// Platform billing (sooquna_platform pool).
 func (q *Queries) GetPlanByKey(ctx context.Context, key string) (Plan, error) {
 	row := q.db.QueryRow(ctx, getPlanByKey, key)
 	var i Plan

@@ -23,23 +23,23 @@ import (
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
 
-	ecomdb "github.com/ecom-platform/ecom/db"
-	"github.com/ecom-platform/ecom/internal/platform/db/migrate"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
-	"github.com/ecom-platform/ecom/themes"
+	sooqunadb "github.com/sooquna/sooquna/db"
+	"github.com/sooquna/sooquna/internal/platform/db/migrate"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/themes"
 )
 
 // Image matches deploy/compose (Postgres 17 + PostGIS).
 const Image = "postgis/postgis:17-3.5"
 
-const templateDB = "ecom_template"
+const templateDB = "sooquna_template"
 
 // DB holds connection URLs for one isolated test database, one per role.
 type DB struct {
 	Name        string
-	OwnerURL    string // ecom_owner (migrations, BYPASSRLS)
-	AppURL      string // ecom_app (RLS enforced)
-	PlatformURL string // ecom_platform (BYPASSRLS)
+	OwnerURL    string // sooquna_owner (migrations, BYPASSRLS)
+	AppURL      string // sooquna_app (RLS enforced)
+	PlatformURL string // sooquna_platform (BYPASSRLS)
 }
 
 var (
@@ -63,7 +63,7 @@ func New(t testing.TB) *DB {
 	ctx := context.Background()
 	name := fmt.Sprintf("test_%d_%d", time.Now().UnixNano()%1e6, counter.Add(1))
 	if err := superExec(ctx, "postgres",
-		fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s OWNER ecom_owner", name, templateDB)); err != nil {
+		fmt.Sprintf("CREATE DATABASE %s TEMPLATE %s OWNER sooquna_owner", name, templateDB)); err != nil {
 		t.Fatalf("pgtest: clone template: %v", err)
 	}
 	t.Cleanup(func() {
@@ -71,9 +71,9 @@ func New(t testing.TB) *DB {
 	})
 	return &DB{
 		Name:        name,
-		OwnerURL:    roleURL("ecom_owner", name),
-		AppURL:      roleURL("ecom_app", name),
-		PlatformURL: roleURL("ecom_platform", name),
+		OwnerURL:    roleURL("sooquna_owner", name),
+		AppURL:      roleURL("sooquna_app", name),
+		PlatformURL: roleURL("sooquna_platform", name),
 	}
 }
 
@@ -97,17 +97,17 @@ func start() error {
 		return err
 	}
 
-	if err := superExec(ctx, "postgres", ecomdb.RolesSQL); err != nil {
+	if err := superExec(ctx, "postgres", sooqunadb.RolesSQL); err != nil {
 		return fmt.Errorf("create roles: %w", err)
 	}
-	if err := superExec(ctx, "postgres", "CREATE DATABASE "+templateDB+" OWNER ecom_owner"); err != nil {
+	if err := superExec(ctx, "postgres", "CREATE DATABASE "+templateDB+" OWNER sooquna_owner"); err != nil {
 		return err
 	}
-	if err := superExec(ctx, templateDB, "ALTER SCHEMA public OWNER TO ecom_owner"); err != nil {
+	if err := superExec(ctx, templateDB, "ALTER SCHEMA public OWNER TO sooquna_owner"); err != nil {
 		return err
 	}
 
-	m, err := migrate.Open(ctx, roleURL("ecom_owner", templateDB), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	m, err := migrate.Open(ctx, roleURL("sooquna_owner", templateDB), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func start() error {
 		return fmt.Errorf("migrate template: %w", err)
 	}
 	// First-party themes, as `migrate up` loads them.
-	conn, err := pgx.Connect(ctx, roleURL("ecom_owner", templateDB))
+	conn, err := pgx.Connect(ctx, roleURL("sooquna_owner", templateDB))
 	if err != nil {
 		return err
 	}

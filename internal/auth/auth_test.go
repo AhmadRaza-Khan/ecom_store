@@ -28,17 +28,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/valkeytest"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/valkeytest"
 )
 
 const pw = "velvet-otter-sings-at-dawn"
@@ -78,7 +78,7 @@ func newEnv(t *testing.T) *env {
 	require.NoError(t, err)
 	keys := oauth.NewKeyManager(pool, kr, log)
 	require.NoError(t, keys.Ensure(ctx, true))
-	osrv := oauth.NewServer(oauth.Config{Issuer: base, APIAudience: "https://api.ecom.test", HMACSecret: crypto.RandomBytes(32)},
+	osrv := oauth.NewServer(oauth.Config{Issuer: base, APIAudience: "https://api.sooquna.test", HMACSecret: crypto.RandomBytes(32)},
 		pool, keys, ids, &audit.Memory{}, log)
 	ids.SetTokenRevoker(osrv.Store())
 	h, err := New(Config{BaseURL: base, Env: config.EnvTest, ClientIPSource: httpx.IPFromRemoteAddr},
@@ -174,13 +174,13 @@ func TestPagesSecurityHeadersAndLocale(t *testing.T) {
 	assert.Contains(t, body, `name="csrf-token" content="`+e.csrfToken(t)+`"`)
 	assert.NotRegexp(t, regexp.MustCompile(`<script>[^<]`), body, "no inline scripts")
 
+	// English unless Arabic is chosen: the browser's languages don't switch it.
 	_, body = e.get(t, "/signup", "Accept-Language", "ar-QA,ar;q=0.9")
-	assert.Contains(t, body, `<html lang="ar" dir="rtl">`)
-	assert.Contains(t, body, "أنشئ حساباً على ecom")
+	assert.Contains(t, body, `<html lang="en" dir="ltr">`)
 
-	// ?lang= overrides and is remembered.
+	// ?lang= chooses and is remembered.
 	_, body = e.get(t, "/forgot?lang=ar")
-	assert.Contains(t, body, `dir="rtl"`)
+	assert.Contains(t, body, `<html lang="ar" dir="rtl">`)
 	_, body = e.get(t, "/forgot")
 	assert.Contains(t, body, `dir="rtl"`)
 
@@ -239,16 +239,16 @@ func TestSignupLoginLogoutAccount(t *testing.T) {
 func TestOAuthThroughLoginPage(t *testing.T) {
 	ctx := context.Background()
 	e := newEnv(t)
-	cb := "https://admin.ecom.test/bff/callback"
-	require.NoError(t, e.oauth.UpsertClient(ctx, oauth.ClientSpec{ID: "ecom-admin", Name: "Admin", Public: true,
+	cb := "https://admin.sooquna.test/bff/callback"
+	require.NoError(t, e.oauth.UpsertClient(ctx, oauth.ClientSpec{ID: "sooquna-admin", Name: "Admin", Public: true,
 		RedirectURIs: []string{cb}, GrantTypes: []string{"authorization_code", "refresh_token"},
-		Scopes: oauth.FirstPartyScopes, Audience: []string{"https://api.ecom.test"}, FirstParty: true}))
+		Scopes: oauth.FirstPartyScopes, Audience: []string{"https://api.sooquna.test"}, FirstParty: true}))
 	e.signup(t, "o@example.com")
 	_, _ = e.api(t, http.MethodPost, "/api/logout", nil)
 
 	verifier := base64.RawURLEncoding.EncodeToString(crypto.RandomBytes(32))
 	sum := sha256.Sum256([]byte(verifier))
-	authz := "/oauth/authorize?" + url.Values{"client_id": {"ecom-admin"}, "response_type": {"code"}, "redirect_uri": {cb},
+	authz := "/oauth/authorize?" + url.Values{"client_id": {"sooquna-admin"}, "response_type": {"code"}, "redirect_uri": {cb},
 		"scope": {"openid offline_access admin"}, "state": {"state-123456789"},
 		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}.Encode()
 
@@ -275,14 +275,14 @@ func TestOAuthThroughLoginPage(t *testing.T) {
 func TestOAuthStepUpShowsReauthForm(t *testing.T) {
 	ctx := context.Background()
 	e := newEnv(t)
-	cb := "https://admin.ecom.test/bff/callback"
-	require.NoError(t, e.oauth.UpsertClient(ctx, oauth.ClientSpec{ID: "ecom-admin", Name: "Admin", Public: true,
+	cb := "https://admin.sooquna.test/bff/callback"
+	require.NoError(t, e.oauth.UpsertClient(ctx, oauth.ClientSpec{ID: "sooquna-admin", Name: "Admin", Public: true,
 		RedirectURIs: []string{cb}, GrantTypes: []string{"authorization_code", "refresh_token"},
-		Scopes: oauth.FirstPartyScopes, Audience: []string{"https://api.ecom.test"}, FirstParty: true}))
+		Scopes: oauth.FirstPartyScopes, Audience: []string{"https://api.sooquna.test"}, FirstParty: true}))
 	e.signup(t, "step@example.com")
 
 	sum := sha256.Sum256([]byte(base64.RawURLEncoding.EncodeToString(crypto.RandomBytes(32))))
-	authz := "/oauth/authorize?" + url.Values{"client_id": {"ecom-admin"}, "response_type": {"code"}, "redirect_uri": {cb},
+	authz := "/oauth/authorize?" + url.Values{"client_id": {"sooquna-admin"}, "response_type": {"code"}, "redirect_uri": {cb},
 		"scope": {"openid offline_access admin"}, "state": {"state-123456789"}, "prompt": {"login"},
 		"code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}}.Encode()
 

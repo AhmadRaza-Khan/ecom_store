@@ -116,6 +116,35 @@ func loadOne(ctx context.Context, conn *pgx.Conn, key string, m Manifest, files 
 				return err
 			}
 		}
-		return nil
+		return syncInstalled(ctx, tx, key, m.Version)
 	})
+}
+
+// syncInstalled brings stores' installed copies of this exact version up to
+// date with fixes made to it: files the merchant never edited (library =
+// true, pointing at the shared blob) take the new content, and new files
+// are added. Edited files and removed ones are left alone. (A new version
+// is offered as an update instead.) Runs as the owner role, which sees
+// every store's rows.
+func syncInstalled(ctx context.Context, tx pgx.Tx, key, version string) error {
+	tag, err := tx.Exec(ctx, `UPDATE theme_files f SET sha = l.sha, size = l.size, updated_at = now()
+		FROM themes t, library_theme_files l
+		WHERE t.store_id = f.store_id AND t.id = f.theme_id AND t.library_key = $1 AND t.library_version = $2
+		  AND l.key = $1 AND l.version = $2 AND l.path = f.path AND f.library AND f.sha <> l.sha`, key, version)
+	if err != nil {
+		return err
+	}
+	added, err := tx.Exec(ctx, `INSERT INTO theme_files (store_id, theme_id, path, sha, size, library)
+		SELECT t.store_id, t.id, l.path, l.sha, l.size, true FROM themes t JOIN library_theme_files l ON l.key = t.library_key AND l.version = t.library_version
+		WHERE t.library_key = $1 AND t.library_version = $2
+		  AND NOT EXISTS (SELECT 1 FROM theme_files f WHERE f.store_id = t.store_id AND f.theme_id = t.id AND f.path = l.path)`, key, version)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected()+added.RowsAffected() == 0 {
+		return nil
+	}
+	// A new version number makes renderers reload the theme.
+	_, err = tx.Exec(ctx, `UPDATE themes SET version = version + 1, updated_at = now() WHERE library_key = $1 AND library_version = $2`, key, version)
+	return err
 }

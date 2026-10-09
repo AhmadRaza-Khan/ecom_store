@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/platform/money"
 )
 
 type kind int

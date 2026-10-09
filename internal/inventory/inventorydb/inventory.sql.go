@@ -189,7 +189,7 @@ type ExpiredCheckoutsRow struct {
 	CheckoutID uuid.UUID `json:"checkout_id"`
 }
 
-// Platform-wide sweep (ecom_platform pool).
+// Platform-wide sweep (sooquna_platform pool).
 func (q *Queries) ExpiredCheckouts(ctx context.Context) ([]ExpiredCheckoutsRow, error) {
 	rows, err := q.db.Query(ctx, expiredCheckouts)
 	if err != nil {

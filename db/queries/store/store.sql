@@ -1,4 +1,4 @@
--- Store creation runs on the ecom_platform pool (it creates the tenant).
+-- Store creation runs on the sooquna_platform pool (it creates the tenant).
 
 -- name: HandleTaken :one
 SELECT EXISTS (SELECT 1 FROM stores WHERE handle = $1);

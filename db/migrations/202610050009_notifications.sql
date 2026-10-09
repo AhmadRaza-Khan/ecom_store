@@ -110,7 +110,7 @@ CREATE POLICY tenant_isolation ON user_notification_prefs
   USING (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid)
   WITH CHECK (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid);
 -- Suppressions mix store and global rows: platform-managed, not RLS'd.
-REVOKE ALL ON suppressions FROM ecom_app, ecom_readonly;
+REVOKE ALL ON suppressions FROM sooquna_app, sooquna_readonly;
 
 -- Provider webhooks don't know the store: find a message by provider id only.
 -- +goose StatementBegin
@@ -120,7 +120,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION message_by_provider_id(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION message_by_provider_id(text) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION message_by_provider_id(text) TO sooquna_app, sooquna_platform;
 
 -- +goose Down
 DROP FUNCTION message_by_provider_id(text);

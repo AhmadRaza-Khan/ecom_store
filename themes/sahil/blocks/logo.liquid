@@ -1,7 +1,7 @@
 <div class="block-logo" {{ block.shopify_attributes }}>
   {%- if block.settings.image -%}
     {%- if block.settings.link != blank %}<a href="{{ block.settings.link }}">{% endif -%}
-    {{ block.settings.image | image_url: width: 400 | image_tag: width: block.settings.width, alt: block.settings.image.alt | default: shop.name }}
+    {%- assign image_alt = block.settings.image.alt | default: shop.name -%}{{ block.settings.image | image_url: width: 400 | image_tag: width: block.settings.width, alt: image_alt }}
     {%- if block.settings.link != blank %}</a>{% endif -%}
   {%- else -%}
     <span class="block-logo__name">{{ block.settings.name | default: shop.name }}</span>

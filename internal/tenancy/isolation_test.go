@@ -15,14 +15,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/db/migrate"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
-	"github.com/ecom-platform/ecom/internal/testutil/pgtest"
-	"github.com/ecom-platform/ecom/internal/testutil/tenantfixtures"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/db/migrate"
+	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/testutil/pgtest"
+	"github.com/sooquna/sooquna/internal/testutil/tenantfixtures"
 )
 
-// createStore inserts a store row as ecom_owner (bypasses RLS; test setup only).
+// createStore inserts a store row as sooquna_owner (bypasses RLS; test setup only).
 func createStore(t *testing.T, owner *pgx.Conn, handle string) uuid.UUID {
 	t.Helper()
 	id := ids.New()
@@ -126,7 +126,7 @@ func TestTenantIsolation(t *testing.T) {
 			// Append-only tables (audit log) deny UPDATE/DELETE outright, which is stricter.
 			// Some tables allow UPDATE but not DELETE (customers are never hard-deleted).
 			var canModify, canDelete bool
-			require.NoError(t, owner.QueryRow(ctx, `SELECT has_table_privilege('ecom_app', $1, 'UPDATE'), has_table_privilege('ecom_app', $1, 'DELETE')`,
+			require.NoError(t, owner.QueryRow(ctx, `SELECT has_table_privilege('sooquna_app', $1, 'UPDATE'), has_table_privilege('sooquna_app', $1, 'DELETE')`,
 				table).Scan(&canModify, &canDelete))
 
 			// Reads: only own rows, even with no WHERE store_id clause. (Other
@@ -190,7 +190,7 @@ func TestGlobalTablesNotReadableByApp(t *testing.T) {
 	defer conn.Close(ctx)
 	for _, table := range []string{"stores", "domains_index", "store_cells"} {
 		_, err := conn.Exec(ctx, "SELECT 1 FROM "+table+" LIMIT 1")
-		assert.True(t, isRLSViolation(err), "%s readable by ecom_app: %v", table, err)
+		assert.True(t, isRLSViolation(err), "%s readable by sooquna_app: %v", table, err)
 	}
 }
 
@@ -208,7 +208,7 @@ func TestPartitionsNotDirectlyAccessible(t *testing.T) {
 	require.NoError(t, err)
 	defer app.Close(ctx)
 	_, err = app.Exec(ctx, "SELECT 1 FROM "+pgx.Identifier{part}.Sanitize()+" LIMIT 1")
-	assert.True(t, isRLSViolation(err), "partition %s readable by ecom_app: %v", part, err)
+	assert.True(t, isRLSViolation(err), "partition %s readable by sooquna_app: %v", part, err)
 }
 
 func TestWithStoreRequiresStore(t *testing.T) {

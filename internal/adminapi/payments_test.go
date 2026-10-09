@@ -19,8 +19,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/payments"
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/payments"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
 // fakeSkipCash mimics SkipCash's API: it checks the request signature and

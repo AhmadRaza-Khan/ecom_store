@@ -96,7 +96,7 @@ BEGIN
     IF to_regclass(part) IS NULL THEN
       EXECUTE format('CREATE TABLE %I PARTITION OF %I FOR VALUES FROM (%L) TO (%L)',
                      part, p_table, m, (m + interval '1 month')::date);
-      EXECUTE format('REVOKE ALL ON %I FROM ecom_app, ecom_platform, ecom_readonly', part);
+      EXECUTE format('REVOKE ALL ON %I FROM sooquna_app, sooquna_platform, sooquna_readonly', part);
     END IF;
   END LOOP;
 END;
@@ -294,7 +294,7 @@ END $$;
 -- +goose StatementEnd
 
 -- The ledger is append-only for the app (corrections are new entries).
-REVOKE UPDATE, DELETE ON inventory_adjustments FROM ecom_app;
+REVOKE UPDATE, DELETE ON inventory_adjustments FROM sooquna_app;
 
 -- ---------- backfill existing stores and variants ----------
 INSERT INTO locations (store_id, id, name, address)

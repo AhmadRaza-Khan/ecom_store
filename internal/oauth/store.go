@@ -14,7 +14,7 @@ import (
 	"github.com/ory/fosite"
 	"github.com/ory/fosite/handler/openid"
 
-	"github.com/ecom-platform/ecom/internal/oauth/oauthdb"
+	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
 )
 
 // Form fields kept with stored requests. Everything else (client secrets, PKCE
@@ -94,7 +94,7 @@ func (s *Store) decodeRequest(ctx context.Context, raw []byte, session fosite.Se
 // warned (specs 01 §3).
 type ReuseHandler func(ctx context.Context, userID, sessionID uuid.UUID, clientID string)
 
-// Store implements fosite's storage interfaces on Postgres (ecom_platform pool).
+// Store implements fosite's storage interfaces on Postgres (sooquna_platform pool).
 type Store struct {
 	pool            *pgxpool.Pool
 	onReuse         ReuseHandler

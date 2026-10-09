@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/identity/identitydb"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/i18n"
-	"github.com/ecom-platform/ecom/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/identity/identitydb"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
 // FederatedClaims are the verified ID-token claims from Google or Apple.
@@ -128,7 +128,7 @@ func (s *Service) LinkFederated(ctx context.Context, sess Session, fc FederatedC
 		ID: ids.New(), UserID: sess.UserID, Provider: fc.Provider, ProviderSubject: fc.Subject, Email: nilIfEmpty(fc.Email),
 	})
 	if isUniqueViolation(err) {
-		return errs.Conflict("identity_in_use", "This account is already connected to another ecom account.")
+		return errs.Conflict("identity_in_use", "This account is already connected to another Sooquna account.")
 	}
 	if err != nil {
 		return errs.Internal(err)

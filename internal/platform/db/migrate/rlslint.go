@@ -10,10 +10,10 @@ import (
 
 // GlobalTablesWithStoreID lists non-tenant tables that legitimately carry a
 // store_id column (specs 02 §6). Adding to this list needs review: these tables
-// are only reachable through ecom_platform or SECURITY DEFINER lookups.
+// are only reachable through sooquna_platform or SECURITY DEFINER lookups.
 var GlobalTablesWithStoreID = map[string]bool{
 	"domains_index": true, // hostname -> store routing (02)
-	// Platform-owned records about a store, managed by ecom (05, 29), never
+	// Platform-owned records about a store, managed by Sooquna (05, 29), never
 	// merchant-editable data:
 	"subscriptions":         true,
 	"collaborator_requests": true,
@@ -46,8 +46,8 @@ func CheckRLS(ctx context.Context, conn interface {
 		       (SELECT count(*) FROM pg_policy o
 		         WHERE o.polrelid = c.oid AND o.polname <> 'tenant_isolation' AND o.polpermissive),
 		       c.relispartition,
-		       has_table_privilege('ecom_app', c.oid, 'SELECT,INSERT,UPDATE,DELETE')
-		         OR has_table_privilege('ecom_readonly', c.oid, 'SELECT')
+		       has_table_privilege('sooquna_app', c.oid, 'SELECT,INSERT,UPDATE,DELETE')
+		         OR has_table_privilege('sooquna_readonly', c.oid, 'SELECT')
 		  FROM pg_class c
 		  JOIN pg_namespace n ON n.oid = c.relnamespace AND n.nspname = 'public'
 		  JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'store_id' AND NOT a.attisdropped

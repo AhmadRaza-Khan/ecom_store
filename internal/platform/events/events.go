@@ -13,7 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/cache"
 )
 
 const replayWindow = 5 * time.Minute

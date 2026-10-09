@@ -2,7 +2,7 @@
 # (`make dev`); this file provides their dependencies.
 # Host ports are offset (55432, 56379, ...) to avoid clashing with services
 # already installed on a developer machine.
-name: ecom
+name: sooquna
 
 services:
   postgres:
@@ -17,7 +17,7 @@ services:
       - ../../db/bootstrap/roles.sql:/docker-entrypoint-initdb.d/00_roles.sql:ro
       - ./postgres/01_database.sql:/docker-entrypoint-initdb.d/01_database.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ecom"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d sooquna"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -43,7 +43,7 @@ services:
     volumes: [meilidata:/meili_data]
 
   # R2 stand-in: SeaweedFS S3 gateway at http://localhost:58333
-  # (access key ecom-local / ecom-local-secret; ecom-assets is publicly readable).
+  # (access key sooquna-local / sooquna-local-secret; sooquna-assets is publicly readable).
   s3:
     image: chrislusf/seaweedfs:latest
     command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json",
@@ -58,19 +58,19 @@ services:
     depends_on: [s3]
     restart: "no"
     environment:
-      AWS_ACCESS_KEY_ID: ecom-local
-      AWS_SECRET_ACCESS_KEY: ecom-local-secret
+      AWS_ACCESS_KEY_ID: sooquna-local
+      AWS_SECRET_ACCESS_KEY: sooquna-local-secret
       AWS_DEFAULT_REGION: auto
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        for b in ecom-assets ecom-private; do
+        for b in sooquna-assets sooquna-private; do
           until aws --endpoint-url http://s3:8333 s3api head-bucket --bucket $$b 2>/dev/null ||
                 aws --endpoint-url http://s3:8333 s3 mb s3://$$b; do sleep 1; done
         done
         # Browsers upload straight to storage with presigned PUTs (specs 24 §2).
-        aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket ecom-private --cors-configuration \
-          '{"CORSRules":[{"AllowedOrigins":["https://admin.ecom.test:8443"],"AllowedMethods":["PUT","GET","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]}' ||
+        aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket sooquna-private --cors-configuration \
+          '{"CORSRules":[{"AllowedOrigins":["https://admin.sooquna.test:8443"],"AllowedMethods":["PUT","GET","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]}' ||
           echo "warning: CORS not applied"
 
   gotenberg:
@@ -82,7 +82,7 @@ services:
     image: axllent/mailpit:latest
     ports: ["58025:8025", "51025:1025"]
 
-  # TLS front door with a local CA: https://api.ecom.test:8443, https://{handle}.myecom.test:8443
+  # TLS front door with a local CA: https://api.sooquna.test:8443, https://{handle}.sooquna.test:8443
   caddy:
     image: caddy:2-alpine
     ports: ["8088:80", "8443:443"]

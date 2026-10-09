@@ -153,6 +153,8 @@ export function ThemesPage() {
             <Card><p className="text-sm text-stone-600">{t("themes.none_live")}</p></Card>
           )}
 
+          {live && <ThemeErrors themeId={live.id} />}
+
           <Card title={t("themes.library")}>
             <p className="-mt-2 mb-4 text-sm text-stone-600">{t("themes.library_hint")}</p>
             {others.length === 0 ? (
@@ -195,6 +197,40 @@ export function ThemesPage() {
       {typeof modal === "object" && <RenameModal theme={modal.rename} onClose={() => setModal("")} onSave={(name) =>
         act.mutate({ path: `/themes/${modal.rename.id}`, method: "PATCH", body: { name }, done: t("themes.renamed") }, { onSuccess: () => setModal("") })} />}
     </Page>
+  );
+}
+
+type RenderError = { path: string; message: string; url: string; at: string };
+
+// Liquid errors the live storefront hit (sections render empty for shoppers;
+// the merchant or developer sees why here).
+function ThemeErrors({ themeId }: { themeId: string }) {
+  const { t, relative } = useI18n();
+  const { id, can } = useStore();
+  const qc = useQueryClient();
+  const errors = useQuery({ queryKey: ["store", id, "themes", themeId, "errors"], enabled: !!id,
+    queryFn: () => api<{ data: RenderError[] }>(storePath(id!, `/themes/${themeId}/errors`)).then((r) => r.data) });
+  const clear = useMutation({
+    mutationFn: () => api(storePath(id!, `/themes/${themeId}/errors`), { method: "DELETE" }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["store", id, "themes", themeId, "errors"] }),
+  });
+  if (!errors.data?.length) return null;
+  return (
+    <Card title={t("themes.errors_title", { n: errors.data.length })}
+      actions={can("online_store.themes.edit_code") && <Button variant="plain" loading={clear.isPending} onClick={() => clear.mutate()}>{t("themes.errors_clear")}</Button>}>
+      <p className="-mt-2 mb-3 text-sm text-stone-600">{t("themes.errors_hint")}</p>
+      <ul className="-mx-5 -mb-5 divide-y divide-stone-100 border-t border-stone-100">
+        {errors.data.slice(0, 20).map((e) => (
+          <li key={e.path + e.message} className="px-5 py-3 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <code className="font-mono text-xs font-medium text-red-700">{e.path}</code>
+              <span className="text-xs text-stone-500">{relative(e.at)} · <span dir="ltr">{e.url}</span></span>
+            </div>
+            <p className="mt-1 break-words font-mono text-xs text-stone-700">{e.message}</p>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

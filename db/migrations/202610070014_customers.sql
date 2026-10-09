@@ -270,10 +270,10 @@ END $$;
 -- +goose StatementEnd
 
 -- Customers are never hard-deleted by the app (orders reference them).
-REVOKE DELETE ON customers FROM ecom_app;
+REVOKE DELETE ON customers FROM sooquna_app;
 -- Consent history is append-only; erasure may blank the IP address.
-REVOKE UPDATE, DELETE ON customer_marketing_consents FROM ecom_app;
-GRANT UPDATE (ip) ON customer_marketing_consents TO ecom_app;
+REVOKE UPDATE, DELETE ON customer_marketing_consents FROM sooquna_app;
+GRANT UPDATE (ip) ON customer_marketing_consents TO sooquna_app;
 
 -- The store context gains the country (default phone region, address forms).
 DROP FUNCTION store_context_by_id(uuid);
@@ -297,7 +297,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO sooquna_app, sooquna_platform;
 
 -- ---------- backfill existing stores ----------
 INSERT INTO customer_settings (store_id) SELECT id FROM stores ON CONFLICT DO NOTHING;
@@ -336,7 +336,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO sooquna_app, sooquna_platform;
 DROP TABLE customer_tokens;
 DROP TABLE customer_identities;
 DROP TABLE customer_sessions;

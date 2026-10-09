@@ -124,7 +124,7 @@ const handleTaken = `-- name: HandleTaken :one
 SELECT EXISTS (SELECT 1 FROM stores WHERE handle = $1)
 `
 
-// Store creation runs on the ecom_platform pool (it creates the tenant).
+// Store creation runs on the sooquna_platform pool (it creates the tenant).
 func (q *Queries) HandleTaken(ctx context.Context, handle string) (bool, error) {
 	row := q.db.QueryRow(ctx, handleTaken, handle)
 	var exists bool

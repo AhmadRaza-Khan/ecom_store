@@ -1,4 +1,4 @@
-module github.com/ecom-platform/ecom
+module github.com/sooquna/sooquna
 
 go 1.26.0
 

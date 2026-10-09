@@ -13,8 +13,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
-	"github.com/ecom-platform/ecom/internal/platform/cache"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/errs"
 )
 
 var ErrStoreNotFound = errs.NotFound("store_not_found", "Store not found.")
@@ -133,7 +133,8 @@ func (r *Resolver) query(ctx context.Context, sql string, arg any) (StoreContext
 	var status string
 	var orgID *uuid.UUID
 	err := r.pool.QueryRow(ctx, sql, arg).Scan(
-		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development, &sc.Country, &sc.PrimaryHost)
+		&sc.ID, &sc.Handle, &sc.Name, &status, &sc.CellID, &sc.Currency, &sc.Timezone, &sc.PrimaryLocale, &orgID, &sc.Development, &sc.Country, &sc.PrimaryHost,
+		&sc.NoRedirectHosts)
 	if orgID != nil {
 		sc.OrgID = *orgID
 	}

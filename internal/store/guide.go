@@ -7,11 +7,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/store/storedb"
 )
 
 // GuideItem is one setup-guide task (specs 06 §4). Completion is computed from
@@ -206,10 +207,21 @@ func (s *Service) Launch(ctx context.Context) error {
 	}); err != nil {
 		return wrap(err)
 	}
-	return s.tdb.WithStore(ctx, id, func(tx db.TenantTx) error {
+	if err := s.tdb.WithStore(ctx, id, func(tx db.TenantTx) error {
 		if err := storedb.New(tx).SetPasswordProtected(ctx, storedb.SetPasswordProtectedParams{StoreID: id, PasswordProtected: false}); err != nil {
 			return err
 		}
 		return audit.Write(ctx, tx, audit.Entry{Action: "store.launched", ResourceType: "store", ResourceID: id.String()})
-	})
+	}); err != nil {
+		return err
+	}
+	return s.purgeStorefront(ctx, id)
+}
+
+// purgeStorefront drops the store's cached storefront pages (module 17).
+func (s *Service) purgeStorefront(ctx context.Context, id uuid.UUID) error {
+	if err := cache.ForStore(id).BumpEpoch(ctx, s.rc); err != nil {
+		s.log.WarnContext(ctx, "storefront cache purge failed", "error", err)
+	}
+	return nil
 }

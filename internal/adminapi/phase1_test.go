@@ -19,12 +19,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/billing"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/platform/events"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/mailer"
-	"github.com/ecom-platform/ecom/internal/store"
+	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/platform/events"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/mailer"
+	"github.com/sooquna/sooquna/internal/store"
 )
 
 type fakeMailer struct {
@@ -88,7 +88,7 @@ func TestMerchantStoreCreation(t *testing.T) {
 	status, out := e.do(plain(m), http.MethodPost, "/admin/v1/onboarding/profile", map[string]any{
 		"type": "merchant", "name": "Mariam", "country": "QA", "phone": "+97450000000",
 		"merchant":    map[string]any{"selling_now": false, "industry": "fashion"},
-		"attribution": map[string]any{"utm": map[string]string{"utm_source": "ads"}, "landing_url": "https://ecom.test/"}})
+		"attribution": map[string]any{"utm": map[string]string{"utm_source": "ads"}, "landing_url": "https://sooquna.test/"}})
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, "create_store", out["next"])
 
@@ -111,7 +111,7 @@ func TestMerchantStoreCreation(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, "trial", out["status"])
 	assert.Equal(t, "QAR", out["currency"])
-	assert.Equal(t, "https://"+handle+".myecom.test", out["storefront_url"])
+	assert.Equal(t, "https://"+handle+".sooquna.test", out["storefront_url"])
 	assert.Equal(t, "Desert Rose", out["name"])
 	assert.Equal(t, "trialing", out["subscription"].(map[string]any)["status"])
 

@@ -11,10 +11,10 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/theme/themepkg"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
 // StoreRoutes mounts Online Store > Themes under /admin/v1/stores/{store_id}.
@@ -37,6 +37,27 @@ func (s *Service) StoreRoutes(rt *authz.Router, storefrontURL func(handle string
 				p, err := s.CreatePreview(ctx, id, storefrontURL(current(ctx).Handle))
 				respond(w, r, http.StatusOK, p, err)
 			})
+		})
+	rt.Get("/themes/{id}/errors", view, func(w http.ResponseWriter, r *http.Request) {
+		withID(w, r, func(ctx context.Context, id uuid.UUID) {
+			out, err := s.Errors(ctx, id)
+			respond(w, r, http.StatusOK, map[string]any{"data": out}, err)
+		})
+	})
+	rt.Delete("/themes/{id}/errors", authz.Decl{Permission: authz.ThemesEditCode, NoAudit: true, Why: "clears a diagnostics list, not store data"},
+		func(w http.ResponseWriter, r *http.Request) {
+			withID(w, r, func(ctx context.Context, id uuid.UUID) {
+				if err := s.ClearErrors(ctx, id); err != nil {
+					httpx.WriteError(w, r, err)
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+			})
+		})
+	rt.Post("/themes/live/preview", authz.Decl{Permission: authz.ThemesView, NoAudit: true, Why: "issues a read-only preview link"},
+		func(w http.ResponseWriter, r *http.Request) {
+			p, err := s.LivePreview(r.Context(), storefrontURL(current(r.Context()).Handle))
+			respond(w, r, http.StatusOK, p, err)
 		})
 	rt.Get("/themes/{id}/files", view, s.httpFiles)
 	rt.Get("/themes/{id}/file", view, s.httpReadFile)

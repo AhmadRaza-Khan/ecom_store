@@ -75,7 +75,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO sooquna_app, sooquna_platform;
 
 -- +goose Down
 DROP FUNCTION store_context_by_host(text);
@@ -97,7 +97,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public, pg_temp AS $$
 $$;
 -- +goose StatementEnd
 REVOKE ALL ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO ecom_app, ecom_platform;
+GRANT EXECUTE ON FUNCTION store_context_by_id(uuid), store_context_by_host(text) TO sooquna_app, sooquna_platform;
 DROP TABLE store_provisioning;
 DROP TABLE store_settings;
 ALTER TABLE stores DROP COLUMN launched_at, DROP COLUMN unit_system, DROP COLUMN weight_unit,

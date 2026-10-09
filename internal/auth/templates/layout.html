@@ -7,7 +7,7 @@
 <meta name="csrf-token" content="{{.CSRF}}">
 <meta name="theme-color" content="#fafafa">
 {{if .TurnstileSiteKey}}<meta name="turnstile-sitekey" content="{{.TurnstileSiteKey}}">{{end}}
-<title>{{.Title}} · ecom</title>
+<title>{{.Title}} · Sooquna</title>
 <link rel="preload" href="/static/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/accounts.css?v={{.AssetVersion}}">
 <script src="/static/accounts.js?v={{.AssetVersion}}" defer></script>
@@ -18,9 +18,9 @@
       data-msg-captcha="{{.T "common.captcha_required"}}" data-msg-show="{{.T "common.show"}}" data-msg-hide="{{.T "common.hide"}}">
 <div class="shell{{if .Wide}} wide{{end}}">
   <main class="card">
-    <a class="brand" href="/account" aria-label="ecom">
+    <a class="brand" href="/account" aria-label="Sooquna">
       <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6"/><path d="M7.5 9.5h9l-.8 8.2a1.5 1.5 0 0 1-1.5 1.3H9.8a1.5 1.5 0 0 1-1.5-1.3zM9.5 9.5V8a2.5 2.5 0 0 1 5 0v1.5"/></svg>
-      <span>ecom</span>
+      <span>Sooquna</span>
     </a>
 {{template "content" .}}
   </main>

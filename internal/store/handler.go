@@ -3,12 +3,12 @@ package store
 import (
 	"net/http"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/store/storedb"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/store/storedb"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 // UserRoutes: creating stores is not store-scoped.
@@ -65,7 +65,7 @@ func (s *Service) httpSummary(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{
 		"id": st.ID, "handle": st.Handle, "name": st.Name, "status": st.Status, "is_development": st.IsDevelopment,
 		"country": st.Country, "currency": st.Currency, "timezone": st.Timezone, "primary_locale": st.PrimaryLocale,
-		"enabled_locales": st.EnabledLocales, "storefront_url": s.StorefrontURL(st.Handle),
+		"enabled_locales": st.EnabledLocales, "storefront_url": s.PrimaryURL(sc.PrimaryHost, st.Handle),
 		"launched": st.LaunchedAt != nil, "password_protected": set.PasswordProtected, "brand": set.Brand,
 		"subscription": sub,
 		"me":           map[string]any{"kind": e.Kind, "owner": e.Owner(), "permissions": e.Permissions, "location_ids": e.LocationIDs},

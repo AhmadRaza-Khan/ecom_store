@@ -6,7 +6,7 @@ let token: string | null = null;
 let expiresAt = 0;
 let inflight: Promise<string> | null = null;
 
-const bffHeaders = { "X-Requested-With": "ecom-admin" };
+const bffHeaders = { "X-Requested-With": "sooquna-admin" };
 
 export class SignedOut extends Error {}
 

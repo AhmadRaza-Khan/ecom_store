@@ -266,7 +266,7 @@ BEGIN
 END $$;
 -- +goose StatementEnd
 -- Orders are never deleted (they're the store's financial record): archive or cancel.
-REVOKE DELETE ON orders, order_lines, refunds, refund_lines FROM ecom_app;
+REVOKE DELETE ON orders, order_lines, refunds, refund_lines FROM sooquna_app;
 
 -- +goose Down
 DROP TABLE draft_orders;

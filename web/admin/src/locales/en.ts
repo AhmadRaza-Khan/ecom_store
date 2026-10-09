@@ -6,6 +6,8 @@ import discountsEn from "./discounts.en";
 import shippingEn from "./shipping.en";
 import checkoutEn from "./checkout.en";
 import themesEn from "./themes.en";
+import contentEn from "./content.en";
+import domainsEn from "./domains.en";
 import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
 
@@ -20,7 +22,9 @@ const en = {
   ...paymentsEn,
   ...ordersEn,
   ...themesEn,
-  "app.name": "ecom",
+  ...contentEn,
+  ...domainsEn,
+  "app.name": "Sooquna",
   "common.save": "Save",
   "common.discard": "Discard",
   "common.cancel": "Cancel",

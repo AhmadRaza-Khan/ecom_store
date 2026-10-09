@@ -1,6 +1,6 @@
 // Command api serves the Admin API, the accounts site with the OAuth/OIDC
-// server, and the admin SPA's BFF (api.ecom.com, accounts.ecom.com,
-// admin.ecom.com/bff), routed by Host.
+// server, and the admin SPA's BFF (api.sooquna.com, accounts.sooquna.com,
+// admin.sooquna.com/bff), routed by Host.
 package main
 
 import (
@@ -19,24 +19,24 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ecom-platform/ecom/internal/adminapi"
-	"github.com/ecom-platform/ecom/internal/app"
-	"github.com/ecom-platform/ecom/internal/audit"
-	"github.com/ecom-platform/ecom/internal/auth"
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/platform/boot"
-	"github.com/ecom-platform/ecom/internal/platform/config"
-	"github.com/ecom-platform/ecom/internal/platform/crypto"
-	"github.com/ecom-platform/ecom/internal/platform/db"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/platform/jobs"
-	"github.com/ecom-platform/ecom/internal/platform/ratelimit"
-	"github.com/ecom-platform/ecom/internal/platform/storage"
-	"github.com/ecom-platform/ecom/internal/shell"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/adminapi"
+	"github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/auth"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/platform/boot"
+	"github.com/sooquna/sooquna/internal/platform/config"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/shell"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 type cfg struct {
@@ -45,16 +45,16 @@ type cfg struct {
 	HTTPAddr string `env:"API_HTTP_ADDR" envDefault:":8081"`
 	OpsAddr  string `env:"API_OPS_ADDR" envDefault:"127.0.0.1:9081"`
 
-	AccountsURL string `env:"ACCOUNTS_URL,required"` // https://accounts.ecom.com (OAuth issuer)
-	APIURL      string `env:"API_URL,required"`      // https://api.ecom.com (token audience)
-	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.ecom.com
+	AccountsURL string `env:"ACCOUNTS_URL,required"` // https://accounts.sooquna.com (OAuth issuer)
+	APIURL      string `env:"API_URL,required"`      // https://api.sooquna.com (token audience)
+	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.sooquna.com
 
 	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"` // kid:base64,... (first encrypts)
 	// OAUTH_HMAC_SECRETS: base64 secrets, comma separated; the first signs.
 	OAuthHMACSecrets string `env:"OAUTH_HMAC_SECRETS,required"`
 
 	ClientIPSource   httpx.ClientIPSource `env:"CLIENT_IP_SOURCE" envDefault:"remote_addr"`
-	WebAuthnRPID     string               `env:"WEBAUTHN_RP_ID,required"` // registrable domain, e.g. ecom.com
+	WebAuthnRPID     string               `env:"WEBAUTHN_RP_ID,required"` // registrable domain, e.g. sooquna.com
 	TurnstileSiteKey string               `env:"TURNSTILE_SITE_KEY"`
 	TurnstileSecret  string               `env:"TURNSTILE_SECRET"`
 	HIBPEnabled      bool                 `env:"HIBP_ENABLED" envDefault:"true"`
@@ -145,7 +145,7 @@ func run() error {
 
 	bff := oauth.NewBFF(oauthSrv, c.AdminURL, keyring, b.Cache, b.Log)
 	if err := oauthSrv.UpsertClient(ctx, oauth.ClientSpec{
-		ID: bff.ClientID, Name: "ecom Admin", Public: true,
+		ID: bff.ClientID, Name: "Sooquna Admin", Public: true,
 		RedirectURIs: []string{bff.RedirectURI()}, PostLogoutRedirectURIs: []string{strings.TrimRight(c.AdminURL, "/") + "/"},
 		GrantTypes: []string{"authorization_code", "refresh_token"}, Scopes: oauth.FirstPartyScopes,
 		Audience: []string{c.APIURL}, FirstParty: true,
@@ -180,7 +180,7 @@ func run() error {
 	svc.Payments.WebhookRoutes(api) // gateways call these: no session, verified per gateway
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
 		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))

@@ -1,0 +1,39 @@
+{%- paginate blog.articles by section.settings.per_page -%}
+<div class="section section--tight scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width">
+    <header class="blog-head">
+      <h1 class="h1">{{ blog.title }}</h1>
+      {%- if blog.all_tags.size > 0 and section.settings.show_tags -%}
+        <nav class="tag-list" aria-label="{{ 'blogs.article.tags' | t }}">
+          <a href="{{ blog.url }}" class="pill{% if blog.current_tag == blank %} is-active{% endif %}">{{ 'blogs.article.all' | t }}</a>
+          {%- for tag in blog.all_tags -%}
+            {%- assign tag_handle = tag | handle -%}
+            <a href="{{ blog.url }}/tagged/{{ tag_handle }}" class="pill{% if blog.current_tag == tag_handle %} is-active{% endif %}">{{ tag }}</a>
+          {%- endfor -%}
+        </nav>
+      {%- endif -%}
+    </header>
+    {%- if blog.articles.size > 0 -%}
+      <ul class="grid grid--{{ section.settings.columns }}" role="list">
+        {%- for article in blog.articles -%}<li>{% render 'article-card', article: article, show_excerpt: true %}</li>{%- endfor -%}
+      </ul>
+      {% render 'pagination', paginate: paginate %}
+    {%- else -%}
+      <div class="empty-state"><p>{{ 'blogs.article.none' | t }}</p></div>
+    {%- endif -%}
+  </div>
+</div>
+{%- endpaginate -%}
+{% schema %}
+{
+  "name": "Blog posts",
+  "tag": "section",
+  "settings": [
+    { "type": "range", "id": "per_page", "label": "Posts per page", "min": 4, "max": 24, "step": 1, "default": 9 },
+    { "type": "range", "id": "columns", "label": "Columns", "min": 2, "max": 4, "step": 1, "default": 3 },
+    { "type": "checkbox", "id": "show_tags", "label": "Show tag filter", "default": true },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "enabled_on": { "templates": ["blog"] }
+}
+{% endschema %}

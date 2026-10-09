@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/ecom-platform/ecom/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
 // Payments (module 12) lists the methods a checkout can use and starts a

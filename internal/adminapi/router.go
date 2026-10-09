@@ -1,4 +1,4 @@
-// Package adminapi assembles the Admin API (api.ecom.com). Every route is
+// Package adminapi assembles the Admin API (api.sooquna.com). Every route is
 // registered through an authz.Router with an access declaration; the coverage
 // test fails if any mounted route lacks one (specs 03 §1).
 package adminapi
@@ -9,28 +9,30 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/ecom-platform/ecom/internal/authz"
-	"github.com/ecom-platform/ecom/internal/billing"
-	"github.com/ecom-platform/ecom/internal/catalog"
-	"github.com/ecom-platform/ecom/internal/checkout"
-	"github.com/ecom-platform/ecom/internal/customers"
-	"github.com/ecom-platform/ecom/internal/discounts"
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/inventory"
-	"github.com/ecom-platform/ecom/internal/media"
-	"github.com/ecom-platform/ecom/internal/notify"
-	"github.com/ecom-platform/ecom/internal/oauth"
-	"github.com/ecom-platform/ecom/internal/orders"
-	"github.com/ecom-platform/ecom/internal/partner"
-	"github.com/ecom-platform/ecom/internal/payments"
-	"github.com/ecom-platform/ecom/internal/platform/errs"
-	"github.com/ecom-platform/ecom/internal/platform/httpx"
-	"github.com/ecom-platform/ecom/internal/shell"
-	"github.com/ecom-platform/ecom/internal/shipping"
-	"github.com/ecom-platform/ecom/internal/store"
-	"github.com/ecom-platform/ecom/internal/tax"
-	"github.com/ecom-platform/ecom/internal/tenancy"
-	"github.com/ecom-platform/ecom/internal/theme"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/catalog"
+	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/oauth"
+	"github.com/sooquna/sooquna/internal/orders"
+	"github.com/sooquna/sooquna/internal/partner"
+	"github.com/sooquna/sooquna/internal/payments"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/shell"
+	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/tax"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme"
 )
 
 const (
@@ -57,6 +59,8 @@ type Deps struct {
 	Payments     *payments.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
+	Content      *content.Service
+	Domains      *domains.Service
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -113,6 +117,8 @@ func authenticated(r chi.Router, d Deps) {
 		d.Payments.StoreRoutes(store)
 		d.Orders.StoreRoutes(store)
 		d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
+		d.Content.StoreRoutes(store)
+		d.Domains.StoreRoutes(store)
 		// Later modules mount their store routes here.
 	})
 }

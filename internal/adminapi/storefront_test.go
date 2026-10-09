@@ -6,19 +6,25 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"testing/fstest"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/ecom-platform/ecom/internal/identity"
-	"github.com/ecom-platform/ecom/internal/render"
-	"github.com/ecom-platform/ecom/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/platform/cache"
+	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme/themepkg"
+	themes_ "github.com/sooquna/sooquna/themes"
 )
 
 // storefront is a shopper on the themed storefront (cart API, checkout and
@@ -27,8 +33,9 @@ func (e *env) storefront() *shopper {
 	e.t.Helper()
 	sc, err := tenancy.NewResolver(e.tdb.Pool(), e.rc, slog.New(slog.NewTextHandler(io.Discard, nil))).ByID(context.Background(), e.storeID)
 	require.NoError(e.t, err)
-	rd := render.New(render.Config{Argon2: identity.FastArgon2}, e.tdb, e.svc.Themes, e.svc.Media, e.svc.Checkout, e.svc.Customers, nil,
+	rd := render.New(render.Config{Argon2: identity.FastArgon2}, e.tdb, e.rc, e.svc.Themes, e.svc.Media, e.svc.Checkout, e.svc.Customers, nil,
 		slog.New(slog.NewTextHandler(&e.renderLog, nil)))
+	rd.SetContent(e.svc.Content)
 	r := chi.NewRouter()
 	r.Use(render.LocaleMiddleware)
 	r.Group(func(r chi.Router) {
@@ -37,10 +44,14 @@ func (e *env) storefront() *shopper {
 				next.ServeHTTP(w, r.WithContext(tenancy.NewContext(r.Context(), sc)))
 			})
 		})
+		r.Use(rd.PrimaryDomain)
 		e.svc.Checkout.StorefrontRoutes(r)
 		rd.Routes(r)
 	})
-	return &shopper{t: e.t, h: r, cookies: map[string]*http.Cookie{}}
+	// Mounted like cmd/storefront: chi then routes on its own path copy.
+	outer := chi.NewRouter()
+	outer.Mount("/", r)
+	return &shopper{t: e.t, h: outer, cookies: map[string]*http.Cookie{}}
 }
 
 func (s *shopper) page(path string) (int, string) {
@@ -241,4 +252,199 @@ func TestThemeAdmin(t *testing.T) {
 	rec3 := httptest.NewRecorder()
 	e.router.ServeHTTP(rec3, req)
 	assert.Equal(t, http.StatusUnprocessableEntity, rec3.Code, rec3.Body.String())
+}
+
+func (s *shopper) get(path string) (shopRes, string) {
+	s.t.Helper()
+	res, body := s.do(http.MethodGet, path, "", nil)
+	return res, string(body)
+}
+
+func TestStorefrontPageCache(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	render.Subscribe(e.bus, e.rc)
+	p := e.createProduct(tshirt("Cached Shirt"))
+	e.drainEvents()
+	s := e.storefront()
+
+	res, home := s.get("/")
+	require.Equal(t, http.StatusOK, res.StatusCode)
+	assert.Equal(t, "MISS", res.Header.Get("X-Cache"))
+	assert.Contains(t, res.Header.Get("Cache-Control"), "s-maxage=60")
+	assert.Contains(t, res.Header.Get("Content-Security-Policy"), "frame-ancestors 'self'")
+	assert.Contains(t, home, "Cached Shirt")
+	res, again := s.get("/?utm_source=ig")
+	assert.Equal(t, "HIT", res.Header.Get("X-Cache"), "tracking parameters share the cached page")
+	assert.Equal(t, home, again)
+
+	// A product change purges the store's pages.
+	status, out := e.do(plain(e.ownerID), http.MethodPut, e.store("/products/"+p["id"].(string)), productInputOf(p, "Renamed Shirt"))
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.Positive(t, e.drainEvents())
+	res, home = s.get("/")
+	assert.Equal(t, "MISS", res.Header.Get("X-Cache"))
+	assert.Contains(t, home, "Renamed Shirt")
+
+	// Shoppers with a cart (or signed in) always get a fresh page.
+	s.cookies["cart"] = &http.Cookie{Name: "cart", Value: "abc"}
+	res, _ = s.get("/")
+	assert.Equal(t, "MISS", res.Header.Get("X-Cache"))
+	assert.Equal(t, "private, no-store", res.Header.Get("Cache-Control"))
+	delete(s.cookies, "cart")
+
+	res, _ = s.get("/search?q=shirt")
+	assert.Equal(t, "noindex", res.Header.Get("X-Robots-Tag"))
+}
+
+func TestStorefrontRenderLimitsAndErrors(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	render.Subscribe(e.bus, e.rc)
+	s := e.storefront()
+	s.page("/") // installs the theme (and caches the page)
+	status, themes := e.do(plain(e.ownerID), http.MethodGet, e.store("/themes"), nil)
+	require.Equal(t, http.StatusOK, status)
+	id := themes["data"].([]any)[0].(map[string]any)["id"].(string)
+	// A runaway loop and a broken snippet in the live theme.
+	for path, content := range map[string]string{
+		"snippets/spin.liquid":           "{% for i in (1..1000000000) %}{% assign x = i %}{% endfor %}spun",
+		"snippets/oops.liquid":           "{{ 'x' | money_with_currency: 'a', 'b', 'c', 'd' }}",
+		"sections/custom-content.liquid": "{% render 'spin' %}{% render 'oops' %}{% schema %}{\"name\":\"Custom\"}{% endschema %}",
+		"templates/index.json":           `{"sections":{"c":{"type":"custom-content"}},"order":["c"]}`,
+	} {
+		status, out := e.do(stepped(e.ownerID), http.MethodPut, e.store("/themes/"+id+"/file"), map[string]any{"path": path, "content": content})
+		require.Equal(t, http.StatusOK, status, "%s: %v", path, out)
+	}
+	require.Positive(t, e.drainEvents(), "theme edits purge cached pages")
+	start := time.Now()
+	status, home := s.page("/")
+	require.Equal(t, http.StatusOK, status)
+	assert.Less(t, time.Since(start), 3*time.Second, "the loop is cut short")
+	assert.Contains(t, home, "spun")
+	assert.Contains(t, home, "<!-- Liquid error -->", "errors are hidden on the live site")
+	status, errs := e.do(plain(e.ownerID), http.MethodGet, e.store("/themes/"+id+"/errors"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", errs)
+	var msgs []string
+	for _, x := range errs["data"].([]any) {
+		msgs = append(msgs, x.(map[string]any)["path"].(string)+": "+x.(map[string]any)["message"].(string))
+	}
+	joined := strings.Join(msgs, "\n")
+	assert.Contains(t, joined, "render limit")
+	assert.Contains(t, joined, "snippets/oops.liquid")
+	e.renderLog.Reset()
+}
+
+func TestStorefrontSEO(t *testing.T) {
+	e := newEnv(t)
+	e.storeSettings() // behind the password
+	e.createProduct(tshirt("Indexed Shirt"))
+	s := e.storefront()
+	_, robots := s.get("/robots.txt")
+	assert.Equal(t, "User-agent: *\nDisallow: /\n", robots, "a store behind its password isn't crawled")
+	res, _ := s.get("/sitemap.xml")
+	assert.Equal(t, http.StatusNotFound, res.StatusCode)
+
+	e.openStore()
+	_, err := e.owner.Exec(context.Background(), `UPDATE stores SET version = version + 1 WHERE id = $1`, e.storeID) // nothing; epoch bump below
+	require.NoError(t, err)
+	require.NoError(t, cache.ForStore(e.storeID).BumpEpoch(context.Background(), e.rc))
+	_, robots = s.get("/robots.txt")
+	assert.Contains(t, robots, "Disallow: /cart")
+	assert.Contains(t, robots, "Sitemap: https://shop.sooquna.test/sitemap.xml")
+	res, idx := s.get("/sitemap.xml")
+	require.Equal(t, http.StatusOK, res.StatusCode, idx)
+	assert.Contains(t, idx, "<loc>https://shop.sooquna.test/sitemap_products_1.xml</loc>")
+	_, products := s.get("/sitemap_products_1.xml")
+	assert.Contains(t, products, "<loc>https://shop.sooquna.test/products/indexed-shirt</loc>")
+	assert.Contains(t, products, `hreflang="ar" href="https://shop.sooquna.test/ar/products/indexed-shirt"`)
+	_, pages := s.get("/sitemap_pages_1.xml")
+	assert.Contains(t, pages, "/custom/size-guide")
+	_, page2 := s.get("/collections/all?page=2")
+	assert.Contains(t, page2, `<link rel="canonical" href="https://shop.sooquna.test/collections/all?page=2">`)
+
+	// Other hosts redirect to the primary domain.
+	_, err = e.owner.Exec(context.Background(), `INSERT INTO domains_index (hostname, store_id, is_primary) VALUES ('www.noor.example', $1, true)`, e.storeID)
+	require.NoError(t, err)
+	require.NoError(t, tenancy.NewResolver(e.tdb.Pool(), e.rc, slog.New(slog.NewTextHandler(io.Discard, nil))).InvalidateStore(context.Background(), e.storeID))
+	s = e.storefront()
+	res, _ = s.get("/products/indexed-shirt?variant=1")
+	assert.Equal(t, http.StatusMovedPermanently, res.StatusCode)
+	assert.Equal(t, "https://www.noor.example/products/indexed-shirt?variant=1", res.Header.Get("Location"))
+}
+
+// productInputOf is an update body for a tshirt() product with a new title.
+func productInputOf(p map[string]any, title string) map[string]any {
+	b := tshirt(title)
+	b["handle"], b["version"] = p["handle"], p["version"]
+	for i, v := range b["variants"].([]map[string]any) {
+		v["id"] = p["variants"].([]any)[i].(map[string]any)["id"]
+	}
+	return b
+}
+
+// An Arabic-first store: Arabic at /, English under /en, and links and the
+// language switch follow; product images render as images.
+func TestStorefrontArabicPrimary(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	_, err := e.owner.Exec(context.Background(), `UPDATE stores SET primary_locale = 'ar' WHERE id = $1`, e.storeID)
+	require.NoError(t, err)
+	e.createProduct(tshirt("Linen Shirt"))
+	t.Cleanup(func() { assert.Empty(t, e.renderLog.String(), "no render errors") })
+	s := e.storefront()
+
+	status, home := s.page("/")
+	require.Equal(t, http.StatusOK, status)
+	assert.Contains(t, home, `<html lang="ar" dir="rtl"`)
+	assert.Contains(t, home, `href="/en/" hreflang="en"`, "the switch goes to English")
+	assert.NotContains(t, home, `href="/ar/`, "Arabic has no prefix here")
+
+	status, en := s.page("/en")
+	require.Equal(t, http.StatusOK, status, en)
+	assert.Contains(t, en, `<html lang="en" dir="ltr"`)
+	assert.Contains(t, en, `href="/" hreflang="ar"`)
+	assert.Contains(t, en, `href="/en/products/linen-shirt"`, "links stay in English")
+	status, prod := s.page("/en/products/linen-shirt")
+	require.Equal(t, http.StatusOK, status)
+	assert.Contains(t, prod, `<html lang="en" dir="ltr"`)
+	assert.NotContains(t, prod, "&lt;img", "image tags aren't escaped")
+}
+
+// Fixes to a library theme version reach installed copies: files the
+// merchant never edited update, new files appear, edited ones stay theirs.
+func TestLibraryFixesReachInstalledThemes(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	s := e.storefront()
+	s.page("/") // installs Sahil
+	status, themes := e.do(plain(e.ownerID), http.MethodGet, e.store("/themes"), nil)
+	require.Equal(t, http.StatusOK, status)
+	id := themes["data"].([]any)[0].(map[string]any)["id"].(string)
+	status, out := e.do(stepped(e.ownerID), http.MethodPut, e.store("/themes/"+id+"/file"), map[string]any{"path": "snippets/icon.liquid", "content": "mine"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+
+	lib := fstest.MapFS{}
+	require.NoError(t, fs.WalkDir(themes_.FS, "sahil", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		b, err := fs.ReadFile(themes_.FS, p)
+		lib[p] = &fstest.MapFile{Data: b}
+		return err
+	}))
+	lib["sahil/assets/base.css"].Data = append(append([]byte{}, lib["sahil/assets/base.css"].Data...), []byte("\n.fixed { color: red; }\n")...)
+	lib["sahil/snippets/icon.liquid"] = &fstest.MapFile{Data: []byte("library fix")}
+	lib["sahil/snippets/brand-new.liquid"] = &fstest.MapFile{Data: []byte("new")}
+	_, err := themepkg.LoadLibrary(context.Background(), e.owner, lib)
+	require.NoError(t, err)
+
+	read := func(path string) string {
+		status, f := e.do(plain(e.ownerID), http.MethodGet, e.store("/themes/"+id+"/file?path="+path), nil)
+		require.Equal(t, http.StatusOK, status, "%s: %v", path, f)
+		return f["content"].(string)
+	}
+	assert.Contains(t, read("assets/base.css"), ".fixed { color: red; }")
+	assert.Equal(t, "new", read("snippets/brand-new.liquid"))
+	assert.Equal(t, "mine", read("snippets/icon.liquid"), "the merchant's edit is kept")
 }
