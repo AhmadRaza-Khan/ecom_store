@@ -24,13 +24,13 @@ export function PreferencesPage() {
   const toast = useToast();
   const imageInput = useRef<HTMLInputElement>(null);
   const countries = useCountryOptions();
-  const prefs = useQuery({ queryKey: ["store", id, "preferences"], enabled: !!id, queryFn: () => api<Preferences>(storePath(id!, "/storefront/preferences")) });
+  const prefs = useQuery({ queryKey: ["store", id, "preferences"], enabled: !!id, queryFn: () => api<Preferences>(storePath(id!, "/online-store/preferences")) });
   const [form, setForm] = useState<Form | null>(null);
   const [base, setBase] = useState<Form | null>(null);
   const [preview, setPreview] = useState<string | undefined>();
   useEffect(() => { if (prefs.data) { setForm(toForm(prefs.data)); setBase(toForm(prefs.data)); setPreview(prefs.data.share_image_url); } }, [prefs.data]);
   const save = useMutation({
-    mutationFn: () => api<Preferences>(storePath(id!, "/storefront/preferences"), { method: "PUT", body: form }),
+    mutationFn: () => api<Preferences>(storePath(id!, "/online-store/preferences"), { method: "PUT", body: form }),
     onSuccess: (p) => {
       toast(t("common.saved"));
       qc.setQueryData(["store", id, "preferences"], p);

@@ -116,15 +116,15 @@ export function GeneralSettings() {
   const { id } = useStore();
   const qc = useQueryClient();
   const toast = useToast();
-  const q = useStoreQuery<General>(id, "/settings/store-profile");
+  const q = useStoreQuery<General>(id, "/settings/general");
   const [form, setForm] = useState<General | null>(null);
   useEffect(() => { if (q.data) setForm(q.data); }, [q.data]);
   const dirty = !!form && !!q.data && JSON.stringify(form) !== JSON.stringify(q.data);
 
   const save = useMutation({
-    mutationFn: (g: General) => api<General>(storePath(id!, "/settings/store-profile"), { method: "PATCH", body: g }),
+    mutationFn: (g: General) => api<General>(storePath(id!, "/settings/general"), { method: "PATCH", body: g }),
     onSuccess: (g) => {
-      qc.setQueryData(["store", id, "/settings/store-profile"], g);
+      qc.setQueryData(["store", id, "/settings/general"], g);
       qc.invalidateQueries({ queryKey: ["store", id, "summary"] });
       toast(t("common.saved"));
     },
