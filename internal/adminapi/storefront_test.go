@@ -36,6 +36,7 @@ func (e *env) storefront() *shopper {
 	rd := render.New(render.Config{Argon2: identity.FastArgon2}, e.tdb, e.rc, e.svc.Themes, e.svc.Media, e.svc.Checkout, e.svc.Customers, nil,
 		slog.New(slog.NewTextHandler(&e.renderLog, nil)))
 	rd.SetContent(e.svc.Content)
+	rd.SetSearch(e.svc.Search)
 	r := chi.NewRouter()
 	r.Use(render.LocaleMiddleware)
 	r.Group(func(r chi.Router) {

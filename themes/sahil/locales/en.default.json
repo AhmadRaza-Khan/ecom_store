@@ -64,7 +64,19 @@
         "one": "1 result for “{{ terms }}”",
         "other": "{{ count }} results for “{{ terms }}”"
       },
-      "search_for": "Search for “{{ terms }}”"
+      "search_for": "Search for “{{ terms }}”",
+      "suggestions": "Suggestions",
+      "types": {
+        "page": "Page",
+        "article": "Blog post",
+        "collection": "Collection",
+        "product": "Product"
+      },
+      "groups": {
+        "collections": "Collections",
+        "pages": "Pages",
+        "articles": "Blog posts"
+      }
     },
     "share": {
       "button": "Share"
@@ -117,6 +129,16 @@
       "unavailable": "Unavailable",
       "view_full_details": "View full details",
       "zoom": "Open image in full size"
+    },
+    "facets": {
+      "filter": "Filter",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear_all": "Clear all",
+      "remove": "Remove {{ label }}",
+      "in_stock": "In stock",
+      "out_of_stock": "Out of stock"
     }
   },
   "sections": {
@@ -227,5 +249,13 @@
       "moderated": "Thanks! Your comment will appear once it's approved.",
       "moderated_note": "Comments are approved before they appear."
     }
+  },
+  "filters": {
+    "availability": "Availability",
+    "price": "Price",
+    "product_type": "Product type",
+    "vendor": "Brand",
+    "tag": "Tags",
+    "category": "Category"
   }
 }

@@ -31,6 +31,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
 	"github.com/sooquna/sooquna/internal/theme/themepkg"
@@ -58,6 +59,7 @@ type Renderer struct {
 	hasher    *identity.Hasher
 	limiter   *ratelimit.Limiter
 	content   *content.Service
+	search    *search.Service
 	rc        redis.Cmdable
 	gates     gates
 	cache     themeCache
@@ -834,55 +836,6 @@ func (r *Renderer) prepListCollections(st *state, w http.ResponseWriter) (int, e
 	return 0, nil
 }
 
-func (r *Renderer) prepSearch(st *state, w http.ResponseWriter) (int, error) {
-	q := strings.TrimSpace(st.query("q"))
-	if len([]rune(q)) > 200 {
-		q = string([]rune(q)[:200])
-	}
-	search := newObj("search", "", map[string]any{"terms": q, "performed": q != "", "types": []any{"product"}, "filters": []any{},
-		"sort_by": "relevance", "sort_options": []any{}})
-	search.page = func(key string, offset, limit int) ([]any, int) {
-		if key != "results" {
-			return nil, 0
-		}
-		items, total, err := st.l.search(q, offset, limit)
-		if err != nil {
-			st.logErr("search", err)
-		}
-		search.fields["results_count"] = total
-		return nonNil(items), total
-	}
-	search.lazy = func(k string) (any, bool) {
-		switch k {
-		case "results":
-			items, _ := search.page("results", 0, 50)
-			return items, true
-		case "results_count":
-			_, total := search.page("results", 0, 1)
-			return total, true
-		}
-		return nil, false
-	}
-	st.globals["search"] = search
-	st.globals["page_title"] = st.translate("general.search.title", "Search")
-	return 0, nil
-}
-
-// prepSuggest: predictive search rendered by the theme's predictive-search section.
-func (r *Renderer) prepSuggest(st *state, w http.ResponseWriter) (int, error) {
-	q := strings.TrimSpace(st.query("q"))
-	items, _, err := st.l.search(q, 0, max(1, min(atoi(st.query("resources[limit]")), 10)))
-	if err != nil {
-		return 0, err
-	}
-	if st.query("resources[limit]") == "" && len(items) > 4 {
-		items = items[:4]
-	}
-	st.globals["predictive_search"] = map[string]any{"performed": q != "", "terms": q, "resources": map[string]any{"products": nonNil(items),
-		"collections": []any{}, "pages": []any{}, "articles": []any{}, "queries": []any{}}}
-	return 0, nil
-}
-
 func (r *Renderer) prepCart(st *state, w http.ResponseWriter) (int, error) {
 	st.globals["page_title"] = st.translate("sections.cart.title", "Your cart")
 	return 0, nil
@@ -1177,26 +1130,6 @@ func productJSON(st *state, p *Obj) map[string]any {
 }
 
 // httpSuggest is /search/suggest.json (products).
-func (r *Renderer) httpSuggest(w http.ResponseWriter, req *http.Request) {
-	r.withState(w, req, func(st *state) (any, int) {
-		items, _, err := st.l.search(st.query("q"), 0, max(1, min(atoi(firstNonEmpty(st.query("resources[limit]"), "4")), 10)))
-		if err != nil {
-			return map[string]any{"status": 500}, http.StatusInternalServerError
-		}
-		var products []any
-		for _, it := range items {
-			p := it.(*Obj)
-			m := map[string]any{"id": p.Get("id"), "title": p.Get("title"), "handle": p.Get("handle"), "url": p.Get("url"), "price": p.Get("price"),
-				"available": p.Get("available"), "vendor": p.Get("vendor"), "image": nil}
-			if img := p.Get("featured_image"); img != nil {
-				m["image"] = st.imageURL(img, map[string]any{"width": 200})
-			}
-			products = append(products, m)
-		}
-		return map[string]any{"resources": map[string]any{"results": map[string]any{"products": nonNil(products)}}}, http.StatusOK
-	})
-}
-
 func (r *Renderer) httpRecommendationsJSON(w http.ResponseWriter, req *http.Request) {
 	r.withState(w, req, func(st *state) (any, int) {
 		id, err := uuid.Parse(st.query("product_id"))

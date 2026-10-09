@@ -251,6 +251,18 @@ var Rows = map[string]RowFunc{
 	"domain_check_logs": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "domain_id": fixedID(s, n, "domain"), "result": "{}"}
 	},
+	"search_synonyms": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "terms": []string{"abaya", "عباية"}}
+	},
+	"search_filters": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "kind": "option", "key": fmt.Sprintf("Opt%d-%s", n, uuid.NewString()[:6]), "label": "Opt"}
+	},
+	"search_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"search_terms": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "day": "2026-10-09", "term": fmt.Sprintf("term %d %s", n, uuid.NewString()[:6])}
+	},
 	"orders": func(s uuid.UUID, n int) map[string]any {
 		return orderRow(s, n, uuid.New())
 	},

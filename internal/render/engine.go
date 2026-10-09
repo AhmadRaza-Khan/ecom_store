@@ -165,6 +165,15 @@ func preprocess(src string) string {
 		return b.String()
 	})
 	src = echoTagRe.ReplaceAllString(src, "{{$1 $2 $3}}")
+	// Captured markup prints as markup (Shopify doesn't escape it): bare
+	// outputs of a variable this file captures go through __captured, which
+	// trusts exactly the text captured during this render.
+	for _, m := range captureRe.FindAllStringSubmatch(src, -1) {
+		name := regexp.QuoteMeta(m[1])
+		src = regexp.MustCompile(`\{\{(-?)\s*`+name+`\s*(-?)\}\}`).ReplaceAllString(src, "{{$1 "+m[1]+" | __captured: __state $2}}")
+	}
+	// The library's capture can't be replaced: ours is __capture.
+	src = captureTagRe.ReplaceAllString(src, "{%$1$2${3}__capture")
 	// Filters that need the render (locale, theme, currency) get the hidden
 	// state as their first argument.
 	src = delimRe.ReplaceAllStringFunc(src, func(m string) string {
@@ -189,11 +198,13 @@ func preprocess(src string) string {
 var (
 	// `x == blank` / `x != empty`: Shopify's special literals become filter
 	// calls (the library has no blank/empty).
-	blankRe     = regexp.MustCompile(`([\w.\[\]'"?-]+)\s*(==|!=)\s*(blank|empty)\b`)
-	loopRe      = regexp.MustCompile(`^(\{%-?\s*)(for|tablerow)\s+(\w+)\s+in\s+(\S+)`)
-	kwFirstRe   = regexp.MustCompile(`\|\s*([a-z_][a-z0-9_]*)\s*:\s*([a-z_][a-z0-9_-]*)\s*:`)
-	delimRe     = regexp.MustCompile(`(?s)\{\{.*?\}\}|\{%.*?%\}`)
-	ctxFilterRe = regexp.MustCompile(`\|\s*(` + strings.Join(contextFilters, "|") + `)\b(\s*:)?`)
+	blankRe      = regexp.MustCompile(`([\w.\[\]'"?-]+)\s*(==|!=)\s*(blank|empty)\b`)
+	loopRe       = regexp.MustCompile(`^(\{%-?\s*)(for|tablerow)\s+(\w+)\s+in\s+(\S+)`)
+	kwFirstRe    = regexp.MustCompile(`\|\s*([a-z_][a-z0-9_]*)\s*:\s*([a-z_][a-z0-9_-]*)\s*:`)
+	delimRe      = regexp.MustCompile(`(?s)\{\{.*?\}\}|\{%.*?%\}`)
+	captureRe    = regexp.MustCompile(`\{%-?\s*capture\s+([A-Za-z_][\w-]*)\s*-?%\}`)
+	captureTagRe = regexp.MustCompile(`\{%(-?)(\s*)(end)?capture\b`)
+	ctxFilterRe  = regexp.MustCompile(`\|\s*(` + strings.Join(contextFilters, "|") + `)\b(\s*:)?`)
 )
 
 // contextFilters take the render state as their first argument.

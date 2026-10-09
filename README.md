@@ -420,6 +420,42 @@ Online Store 2.0-style themes, rendered by the storefront (`cmd/storefront`).
 - Not yet: buying domains, the email sender domain (SPF/DKIM), Apple Pay domain registration (comes
   with Apple Pay, module 12), market domains (28), shared certificate storage across Caddy nodes (35).
 
+## Search & filtering (phase 3: module 25)
+
+- **Engine**: Meilisearch (`MEILI_URL`; `internal/platform/meili` is a small client). Shared indexes,
+  always filtered by `store_id`: `sf_products`, `sf_content` (collections, pages, posts), `adm_products`,
+  `adm_orders`, `adm_customers`, prefixed with `SEARCH_INDEX_PREFIX`. Without `MEILI_URL` (or if it's
+  down) the storefront falls back to database search.
+- **Arabic**: documents and queries are normalized the same way (no tashkeel or tatweel; أ إ آ → ا,
+  ة → ه, ى → ي, Arabic-Indic digits → 0-9), so "عبايه" finds "عباية". Typo tolerance and prefix
+  search come from Meilisearch. Ranking: an explicit sort first, then words, typo, proximity, attribute
+  (title > tags > vendor > type > SKU > description), exactness, in stock first, merchant boost.
+- **Synonyms** per store (Online Store > Search & discovery). Indexes are shared, so groups expand at
+  index time: a product mentioning "عباية" also carries "abaya" and "abaaya". Saving a group reindexes
+  the store.
+- **Storefront**: `/search?q=&type=product,page,article&sort_by=` mixes pages and posts with products,
+  with filters and sort; predictive search (`/search/suggest`, `/search/suggest.json`) returns
+  products, collections, pages, posts and popular past searches. Searches are counted per day
+  (`search_terms`): top and zero-result terms show in the admin.
+- **Filters** (Shopify's `filter.v.availability`, `filter.v.price.gte/lte`, `filter.p.product_type`,
+  `filter.p.vendor`, `filter.p.tag`, `filter.v.option.<name>`, `filter.p.m.<ns>.<key>`,
+  `filter.p.t.category`) on collection and search pages, as `collection.filters` / `search.filters` with
+  `url_to_add` / `url_to_remove`. Counts are disjunctive (a selected value doesn't hide its siblings).
+  Collections without active filters still list from Postgres. Merchants choose filters in Search &
+  discovery; stores that never chose get availability, price, product type, brand and their top
+  options. Sahil shows them as dropdowns with pills.
+- **Indexing**: product, variant, inventory, collection, page, post, order and customer events queue
+  `search.index` (2 s later; idempotent). `search.reindex` rebuilds a store with no gap (new version,
+  then older documents removed); `search.drift_check` samples products nightly and reindexes stores
+  that drifted. Ops: `sooqunactl search setup`, `sooqunactl search reindex <store|all>`.
+- **Admin**: Cmd+K / Ctrl+K searches products, orders and customers (`GET /search`) within the caller's
+  permissions: without `customers.view_pii`, customers by name and orders by number or name only, with
+  masked email and phone; location-limited staff see their locations' orders. `POST /search/token`
+  issues a 15-minute tenant token with the store filter signed in (crafted filters can't widen it).
+- Not yet: per-language documents and market prices (28), merchandising (pinned or buried products per
+  query), click tracking (26), numeric range filters on metafields. Cached search pages aren't counted
+  again while cached.
+
 ## Database
 
 - Roles (`db/bootstrap/roles.sql`): `sooquna_owner` runs migrations, `sooquna_app` is used by the apps

@@ -8,10 +8,38 @@
       <button type="submit" class="button button--primary">{% render 'icon', name: 'search' %}<span class="visually-hidden">{{ 'general.search.search' | t }}</span></button>
     </form>
     {%- if search.performed -%}
-      <p class="toolbar__count">{{ 'general.search.results_with_count' | t: terms: search.terms, count: paginate.items }}</p>
+      {%- capture clear_url -%}{{ routes.search_url }}?q={{ search.terms | url_param_escape }}{%- endcapture -%}
+      {% render 'facets', results: search, clear_url: clear_url %}
+      <div class="toolbar">
+        <p class="toolbar__count">{{ 'general.search.results_with_count' | t: terms: search.terms, count: paginate.items }}</p>
+        {%- if search.results_count > 0 -%}
+          <form class="toolbar__sort" method="get" data-sort-form>
+            <input type="hidden" name="q" value="{{ search.terms }}">
+            {%- for filter in search.filters -%}{%- for value in filter.active_values -%}{%- if filter.type != 'price_range' -%}<input type="hidden" name="{{ value.param_name }}" value="{{ value.value }}">{%- endif -%}{%- endfor -%}{%- endfor -%}
+            <label for="SearchSortBy" class="visually-hidden">{{ 'collections.sorting.title' | t }}</label>
+            <div class="select">
+              <select id="SearchSortBy" name="sort_by" onchange="this.form.submit()">
+                {%- for option in search.sort_options -%}<option value="{{ option.value }}"{% if option.value == search.sort_by %} selected{% endif %}>{{ option.name }}</option>{%- endfor -%}
+              </select>
+            </div>
+            <noscript><button type="submit" class="button button--secondary button--small">{{ 'collections.sorting.apply' | t }}</button></noscript>
+          </form>
+        {%- endif -%}
+      </div>
       {%- if search.results.size > 0 -%}
         <ul class="grid grid--4" role="list">
-          {%- for product in search.results -%}<li>{% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw' %}</li>{%- endfor -%}
+          {%- for item in search.results -%}
+            {%- if item.object_type == 'product' -%}
+              <li>{% render 'product-card', product: item, sizes: '(min-width: 990px) 25vw, 50vw' %}</li>
+            {%- else -%}
+              <li class="search-hit">
+                <a href="{{ item.url }}" class="search-hit__link">
+                  <span class="caption">{{ 'general.search.types.' | append: item.object_type | t }}</span>
+                  <span class="search-hit__title">{{ item.title }}</span>
+                </a>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
         </ul>
         {% render 'pagination', paginate: paginate %}
       {%- else -%}

@@ -8,6 +8,7 @@ import checkoutEn from "./checkout.en";
 import themesEn from "./themes.en";
 import contentEn from "./content.en";
 import domainsEn from "./domains.en";
+import searchEn from "./search.en";
 import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
 
@@ -24,6 +25,7 @@ const en = {
   ...themesEn,
   ...contentEn,
   ...domainsEn,
+  ...searchEn,
   "app.name": "Sooquna",
   "common.save": "Save",
   "common.discard": "Discard",

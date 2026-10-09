@@ -180,7 +180,7 @@ func run() error {
 	svc.Payments.WebhookRoutes(api) // gateways call these: no session, verified per gateway
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
 		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))

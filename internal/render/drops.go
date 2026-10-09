@@ -246,7 +246,7 @@ func (l *loader) collectionObj(c collRow) *Obj {
 	o := newObj("collection", c.Title, map[string]any{
 		"id": c.ID.String(), "title": c.Title, "handle": c.Handle, "url": l.localURL("/collections/" + c.Handle), "description": html(c.Body),
 		"products_count": c.Count, "all_products_count": c.Count, "template_suffix": c.Suffix, "published_at": c.PublishedAt,
-		"updated_at": c.UpdatedAt, "default_sort_by": dbSort(c.Sort), "filters": []any{}, "seo_title": c.SEOTitle, "seo_description": c.SEODesc,
+		"updated_at": c.UpdatedAt, "default_sort_by": dbSort(c.Sort), "seo_title": c.SEOTitle, "seo_description": c.SEODesc,
 	})
 	if c.Image != nil {
 		if img := l.imageObj(*c.Image, c.Title, 1); img != nil {
@@ -265,7 +265,7 @@ func (l *loader) allProductsCollection() *Obj {
 	_ = l.tx.QueryRow(l.ctx, `SELECT count(*) FROM products p WHERE `+publishedProduct).Scan(&n)
 	o := newObj("collection", "Products", map[string]any{"id": "all", "title": l.st.translate("collections.all.title", "Products"),
 		"handle": "all", "url": l.localURL("/collections/all"), "description": html(""), "products_count": n, "all_products_count": n,
-		"default_sort_by": "created-descending", "filters": []any{}, "template_suffix": ""})
+		"default_sort_by": "created-descending", "template_suffix": ""})
 	l.wireCollection(o, nil, "created-descending")
 	return o
 }
@@ -289,6 +289,9 @@ func (l *loader) wireCollection(o *Obj, id *uuid.UUID, defaultSort string) {
 		if key != "products" {
 			return nil, 0
 		}
+		if items, total, ok := l.filteredCollectionPage(id, sortBy, offset, limit); ok {
+			return nonNil(items), total
+		}
 		items, total, err := l.collectionPage(id, sortBy, offset, limit)
 		if err != nil {
 			l.st.logErr("collection.products", err)
@@ -300,6 +303,8 @@ func (l *loader) wireCollection(o *Obj, id *uuid.UUID, defaultSort string) {
 		case "products": // unpaginated: Shopify's default of 50
 			items, _ := o.page("products", 0, 50)
 			return items, true
+		case "filters":
+			return l.collectionFilters(id, sortBy), true
 		case "metafields":
 			if id != nil {
 				return l.metafields("collection", *id), true

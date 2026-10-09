@@ -42,6 +42,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/netsafe"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
@@ -142,6 +143,13 @@ func run() error {
 	svc.Catalog.Subscribe(bus, resolver)
 	svc.Customers.Subscribe(bus)
 	render.Subscribe(bus, b.Cache) // storefront page cache purge
+	svc.Search.Indexer().Subscribe(bus)
+	svc.Search.Workers(workers, b.Platform.Pool())
+	if err := svc.Search.Indexer().Setup(ctx); err != nil {
+		// Not fatal: storefront search falls back to the database until
+		// Meilisearch is reachable; index jobs retry.
+		b.Log.WarnContext(ctx, "search: index setup failed", "error", err)
+	}
 	bus.Register(workers, b.Tenant, clientFn, b.Log)
 	runner := shell.Runner{TDB: b.Tenant, RC: b.Cache}
 	svc.Catalog.RegisterWorkers(workers, resolver, clientFn, runner)
@@ -185,6 +193,7 @@ func run() error {
 			payments.ReconcileJob(),
 			content.PublishJob(),
 			domains.MonitorJob(),
+			search.DriftJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

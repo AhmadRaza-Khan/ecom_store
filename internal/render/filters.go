@@ -643,6 +643,12 @@ func addFilters(e *liquid.Engine) {
 	reg("font_modify", func(v any, _ ...any) any { return v })
 
 	e.RegisterFilter("__loop", guardLoop)
+	e.RegisterFilter("__captured", func(v any, st *state) any {
+		if s, ok := v.(string); ok && st != nil && st.captured[s] {
+			return html(s)
+		}
+		return v
+	})
 
 	// --- blank / empty (see preprocess) ---
 	reg("__blank", func(v any) bool { return isEmpty(v, true) })

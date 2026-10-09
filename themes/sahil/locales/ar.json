@@ -70,7 +70,19 @@
         "many": "{{ count }} نتيجة لـ «{{ terms }}»",
         "other": "{{ count }} نتيجة لـ «{{ terms }}»"
       },
-      "search_for": "ابحث عن «{{ terms }}»"
+      "search_for": "ابحث عن «{{ terms }}»",
+      "suggestions": "اقتراحات",
+      "types": {
+        "page": "صفحة",
+        "article": "مقال",
+        "collection": "مجموعة",
+        "product": "منتج"
+      },
+      "groups": {
+        "collections": "المجموعات",
+        "pages": "الصفحات",
+        "articles": "المقالات"
+      }
     },
     "share": {
       "button": "مشاركة"
@@ -126,6 +138,16 @@
       "unavailable": "غير متوفر",
       "view_full_details": "عرض كل التفاصيل",
       "zoom": "فتح الصورة بالحجم الكامل"
+    },
+    "facets": {
+      "filter": "تصفية",
+      "from": "من",
+      "to": "إلى",
+      "apply": "تطبيق",
+      "clear_all": "مسح الكل",
+      "remove": "إزالة {{ label }}",
+      "in_stock": "متوفر",
+      "out_of_stock": "غير متوفر"
     }
   },
   "sections": {
@@ -239,5 +261,13 @@
       "moderated": "شكراً! سيظهر تعليقك بعد الموافقة عليه.",
       "moderated_note": "تُراجع التعليقات قبل ظهورها."
     }
+  },
+  "filters": {
+    "availability": "التوفر",
+    "price": "السعر",
+    "product_type": "نوع المنتج",
+    "vendor": "العلامة التجارية",
+    "tag": "الوسوم",
+    "category": "الفئة"
   }
 }

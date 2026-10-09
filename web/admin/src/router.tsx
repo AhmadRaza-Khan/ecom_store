@@ -59,6 +59,7 @@ const DraftOrderEditor = lazyRouteComponent(() => import("./routes/orders/DraftO
 const AbandonedCheckoutList = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutList");
 const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutDetail");
 const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
+const SearchDiscoveryPage = lazyRouteComponent(() => import("./routes/online-store/SearchDiscovery"), "SearchDiscoveryPage");
 const DomainsSettings = lazyRouteComponent(() => import("./routes/settings/Domains"), "DomainsSettings");
 const PoliciesSettings = lazyRouteComponent(() => import("./routes/settings/Policies"), "PoliciesSettings");
 const PageList = lazyRouteComponent(() => import("./routes/online-store/Pages"), "PageList");
@@ -155,6 +156,7 @@ const routeTree = root.addChildren([
     r("/online-store/pages", PageList, store),
     r("/online-store/pages/$pageId", PageEditor, store),
     r("/online-store/preferences", PreferencesPage, store),
+    r("/online-store/search", SearchDiscoveryPage, store),
     r("/orders", OrderList, store),
     r("/orders/$orderId", OrderDetail, store),
     createRoute({ getParentRoute: () => store, path: "/orders/$orderId/fulfill", component: FulfillOrder,

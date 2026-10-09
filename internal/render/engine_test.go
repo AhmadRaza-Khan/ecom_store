@@ -107,3 +107,12 @@ func TestPassThroughFiltersKeepTrustedHTML(t *testing.T) {
 	out := render1(t, st, "templates/x.liquid", map[string]any{"tag": html(`<img src="a.jpg" alt="">`), "evil": "<img src=x onerror=alert(1)>"})
 	assert.Equal(t, `<img src="a.jpg" alt="">|&lt;img src=x onerror=alert(1)&gt;|&lt;img src=&#34;a.jpg&#34; alt=&#34;&#34;&gt;!`, out)
 }
+
+// Captured markup prints as markup; comparisons on captures still work;
+// untrusted values that only look like a capture stay escaped.
+func TestCaptureOutputsMarkup(t *testing.T) {
+	st := testState(t, themepkg.Files{"templates/x.liquid": []byte(`{%- capture pills -%}<a href="/x">{{ label }}</a>{%- endcapture -%}
+{{- pills -}}|{%- capture word -%}abc{%- endcapture -%}{% if word == 'abc' %}eq{% endif %}|{{ evil }}|{{ pills | strip_html }}`)})
+	out := render1(t, st, "templates/x.liquid", map[string]any{"label": "<b>", "evil": "<i>x</i>"})
+	assert.Equal(t, `<a href="/x">&lt;b&gt;</a>|eq|&lt;i&gt;x&lt;/i&gt;|&amp;lt;b&amp;gt;`, out, "filters get text, as elsewhere")
+}

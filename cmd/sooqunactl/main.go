@@ -4,6 +4,9 @@
 //	sooqunactl keys list          list active signing keys
 //	sooqunactl secret keyring     print a new ENCRYPTION_KEYS entry (prepend it to rotate)
 //	sooqunactl secret hmac        print a new OAUTH_HMAC_SECRETS entry
+//	sooqunactl search setup       create the search indexes and apply their settings
+//	sooqunactl search reindex <store-handle|all>
+//	                              rebuild a store's search documents now
 package main
 
 import (
@@ -25,7 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
-const usage = "usage: sooqunactl keys rotate|list | secret keyring|hmac"
+const usage = "usage: sooqunactl keys rotate|list | secret keyring|hmac | search setup | search reindex <store-handle|all>"
 
 type cfg struct {
 	PlatformDatabaseURL string `env:"DATABASE_PLATFORM_URL,required"`
@@ -40,6 +43,11 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) >= 2 && args[0] == "search" && (args[1] == "setup" || args[1] == "reindex") {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return runSearch(ctx, args)
+	}
 	if len(args) != 2 {
 		return errors.New(usage)
 	}

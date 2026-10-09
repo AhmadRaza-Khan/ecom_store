@@ -11,6 +11,7 @@ import { useI18n } from "../lib/i18n";
 import { meQuery, useStore } from "../lib/store";
 import { useStoreEvents } from "../lib/realtime";
 import { Banner, Button, cx, ErrorState, Skeleton, useToast } from "./ui";
+import { CommandPalette } from "./CommandPalette";
 import type { Key } from "../locales/en";
 
 type NavItem = { to: string; label: Key; icon: ComponentType<{ className?: string }>; perm?: string; soon?: boolean; sub?: boolean };
@@ -39,6 +40,7 @@ const nav: NavItem[] = [
   { to: "/online-store/themes", label: "nav.online_store", icon: Store, perm: "online_store.themes.view" },
   { to: "/online-store/pages", label: "nav.pages", icon: Store, perm: "online_store.content", sub: true },
   { to: "/online-store/preferences", label: "nav.preferences", icon: Store, perm: "online_store.content", sub: true },
+  { to: "/online-store/search", label: "nav.search_discovery", icon: Store, perm: "online_store.content", sub: true },
 ];
 
 const navItemCls = "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900";
@@ -263,7 +265,7 @@ export function StoreLayout() {
         <Link to="/stores" className="flex h-8 min-w-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-stone-900 hover:bg-stone-100" title={t("user.stores")}>
           <span className="truncate">{s?.name ?? lookup.data?.name ?? "…"}</span><ChevronsUpDown className="size-3.5 shrink-0 text-stone-500" aria-hidden />
         </Link>
-        <div className="flex-1" />
+        <div className="flex flex-1 justify-center px-2"><CommandPalette /></div>
         {s && <a href={s.storefront_url} target="_blank" rel="noreferrer" className="hidden h-8 items-center gap-1.5 rounded-md border border-stone-200 px-2.5 text-sm text-stone-700 hover:bg-stone-50 hover:text-stone-900 sm:flex">{t("nav.view_store")}<ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden /></a>}
         {id && <Bell storeId={id} />}
       </TopBar>

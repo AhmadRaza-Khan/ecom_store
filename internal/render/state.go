@@ -15,6 +15,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
 	"github.com/sooquna/sooquna/internal/theme/themepkg"
@@ -23,16 +24,18 @@ import (
 // state is one page render: the theme, the request, data access and limits.
 // Templates reach it through the hidden __state binding (it prints as "").
 type state struct {
-	r      *Renderer
-	ctx    context.Context
-	tx     db.TenantTx
-	req    *http.Request
-	c      *compiled
-	l      *loader
-	sc     tenancy.StoreContext
-	role   string // the theme's role (main / unpublished)
-	lang   string
-	layout string
+	r        *Renderer
+	ctx      context.Context
+	tx       db.TenantTx
+	req      *http.Request
+	c        *compiled
+	l        *loader
+	filters  []search.FilterSpec // storefront filters (search.go), loaded once
+	captured map[string]bool     // text produced by {% capture %} in this render
+	sc       tenancy.StoreContext
+	role     string // the theme's role (main / unpublished)
+	lang     string
+	layout   string
 
 	globals         map[string]any
 	pageType        string

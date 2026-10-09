@@ -244,6 +244,23 @@ func addTags(e *liquid.Engine) {
 	})
 
 	// {% form 'product', product, class: 'x' %}…{% endform %}
+	// capture: as the standard tag, and remember the text as this render's
+	// own output (see __captured).
+	e.RegisterBlock("__capture", func(ctx render.Context) (string, error) {
+		name := strings.TrimSpace(ctx.TagArgs())
+		s, err := ctx.InnerString()
+		if err != nil {
+			return "", err
+		}
+		ctx.Set(name, s)
+		if st, ok := ctx.Get("__state").(*state); ok && st != nil {
+			if st.captured == nil {
+				st.captured = map[string]bool{}
+			}
+			st.captured[s] = true
+		}
+		return "", nil
+	})
 	e.RegisterBlock("form", func(ctx render.Context) (string, error) {
 		args := splitArgs(ctx.TagArgs())
 		if len(args) == 0 {

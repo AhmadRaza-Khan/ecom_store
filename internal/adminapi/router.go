@@ -27,6 +27,7 @@ import (
 	"github.com/sooquna/sooquna/internal/payments"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
@@ -61,6 +62,7 @@ type Deps struct {
 	Themes       *theme.Service
 	Content      *content.Service
 	Domains      *domains.Service
+	Search       *search.Service
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -119,6 +121,7 @@ func authenticated(r chi.Router, d Deps) {
 		d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
 		d.Content.StoreRoutes(store)
 		d.Domains.StoreRoutes(store)
+		d.Search.StoreRoutes(store)
 		// Later modules mount their store routes here.
 	})
 }

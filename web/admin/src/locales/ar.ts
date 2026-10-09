@@ -9,6 +9,7 @@ import checkoutAr from "./checkout.ar";
 import themesAr from "./themes.ar";
 import contentAr from "./content.ar";
 import domainsAr from "./domains.ar";
+import searchAr from "./search.ar";
 import ordersAr from "./orders.ar";
 import paymentsAr from "./payments.ar";
 
@@ -25,6 +26,7 @@ const ar: Record<Key, string> = {
   ...themesAr,
   ...contentAr,
   ...domainsAr,
+  ...searchAr,
   "app.name": "سوقنا",
   "common.save": "حفظ",
   "common.discard": "تجاهل",

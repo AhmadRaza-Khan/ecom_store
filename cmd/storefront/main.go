@@ -53,6 +53,10 @@ type cfg struct {
 	APIURL         string `env:"API_URL"`
 	// ADMIN_URL may frame the storefront (theme editor).
 	AdminURL string `env:"ADMIN_URL"`
+	// Search (specs 25); without MEILI_URL search uses the database.
+	MeiliURL          string `env:"MEILI_URL"`
+	MeiliKey          string `env:"MEILI_MASTER_KEY"`
+	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
 }
 
 func main() {
@@ -101,7 +105,8 @@ func run() error {
 	if b.Platform != nil {
 		platformPool = b.Platform.Pool()
 	}
-	svc := app.Build(app.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, APIURL: c.APIURL}, app.Deps{
+	svc := app.Build(app.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, APIURL: c.APIURL,
+		MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, SearchIndexPrefix: c.SearchIndexPrefix}, app.Deps{
 		Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient, Resolver: stores, Storage: storage.New(c.Storage),
 		Argon2: c.Argon2, IPSource: c.ClientIPSource, Keyring: keyring, Log: b.Log})
 
@@ -114,6 +119,7 @@ func run() error {
 		b.Tenant, b.Cache, svc.Themes, svc.Media, svc.Checkout, svc.Customers, ratelimit.New(b.Cache), b.Log)
 
 	renderer.SetContent(svc.Content)
+	renderer.SetSearch(svc.Search)
 
 	shop := chi.NewRouter()
 	shop.Use(render.LocaleMiddleware)

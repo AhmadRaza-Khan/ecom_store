@@ -5,6 +5,7 @@
       <h1 class="h1">{{ collection.title }}</h1>
       {%- if section.settings.show_description and collection.description != blank -%}<div class="rte subtitle">{{ collection.description }}</div>{%- endif -%}
     </header>
+    {% render 'facets', results: collection, clear_url: collection.url %}
     <div class="toolbar">
       <p class="toolbar__count">{{ 'collections.general.products_count' | t: count: paginate.items }}</p>
       <form class="toolbar__sort" method="get" data-sort-form>

@@ -19,6 +19,20 @@
   setHeaderHeight();
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(setHeaderHeight); headerGroup.forEach((el) => ro.observe(el)); }
 
+  // Filters (facets): checkboxes apply right away; empty price fields stay
+  // out of the URL; one dropdown open at a time.
+  document.querySelectorAll('[data-facets-form]').forEach((form) => {
+    form.addEventListener('change', (e) => { if (e.target.matches('[data-facet-input]')) form.requestSubmit(); });
+    form.addEventListener('submit', () => {
+      form.querySelectorAll('input[type="number"]').forEach((i) => { if (i.value === '') i.disabled = true; });
+    });
+    const panels = form.querySelectorAll('[data-facet]');
+    panels.forEach((d) => d.addEventListener('toggle', () => {
+      if (d.open) panels.forEach((o) => { if (o !== d) o.open = false; });
+    }));
+    document.addEventListener('click', (e) => { if (!form.contains(e.target)) panels.forEach((d) => { d.open = false; }); });
+  });
+
   const sectionsURL = (ids) => `${location.pathname}?sections=${ids.join(',')}`;
   const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
   const fetchJSON = async (url, opts = {}) => {

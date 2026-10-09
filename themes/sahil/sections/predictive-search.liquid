@@ -1,16 +1,42 @@
 {%- if predictive_search.performed -%}
+{%- assign res = predictive_search.resources -%}
 <div class="predictive" id="predictive-search-results">
-  {%- if predictive_search.resources.products.size > 0 -%}
-    <ul class="predictive__list" role="listbox" aria-label="{{ 'general.search.products' | t }}">
-      {%- for product in predictive_search.resources.products -%}
-        <li role="option">
-          <a href="{{ product.url }}" class="predictive__item">
-            {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}
-            <span><span class="predictive__title">{{ product.title | highlight: predictive_search.terms }}</span>{% render 'price', product: product %}</span>
-          </a>
-        </li>
-      {%- endfor -%}
-    </ul>
+  {%- assign any = res.products.size | plus: res.collections.size | plus: res.pages.size | plus: res.articles.size | plus: res.queries.size -%}
+  {%- if any > 0 -%}
+    <div class="predictive__grid">
+      {%- if res.queries.size > 0 or res.collections.size > 0 or res.pages.size > 0 or res.articles.size > 0 -%}
+        <div class="predictive__side">
+          {%- if res.queries.size > 0 -%}
+            <p class="caption">{{ 'general.search.suggestions' | t }}</p>
+            <ul class="predictive__links" role="list">
+              {%- for query in res.queries -%}<li><a href="{{ query.url }}">{{ query.styled_text }}</a></li>{%- endfor -%}
+            </ul>
+          {%- endif -%}
+          {%- assign groups = 'collections,pages,articles' | split: ',' -%}
+          {%- for group in groups -%}
+            {%- assign items = res[group] -%}
+            {%- if items.size > 0 -%}
+              <p class="caption">{{ 'general.search.groups.' | append: group | t }}</p>
+              <ul class="predictive__links" role="list">
+                {%- for item in items -%}<li><a href="{{ item.url }}">{{ item.title | highlight: predictive_search.terms }}</a></li>{%- endfor -%}
+              </ul>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+      {%- if res.products.size > 0 -%}
+        <ul class="predictive__list" role="listbox" aria-label="{{ 'general.search.products' | t }}">
+          {%- for product in res.products -%}
+            <li role="option">
+              <a href="{{ product.url }}" class="predictive__item">
+                {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}
+                <span><span class="predictive__title">{{ product.title | highlight: predictive_search.terms }}</span>{% render 'price', product: product %}</span>
+              </a>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
     <a class="predictive__all link" href="{{ routes.search_url }}?q={{ predictive_search.terms | url_param_escape }}">{{ 'general.search.search_for' | t: terms: predictive_search.terms }} {% render 'icon', name: 'arrow', class: 'flip-rtl' %}</a>
   {%- else -%}
     <p class="predictive__empty">{{ 'general.search.no_results' | t: terms: predictive_search.terms }}</p>

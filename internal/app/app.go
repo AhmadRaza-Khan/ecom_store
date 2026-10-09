@@ -28,6 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
 	"github.com/sooquna/sooquna/internal/tax"
@@ -55,6 +56,11 @@ type Config struct {
 	DomainsCNAMETarget string   `env:"DOMAINS_CNAME_TARGET"`
 	DomainsDNSServers  []string `env:"DOMAINS_DNS_SERVERS" envSeparator:","`
 	DomainsInsecureTLS bool     `env:"DOMAINS_WARMUP_INSECURE" envDefault:"false"`
+	// Search (specs 25). No MEILI_URL: storefront search falls back to the database.
+	MeiliURL          string `env:"MEILI_URL"`
+	MeiliKey          string `env:"MEILI_MASTER_KEY"`
+	MeiliPublicURL    string `env:"MEILI_PUBLIC_URL"`
+	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
 }
 
 type Deps struct {
@@ -90,6 +96,7 @@ type Services struct {
 	Themes    *theme.Service
 	Content   *content.Service
 	Domains   *domains.Service
+	Search    *search.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -131,9 +138,11 @@ func Build(c Config, d Deps) *Services {
 		IngressIPv4: c.IngressIPv4, IngressIPv6: c.IngressIPv6, CNAMETarget: c.DomainsCNAMETarget, DNSServers: c.DomainsDNSServers,
 		WarmupInsecure: c.DomainsInsecureTLS}, d.Platform, d.Tenant, d.Cache, d.Jobs, d.Resolver, n, d.Log)
 	st.RegisterStep(dom.ProvisioningStep())
+	srch := search.NewService(search.Config{MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, MeiliPublicURL: c.MeiliPublicURL,
+		IndexPrefix: c.SearchIndexPrefix}, d.Tenant, d.Jobs, d.Log)
 	st.RegisterStep(themes.ProvisioningStep())
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes, Content: cont, Domains: dom}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes, Content: cont, Domains: dom, Search: srch}
 }

@@ -39,6 +39,13 @@ func newObj(kind, str string, fields map[string]any) *Obj {
 	if fields == nil {
 		fields = map[string]any{}
 	}
+	// Shopify's object_type on searchable resources (search results mix them).
+	switch kind {
+	case "product", "collection", "page", "article", "blog":
+		if _, ok := fields["object_type"]; !ok {
+			fields["object_type"] = kind
+		}
+	}
 	return &Obj{kind: kind, str: str, fields: fields}
 }
 
