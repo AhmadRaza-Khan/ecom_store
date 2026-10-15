@@ -51,6 +51,7 @@ const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/L
 const CheckoutSettingsPage = lazyRouteComponent(() => import("./routes/settings/CheckoutSettings"), "CheckoutSettingsPage");
 const ThemesPage = lazyRouteComponent(() => import("./routes/online-store/Themes"), "ThemesPage");
 const CodeEditorPage = lazyRouteComponent(() => import("./routes/online-store/code/CodeEditor"), "CodeEditorPage");
+const CustomizePage = lazyRouteComponent(() => import("./routes/online-store/customize/Customize"), "CustomizePage");
 const OrderList = lazyRouteComponent(() => import("./routes/orders/OrderList"), "OrderList");
 const OrderDetail = lazyRouteComponent(() => import("./routes/orders/OrderDetail"), "OrderDetail");
 const FulfillOrder = lazyRouteComponent(() => import("./routes/orders/Fulfill"), "FulfillOrder");
@@ -126,6 +127,7 @@ const routeTree = root.addChildren([
   index,
   r("/stores", Chooser),
   r("/editor/$handle/themes/$themeId/code", CodeEditorPage),
+  r("/editor/$handle/themes/$themeId/customize", CustomizePage),
   createRoute({ getParentRoute: () => root, path: "/stores/new", component: CreateStore,
     validateSearch: (s: Record<string, unknown>): { org?: string } => (typeof s.org === "string" ? { org: s.org } : {}) }),
   r("/onboarding", Onboarding),

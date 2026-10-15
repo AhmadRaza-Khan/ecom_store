@@ -10,6 +10,7 @@ import contentEn from "./content.en";
 import domainsEn from "./domains.en";
 import searchEn from "./search.en";
 import codeEn from "./code.en";
+import veEn from "./ve.en";
 import redesignEn from "./redesign.en";
 import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
@@ -29,6 +30,7 @@ const en = {
   ...domainsEn,
   ...searchEn,
   ...codeEn,
+  ...veEn,
   ...redesignEn,
   "app.name": "Sooquna",
   "common.save": "Save",

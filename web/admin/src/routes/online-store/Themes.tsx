@@ -145,7 +145,7 @@ export function ThemesPage() {
                   </p>
                   {storefront && <a href={storefront} target="_blank" rel="noreferrer" dir="ltr" className="inline-block text-sm text-blue-700 hover:underline">{storefront.replace("https://", "")}</a>}
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <Button variant="primary" onClick={() => toast(t("themes.editor_soon"))}><Paintbrush className="size-4" />{t("themes.customize")}</Button>
+                    {can("online_store.themes.customize") && <Button variant="primary" onClick={() => openEditor(live.id, "customize")}><Paintbrush className="size-4" />{t("themes.customize")}</Button>}
                     <Button onClick={() => preview.mutate(live.id)} loading={preview.isPending && preview.variables === live.id}><Eye className="size-4" />{t("themes.preview")}</Button>
                     {menu(live)}
                   </div>
@@ -176,7 +176,7 @@ export function ThemesPage() {
                         if (await confirmDialog({ title: t("themes.publish_title", { name: th.name }), body: t("themes.publish_body"), confirmLabel: t("themes.publish") }))
                           act.mutate({ path: `/themes/${th.id}/publish`, done: t("themes.published", { name: th.name }) });
                       }}>{t("themes.publish")}</Button>}
-                      <Button variant="plain" onClick={() => toast(t("themes.editor_soon"))}>{t("themes.customize")}</Button>
+                      {can("online_store.themes.customize") && <Button variant="plain" onClick={() => openEditor(th.id, "customize")}>{t("themes.customize")}</Button>}
                       {menu(th)}
                     </div>
                   </li>

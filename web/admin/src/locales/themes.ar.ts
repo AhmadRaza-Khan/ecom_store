@@ -37,7 +37,6 @@ const themesAr: Record<keyof typeof themesEn, string> = {
   "themes.source.library": "من مكتبة القوالب",
   "themes.source.upload": "مرفوع",
   "themes.source.duplicate": "نسخة",
-  "themes.editor_soon": "محرر القوالب قادم قريباً. استخدم المعاينة لرؤية متجرك حالياً.",
   "themes.view_code": "عرض الشيفرة",
   "themes.dev_title": "تبني قالبك الخاص؟",
   "themes.dev_body": "تستخدم القوالب قوالب Liquid وقوالب JSON وأقسام وكتل. نزّل «ساحل» كنقطة بداية وارفع ملف zip الخاص بك.",

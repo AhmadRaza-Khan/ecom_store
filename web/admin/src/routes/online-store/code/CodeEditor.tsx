@@ -8,7 +8,7 @@ import { EditorView } from "@codemirror/view";
 import { gotoLine, openSearchPanel } from "@codemirror/search";
 import { foldAll, unfoldAll } from "@codemirror/language";
 import {
-  ArrowLeft, Archive, ChevronDown, CircleAlert, Download, Eye, FolderTree, History, ListTree, Moon, RefreshCw, Save, Search, Sparkles, Sun,
+  ArrowLeft, Archive, ChevronDown, Paintbrush, CircleAlert, Download, Eye, FolderTree, History, ListTree, Moon, RefreshCw, Save, Search, Sparkles, Sun,
   TriangleAlert, WrapText, X,
 } from "lucide-react";
 import { api, ApiError, download, storePath } from "../../../lib/api";
@@ -530,6 +530,11 @@ export function CodeEditorPage() {
           <IconBtn label={t("code.download")} onClick={() => void download(storePath(storeId!, `/themes/${themeId}/download`), `${theme.data?.name ?? "theme"}.zip`).catch((e) => toast((e as Error).message, true))}><Download className="size-4" /></IconBtn>
         </div>
         <Button size="sm" onClick={() => setShowPreview(!showPreview)} aria-pressed={showPreview}><Eye className="size-4" /><span className="hidden sm:inline">{t("code.preview")}</span></Button>
+        {can("online_store.themes.customize") && (
+          <Button size="sm" onClick={() => window.open(`/editor/${encodeURIComponent(handle)}/themes/${themeId}/customize`, "_blank", "noopener")}>
+            <Paintbrush className="size-4" /><span className="hidden sm:inline">{t("themes.customize")}</span>
+          </Button>
+        )}
         {canPublish && theme.data && !live && theme.data.role !== "development" && (
           <Button size="sm" onClick={async () => {
             if (!(await confirmDialog({ title: t("code.publish_title"), body: t("code.publish_body", { name: theme.data!.name }), confirmLabel: t("code.publish") }))) return;

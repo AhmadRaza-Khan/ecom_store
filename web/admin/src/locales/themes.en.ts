@@ -35,7 +35,6 @@ const themesEn = {
   "themes.source.library": "From the theme library",
   "themes.source.upload": "Uploaded",
   "themes.source.duplicate": "Copy",
-  "themes.editor_soon": "The theme editor is coming next. Use Preview to see your store meanwhile.",
   "themes.view_code": "View code",
   "themes.dev_title": "Building your own theme?",
   "themes.dev_body": "Themes use Liquid templates, JSON templates, sections and blocks. Download Sahil as a starting point and upload your .zip.",
