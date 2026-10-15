@@ -40,6 +40,7 @@ const veAr: Record<keyof typeof veEn, string> = {
   "ve.remove_static_body": "لا يمكن إضافة هذا القسم مجدداً من مكتبة الأقسام. يمكنك التراجع لاستعادته قبل الحفظ.",
   "ve.add_section": "إضافة قسم",
   "ve.add_block": "إضافة كتلة",
+  "ve.add_named": "إضافة {name}",
   "ve.search_sections": "البحث في الأقسام",
   "ve.no_sections": "لا يمكن إضافة أقسام أخرى هنا.",
   "ve.show": "إظهار",

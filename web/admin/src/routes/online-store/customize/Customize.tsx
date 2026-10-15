@@ -797,7 +797,9 @@ function BlockList(p: ContainerProps & { sectionKey: string; path: string[]; par
   const sensors = useDnd();
   const order = (p.parent.block_order ?? Object.keys(p.parent.blocks ?? {})).filter((id) => p.parent.blocks?.[id] && !p.parent.blocks[id].static);
   const [adding, setAdding] = useState(false);
-  const accepts = (p.parentSchema?.blocks ?? []);
+  const existing = order.map((id) => p.parent.blocks![id].type);
+  const options = blockOptions(p.s, p.parentSchema, existing);
+  const only = options.length === 1 ? options[0] : null;
   const count = order.length;
   const full = !!p.parentSchema?.max_blocks && count >= p.parentSchema.max_blocks;
   const onDragEnd = (e: DragEndEvent) => {
@@ -812,14 +814,27 @@ function BlockList(p: ContainerProps & { sectionKey: string; path: string[]; par
           <ul>{order.map((id) => <BlockRow key={id} {...p} id={id} />)}</ul>
         </SortableContext>
       </DndContext>
-      {accepts.length > 0 && !full && (
-        <button type="button" onClick={() => setAdding(true)} style={{ paddingInlineStart: 8 + p.depth * 14 }}
-          className="flex w-full items-center gap-2 rounded-md py-1 text-[12px] font-medium text-brand hover:bg-brand-tint"><Plus className="size-3.5" />{t("ve.add_block")}</button>
+      {options.length > 0 && !full && (
+        <button type="button" onClick={() => only ? p.addBlock(p.file, p.sectionKey, p.path, only.type, only.preset) : setAdding(true)} style={{ paddingInlineStart: 8 + p.depth * 14 }}
+          className="flex w-full items-center gap-2 rounded-md py-1 text-[12px] font-medium text-brand hover:bg-brand-tint"><Plus className="size-3.5" />{only ? t("ve.add_named", { name: only.name }) : t("ve.add_block")}</button>
       )}
-      {adding && <AddBlock s={p.s} parentSchema={p.parentSchema} existing={order.map((id) => p.parent.blocks![id].type)} onClose={() => setAdding(false)}
+      {adding && <AddBlock options={options} onClose={() => setAdding(false)}
         onAdd={(type, preset) => { p.addBlock(p.file, p.sectionKey, p.path, type, preset); setAdding(false); }} />}
     </div>
   );
+}
+
+// A block's row reads its own text where it has some ("Free delivery…"), so
+// two blocks of one type can be told apart.
+function blockLabel(settings?: Record<string, unknown>) {
+  for (const k of ["heading", "title", "label", "text", "author"]) {
+    const v = settings?.[k];
+    if (typeof v === "string") {
+      const plain = v.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      if (plain) return plain;
+    }
+  }
+  return "";
 }
 
 function BlockRow(p: ContainerProps & { sectionKey: string; path: string[]; parent: { blocks?: Record<string, import("./api").BlockData> }; parentSchema?: Schema; depth: number; id: string }) {
@@ -827,7 +842,8 @@ function BlockRow(p: ContainerProps & { sectionKey: string; path: string[]; pare
   const path = [...p.path, p.id];
   const local = p.parentSchema?.blocks?.find((x) => x.type === b.type);
   const themeSchema = p.s.blocks[b.type];
-  const name = (b.settings?.heading as string) || (b.settings?.title as string) || (b.settings?.label as string) || local?.name || themeSchema?.name || b.type;
+  const defaults = Object.fromEntries((local?.settings ?? themeSchema?.settings ?? []).filter((x) => x.id && x.default !== undefined).map((x) => [x.id, x.default]));
+  const name = blockLabel({ ...defaults, ...b.settings }) || local?.name || themeSchema?.name || b.type;
   const [open, setOpen] = useState(false);
   const isSel = p.sel?.file === p.file && p.sel.key === p.sectionKey && p.sel.blocks.join("/") === path.join("/");
   const nested = !local?.settings?.length && (themeSchema?.blocks?.length ?? 0) > 0;
@@ -881,15 +897,22 @@ function SectionThumb({ blocks }: { blocks: number }) {
   );
 }
 
-function AddBlock({ s, parentSchema, existing, onClose, onAdd }: { s: EditorState; parentSchema?: Schema; existing: string[]; onClose: () => void; onAdd: (type: string, preset?: number) => void }) {
-  const { t } = useI18n();
+// The blocks a container can take now: its own definitions, then theme
+// blocks (one entry per preset) when it accepts @theme, minus those at their limit.
+function blockOptions(s: EditorState, parentSchema: Schema | undefined, existing: string[]) {
   const defs = parentSchema?.blocks ?? [];
-  const local = defs.filter((d) => d.type !== "@theme" && d.type !== "@app").map((d) => ({ type: d.type, name: d.name ?? s.blocks[d.type]?.name ?? d.type, limit: d.limit, preset: undefined as number | undefined }));
+  const local = defs.filter((d) => d.type !== "@theme" && d.type !== "@app").map((d) => ({ type: d.type, name: d.name ?? s.blocks[d.type]?.name ?? d.type, limit: d.limit,
+    // A theme block named by the section starts from its first preset; a section-local definition has none.
+    preset: !d.settings && s.blocks[d.type]?.presets?.length ? 0 : undefined as number | undefined }));
   const themeBlocks = defs.some((d) => d.type === "@theme")
     ? Object.entries(s.blocks).filter(([type]) => !type.startsWith("_")).flatMap(([type, sc]) => (sc.presets?.length ? sc.presets : [{ name: sc.name ?? type }]).map((pr, i) => ({ type, name: pr.name, limit: undefined as number | undefined, preset: sc.presets?.length ? i : undefined })))
     : [];
-  const options = [...local, ...themeBlocks.filter((tb) => !local.some((l) => l.type === tb.type))]
+  return [...local, ...themeBlocks.filter((tb) => !local.some((l) => l.type === tb.type))]
     .filter((o) => !(o.limit && existing.filter((x) => x === o.type).length >= o.limit));
+}
+
+function AddBlock({ options, onClose, onAdd }: { options: ReturnType<typeof blockOptions>; onClose: () => void; onAdd: (type: string, preset?: number) => void }) {
+  const { t } = useI18n();
   return (
     <Modal open size="sm" title={t("ve.add_block")} onClose={onClose}>
       <ul className="grid grid-cols-2 gap-2">

@@ -323,6 +323,7 @@
         this.dots.forEach((d, j) => d.setAttribute('aria-current', j === this.index));
       };
       this.index = 0;
+      this.show = (el) => { const n = this.slides.findIndex((x) => x === el || x.contains(el)); if (n >= 0) go(n); };
       this.dots[0]?.setAttribute('aria-current', 'true');
       this.querySelector('[data-next]')?.addEventListener('click', () => go(this.index + 1));
       this.querySelector('[data-prev]')?.addEventListener('click', () => go(this.index - 1));
@@ -337,16 +338,34 @@
   }
   customElements.define('slide-show', SlideShow);
 
-  document.querySelectorAll('[data-rotate]').forEach((track) => {
+  // Rotating announcements. In the theme editor the chosen announcement
+  // stays on screen until another one is chosen.
+  const rotate = (track) => {
+    if (track.rotator) return;
     const items = [...track.children];
-    if (items.length < 2) return;
-    let i = 0;
-    setInterval(() => {
-      items[i].classList.remove('is-active');
-      i = (i + 1) % items.length;
-      items[i].classList.add('is-active');
-    }, Number(track.dataset.rotate || 5) * 1000);
+    let i = 0, timer = null;
+    const show = (n) => {
+      items[i]?.classList.remove('is-active');
+      i = (n + items.length) % items.length;
+      items[i]?.classList.add('is-active');
+    };
+    const play = () => {
+      clearInterval(timer);
+      if (items.length > 1) timer = setInterval(() => show(i + 1), Number(track.dataset.rotate || 5) * 1000);
+    };
+    track.rotator = { show: (el) => { clearInterval(timer); show(items.indexOf(el)); }, play };
+    play();
+  };
+  const rotateIn = (root) => root.querySelectorAll('[data-rotate]').forEach(rotate);
+  rotateIn(document);
+  document.addEventListener('shopify:section:load', (e) => rotateIn(e.target === document ? document : e.target));
+  document.addEventListener('shopify:block:select', (e) => {
+    const track = e.target.closest('[data-rotate]');
+    if (track?.rotator) track.rotator.show(e.target.closest('[data-rotate] > *'));
+    const show = e.target.closest('slide-show');
+    show?.show?.(e.target);
   });
+  document.addEventListener('shopify:block:deselect', (e) => e.target.closest('[data-rotate]')?.rotator?.play());
 
   class LazyVideo extends HTMLElement {
     connectedCallback() {

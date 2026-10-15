@@ -25,7 +25,7 @@ const bridgeJS = `
 if (window.parent === window) return;
 var post = function (m) { m.source = "sooquna-preview"; parent.postMessage(m, C.admin); };
 var withToken = function (href) { var u = new URL(href, location.href); u.searchParams.set("design_token", C.token); return u; };
-var inspect = true, hovered = null, selected = null, dragId = null;
+var inspect = true, hovered = null, selected = null, dragId = null, wanted = null;
 
 function mk(css) { var d = document.createElement("div"); d.setAttribute("data-sooquna-ui", ""); d.style.cssText = "position:fixed;z-index:2147483646;pointer-events:none;box-sizing:border-box;" + css; document.documentElement.appendChild(d); return d; }
 var hoverBox = mk("border:1px dashed #8A1538;display:none");
@@ -65,6 +65,21 @@ function layout() {
     bar.style.display = "flex"; bar.style.top = Math.max(sr.top + 6, 6) + "px"; bar.style.left = Math.max(sr.right - 92, 6) + "px";
   } else bar.style.display = "none";
 }
+// choose moves the selection and tells the theme, with the theme editor's
+// events (shopify:section:select, shopify:block:select and their
+// deselects) so a slider can show the chosen slide.
+function fire(el, name) {
+  if (!el || !document.contains(el)) return;
+  var block = !!el.dataset.blockId, section = el.closest("[data-section-id]");
+  var detail = { sectionId: el.dataset.blockSection || (section && section.dataset.sectionId), blockId: block ? el.dataset.blockId : undefined, load: false };
+  el.dispatchEvent(new CustomEvent("shopify:" + (block ? "block" : "section") + ":" + name, { detail: detail, bubbles: true }));
+}
+function choose(el) {
+  if (el === selected) return;
+  fire(selected, "deselect");
+  selected = el;
+  fire(selected, "select");
+}
 function sel(sectionId, blockId) {
   var s = document.querySelector('[data-section-id="' + CSS.escape(sectionId) + '"]');
   if (!s) return null;
@@ -81,7 +96,8 @@ document.addEventListener("click", function (e) {
   if (inspect) {
     var t = target(e.target);
     if (t) {
-      e.preventDefault(); e.stopPropagation(); selected = t; layout();
+      e.preventDefault(); e.stopPropagation(); choose(t); layout();
+      wanted = { sectionId: t.dataset.sectionId || t.dataset.blockSection, blockId: t.dataset.blockId || null };
       post({ type: "select", sectionId: (t.dataset.sectionId || t.dataset.blockSection), blockId: t.dataset.blockId || null });
       return;
     }
@@ -128,8 +144,10 @@ function rerender(id) {
     if (!old || !n) return reload();
     n.querySelectorAll("script").forEach(function (s) { var c = document.createElement("script"); for (var i = 0; i < s.attributes.length; i++) c.setAttribute(s.attributes[i].name, s.attributes[i].value); c.textContent = s.textContent; s.replaceWith(c); });
     old.replaceWith(n);
-    if (selected && !document.contains(selected)) selected = sel(id, selected.dataset && selected.dataset.blockId);
+    var stale = selected && !document.contains(selected);
     document.dispatchEvent(new CustomEvent("shopify:section:load", { detail: { sectionId: id }, bubbles: true }));
+    // A block added a moment ago only exists now: select what the editor asked for.
+    if (wanted && wanted.sectionId === id) { if (stale) selected = null; choose(sel(wanted.sectionId, wanted.blockId)); }
     layout(); post({ type: "rendered", sectionId: id });
   }).catch(reload);
 }
@@ -144,7 +162,8 @@ addEventListener("message", function (e) {
   else if (d.type === "reload") reload();
   else if (d.type === "inspector") { inspect = !!d.on; layout(); }
   else if (d.type === "select" && typeof d.sectionId === "string") {
-    selected = sel(d.sectionId, typeof d.blockId === "string" ? d.blockId : null);
+    wanted = { sectionId: d.sectionId, blockId: typeof d.blockId === "string" ? d.blockId : null };
+    choose(sel(wanted.sectionId, wanted.blockId));
     if (selected && d.scroll) selected.scrollIntoView({ block: "center", behavior: "smooth" });
     layout();
   } else if (d.type === "hover") { hovered = typeof d.sectionId === "string" ? sel(d.sectionId, typeof d.blockId === "string" ? d.blockId : null) : null; layout(); }

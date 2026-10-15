@@ -38,6 +38,7 @@ const veEn = {
   "ve.remove_static_body": "This section can't be added again from the section library. Undo brings it back until you save.",
   "ve.add_section": "Add section",
   "ve.add_block": "Add block",
+  "ve.add_named": "Add {name}",
   "ve.search_sections": "Search sections",
   "ve.no_sections": "No more sections can be added here.",
   "ve.show": "Show",
