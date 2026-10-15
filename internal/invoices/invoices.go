@@ -165,8 +165,14 @@ type Settings struct {
 	Version       int32  `json:"version"`
 }
 
+// Default number prefixes ("{year}" is the issue year).
+const (
+	defaultInvoicePrefix = "INV-{year}-"
+	defaultCreditPrefix  = "CN-{year}-" //nolint:gosec // a document number prefix ("credit" note), not a credential
+)
+
 func loadSettings(ctx context.Context, tx db.TenantTx) (Settings, error) {
-	st := Settings{IssueOn: "paid", EmailCustomer: true, Bilingual: true, InvoicePrefix: "INV-{year}-", CreditPrefix: "CN-{year}-"}
+	st := Settings{IssueOn: "paid", EmailCustomer: true, Bilingual: true, InvoicePrefix: defaultInvoicePrefix, CreditPrefix: defaultCreditPrefix}
 	var tpl *string
 	err := tx.QueryRow(ctx, `SELECT issue_on, email_customer, notes, bilingual, template, version FROM invoice_settings`).
 		Scan(&st.IssueOn, &st.EmailCustomer, &st.Notes, &st.Bilingual, &tpl, &st.Version)
@@ -217,7 +223,8 @@ func validPrefix(p string) bool {
 		return false
 	}
 	for _, r := range strings.ReplaceAll(p, "{year}", "") {
-		if !(r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '/' || r == '_' || r == '.') {
+		letter := r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9'
+		if !letter && !strings.ContainsRune("-/_.", r) {
 			return false
 		}
 	}
@@ -291,7 +298,10 @@ func (s *Service) UpdateSettings(ctx context.Context, in Settings) (Settings, er
 // nextNumber takes the series' next number; the row stays locked until the
 // transaction ends, so numbers have no gaps or duplicates.
 func nextNumber(ctx context.Context, tx db.TenantTx, kind string, at time.Time) (string, int64, error) {
-	def := map[string]string{"invoice": "INV-{year}-", "credit_note": "CN-{year}-"}[kind]
+	def := defaultInvoicePrefix
+	if kind == "credit_note" {
+		def = defaultCreditPrefix
+	}
 	if _, err := tx.Exec(ctx, `INSERT INTO invoice_series (store_id, kind, prefix) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, tx.StoreID(), kind, def); err != nil {
 		return "", 0, err
 	}
@@ -364,7 +374,7 @@ func seller(ctx context.Context, tx db.TenantTx) (Party, error) {
 // addressLines prints an address without the name (shown separately).
 func addressLines(a address.Address) []string {
 	a.FirstName, a.LastName, a.Company = "", "", ""
-	return a.Lines("en", func(code string) string { return countryName(code) })
+	return a.Lines("en", countryName)
 }
 
 func buyer(o orders.Order) Party {
@@ -608,28 +618,28 @@ func (s *Service) issue(ctx context.Context, tx db.TenantTx, o orders.Order, by 
 }
 
 // creditNote makes a refund's credit note inside tx (once).
-func (s *Service) creditNote(ctx context.Context, tx db.TenantTx, o orders.Order, original Invoice, r orders.Refund, by string) (Invoice, bool, error) {
-	if existing, err := findInvoice(ctx, tx, `i.refund_id = $1`, r.ID); err == nil {
-		return existing, false, nil
+func (s *Service) creditNote(ctx context.Context, tx db.TenantTx, o orders.Order, original Invoice, r orders.Refund, by string) error {
+	if _, err := findInvoice(ctx, tx, `i.refund_id = $1`, r.ID); err == nil {
+		return nil
 	} else if !errors.Is(err, ErrNotFound) {
-		return Invoice{}, false, err
+		return err
 	}
 	lines, totals := refundLines(o, r)
 	if totals.Gross <= 0 {
-		return Invoice{}, false, nil // items removed without money back: nothing to credit
+		return nil // items removed without money back: nothing to credit
 	}
 	sel, err := seller(ctx, tx)
 	if err != nil {
-		return Invoice{}, false, err
+		return err
 	}
 	rid, oid := r.ID, original.ID
 	cn := Invoice{ID: ids.New(), Kind: "credit_note", OrderID: o.ID, OrderName: o.Name, RefundID: &rid, OriginalID: &oid, OriginalNumber: original.Number,
 		Type: original.Type, IssuedAt: time.Now().UTC().Truncate(time.Microsecond), SupplyDate: r.CreatedAt.UTC().Format("2006-01-02"), Currency: o.Currency,
 		Seller: sel, Buyer: original.Buyer, Lines: lines, Totals: totals, Notes: r.Note, CreatedBy: by}
 	if err := s.insert(ctx, tx, &cn); err != nil {
-		return Invoice{}, false, err
+		return err
 	}
-	return cn, true, nil
+	return nil
 }
 
 // due says whether the order should have its invoice now.
@@ -678,7 +688,7 @@ func (s *Service) Sync(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) e
 		return err
 	}
 	for _, r := range o.Refunds {
-		if _, _, err := s.creditNote(ctx, tx, o, inv, r, cmpOr(r.CreatedBy, "Sooquna")); err != nil {
+		if err := s.creditNote(ctx, tx, o, inv, r, cmpOr(r.CreatedBy, "Sooquna")); err != nil {
 			return err
 		}
 	}
@@ -707,7 +717,7 @@ func (s *Service) Issue(ctx context.Context, orderID uuid.UUID) (Invoice, error)
 			return ErrAlreadyIssued
 		}
 		for _, r := range o.Refunds {
-			if _, _, err := s.creditNote(ctx, tx, o, inv, r, cmpOr(r.CreatedBy, actorName(ctx))); err != nil {
+			if err := s.creditNote(ctx, tx, o, inv, r, cmpOr(r.CreatedBy, actorName(ctx))); err != nil {
 				return err
 			}
 		}

@@ -57,6 +57,8 @@ type cfg struct {
 	MeiliURL          string `env:"MEILI_URL"`
 	MeiliKey          string `env:"MEILI_MASTER_KEY"`
 	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
+	// Invoice PDFs customers download (specs 15).
+	GotenbergURL string `env:"GOTENBERG_URL"`
 }
 
 func main() {
@@ -106,7 +108,7 @@ func run() error {
 		platformPool = b.Platform.Pool()
 	}
 	svc := app.Build(app.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, APIURL: c.APIURL,
-		MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, SearchIndexPrefix: c.SearchIndexPrefix}, app.Deps{
+		MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, SearchIndexPrefix: c.SearchIndexPrefix, GotenbergURL: c.GotenbergURL}, app.Deps{
 		Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient, Resolver: stores, Storage: storage.New(c.Storage),
 		Argon2: c.Argon2, IPSource: c.ClientIPSource, Keyring: keyring, Log: b.Log})
 

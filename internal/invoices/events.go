@@ -20,11 +20,14 @@ import (
 // fulfilled, refunded).
 func (s *Service) Subscribe(bus *outbox.Bus) {
 	bus.Subscribe("invoices.sync", "order.*", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
-		id, err := uuid.Parse(e.Resource.ID)
-		if err != nil || e.Resource.Type != "order" {
+		if e.Resource.Type != "order" {
 			return nil
 		}
-		ctx, err = s.forStore(ctx, e.StoreID)
+		id, perr := uuid.Parse(e.Resource.ID)
+		if perr != nil {
+			return nil //nolint:nilerr // not an order id: nothing to invoice
+		}
+		ctx, err := s.forStore(ctx, e.StoreID)
 		if err != nil {
 			return err
 		}

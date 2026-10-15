@@ -7,6 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { addressBody, addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
 import { LabelModal, ShipmentPanel, useShipments, type Shipment } from "./ShippingLabel";
+import { OrderInvoicesCard } from "../settings/Invoices";
 import { GATEWAYS, lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
@@ -110,6 +111,7 @@ export function OrderDetail() {
             <Card title={t("ord.items_title")}><LineList o={o} rows={o.lines.map((l) => ({ line: l, qty: l.quantity }))} /></Card>
           )}
           <PaymentCard o={o} />
+          <OrderInvoicesCard orderId={orderId} />
           <Timeline orderId={orderId} />
         </div>
         <div className="space-y-5">

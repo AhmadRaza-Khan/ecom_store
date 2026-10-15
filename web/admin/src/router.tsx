@@ -39,6 +39,7 @@ const LocationDetail = lazyRouteComponent(() => import("./routes/settings/Locati
 const DiscountList = lazyRouteComponent(() => import("./routes/discounts/DiscountList"), "DiscountList");
 const DiscountEditor = lazyRouteComponent(() => import("./routes/discounts/DiscountEditor"), "DiscountEditor");
 const TaxSettings = lazyRouteComponent(() => import("./routes/settings/Taxes"), "TaxSettings");
+const InvoiceSettings = lazyRouteComponent(() => import("./routes/settings/Invoices"), "InvoiceSettings");
 const CustomerAccountsSettings = lazyRouteComponent(() => import("./routes/settings/CustomerAccounts"), "CustomerAccountsSettings");
 const CustomerList = lazyRouteComponent(() => import("./routes/customers/CustomerList"), "CustomerList");
 const CustomerDetail = lazyRouteComponent(() => import("./routes/customers/CustomerDetail"), "CustomerDetail");
@@ -171,6 +172,7 @@ const routeTree = root.addChildren([
       r("/shipping/profiles/$profileId", ShippingProfileEditor, settings),
       r("/shipping/local-delivery/$locationId", LocalDeliveryEditor, settings),
       r("/taxes", TaxSettings, settings),
+      r("/invoices", InvoiceSettings, settings),
       r("/warehouses", LocationsSettings, settings),
       r("/warehouses/$locationId", LocationDetail, settings),
       r("/inventory", InventorySettings, settings),

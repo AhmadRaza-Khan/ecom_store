@@ -41,8 +41,8 @@
   <div class="seller">
     <strong>{% for l in seller.name_lines %}{{ l }}<br>{% endfor %}</strong>
     {% for l in seller.address %}<div>{{ l }}</div>{% endfor %}
-    {% if seller.tax_number != blank %}<div>{{ en.tax_number }}{% if bilingual %} / <span class="ar">{{ ar.tax_number }}</span>{% endif %}: <strong>{{ seller.tax_number }}</strong></div>{% endif %}
-    {% if seller.email != blank %}<div class="muted">{{ seller.email }}{% if seller.phone != blank %} · {{ seller.phone }}{% endif %}</div>{% endif %}
+    {% if seller.tax_number != "" %}<div>{{ en.tax_number }}{% if bilingual %} / <span class="ar">{{ ar.tax_number }}</span>{% endif %}: <strong>{{ seller.tax_number }}</strong></div>{% endif %}
+    {% if seller.email != "" %}<div class="muted">{{ seller.email }}{% if seller.phone != "" %} · {{ seller.phone }}{% endif %}</div>{% endif %}
   </div>
   <h1>{{ invoice.title }}{% if bilingual %}<span class="ar">{{ invoice.title_ar }}</span>{% endif %}</h1>
 </header>
@@ -52,9 +52,9 @@
     <h2>{{ en.buyer }}{% if bilingual %} <span class="ar">{{ ar.buyer }}</span>{% endif %}</h2>
     {% for l in buyer.name_lines %}<strong>{{ l }}</strong><br>{% endfor %}
     {% for l in buyer.address %}<div>{{ l }}</div>{% endfor %}
-    {% if buyer.tax_number != blank %}<div>{{ en.tax_number }}: <strong>{{ buyer.tax_number }}</strong></div>{% endif %}
-    {% if buyer.email != blank %}<div class="muted">{{ buyer.email }}</div>{% endif %}
-    {% if buyer.phone != blank %}<div class="muted">{{ buyer.phone }}</div>{% endif %}
+    {% if buyer.tax_number != "" %}<div>{{ en.tax_number }}: <strong>{{ buyer.tax_number }}</strong></div>{% endif %}
+    {% if buyer.email != "" %}<div class="muted">{{ buyer.email }}</div>{% endif %}
+    {% if buyer.phone != "" %}<div class="muted">{{ buyer.phone }}</div>{% endif %}
   </div>
   <div class="box">
     <dl>
@@ -84,7 +84,7 @@
   <tbody>
     {% for line in lines %}
     <tr>
-      <td>{{ line.title }}{% if line.detail != blank %}<div class="muted small">{{ line.detail }}</div>{% endif %}</td>
+      <td>{{ line.title }}{% if line.detail != "" %}<div class="muted small">{{ line.detail }}</div>{% endif %}</td>
       <td class="num">{{ line.quantity }}</td>
       <td class="num">{{ line.unit_price }}</td>
       <td class="num">{% if line.has_discount %}{{ line.discount }}{% else %}—{% endif %}</td>
@@ -118,10 +118,10 @@
       {% for r in totals.by_rate %}<tr><td>{{ r.rate }}%</td><td class="num">{{ r.net }}</td><td class="num">{{ r.tax }}</td></tr>{% endfor %}
     </table>
   </div>
-  {% if invoice.qr_code != blank %}<div class="qr"><img src="{{ invoice.qr_code }}" alt="QR"></div>{% endif %}
+  {% if invoice.qr_code != "" %}<div class="qr"><img src="{{ invoice.qr_code }}" alt="QR"></div>{% endif %}
 </div>
 
-{% if invoice.notes != blank %}<div class="box notes" style="margin-top:16px">{{ invoice.notes }}</div>{% endif %}
+{% if invoice.notes != "" %}<div class="box notes" style="margin-top:16px">{{ invoice.notes }}</div>{% endif %}
 
 <footer class="small muted">
   {{ en.page_note }}{% if bilingual %} <span class="ar">{{ ar.page_note }}</span>{% endif %}

@@ -55,6 +55,7 @@ export const navIcons = {
   storeStatus: Power,
   policies: ScrollText,
   languages: Languages,
+  invoices: FileText,
   paymentMethods: CreditCard,
   checkout: ShoppingCart,
   shipping: Truck,

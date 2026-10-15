@@ -172,7 +172,7 @@ func zatcaQR(inv Invoice) string {
 			v = v[:255]
 		}
 		b.WriteByte(tag)
-		b.WriteByte(byte(len(v)))
+		b.WriteByte(byte(len(v))) //nolint:gosec // at most 255: cut above
 		b.WriteString(v)
 	}
 	m := func(v int64) string {

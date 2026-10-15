@@ -71,6 +71,7 @@ export const settingsGroups: SettingsGroup[] = [
     { to: "/checkout", label: "settings.checkout", hint: "settings.checkout_hint", icon: "checkout", perm: "settings.checkout" },
     { to: "/shipping", label: "settings.shipping", hint: "settings.shipping_hint", icon: "shipping", perm: "settings.shipping" },
     { to: "/taxes", label: "settings.taxes", hint: "settings.taxes_hint", icon: "taxes", perm: "settings.taxes" },
+    { to: "/invoices", label: "inv.title", hint: "inv.nav_hint", icon: "invoices", perm: "settings.taxes" },
   ] },
   { id: "operations", label: "settings.group.operations", hint: "settings.group.operations_hint", icon: "operations", sections: [
     { to: "/warehouses", label: "settings.locations", hint: "settings.locations_hint", icon: "warehouses", perm: "settings.general" },
