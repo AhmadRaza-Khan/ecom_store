@@ -21,7 +21,7 @@ import (
 
 // Types merchants can switch off (account and security emails cannot).
 var ConfigurableTypes = []string{"trial_ending", "trial_ended", "collaborator_request", "transfer_accepted", "inventory_low_stock",
-	"shipping_update", "out_for_delivery", "delivered"}
+	"shipping_update", "out_for_delivery", "delivered", "invoice_issued"}
 
 func (s *Service) StoreRoutes(rt *authz.Router) {
 	personal := authz.Decl{AnyMember: true, NoAudit: true, Why: "personal read state, not store data"}

@@ -179,18 +179,17 @@ func TestAddressesFollowCountrySchema(t *testing.T) {
 	c := e.create(CustomerInput{Email: sp("a@example.com")})
 	_, err := e.s.AddAddress(e.ctx, c.ID, AddressInput{})
 	require.Error(t, err)
-	assert.Len(t, errs.As(err).Fields, 4, "Qatar needs zone, street, building and municipality")
+	assert.Len(t, errs.As(err).Fields, 2, "an address and a city, like everywhere")
 
 	qa := AddressInput{}
-	qa.City, qa.Extra = "Doha", map[string]string{"zone": "66", "street": "950", "building": "12"}
+	qa.Address1, qa.City = "Building 12, Street 950, Zone 66", "Doha"
 	first, err := e.s.AddAddress(e.ctx, c.ID, qa)
 	require.NoError(t, err)
 	assert.True(t, first.IsDefault, "the first address is the default")
 	assert.Equal(t, "QA", first.CountryCode, "country defaults to the store's")
 
 	sa := AddressInput{Default: true}
-	sa.CountryCode, sa.Address1, sa.City, sa.Zip = "SA", "King Fahd Rd", "Riyadh", "12345"
-	sa.Extra = map[string]string{"building_number": "2929", "district": "Al Olaya"}
+	sa.CountryCode, sa.Address1, sa.Address2, sa.City, sa.Zip = "SA", "2929 King Fahd Rd", "Al Olaya", "Riyadh", "12345"
 	second, err := e.s.AddAddress(e.ctx, c.ID, sa)
 	require.NoError(t, err)
 	assert.True(t, second.IsDefault)
@@ -207,7 +206,7 @@ func TestAddressesFollowCountrySchema(t *testing.T) {
 	masked, err := e.s.Get(e.limited(authz.CustomersViewPII), c.ID)
 	require.NoError(t, err)
 	assert.Equal(t, "Doha", masked.DefaultAddress.City, "city stays visible")
-	assert.Equal(t, "•••", masked.DefaultAddress.Extra["building"])
+	assert.Equal(t, "•••", masked.DefaultAddress.Address1)
 	_, err = e.s.AddAddress(e.limited(authz.CustomersViewPII), c.ID, qa)
 	assert.Equal(t, "pii_required", code(t, err))
 }
@@ -227,7 +226,7 @@ func TestSegmentsAgainstPostgres(t *testing.T) {
 		return e.s.AddOrderStats(e.ctx, tx, vip.ID, 3, 150000, time.Now().AddDate(0, 0, -100))
 	}))
 	qa := AddressInput{}
-	qa.City, qa.Extra = "Doha", map[string]string{"zone": "1", "street": "2", "building": "3"}
+	qa.Address1, qa.City = "Building 3, Street 2, Zone 1", "Doha"
 	_, err = e.s.AddAddress(e.ctx, vip.ID, qa)
 	require.NoError(t, err)
 
@@ -348,7 +347,7 @@ func TestMergeAndRedirect(t *testing.T) {
 	source := e.create(CustomerInput{Email: sp("fatima@example.com"), FirstName: sp("Fatma"), LastName: sp("Al-Thani"),
 		Note: sp("Gift wrap"), Tags: &[]string{"wholesale"}, EmailMarketing: &ConsentInput{State: "subscribed"}})
 	qa := AddressInput{}
-	qa.City, qa.Extra = "Doha", map[string]string{"zone": "1", "street": "2", "building": "3"}
+	qa.Address1, qa.City = "Building 3, Street 2, Zone 1", "Doha"
 	_, err := e.s.AddAddress(e.ctx, source.ID, qa)
 	require.NoError(t, err)
 	require.NoError(t, e.s.tdb.WithStore(e.ctx, e.store, func(tx db.TenantTx) error {
@@ -409,7 +408,7 @@ func TestEraseKeepsRowWithoutPII(t *testing.T) {
 	e := newEnv(t)
 	c := e.create(CustomerInput{Email: sp("erase@example.com"), FirstName: sp("Omar"), Note: sp("VIP"), Tags: &[]string{"vip"}})
 	qa := AddressInput{}
-	qa.City, qa.Extra = "Doha", map[string]string{"zone": "1", "street": "2", "building": "3"}
+	qa.Address1, qa.City = "Building 3, Street 2, Zone 1", "Doha"
 	_, err := e.s.AddAddress(e.ctx, c.ID, qa)
 	require.NoError(t, err)
 	_, err = e.s.AddComment(e.ctx, c.ID, "Called about refund")
@@ -511,7 +510,7 @@ func TestNoAccessToAnotherCustomersAddress(t *testing.T) {
 	}
 	alice, bob := signIn("alice@example.com"), signIn("bob@example.com")
 	in := AddressInput{}
-	in.City, in.Extra = "Doha", map[string]string{"zone": "1", "street": "2", "building": "3"}
+	in.Address1, in.City = "Building 3, Street 2, Zone 1", "Doha"
 	addr, err := e.s.AddMyAddress(sf, alice, in)
 	require.NoError(t, err)
 
@@ -631,8 +630,7 @@ func TestCSVImportExport(t *testing.T) {
 	assert.Equal(t, 2, res.Created)
 	assert.Equal(t, 1, res.Updated)
 	assert.Equal(t, 1, res.Failed, "a row without email or phone")
-	require.Len(t, res.Errors, 2)
-	assert.Contains(t, res.Errors[0].Message, "Address skipped", "Qatar rows need zone/street/building")
+	require.Len(t, res.Errors, 1, "the Qatar address imports like any other")
 
 	list, _, err := e.s.List(e.ctx, Filter{Query: "huda"})
 	require.NoError(t, err)

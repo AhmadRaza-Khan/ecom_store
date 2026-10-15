@@ -157,7 +157,7 @@ const shippingEn = {
   "ship.area.radius": "Distance (km)",
   "ship.area.polygon": "Drawn area",
   "ship.area.codes": "Zone numbers or postal codes",
-  "ship.area.codes_hint": "Separate with commas. Qatar: blue-plate zone numbers (e.g. 66, 67). End with * for a prefix (e.g. 100*).",
+  "ship.area.codes_hint": "Postal codes, separated with commas. End with * for a prefix (e.g. 100*).",
   "ship.area.default_radius": "Within {n} km",
   "ship.area.default_polygon": "Area {n}",
   "ship.area.default_codes": "Zones {n}",

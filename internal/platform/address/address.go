@@ -14,8 +14,8 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/phone"
 )
 
-// Address is the common shape. Country-specific parts live in Extra (Qatar
-// zone/street/building, KSA national address, Kuwait block, ...).
+// Address is the one shape every country uses. Extra is kept for reading
+// old data only: forms no longer have country-specific fields.
 type Address struct {
 	FirstName    string            `json:"first_name"`
 	LastName     string            `json:"last_name"`
@@ -67,94 +67,55 @@ func opts(pairs ...[3]string) []Option {
 	return out
 }
 
+// Every country uses the same standard fields — address line 1 and 2,
+// city, state/province, postal code — the shape couriers, payment
+// providers and tax services everywhere accept. Countries differ only in
+// labels, the list of states and what's required.
 var (
-	address1 = Field{Key: "address1", Label: l("Address", "العنوان"), Required: true}
-	address2 = Field{Key: "address2", Label: l("Apartment, suite, etc.", "الشقة، المكتب، إلخ")}
+	address1 = Field{Key: "address1", Label: l("Address", "العنوان"), Required: true,
+		Hint: l("Street and building number", "الشارع ورقم المبنى")}
+	address2 = Field{Key: "address2", Label: l("Apartment, suite, floor, etc.", "الشقة، المكتب، الطابق، إلخ")}
 	city     = Field{Key: "city", Label: l("City", "المدينة"), Required: true}
+	state    = Field{Key: "province_code", Label: l("State / province", "الولاية / المنطقة")}
+	zip      = Field{Key: "zip", Label: l("Postal code", "الرمز البريدي")}
 )
 
+// standard is the field list with a country's state and postal code.
+func standard(st, z Field) []Field { return []Field{address1, address2, city, st, z} }
+
+var standardFormat = []string{"{name}", "{company}", "{address1}", "{address2}", "{city} {province} {zip}", "{country}"}
+
 var schemas = map[string]Schema{
-	// Qatar: blue-plate numbers (zone / street / building) identify a place;
-	// there are no postal codes.
-	"QA": {Country: "QA", Fields: []Field{
-		{Key: "extra.zone", Label: l("Zone", "المنطقة"), Required: true, Pattern: `[0-9]{1,2}`},
-		{Key: "extra.street", Label: l("Street", "الشارع"), Required: true, Pattern: `[0-9]{1,4}`},
-		{Key: "extra.building", Label: l("Building", "المبنى"), Required: true, Pattern: `[0-9]{1,4}`},
-		{Key: "extra.unit", Label: l("Unit / flat", "الوحدة / الشقة")},
-		{Key: "address1", Label: l("Area or landmark", "الحي أو معلم قريب")},
-		{Key: "city", Label: l("Municipality", "البلدية"), Required: true, Options: opts(
-			[3]string{"Doha", "Doha", "الدوحة"}, [3]string{"Al Rayyan", "Al Rayyan", "الريان"}, [3]string{"Al Wakrah", "Al Wakrah", "الوكرة"},
-			[3]string{"Umm Salal", "Umm Salal", "أم صلال"}, [3]string{"Al Khor", "Al Khor", "الخور"}, [3]string{"Al Daayen", "Al Daayen", "الضعاين"},
-			[3]string{"Al Shamal", "Al Shamal", "الشمال"}, [3]string{"Al Sheehaniya", "Al Sheehaniya", "الشيحانية"})},
-	}, Format: []string{"{name}", "{company}", "Building {extra.building}, Street {extra.street}, Zone {extra.zone}", "{extra.unit}", "{address1}", "{city}", "{country}"}},
-
-	// Saudi Arabia: the national address (short code, building and
-	// additional numbers, 5-digit postal code).
-	"SA": {Country: "SA", Fields: []Field{
-		{Key: "extra.short_address", Label: l("Short address", "العنوان المختصر"), Pattern: `[A-Za-z]{4}[0-9]{4}`,
-			Hint: l("4 letters and 4 numbers, e.g. RRRD2929", "4 أحرف و4 أرقام، مثل RRRD2929")},
-		{Key: "extra.building_number", Label: l("Building number", "رقم المبنى"), Required: true, Pattern: `[0-9]{4}`},
-		{Key: "address1", Label: l("Street", "الشارع"), Required: true},
-		{Key: "extra.district", Label: l("District", "الحي"), Required: true},
-		city,
-		{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Required: true, Pattern: `[0-9]{5}`},
-		{Key: "extra.additional_number", Label: l("Additional number", "الرقم الإضافي"), Pattern: `[0-9]{4}`},
-		address2,
-	}, Format: []string{"{name}", "{company}", "{extra.building_number} {address1}", "{extra.district}", "{address2}", "{city} {zip} {extra.additional_number}", "{extra.short_address}", "{country}"}},
-
-	"AE": {Country: "AE", Fields: []Field{
-		address1, address2,
-		{Key: "city", Label: l("Area", "المنطقة"), Required: true},
-		{Key: "province_code", Label: l("Emirate", "الإمارة"), Required: true, Options: opts(
+	"QA": {Country: "QA", Fields: standard(state, zip), Format: standardFormat},
+	"SA": {Country: "SA", Fields: standard(
+		Field{Key: "province_code", Label: l("Region", "المنطقة")},
+		Field{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Required: true, Pattern: `[0-9]{5}`}), Format: standardFormat},
+	"AE": {Country: "AE", Fields: standard(
+		Field{Key: "province_code", Label: l("Emirate", "الإمارة"), Required: true, Options: opts(
 			[3]string{"AZ", "Abu Dhabi", "أبوظبي"}, [3]string{"DU", "Dubai", "دبي"}, [3]string{"SH", "Sharjah", "الشارقة"},
 			[3]string{"AJ", "Ajman", "عجمان"}, [3]string{"UQ", "Umm Al Quwain", "أم القيوين"}, [3]string{"RK", "Ras Al Khaimah", "رأس الخيمة"},
 			[3]string{"FU", "Fujairah", "الفجيرة"})},
-		{Key: "extra.makani", Label: l("Makani number", "رقم مكاني"), Pattern: `[0-9]{10}`},
-	}, Format: []string{"{name}", "{company}", "{address1}", "{address2}", "{city}", "{province}", "{country}"}},
-
-	"KW": {Country: "KW", Fields: []Field{
-		{Key: "extra.block", Label: l("Block", "القطعة"), Required: true, Pattern: `[0-9A-Za-z]{1,4}`},
-		{Key: "address1", Label: l("Street", "الشارع"), Required: true},
-		{Key: "extra.avenue", Label: l("Avenue (jadda)", "الجادة")},
-		{Key: "extra.house", Label: l("House / building", "المنزل / المبنى"), Required: true},
-		address2,
-		{Key: "city", Label: l("Area", "المنطقة"), Required: true},
-		{Key: "province_code", Label: l("Governorate", "المحافظة"), Required: true, Options: opts(
+		zip), Format: standardFormat},
+	"KW": {Country: "KW", Fields: standard(
+		Field{Key: "province_code", Label: l("Governorate", "المحافظة"), Required: true, Options: opts(
 			[3]string{"KU", "Al Asimah", "العاصمة"}, [3]string{"HA", "Hawalli", "حولي"}, [3]string{"FA", "Al Farwaniyah", "الفروانية"},
 			[3]string{"MU", "Mubarak Al-Kabeer", "مبارك الكبير"}, [3]string{"AH", "Al Ahmadi", "الأحمدي"}, [3]string{"JA", "Al Jahra", "الجهراء"})},
-		{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Pattern: `[0-9]{5}`},
-	}, Format: []string{"{name}", "{company}", "Block {extra.block}, {address1}", "{extra.avenue}", "{extra.house} {address2}", "{city} {zip}", "{province}", "{country}"}},
-
-	"BH": {Country: "BH", Fields: []Field{
-		{Key: "extra.building", Label: l("Building / house", "المبنى / المنزل"), Required: true},
-		{Key: "extra.road", Label: l("Road", "الطريق"), Required: true, Pattern: `[0-9]{1,5}`},
-		{Key: "extra.block", Label: l("Block", "المجمع"), Required: true, Pattern: `[0-9]{3,4}`},
-		address2,
-		city,
-		{Key: "province_code", Label: l("Governorate", "المحافظة"), Options: opts(
+		Field{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Pattern: `[0-9]{5}`}), Format: standardFormat},
+	"BH": {Country: "BH", Fields: standard(
+		Field{Key: "province_code", Label: l("Governorate", "المحافظة"), Options: opts(
 			[3]string{"13", "Capital", "العاصمة"}, [3]string{"14", "Southern", "الجنوبية"}, [3]string{"15", "Muharraq", "المحرق"},
 			[3]string{"17", "Northern", "الشمالية"})},
-	}, Format: []string{"{name}", "{company}", "Building {extra.building}, Road {extra.road}, Block {extra.block}", "{address2}", "{city}", "{country}"}},
-
-	"OM": {Country: "OM", Fields: []Field{
-		{Key: "extra.building", Label: l("Building / house", "المبنى / المنزل"), Required: true},
-		{Key: "extra.way", Label: l("Way number", "رقم السكة"), Pattern: `[0-9]{1,5}`},
-		address1, address2,
-		{Key: "city", Label: l("Wilayat", "الولاية"), Required: true},
-		{Key: "province_code", Label: l("Governorate", "المحافظة"), Required: true, Options: opts(
+		zip), Format: standardFormat},
+	"OM": {Country: "OM", Fields: standard(
+		Field{Key: "province_code", Label: l("Governorate", "المحافظة"), Required: true, Options: opts(
 			[3]string{"MA", "Muscat", "مسقط"}, [3]string{"DA", "Ad Dakhiliyah", "الداخلية"}, [3]string{"BS", "North Al Batinah", "شمال الباطنة"},
 			[3]string{"BJ", "South Al Batinah", "جنوب الباطنة"}, [3]string{"SS", "North Ash Sharqiyah", "شمال الشرقية"},
 			[3]string{"SJ", "South Ash Sharqiyah", "جنوب الشرقية"}, [3]string{"ZA", "Ad Dhahirah", "الظاهرة"}, [3]string{"BU", "Al Buraimi", "البريمي"},
 			[3]string{"WU", "Al Wusta", "الوسطى"}, [3]string{"ZU", "Dhofar", "ظفار"}, [3]string{"MU", "Musandam", "مسندم"})},
-		{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Pattern: `[0-9]{3}`},
-	}, Format: []string{"{name}", "{company}", "Building {extra.building}, Way {extra.way}", "{address1}", "{address2}", "{city} {zip}", "{province}", "{country}"}},
+		Field{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Pattern: `[0-9]{3}`}), Format: standardFormat},
 }
 
-var generic = Schema{Fields: []Field{
-	address1, address2, city,
-	{Key: "province_code", Label: l("State / province", "الولاية / المقاطعة")},
-	{Key: "zip", Label: l("Postal code", "الرمز البريدي")},
-}, Format: []string{"{name}", "{company}", "{address1}", "{address2}", "{city} {province} {zip}", "{country}"}}
+var generic = Schema{Fields: standard(state, zip), Format: standardFormat}
 
 var countryRe = regexp.MustCompile(`^[A-Z]{2}$`)
 
@@ -212,8 +173,8 @@ func (a *Address) get(key string) string {
 
 func clean(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// Normalize trims every field, upper-cases codes, drops unknown extra keys
-// and normalizes the phone (E.164 when it parses, else kept for the
+// Normalize trims every field, upper-cases codes, drops extra keys (no
+// form has them) and normalizes the phone (E.164 when it parses, else kept for the
 // validator to reject).
 func (a *Address) Normalize() {
 	a.CountryCode = strings.ToUpper(strings.TrimSpace(a.CountryCode))
@@ -221,19 +182,7 @@ func (a *Address) Normalize() {
 		*p = clean(*p)
 	}
 	a.ProvinceCode = strings.ToUpper(clean(a.ProvinceCode))
-	s := SchemaFor(a.CountryCode)
-	extra := map[string]string{}
-	for _, f := range s.Fields {
-		if name, ok := strings.CutPrefix(f.Key, "extra."); ok {
-			if v := clean(a.Extra[name]); v != "" {
-				extra[name] = v
-			}
-		}
-	}
-	a.Extra = extra
-	if v, ok := a.Extra["short_address"]; ok {
-		a.Extra["short_address"] = strings.ToUpper(v)
-	}
+	a.Extra = map[string]string{}
 	if p, err := phone.Normalize(a.Phone, a.CountryCode); err == nil {
 		a.Phone = p
 	}

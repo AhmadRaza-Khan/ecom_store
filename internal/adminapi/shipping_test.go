@@ -210,8 +210,8 @@ func TestLocalDeliveryAndPickup(t *testing.T) {
 	assert.Equal(t, "10.00", o["price_decimal"])
 	assert.Equal(t, "We call before delivering.", o["description"])
 	assert.Len(t, o["slots"], 2, "lead time 1 day, 3 days ahead")
-	// A Wakra address by zone number only.
-	p = preview(map[string]any{"country_code": "QA", "city": "Al Wakrah", "extra": map[string]any{"zone": "91"}})
+	// A Wakra address by postal code only.
+	p = preview(map[string]any{"country_code": "QA", "city": "Al Wakrah", "zip": "91"})
 	assert.Equal(t, "20.00", p["options"].([]any)[0].(map[string]any)["price_decimal"])
 
 	// Pickup in store.

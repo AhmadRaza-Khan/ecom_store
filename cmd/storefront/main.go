@@ -129,6 +129,7 @@ func run() error {
 		svc.Customers.StorefrontRoutes(r, ratelimit.New(b.Cache))
 		svc.Checkout.StorefrontRoutes(r)
 		svc.Payments.StorefrontRoutes(r)
+		svc.Invoices.StorefrontRoutes(r)
 		// The theme renders everything else (module 18): mounted last.
 		renderer.Routes(r)
 	})

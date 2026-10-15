@@ -171,7 +171,7 @@ func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPay
 	return res.ID, res.PayURL, nil
 }
 
-// qatarMunicipalities maps the checkout's municipality names to their
+// qatarMunicipalities maps Qatari city names to their
 // ISO 3166-2:QA codes.
 var qatarMunicipalities = map[string]string{
 	"doha": "DA", "al rayyan": "RA", "al wakrah": "WA", "umm salal": "US", "al khor": "KH",
@@ -179,7 +179,7 @@ var qatarMunicipalities = map[string]string{
 }
 
 // stateCode fits SkipCash's State field, which takes at most 2 characters.
-// Qatar addresses have no state, so the municipality's code stands in.
+// Qatar has no states, so the city's municipality code stands in.
 func stateCode(state, city, country string) string {
 	state = strings.TrimSpace(state)
 	if n := len([]rune(state)); n > 0 && n <= 2 {

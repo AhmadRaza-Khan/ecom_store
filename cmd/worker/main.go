@@ -20,11 +20,13 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/idempotency"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
 	"github.com/sooquna/sooquna/internal/notify"
@@ -145,6 +147,7 @@ func run() error {
 	svc.Customers.Subscribe(bus)
 	render.Subscribe(bus, b.Cache) // storefront page cache purge
 	svc.Search.Indexer().Subscribe(bus)
+	svc.Invoices.Subscribe(bus) // tax invoices and credit notes
 	svc.Search.Workers(workers, b.Platform.Pool())
 	if err := svc.Search.Indexer().Setup(ctx); err != nil {
 		// Not fatal: storefront search falls back to the database until
@@ -166,6 +169,8 @@ func run() error {
 	river.AddWorker(workers, &customers.CleanupWorker{Customers: svc.Customers})
 	river.AddWorker(workers, &shipping.ExpireSlotHoldsWorker{Shipping: svc.Shipping, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &checkout.SweepWorker{Pool: b.Platform.Pool(), Log: b.Log})
+	river.AddWorker(workers, &invoices.SubmitWorker{Invoices: svc.Invoices, Pool: b.Platform.Pool(), Log: b.Log})
+	river.AddWorker(workers, &couriers.TrackWorker{Couriers: svc.Couriers, Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &payments.ReconcileWorker{Payments: svc.Payments, Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &content.PublishWorker{Content: svc.Content, Pool: b.Platform.Pool(), Log: b.Log})
 	svc.Domains.Workers(workers)
@@ -193,6 +198,8 @@ func run() error {
 			shipping.ExpireSlotHoldsJob(),
 			checkout.SweepJob(),
 			payments.ReconcileJob(),
+			couriers.TrackJob(),
+			invoices.SubmitJob(),
 			content.PublishJob(),
 			domains.MonitorJob(),
 			search.DriftJob(),

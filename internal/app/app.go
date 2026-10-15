@@ -13,11 +13,13 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
@@ -97,6 +99,8 @@ type Services struct {
 	Checkout  *checkout.Service
 	Payments  *payments.Service
 	Orders    *orders.Service
+	Couriers  *couriers.Service
+	Invoices  *invoices.Service
 	Themes    *theme.Service
 	Content   *content.Service
 	Domains   *domains.Service
@@ -149,6 +153,10 @@ func Build(c Config, d Deps) *Services {
 	st.RegisterStep(themes.ProvisioningStep())
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
+	cour := couriers.NewService(couriers.Config{APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, ord, d.Resolver, d.Log)
+	sh.SetQuoter(cour)
+	invs := invoices.NewService(invoices.Config{GotenbergURL: c.GotenbergURL, StorefrontURL: st.StorefrontURL}, d.Tenant, ord, n, d.Resolver, d.Log)
+	co.SetInvoiceLinks(invs.CheckoutLinks)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
 		mt = dl
@@ -157,5 +165,5 @@ func Build(c Config, d Deps) *Services {
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

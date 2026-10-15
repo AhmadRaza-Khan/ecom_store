@@ -13,6 +13,7 @@ import { MenuButton } from "../../components/FilterPill";
 import { useCountryOptions } from "../../components/CountrySelect";
 import { ResourcePicker } from "../discounts/Pickers";
 import type { Key } from "../../locales/en";
+import { useCouriers } from "./Couriers";
 
 export function ShippingProfileEditor() {
   const { t } = useI18n();
@@ -255,7 +256,7 @@ function ZoneBlock({ zone, currency, error, onEdit, onDelete, onRate, onDeleteRa
                   {(r.transit || r.description) && <div className="text-xs text-stone-500">{[r.transit && t(`ship.transit.${r.transit}` as Key), r.description].filter(Boolean).join(" · ")}</div>}
                 </td>
                 <td className="px-3 py-2 text-stone-600">{condition(r)}</td>
-                <td className="px-3 py-2 text-end">{Number(r.price) === 0 ? t("ship.free") : `${currency} ${r.price}`}</td>
+                <td className="px-3 py-2 text-end">{r.type === "carrier" ? t("ship.live_rate") : Number(r.price) === 0 ? t("ship.free") : `${currency} ${r.price}`}</td>
                 <td className="pe-2" onClick={(e) => e.stopPropagation()}>
                   <button type="button" aria-label={t("common.remove")} className="rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-stone-900" onClick={() => onDeleteRate(i)}><X className="size-4" /></button>
                 </td>
@@ -276,6 +277,12 @@ function useCondition(currency: string) {
   const { t } = useI18n();
   return (r: Rate) => {
     const parts: string[] = [];
+    if (r.type === "carrier") {
+      parts.push(t("ship.carrier_summary", { name: CARRIERS[r.carrier ?? ""] ?? r.carrier ?? "" }));
+      if (Number(r.markup_percent)) parts.push(`${Number(r.markup_percent) > 0 ? "+" : ""}${r.markup_percent}%`);
+      if (Number(r.markup_fixed)) parts.push(`+${currency} ${r.markup_fixed}`);
+      if (r.fallback) parts.push(t("ship.fallback_short", { v: `${currency} ${r.fallback}` }));
+    }
     if (r.type === "price_based" || r.type === "weight_based") {
       const fmt = (v: string) => (r.type === "price_based" ? `${currency} ${v}` : `${v} kg`);
       if (r.min && r.max) parts.push(`${fmt(r.min)} – ${fmt(r.max)}`);
@@ -342,8 +349,7 @@ function ZoneModal({ zone, others, onClose, onSave }: { zone: Zone | null; other
   );
 }
 
-// RegionChecks: all of a country, or chosen regions (emirates, governorates;
-// Qatar municipalities).
+// RegionChecks: all of a country, or chosen states (emirates, governorates).
 function RegionChecks({ country, value, taken, onChange }: { country: string; value: string[]; taken: Set<string>; onChange: (v: string[]) => void }) {
   const { t, locale } = useI18n();
   const { id } = useStore();
@@ -373,13 +379,20 @@ function RegionChecks({ country, value, taken, onChange }: { country: string; va
 
 // ---------- rates ----------
 
+const CARRIERS: Record<string, string> = { nbox: "NBOX", aramex: "Aramex", dhl_express: "DHL Express" };
+
 function RateModal({ rate, currency, onClose, onSave }: { rate: Rate | null; currency: string; onClose: () => void; onSave: (r: Rate) => void }) {
   const { t } = useI18n();
+  const couriers = useCouriers();
+  const quoting = (couriers.data ?? []).filter((c) => c.enabled && c.info.rates);
   const [r, setR] = useState<Rate>(rate ?? newRate());
   const [freeOn, setFreeOn] = useState(!!rate?.free_over);
   const set = (patch: Partial<Rate>) => setR({ ...r, ...patch });
   const num = (v: string | null) => v == null || v === "" || (!Number.isNaN(Number(v)) && Number(v) >= 0);
-  const valid = r.name.trim() !== "" && r.price !== "" && num(r.price) && num(r.min) && num(r.max) && (r.type === "flat" || !!(r.min || r.max))
+  const carrier = r.type === "carrier";
+  const pct = (v?: string) => !v || (!Number.isNaN(Number(v)) && Number(v) >= -50 && Number(v) <= 500);
+  const valid = r.name.trim() !== "" && (carrier ? !!r.carrier && pct(r.markup_percent) && num(r.markup_fixed ?? null) && num(r.fallback ?? null)
+    : r.price !== "" && num(r.price) && num(r.min) && num(r.max) && (r.type === "flat" || !!(r.min || r.max)))
     && (!r.min || !r.max || Number(r.min) <= Number(r.max)) && (!freeOn || (num(r.free_over) && !!r.free_over));
   return (
     <Modal open variant="sheet" title={rate ? t("ship.edit_rate") : t("ship.add_rate")} onClose={onClose}
@@ -395,9 +408,11 @@ function RateModal({ rate, currency, onClose, onSave }: { rate: Rate | null; cur
           </Select>
         </Field>
         <Field label={t("ship.rate_name")} hint={t("ship.rate_name_hint")}><Input value={r.name} onChange={(e) => set({ name: e.target.value })} placeholder={t("ship.transit_name.standard")} /></Field>
-        <Field label={`${t("ship.price")} (${currency})`} hint={t("ship.price_hint")}>
-          <Input inputMode="decimal" dir="ltr" value={r.price} onChange={(e) => set({ price: e.target.value })} placeholder="0.00" />
-        </Field>
+        {!carrier && (
+          <Field label={`${t("ship.price")} (${currency})`} hint={t("ship.price_hint")}>
+            <Input inputMode="decimal" dir="ltr" value={r.price} onChange={(e) => set({ price: e.target.value })} placeholder="0.00" />
+          </Field>
+        )}
         <Field label={t("ship.delivery_promise")} optional hint={t("ship.delivery_promise_hint")}>
           <Textarea rows={1} value={r.description} maxLength={255} onChange={(e) => set({ description: e.target.value })} />
         </Field>
@@ -412,8 +427,40 @@ function RateModal({ rate, currency, onClose, onSave }: { rate: Rate | null; cur
           {(["flat", "weight_based", "price_based"] as const).map((k) => (
             <label key={k} className="flex items-center gap-2"><input type="radio" checked={r.type === k} onChange={() => set({ type: k, min: null, max: null })} />{t(`ship.cond.${k}` as Key)}</label>
           ))}
+          {(quoting.length > 0 || carrier) && (
+            <label className="flex items-center gap-2"><input type="radio" checked={carrier}
+              onChange={() => set({ type: "carrier", min: null, max: null, price: "0", carrier: r.carrier || quoting[0]?.carrier, carrier_service: "" })} />{t("ship.cond.carrier")}</label>
+          )}
         </div>
-        {r.type !== "flat" && (
+        {carrier && (
+          <div className="space-y-3">
+            <p className="text-xs text-ink-muted">{t("ship.carrier_hint")}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={t("lbl.courier")}>
+                <Select value={r.carrier ?? ""} onChange={(e) => set({ carrier: e.target.value, carrier_service: "" })}>
+                  {quoting.map((c) => <option key={c.carrier} value={c.carrier}>{c.info.name}</option>)}
+                  {r.carrier && !quoting.some((c) => c.carrier === r.carrier) && <option value={r.carrier}>{CARRIERS[r.carrier] ?? r.carrier}</option>}
+                </Select>
+              </Field>
+              <Field label={t("lbl.service")}>
+                <Select value={r.carrier_service ?? ""} onChange={(e) => set({ carrier_service: e.target.value })}>
+                  <option value="">{t("ship.carrier_cheapest")}</option>
+                  {quoting.find((c) => c.carrier === r.carrier)?.info.services.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+                </Select>
+              </Field>
+              <Field label={t("ship.markup_percent")} optional hint={t("ship.markup_percent_hint")}>
+                <Input inputMode="decimal" dir="ltr" value={r.markup_percent ?? ""} placeholder="0" onChange={(e) => set({ markup_percent: e.target.value })} />
+              </Field>
+              <Field label={`${t("ship.markup_fixed")} (${currency})`} optional>
+                <Input inputMode="decimal" dir="ltr" value={r.markup_fixed ?? ""} placeholder="0.00" onChange={(e) => set({ markup_fixed: e.target.value })} />
+              </Field>
+              <Field label={`${t("ship.fallback")} (${currency})`} optional hint={t("ship.fallback_hint")}>
+                <Input inputMode="decimal" dir="ltr" value={r.fallback ?? ""} onChange={(e) => set({ fallback: e.target.value || null })} />
+              </Field>
+            </div>
+          </div>
+        )}
+        {r.type !== "flat" && !carrier && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={r.type === "price_based" ? `${t("ship.min_price")} (${currency})` : `${t("ship.min_weight")} (kg)`}>
               <Input inputMode="decimal" dir="ltr" value={r.min ?? ""} onChange={(e) => set({ min: e.target.value })} />

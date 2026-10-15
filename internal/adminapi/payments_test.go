@@ -204,7 +204,7 @@ func TestCashOnDeliveryCheckout(t *testing.T) {
 	token := tokenRe.FindStringSubmatch(res.Header.Get("Location"))[1]
 	status, view := s.api(http.MethodPatch, token, "", map[string]any{"email": "noor@example.com",
 		"shipping_address": map[string]any{"country_code": "QA", "last_name": "Hassan", "city": "Doha",
-			"extra": map[string]string{"zone": "66", "street": "950", "building": "12"}}})
+			"address1": "Building 12, Street 950, Zone 66"}})
 	require.Equal(t, http.StatusOK, status, "%v", view)
 	html := view["html"].(map[string]any)
 	assert.Contains(t, html["payment"], "Cash on Delivery")
@@ -245,7 +245,7 @@ func TestSkipCashCheckout(t *testing.T) {
 		token = tokenRe.FindStringSubmatch(res.Header.Get("Location"))[1]
 		status, view := s.api(http.MethodPatch, token, "", map[string]any{"email": "noor@example.com", "payment_method": "skipcash",
 			"shipping_address": map[string]any{"country_code": "QA", "first_name": "Noor", "last_name": "Hassan", "city": "Doha",
-				"extra": map[string]string{"zone": "66", "street": "950", "building": "12"}}})
+				"address1": "Building 12, Street 950, Zone 66"}})
 		require.Equal(t, http.StatusOK, status, "%v", view)
 		assert.Contains(t, view["html"].(map[string]any)["payment"], "Credit / debit card")
 		status, out := s.api(http.MethodPost, token, "/complete", map[string]any{"signature": view["signature"], "payment_method": "skipcash"})

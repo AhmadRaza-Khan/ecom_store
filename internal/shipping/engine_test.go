@@ -157,9 +157,9 @@ func TestLocalDelivery(t *testing.T) {
 	require.NotNil(t, res.DeliveryMinimum)
 	assert.Equal(t, int64(5000), *res.DeliveryMinimum)
 
-	// Zone numbers (no map pin): Wakra's codes; "091" is zone 91.
+	// Postal codes (no map pin): Wakra's codes.
 	line.Subtotal = 10000
-	res = c.Calculate(Request{Lines: []Line{line}, Destination: Destination{Country: "QA", Zone: "091"}})
+	res = c.Calculate(Request{Lines: []Line{line}, Destination: Destination{Country: "QA", Zip: "91"}})
 	o := res.Options[len(res.Options)-2] // before pickup
 	assert.Equal(t, KindLocalDelivery, o.Kind)
 	assert.Equal(t, wakra, *o.LocationID)

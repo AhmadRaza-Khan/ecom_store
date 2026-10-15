@@ -314,13 +314,48 @@ type ShipmentInput struct {
 // drivers, or a courier without an integration).
 func (s *Service) UpdateFulfillment(ctx context.Context, orderID, fulfillmentID uuid.UUID, in ShipmentInput) (Order, error) {
 	return s.mutate(ctx, authz.OrdersFulfill, orderID, nil, func(tx db.TenantTx, o *Order) error {
+		return s.updateFulfillment(ctx, tx, o, fulfillmentID, in, true)
+	})
+}
+
+// CourierUpdate is a courier's tracking update (14): the delivery status
+// moves on and the customer hears about it, with no staff member involved.
+// A status the fulfillment already has is a no-op.
+func (s *Service) CourierUpdate(ctx context.Context, orderID, fulfillmentID uuid.UUID, status string) error {
+	ctx = audit.WithActor(ctx, audit.Actor{Type: "system", Name: "Courier tracking"})
+	// No staff member: every location, no permissions beyond this update.
+	ctx = authz.WithEffective(ctx, authz.Effective{StoreID: current(ctx).ID, Kind: "system", ActorName: "Courier tracking"})
+	return s.inStore(ctx, func(tx db.TenantTx) error {
+		o, err := s.load(ctx, tx, orderID, true)
+		if err != nil {
+			return err
+		}
+		for _, f := range o.Fulfillments {
+			if f.ID == fulfillmentID && (f.ShipmentStatus == status || f.Status != "success") {
+				return nil
+			}
+		}
+		return s.updateFulfillment(ctx, tx, &o, fulfillmentID, ShipmentInput{ShipmentStatus: &status, NotifyCustomer: true}, false)
+	})
+}
+
+// LoadSystem reads a whole order inside tx for platform jobs (invoices,
+// 15): every location, no staff member.
+func (s *Service) LoadSystem(ctx context.Context, tx db.TenantTx, id uuid.UUID) (Order, error) {
+	ctx = authz.WithEffective(ctx, authz.Effective{StoreID: tx.StoreID(), Kind: "system", ActorName: "Invoices"})
+	return s.load(ctx, tx, id, false)
+}
+
+func (s *Service) updateFulfillment(ctx context.Context, tx db.TenantTx, o *Order, fulfillmentID uuid.UUID, in ShipmentInput, scoped bool) error {
+	orderID := o.ID
+	{
 		var f *Fulfillment
 		for i := range o.Fulfillments {
 			if o.Fulfillments[i].ID == fulfillmentID {
 				f = &o.Fulfillments[i]
 			}
 		}
-		if f == nil || (f.Location != nil && !authz.InScope(ctx, f.Location.ID)) {
+		if f == nil || (scoped && f.Location != nil && !authz.InScope(ctx, f.Location.ID)) {
 			return ErrFulfillmentNotFound
 		}
 		if f.Status != "success" {
@@ -391,7 +426,7 @@ func (s *Service) UpdateFulfillment(ctx context.Context, orderID, fulfillmentID 
 			}
 		}
 		return s.emit(ctx, tx, "order.updated", orderID)
-	})
+	}
 }
 
 // CancelFulfillment undoes a fulfilment: the items are waiting to ship again

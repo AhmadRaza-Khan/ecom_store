@@ -28,6 +28,12 @@
           {{with .View.DeliverySlot}}<div><h3>{{$.T "slots.title"}}</h3><p dir="ltr">{{.Date}} {{.Key}}</p></div>{{end}}
         </div>
       </section>
+      {{if .Invoices}}<section class="block card">
+        <h2>{{.T "thanks.invoices"}}</h2>
+        <ul class="invoice-links">
+          {{range .Invoices}}<li><a href="/checkouts/{{$.Token}}/invoices/{{.ID}}" target="_blank" rel="noopener">{{if .CreditNote}}{{$.T "thanks.credit_note" "number" .Number}}{{else}}{{$.T "thanks.invoice" "number" .Number}}{{end}}</a></li>{{end}}
+        </ul>
+      </section>{{end}}
       <a class="button primary continue" href="/">{{.T "thanks.continue"}}</a>
     </div>
   </main>

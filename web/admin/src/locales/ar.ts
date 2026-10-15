@@ -16,6 +16,7 @@ import locAr from "./loc.ar";
 import redesignAr from "./redesign.ar";
 import ordersAr from "./orders.ar";
 import paymentsAr from "./payments.ar";
+import couriersAr from "./couriers.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
@@ -26,6 +27,7 @@ const ar: Record<Key, string> = {
   ...shippingAr,
   ...checkoutAr,
   ...paymentsAr,
+  ...couriersAr,
   ...ordersAr,
   ...themesAr,
   ...contentAr,
@@ -283,6 +285,7 @@ const ar: Record<Key, string> = {
   "notif.type.trial_ended": "انتهاء الفترة التجريبية",
   "notif.type.collaborator_request": "طلبات التعاون",
   "notif.type.transfer_accepted": "قبول نقل المتجر",
+  "notif.type.invoice_issued": "الفواتير للعملاء",
   "notif.type.shipping_update": "تحديثات الشحن للعملاء",
   "notif.type.out_for_delivery": "خرج للتوصيل (العملاء)",
   "notif.type.delivered": "تم التوصيل (العملاء)",

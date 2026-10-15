@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -42,6 +44,12 @@ type RateView struct {
 	FreeOver    *string   `json:"free_over"`
 	Transit     string    `json:"transit"`
 	Description string    `json:"description"`
+	// Courier-calculated rates.
+	Carrier        string  `json:"carrier,omitempty"`
+	CarrierService string  `json:"carrier_service,omitempty"`
+	MarkupPercent  string  `json:"markup_percent,omitempty"`
+	MarkupFixed    string  `json:"markup_fixed,omitempty"`
+	Fallback       *string `json:"fallback,omitempty"`
 }
 
 type ZoneView struct {
@@ -183,7 +191,8 @@ func (s *Service) loadTree(ctx context.Context, tx db.TenantTx, only *uuid.UUID)
 	if err != nil {
 		return t, err
 	}
-	rrows, err := tx.Query(ctx, `SELECT r.id, r.zone_id, r.name, r.type, r.price, r.min_value, r.max_value, r.free_over, r.transit, r.description
+	rrows, err := tx.Query(ctx, `SELECT r.id, r.zone_id, r.name, r.type, r.price, r.min_value, r.max_value, r.free_over, r.transit, r.description,
+		coalesce(r.carrier, ''), r.carrier_service, r.markup_percent, r.markup_fixed, r.carrier_fallback
 		FROM shipping_rates r JOIN shipping_zones z ON z.store_id = r.store_id AND z.id = r.zone_id
 		JOIN shipping_location_groups g ON g.store_id = z.store_id AND g.id = z.location_group_id
 		WHERE $1::uuid IS NULL OR g.profile_id = $1 ORDER BY r.position, r.id`, only)
@@ -196,7 +205,13 @@ func (s *Service) loadTree(ctx context.Context, tx db.TenantTx, only *uuid.UUID)
 	}
 	rates, err := pgx.CollectRows(rrows, func(r pgx.CollectableRow) (rRow, error) {
 		var x rRow
-		return x, r.Scan(&x.ID, &x.zone, &x.Name, &x.Type, &x.Price, &x.Min, &x.Max, &x.FreeOver, &x.Transit, &x.Description)
+		var c CarrierRate
+		err := r.Scan(&x.ID, &x.zone, &x.Name, &x.Type, &x.Price, &x.Min, &x.Max, &x.FreeOver, &x.Transit, &x.Description,
+			&c.Carrier, &c.Service, &c.MarkupBps, &c.MarkupFixed, &c.Fallback)
+		if x.Type == RateCarrier {
+			x.Carrier = &c
+		}
+		return x, err
 	})
 	if err != nil {
 		return t, err
@@ -239,10 +254,19 @@ func rateView(r Rate, currency string) RateView {
 		v.Min, v.Max = optDecimal(r.Min, currency), optDecimal(r.Max, currency)
 	case RateWeightBased:
 		v.Min, v.Max = kg(r.Min), kg(r.Max)
+	case RateCarrier:
+		if c := r.Carrier; c != nil {
+			v.Carrier, v.CarrierService, v.Fallback = c.Carrier, c.Service, optDecimal(c.Fallback, currency)
+			v.MarkupPercent = strconv.FormatFloat(float64(c.MarkupBps)/100, 'f', -1, 64)
+			v.MarkupFixed = decimal(c.MarkupFixed, currency)
+		}
 	case RateFlat: // no conditions
 	}
 	return v
 }
+
+// CarrierNames are the couriers a rate can quote from (14 §4).
+var CarrierNames = map[string]bool{"aramex": true, "dhl_express": true, "nbox": true}
 
 // counts returns products and variants per profile (the General profile has
 // everything not in a custom one).
@@ -350,6 +374,12 @@ type RateInput struct {
 	FreeOver    *string    `json:"free_over"`
 	Transit     string     `json:"transit"`
 	Description string     `json:"description"`
+	// Courier-calculated rates.
+	Carrier        string  `json:"carrier"`
+	CarrierService string  `json:"carrier_service"`
+	MarkupPercent  string  `json:"markup_percent"`
+	MarkupFixed    string  `json:"markup_fixed"`
+	Fallback       *string `json:"fallback"`
 }
 
 type ZoneInput struct {
@@ -512,10 +542,34 @@ func (r RateInput) validate(f, currency string) (Rate, error) {
 		if out.Max, err = parseKg(f+".max", r.Max); err != nil {
 			return out, err
 		}
+	case RateCarrier:
+		c := CarrierRate{Carrier: r.Carrier, Service: strings.TrimSpace(r.CarrierService)}
+		if !CarrierNames[c.Carrier] {
+			return out, fieldErr(f+".carrier", "invalid", "Choose a courier.")
+		}
+		if len(c.Service) > 40 {
+			return out, fieldErr(f+".carrier_service", "invalid", "Choose one of the courier's services.")
+		}
+		if v := strings.TrimSpace(r.MarkupPercent); v != "" {
+			p, perr := strconv.ParseFloat(v, 64)
+			if perr != nil || p < -50 || p > 500 {
+				return out, fieldErr(f+".markup_percent", "invalid", "Enter a percentage from -50 to 500.")
+			}
+			c.MarkupBps = int64(math.Round(p * 100))
+		}
+		if strings.TrimSpace(r.MarkupFixed) != "" {
+			if c.MarkupFixed, err = parseMoney(f+".markup_fixed", r.MarkupFixed, currency); err != nil {
+				return out, err
+			}
+		}
+		if c.Fallback, err = parseOptMoney(f+".fallback", r.Fallback, currency); err != nil {
+			return out, err
+		}
+		out.Price, out.Carrier = 0, &c
 	default:
-		return out, fieldErr(f+".type", "invalid", "Rates are flat, based on order price, or based on weight.")
+		return out, fieldErr(f+".type", "invalid", "Rates are flat, based on order price, based on weight, or calculated by a courier.")
 	}
-	if out.Type != RateFlat && out.Min == nil && out.Max == nil {
+	if out.Type != RateFlat && out.Type != RateCarrier && out.Min == nil && out.Max == nil {
 		return out, fieldErr(f+".min", "required", "Enter a minimum, a maximum, or both.")
 	}
 	if out.Min != nil && out.Max != nil && *out.Min > *out.Max {
@@ -633,9 +687,16 @@ func (s *Service) replaceTree(ctx context.Context, tx db.TenantTx, profileID uui
 			}
 			for ri, r := range z.Rates {
 				er := ez.Rates[ri]
-				if _, err := tx.Exec(ctx, `INSERT INTO shipping_rates (store_id, id, zone_id, name, type, price, min_value, max_value, free_over, transit, description, position)
-					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-					sid, keep(r.ID), zid, er.Name, er.Type, er.Price, er.Min, er.Max, er.FreeOver, er.Transit, er.Description, ri); err != nil {
+				c := CarrierRate{}
+				var carrier *string
+				if er.Carrier != nil {
+					c, carrier = *er.Carrier, &er.Carrier.Carrier
+				}
+				if _, err := tx.Exec(ctx, `INSERT INTO shipping_rates (store_id, id, zone_id, name, type, price, min_value, max_value, free_over, transit, description,
+					position, carrier, carrier_service, markup_percent, markup_fixed, carrier_fallback)
+					VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+					sid, keep(r.ID), zid, er.Name, er.Type, er.Price, er.Min, er.Max, er.FreeOver, er.Transit, er.Description, ri,
+					carrier, c.Service, c.MarkupBps, c.MarkupFixed, c.Fallback); err != nil {
 					return err
 				}
 			}

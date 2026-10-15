@@ -136,6 +136,10 @@ var Before = map[string]Prereq{
 			"order_id": fixedID(s, n, "order"), "fulfillment_order_id": uuid.New(), "name": "#F"}})
 	},
 	"refunds": orderPrereq,
+	"shipments": func(s uuid.UUID, n int) []Row {
+		return append(orderPrereq(s, n), Row{"fulfillments", map[string]any{"store_id": s, "id": fixedID(s, n, "fulfillment"),
+			"order_id": fixedID(s, n, "order"), "fulfillment_order_id": uuid.New(), "name": "#F"}})
+	},
 	"refund_lines": func(s uuid.UUID, n int) []Row {
 		return append(orderPrereq(s, n), Row{"refunds", map[string]any{"store_id": s, "id": fixedID(s, n, "refund"), "order_id": fixedID(s, n, "order"),
 			"amount": 0}})
@@ -191,6 +195,24 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 var Rows = map[string]RowFunc{
 	"gateway_webhook_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"id": uuid.New(), "store_id": s, "provider": "skipcash", "event_id": uuid.NewString(), "signature_ok": true, "payload": "{}"}
+	},
+	"carrier_accounts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "carrier": []string{"aramex", "nbox"}[n%2]}
+	},
+	"shipments": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "fulfillment_id": fixedID(s, n, "fulfillment"),
+			"carrier": "aramex", "external_ref": fmt.Sprintf("R%d", n), "tracking_number": fmt.Sprintf("T%d", n), "currency": "QAR"}
+	},
+	"invoice_settings": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"invoice_series": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "kind": []string{"invoice", "credit_note"}[n%2], "prefix": "INV-"}
+	},
+	"invoices": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "kind": "credit_note", "number": fmt.Sprintf("CN-%d", n), "sequence": n + 1,
+			"order_id": uuid.New(), "supply_date": "2026-10-15", "currency": "QAR", "seller": "{}", "buyer": "{}", "lines": "[]", "totals": "{}", "hash": "h"}
+	},
+	"einvoice_submissions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "invoice_id": uuid.New(), "provider": "zatca", "status": "submitted"}
 	},
 	"payment_providers": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "provider": []string{"skipcash", "cod"}[n%2]}

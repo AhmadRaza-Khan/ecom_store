@@ -1,10 +1,12 @@
 export type CountrySel = { code: string; provinces: string[] };
 
-export type RateType = "flat" | "price_based" | "weight_based";
+export type RateType = "flat" | "price_based" | "weight_based" | "carrier";
 
 export type Rate = {
   id?: string; name: string; type: RateType; price: string; min: string | null; max: string | null; free_over: string | null;
   transit: "" | "economy" | "standard" | "express"; description: string;
+  // Courier-calculated rates.
+  carrier?: string; carrier_service?: string; markup_percent?: string; markup_fixed?: string; fallback?: string | null;
 };
 
 export type Zone = { id?: string; name: string; countries: CountrySel[]; rates: Rate[] };

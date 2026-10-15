@@ -17,7 +17,7 @@ import (
 func (e *env) location(name string) string {
 	e.t.Helper()
 	status, out := e.do(plain(e.ownerID), http.MethodPost, e.store("/locations"), map[string]any{"name": name, "fulfils_online_orders": true,
-		"address": map[string]any{"city": "Doha", "country_code": "qa", "extra": map[string]string{"zone": "66", "street": "950", "building": "12"}}})
+		"address": map[string]any{"city": "Doha", "country_code": "qa", "address1": "Building 12, Street 950, Zone 66"}})
 	require.Equal(e.t, http.StatusCreated, status, "%v", out)
 	return out["id"].(string)
 }
@@ -159,8 +159,8 @@ func TestLocations(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, float64(1), out["stocked_items"])
 	assert.Equal(t, float64(4), out["on_hand"])
-	assert.Equal(t, "66", out["address"].(map[string]any)["extra"].(map[string]any)["zone"], "country address format")
-	// A started address must be complete for its country (Qatar: zone, street, building).
+	assert.Equal(t, "Building 12, Street 950, Zone 66", out["address"].(map[string]any)["address1"])
+	// A started address must be complete (an address line and a city).
 	status, out = e.do(plain(e.ownerID), http.MethodPatch, e.store("/locations/"+second), map[string]any{"name": "Second",
 		"address": map[string]any{"country_code": "QA", "city": "Doha"}, "version": out["version"]})
 	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)

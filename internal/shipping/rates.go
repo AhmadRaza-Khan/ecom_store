@@ -2,6 +2,7 @@ package shipping
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,15 +28,9 @@ type RateRequest struct {
 	Destination address.Address
 }
 
-// DestinationOf reads what matching needs from an address: Qatar zones use
-// the municipality as the region and the blue-plate zone number as the code.
+// DestinationOf reads what matching needs from an address.
 func DestinationOf(a address.Address) Destination {
-	d := Destination{Country: strings.ToUpper(a.CountryCode), Province: a.ProvinceCode, Zip: a.Zip, Lat: a.Latitude, Lng: a.Longitude}
-	if d.Country == "QA" {
-		d.Province = a.City
-		d.Zone = a.Extra["zone"]
-	}
-	return d
+	return Destination{Country: strings.ToUpper(a.CountryCode), Province: a.ProvinceCode, City: a.City, Zip: a.Zip, Lat: a.Latitude, Lng: a.Longitude}
 }
 
 // config loads what the engine needs for these variants inside tx.
@@ -118,7 +113,124 @@ func (s *Service) Calculate(ctx context.Context, tx db.TenantTx, req RateRequest
 		lines = append(lines, Line{VariantID: l.VariantID, Quantity: l.Quantity, Subtotal: sub, WeightGrams: v.WeightGrams,
 			RequiresShipping: v.RequiresShipping, LocationIDs: l.LocationIDs})
 	}
+	if s.quoter != nil {
+		if err := s.quoteCarrierRates(ctx, tx, &cfg, lines, req.Destination); err != nil {
+			return Result{}, err
+		}
+	}
 	return cfg.Calculate(Request{Lines: lines, Destination: DestinationOf(req.Destination)}), nil
+}
+
+// ---------- courier-calculated rates ----------
+
+// CarrierQuote is one parcel to price with a courier.
+type CarrierQuote struct {
+	Carrier     string
+	Service     string
+	LocationID  uuid.UUID // ships from here
+	Destination address.Address
+	Grams       int64
+	Value       int64 // goods, minor units
+	Currency    string
+}
+
+// CarrierQuoter prices parcels with the store's couriers (module couriers):
+// Quoter reads what it needs inside tx and returns a function that only
+// calls the couriers, so quotes run in parallel outside the transaction.
+type CarrierQuoter interface {
+	Quoter(ctx context.Context, tx db.TenantTx) (func(context.Context, CarrierQuote) (int64, bool), error)
+}
+
+func (s *Service) SetQuoter(q CarrierQuoter) { s.quoter = q }
+
+// quoteTimeout bounds courier quotes at checkout (14 §6): a courier that
+// doesn't answer in time gets its fallback price.
+const quoteTimeout = 2500 * time.Millisecond
+
+// quoteCarrierRates sets courier-calculated rates' prices for this cart:
+// the quote plus the merchant's markup, the fallback, or -1 (hidden).
+func (s *Service) quoteCarrierRates(ctx context.Context, tx db.TenantTx, cfg *Config, lines []Line, dest address.Address) error {
+	type job struct {
+		rate *Rate
+		q    CarrierQuote
+	}
+	var jobs []job
+	country := strings.ToUpper(dest.CountryCode)
+	cur := current(ctx).Currency
+	for pi := range cfg.Profiles {
+		p := &cfg.Profiles[pi]
+		var grams, value int64
+		for _, l := range lines {
+			if pr := cfg.profileOf(l.VariantID); l.RequiresShipping && pr != nil && pr.ID == p.ID {
+				grams += l.WeightGrams * l.Quantity
+				value += l.Subtotal
+			}
+		}
+		for gi := range p.Groups {
+			g := &p.Groups[gi]
+			from := uuid.Nil
+			for _, id := range g.LocationIDs {
+				if slices.ContainsFunc(cfg.Locations, func(l Location) bool { return l.ID == id }) {
+					from = id
+					break
+				}
+			}
+			for zi := range g.Zones {
+				z := &g.Zones[zi]
+				covers := slices.ContainsFunc(z.Countries, func(c CountrySel) bool { return c.Code == "*" || strings.EqualFold(c.Code, country) })
+				for ri := range z.Rates {
+					r := &z.Rates[ri]
+					if r.Type != RateCarrier || r.Carrier == nil {
+						continue
+					}
+					r.Price = -1
+					if !covers || value == 0 || from == uuid.Nil {
+						continue
+					}
+					jobs = append(jobs, job{rate: r, q: CarrierQuote{Carrier: r.Carrier.Carrier, Service: r.Carrier.Service, LocationID: from,
+						Destination: dest, Grams: grams, Value: value, Currency: cur}})
+				}
+			}
+		}
+	}
+	if len(jobs) == 0 {
+		return nil
+	}
+	quote, err := s.quoter.Quoter(ctx, tx)
+	if err != nil {
+		return err
+	}
+	qctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), quoteTimeout)
+	defer cancel()
+	type answer struct {
+		i     int
+		price int64
+		ok    bool
+	}
+	answers := make(chan answer, len(jobs))
+	for i, j := range jobs {
+		go func() {
+			p, ok := quote(qctx, j.q)
+			answers <- answer{i, p, ok}
+		}()
+	}
+	got := make([]answer, len(jobs))
+	for range jobs {
+		select {
+		case a := <-answers:
+			got[a.i] = a
+		case <-qctx.Done():
+		}
+	}
+	for i, j := range jobs {
+		c := j.rate.Carrier
+		if a := got[i]; a.ok {
+			j.rate.Price = max(0, a.price+(a.price*c.MarkupBps+5000)/10000+c.MarkupFixed)
+		} else if c.Fallback != nil {
+			j.rate.Price = *c.Fallback
+		}
+	}
+	return nil
 }
 
 // ---------- admin preview ("Test your rates") ----------

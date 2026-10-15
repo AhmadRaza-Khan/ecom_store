@@ -33,6 +33,7 @@ type Service struct {
 	tdb       *db.TenantDB
 	catalog   *catalog.Service
 	inventory *inventory.Service
+	quoter    CarrierQuoter
 	log       *slog.Logger
 }
 

@@ -22,7 +22,17 @@ const (
 	RateFlat        RateType = "flat"
 	RatePriceBased  RateType = "price_based"
 	RateWeightBased RateType = "weight_based"
+	RateCarrier     RateType = "carrier" // the courier's live quote (Price is set before calculating; -1: unavailable)
 )
+
+// CarrierRate is a courier-calculated rate's settings.
+type CarrierRate struct {
+	Carrier     string
+	Service     string // "" = the courier's default for the route
+	MarkupBps   int64  // hundredths of a percent added to the quote
+	MarkupFixed int64  // minor units added after the percentage
+	Fallback    *int64 // shown when the courier doesn't answer; nil hides the rate
+}
 
 type Rate struct {
 	ID          uuid.UUID
@@ -33,6 +43,7 @@ type Rate struct {
 	FreeOver    *int64 // free when the profile's subtotal reaches this
 	Transit     string
 	Description string
+	Carrier     *CarrierRate
 }
 
 // CountrySel is one country of a zone; no provinces means the whole country.
@@ -68,7 +79,7 @@ type LocalArea struct {
 	Kind     string       // radius | polygon | codes
 	RadiusM  int          // radius
 	Polygon  [][2]float64 // [lng, lat] points
-	Codes    []string     // zone numbers / postal codes; "123*" is a prefix
+	Codes    []string     // postal codes; "123*" is a prefix
 	Price    int64
 	MinOrder int64
 	FreeOver *int64
@@ -111,9 +122,9 @@ type Line struct {
 
 type Destination struct {
 	Country  string
-	Province string // province_code; Qatar uses the municipality (city)
+	Province string // state / province code
+	City     string
 	Zip      string
-	Zone     string // Qatar blue-plate zone number
 	Lat, Lng *float64
 }
 
@@ -327,6 +338,8 @@ func (r Rate) applies(subtotal, grams int64) bool {
 		v = subtotal
 	case RateWeightBased:
 		v = grams
+	case RateCarrier:
+		return r.Price >= 0
 	default:
 		return true
 	}
@@ -375,7 +388,10 @@ func zoneScore(z Zone, d Destination) int {
 			score = max(score, 1)
 		case strings.EqualFold(c.Code, d.Country) && len(c.Provinces) == 0:
 			score = max(score, 2)
-		case strings.EqualFold(c.Code, d.Country) && slices.ContainsFunc(c.Provinces, func(p string) bool { return strings.EqualFold(p, d.Province) }):
+		// A zone's regions are state codes, or city names where a country has no states.
+		case strings.EqualFold(c.Code, d.Country) && slices.ContainsFunc(c.Provinces, func(p string) bool {
+			return (d.Province != "" && strings.EqualFold(p, d.Province)) || (d.City != "" && strings.EqualFold(p, d.City))
+		}):
 			score = max(score, 3)
 		}
 	}
@@ -457,20 +473,22 @@ func (a LocalArea) covers(d Destination, distKm float64) bool {
 	case "polygon":
 		return d.Lat != nil && d.Lng != nil && pointInPolygon(*d.Lng, *d.Lat, a.Polygon)
 	case "codes":
-		zone, zip := norm(d.Zone), norm(d.Zip)
+		zip := norm(d.Zip)
+		if zip == "" {
+			return false
+		}
 		for _, code := range a.Codes {
 			code = norm(code)
 			if code == "" {
 				continue
 			}
 			if p, ok := strings.CutSuffix(code, "*"); ok {
-				if zip != "" && strings.HasPrefix(zip, p) || zone != "" && strings.HasPrefix(zone, p) {
+				if strings.HasPrefix(zip, p) {
 					return true
 				}
 				continue
 			}
-			// Zone numbers ignore leading zeros ("06" is zone 6); postal codes don't.
-			if zip != "" && code == zip || zone != "" && trimZeros(code) == trimZeros(zone) {
+			if code == zip {
 				return true
 			}
 		}
@@ -479,15 +497,6 @@ func (a LocalArea) covers(d Destination, distKm float64) bool {
 }
 
 func norm(s string) string { return strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(s), " ", "")) }
-
-// trimZeros lets zone "06" match "6".
-func trimZeros(s string) string {
-	t := strings.TrimLeft(s, "0")
-	if t == "" && s != "" {
-		return "0"
-	}
-	return t
-}
 
 // haversineKm is the great-circle distance between two points.
 func haversineKm(lat1, lng1, lat2, lng2 float64) float64 {

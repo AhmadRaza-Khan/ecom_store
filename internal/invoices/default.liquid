@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ invoice.title }} {{ invoice.number }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans", "Noto Sans Arabic", "Noto Naskh Arabic", "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; color: #1c1917; margin: 0; }
+  .ar { font-family: "Noto Sans Arabic", "Noto Naskh Arabic", "DejaVu Sans", sans-serif; direction: rtl; unicode-bidi: isolate; }
+  .muted { color: #57534e; }
+  .small { font-size: 8.5pt; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; border-bottom: 2px solid #1c1917; padding-bottom: 12px; }
+  h1 { font-size: 20pt; margin: 0; line-height: 1.2; }
+  h1 .ar { display: block; font-size: 16pt; font-weight: 600; }
+  .seller { max-width: 55%; }
+  .seller strong { font-size: 12pt; }
+  .meta { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { border: 1px solid #d6d3d1; border-radius: 6px; padding: 10px 12px; }
+  .box h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: .04em; margin: 0 0 6px; color: #57534e; }
+  .box h2 .ar { text-transform: none; letter-spacing: 0; float: right; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; }
+  dt { color: #57534e; }
+  dd { margin: 0; text-align: end; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th { background: #f5f5f4; font-size: 8.5pt; text-align: start; padding: 6px; border-bottom: 1px solid #d6d3d1; vertical-align: bottom; }
+  th .ar { display: block; font-weight: 500; }
+  td { padding: 6px; border-bottom: 1px solid #e7e5e4; vertical-align: top; }
+  .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .totals { margin-top: 12px; margin-inline-start: auto; width: 55%; }
+  .totals td { border: 0; padding: 3px 6px; }
+  .totals .grand td { border-top: 2px solid #1c1917; font-weight: 700; font-size: 12pt; padding-top: 6px; }
+  .bottom { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; }
+  .bottom .qr img { width: 110px; height: 110px; }
+  .notes { white-space: pre-line; }
+  footer { margin-top: 20px; border-top: 1px solid #e7e5e4; padding-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="seller">
+    <strong>{% for l in seller.name_lines %}{{ l }}<br>{% endfor %}</strong>
+    {% for l in seller.address %}<div>{{ l }}</div>{% endfor %}
+    {% if seller.tax_number != blank %}<div>{{ en.tax_number }}{% if bilingual %} / <span class="ar">{{ ar.tax_number }}</span>{% endif %}: <strong>{{ seller.tax_number }}</strong></div>{% endif %}
+    {% if seller.email != blank %}<div class="muted">{{ seller.email }}{% if seller.phone != blank %} · {{ seller.phone }}{% endif %}</div>{% endif %}
+  </div>
+  <h1>{{ invoice.title }}{% if bilingual %}<span class="ar">{{ invoice.title_ar }}</span>{% endif %}</h1>
+</header>
+
+<div class="meta">
+  <div class="box">
+    <h2>{{ en.buyer }}{% if bilingual %} <span class="ar">{{ ar.buyer }}</span>{% endif %}</h2>
+    {% for l in buyer.name_lines %}<strong>{{ l }}</strong><br>{% endfor %}
+    {% for l in buyer.address %}<div>{{ l }}</div>{% endfor %}
+    {% if buyer.tax_number != blank %}<div>{{ en.tax_number }}: <strong>{{ buyer.tax_number }}</strong></div>{% endif %}
+    {% if buyer.email != blank %}<div class="muted">{{ buyer.email }}</div>{% endif %}
+    {% if buyer.phone != blank %}<div class="muted">{{ buyer.phone }}</div>{% endif %}
+  </div>
+  <div class="box">
+    <dl>
+      <dt>{{ en.number }}{% if bilingual %} / <span class="ar">{{ ar.number }}</span>{% endif %}</dt><dd>{{ invoice.number }}</dd>
+      <dt>{{ en.issue_date }}{% if bilingual %} / <span class="ar">{{ ar.issue_date }}</span>{% endif %}</dt><dd>{{ invoice.issue_date }}</dd>
+      <dt>{{ en.supply_date }}{% if bilingual %} / <span class="ar">{{ ar.supply_date }}</span>{% endif %}</dt><dd>{{ invoice.supply_date }}</dd>
+      <dt>{{ en.order }}{% if bilingual %} / <span class="ar">{{ ar.order }}</span>{% endif %}</dt><dd>{{ invoice.order_name }}</dd>
+      {% if invoice.is_credit_note %}<dt>{{ en.original_invoice }}{% if bilingual %} / <span class="ar">{{ ar.original_invoice }}</span>{% endif %}</dt><dd>{{ invoice.original_number }}</dd>{% endif %}
+      <dt>{{ en.currency }}{% if bilingual %} / <span class="ar">{{ ar.currency }}</span>{% endif %}</dt><dd>{{ invoice.currency }}</dd>
+    </dl>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>{{ en.item }}{% if bilingual %}<span class="ar">{{ ar.item }}</span>{% endif %}</th>
+      <th class="num">{{ en.quantity }}{% if bilingual %}<span class="ar">{{ ar.quantity }}</span>{% endif %}</th>
+      <th class="num">{{ en.unit_price }}{% if bilingual %}<span class="ar">{{ ar.unit_price }}</span>{% endif %}</th>
+      <th class="num">{{ en.discount }}{% if bilingual %}<span class="ar">{{ ar.discount }}</span>{% endif %}</th>
+      <th class="num">{{ en.net }}{% if bilingual %}<span class="ar">{{ ar.net }}</span>{% endif %}</th>
+      <th class="num">{{ en.tax_rate }}{% if bilingual %}<span class="ar">{{ ar.tax_rate }}</span>{% endif %}</th>
+      <th class="num">{{ en.tax }}{% if bilingual %}<span class="ar">{{ ar.tax }}</span>{% endif %}</th>
+      <th class="num">{{ en.line_total }}{% if bilingual %}<span class="ar">{{ ar.line_total }}</span>{% endif %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for line in lines %}
+    <tr>
+      <td>{{ line.title }}{% if line.detail != blank %}<div class="muted small">{{ line.detail }}</div>{% endif %}</td>
+      <td class="num">{{ line.quantity }}</td>
+      <td class="num">{{ line.unit_price }}</td>
+      <td class="num">{% if line.has_discount %}{{ line.discount }}{% else %}—{% endif %}</td>
+      <td class="num">{{ line.net }}</td>
+      <td class="num">{{ line.tax_rate }}%</td>
+      <td class="num">{{ line.tax }}</td>
+      <td class="num">{{ line.gross }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<table class="totals">
+  <tr><td>{{ en.total_net }}{% if bilingual %} / <span class="ar">{{ ar.total_net }}</span>{% endif %}</td><td class="num">{{ totals.net }}</td></tr>
+  <tr><td>{{ en.total_tax }}{% if bilingual %} / <span class="ar">{{ ar.total_tax }}</span>{% endif %}</td><td class="num">{{ totals.tax }}</td></tr>
+  <tr class="grand">
+    <td>{% if invoice.is_credit_note %}{{ en.total_credited }}{% if bilingual %} / <span class="ar">{{ ar.total_credited }}</span>{% endif %}{% else %}{{ en.total_gross }}{% if bilingual %} / <span class="ar">{{ ar.total_gross }}</span>{% endif %}{% endif %}</td>
+    <td class="num">{{ invoice.currency }} {{ totals.gross }}</td>
+  </tr>
+  {% unless invoice.is_credit_note %}
+  <tr><td class="muted">{{ en.paid }}{% if bilingual %} / <span class="ar">{{ ar.paid }}</span>{% endif %}</td><td class="num muted">{{ totals.paid }}</td></tr>
+  {% if totals.has_due %}<tr><td>{{ en.due }}{% if bilingual %} / <span class="ar">{{ ar.due }}</span>{% endif %}</td><td class="num">{{ totals.due }}</td></tr>{% endif %}
+  {% endunless %}
+</table>
+
+<div class="bottom">
+  <div class="box" style="flex:1">
+    <h2>{{ en.tax_summary }}{% if bilingual %} <span class="ar">{{ ar.tax_summary }}</span>{% endif %}</h2>
+    <table style="margin:0">
+      <tr><th>{{ en.rate }}</th><th class="num">{{ en.taxable }}</th><th class="num">{{ en.tax }}</th></tr>
+      {% for r in totals.by_rate %}<tr><td>{{ r.rate }}%</td><td class="num">{{ r.net }}</td><td class="num">{{ r.tax }}</td></tr>{% endfor %}
+    </table>
+  </div>
+  {% if invoice.qr_code != blank %}<div class="qr"><img src="{{ invoice.qr_code }}" alt="QR"></div>{% endif %}
+</div>
+
+{% if invoice.notes != blank %}<div class="box notes" style="margin-top:16px">{{ invoice.notes }}</div>{% endif %}
+
+<footer class="small muted">
+  {{ en.page_note }}{% if bilingual %} <span class="ar">{{ ar.page_note }}</span>{% endif %}
+</footer>
+</body>
+</html>

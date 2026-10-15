@@ -159,7 +159,7 @@ const shippingAr: Record<keyof typeof shippingEn, string> = {
   "ship.area.radius": "المسافة (كم)",
   "ship.area.polygon": "منطقة مرسومة",
   "ship.area.codes": "أرقام المناطق أو الرموز البريدية",
-  "ship.area.codes_hint": "افصل بينها بفواصل. قطر: أرقام المناطق في اللوحات الزرقاء (مثل 66، 67). أضف * في النهاية للبادئة (مثل 100*).",
+  "ship.area.codes_hint": "رموز بريدية مفصولة بفواصل. أضف * في النهاية للبادئة (مثل 100*).",
   "ship.area.default_radius": "ضمن {n} كم",
   "ship.area.default_polygon": "منطقة {n}",
   "ship.area.default_codes": "مناطق {n}",

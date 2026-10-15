@@ -63,6 +63,7 @@ func (e *env) shopper() *shopper {
 	})
 	e.svc.Checkout.StorefrontRoutes(r)
 	e.svc.Payments.StorefrontRoutes(r)
+	e.svc.Invoices.StorefrontRoutes(r)
 	return &shopper{t: e.t, h: r, cookies: map[string]*http.Cookie{}}
 }
 
@@ -223,7 +224,7 @@ func TestCheckoutFlow(t *testing.T) {
 	// Contact and a Qatar address: the Standard rate is offered and chosen.
 	status, view := s.api(http.MethodPatch, token, "", map[string]any{"email": "Noor@Example.com",
 		"shipping_address": map[string]any{"country_code": "QA", "first_name": "Noor", "last_name": "Hassan", "city": "Doha",
-			"extra": map[string]string{"zone": "66", "street": "950", "building": "12"}}})
+			"address1": "Building 12, Street 950, Zone 66"}})
 	require.Equal(t, http.StatusOK, status, "%v", view)
 	assert.Contains(t, view["html"].(map[string]any)["options"], "Standard")
 	assert.NotContains(t, view["blockers"], "delivery")

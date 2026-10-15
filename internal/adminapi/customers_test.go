@@ -17,7 +17,7 @@ func TestCustomersAdminFlow(t *testing.T) {
 	status, c := e.do(owner, http.MethodPost, e.store("/customers"), map[string]any{
 		"first_name": "Noor", "phone": "5555 1234", "tags": []string{"vip"},
 		"email_marketing": map[string]any{"state": "subscribed"},
-		"addresses":       []map[string]any{{"city": "Doha", "extra": map[string]any{"zone": "66", "street": "950", "building": "12"}}},
+		"addresses":       []map[string]any{{"city": "Doha", "address1": "Building 12, Street 950, Zone 66"}},
 	})
 	require.Equal(t, http.StatusCreated, status, "%v", c)
 	id := c["id"].(string)

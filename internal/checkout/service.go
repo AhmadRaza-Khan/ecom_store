@@ -54,6 +54,19 @@ type Service struct {
 
 	payments Payments
 	orders   Orders
+	invoices func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
+}
+
+// InvoiceLink is an order's invoice or credit note on the thank-you page (15).
+type InvoiceLink struct {
+	ID         uuid.UUID
+	Number     string
+	CreditNote bool
+}
+
+// SetInvoiceLinks connects module 15's invoices.
+func (s *Service) SetInvoiceLinks(fn func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink) {
+	s.invoices = fn
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, rc redis.Cmdable, cat *catalog.Service, inv *inventory.Service, cust *customers.Service,

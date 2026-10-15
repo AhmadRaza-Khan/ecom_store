@@ -10,6 +10,7 @@ import { readyTimes } from "../../lib/shipping";
 import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 import { TestRatesModal } from "./ShippingTest";
+import { CouriersCard } from "./Couriers";
 import type { Key } from "../../locales/en";
 
 export function ShippingSettings() {
@@ -128,6 +129,8 @@ export function ShippingSettings() {
           </ul>
         )}
       </Card>
+
+      <CouriersCard />
 
       {modal === "profile" && <CreateProfileModal onClose={() => setModal(null)} />}
       {modal === "test" && <TestRatesModal onClose={() => setModal(null)} />}

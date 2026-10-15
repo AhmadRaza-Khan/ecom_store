@@ -151,6 +151,7 @@ type page struct {
 	Billing      addressForm
 	Cart         *cartPage
 	OrderName    string
+	Invoices     []InvoiceLink
 	// PaymentNotice: back from a gateway whose payment failed or is still pending.
 	PaymentNotice string
 }
@@ -481,6 +482,9 @@ func (s *Service) httpThankYou(w http.ResponseWriter, r *http.Request) {
 		}
 		if n, ok := s.orders.(OrderNamer); ok && p.View.OrderID != nil {
 			p.OrderName = n.OrderName(ctx, tx, *p.View.OrderID)
+		}
+		if s.invoices != nil && p.View.OrderID != nil {
+			p.Invoices = s.invoices(ctx, tx, *p.View.OrderID)
 		}
 		return nil
 	})

@@ -10,8 +10,8 @@ function set(a: Address, key: string, v: string): Address {
   return { ...a, [key]: v };
 }
 
-// AddressForm renders the country's address schema (specs 10 §1): Qatar asks
-// for zone/street/building, KSA for the national address, and so on.
+// AddressForm renders the country's address schema (specs 10 §1): the same
+// standard fields everywhere, with the country's labels and states.
 export function AddressForm({ value: a, onChange, error, names = true, company = true, phone = true, errorPrefix = "" }: {
   value: Address; onChange: (a: Address) => void; error?: unknown; names?: boolean; company?: boolean; phone?: boolean;
   errorPrefix?: string; // "address." when the API nests the address

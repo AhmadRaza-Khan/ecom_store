@@ -6,6 +6,7 @@ import { api, isAuthPrompt, newKey, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { addressBody, addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
+import { LabelModal, ShipmentPanel, useShipments, type Shipment } from "./ShippingLabel";
 import { GATEWAYS, lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
@@ -43,6 +44,7 @@ export function OrderDetail() {
   const { handle, can } = useStore();
   const { orderId } = useParams({ strict: false }) as { orderId: string };
   const q = useOrder(orderId);
+  const shipments = useShipments(orderId);
   const act = useOrderAction(orderId);
   const navigate = useNavigate();
   const [modal, setModal] = useState<"" | "cancel" | "note" | "contact" | "shipping_address">("");
@@ -98,7 +100,7 @@ export function OrderDetail() {
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {open.map((f) => <OpenFulfillmentCard key={f.id} o={o} f={f} />)}
-          {o.fulfillments.filter((f) => f.status === "success").map((f) => <FulfilledCard key={f.id} o={o} f={f} />)}
+          {o.fulfillments.filter((f) => f.status === "success").map((f) => <FulfilledCard key={f.id} o={o} f={f} shipment={shipments.data?.find((s) => s.fulfillment_id === f.id && s.status !== "cancelled")} />)}
           {refundedLines.length > 0 && (
             <Card title={<span className="flex items-center gap-2"><Badge>{t("ord.removed")}</Badge></span>}>
               <LineList o={o} rows={refundedLines.map((l) => ({ line: l, qty: l.refunded_quantity }))} />
@@ -170,6 +172,7 @@ function OpenFulfillmentCard({ o, f }: { o: Order; f: FulfillmentOrder }) {
   const { handle, can } = useStore();
   const act = useOrderAction(o.id);
   const [hold, setHold] = useState(false);
+  const [labelOpen, setLabelOpen] = useState(false);
   const rows = f.lines.filter((l) => l.remaining > 0).map((l) => ({ line: o.lines.find((x) => x.id === l.line_id)!, qty: l.remaining })).filter((r) => r.line);
   const units = rows.reduce((n, r) => n + r.qty, 0);
   const onHold = f.status === "on_hold";
@@ -199,20 +202,24 @@ function OpenFulfillmentCard({ o, f }: { o: Order; f: FulfillmentOrder }) {
             ready ? <Button variant="primary" loading={act.isPending} onClick={() => act.mutate({ path: "/fulfillments", body: { fulfillment_order_id: f.id }, key: true, done: t("ord.picked_up_done") })}>{t("ord.mark_picked_up")}</Button>
               : <Button variant="primary" loading={act.isPending} onClick={() => act.mutate({ path: `/fulfillment-orders/${f.id}/ready-for-pickup`, body: { notify_customer: true }, done: t("ord.ready_done") })}>{t("ord.mark_ready")}</Button>
           ) : (
-            <Link to="/store/$handle/orders/$orderId/fulfill" params={{ handle, orderId: o.id }} search={{ fo: f.id }}>
-              <Button variant="primary">{f.delivery_method === "local_delivery" ? t("ord.deliver_items") : t("ord.fulfill_items")}</Button>
-            </Link>
+            <>
+              {f.delivery_method === "shipping" && <Button onClick={() => setLabelOpen(true)}>{t("lbl.create")}</Button>}
+              <Link to="/store/$handle/orders/$orderId/fulfill" params={{ handle, orderId: o.id }} search={{ fo: f.id }}>
+                <Button variant="primary">{f.delivery_method === "local_delivery" ? t("ord.deliver_items") : t("ord.fulfill_items")}</Button>
+              </Link>
+            </>
           )}
         </div>
       )}
       {hold && <HoldModal o={o} f={f} onClose={() => setHold(false)} />}
+      {labelOpen && <LabelModal o={o} f={f} onClose={() => setLabelOpen(false)} />}
     </Card>
   );
 }
 
 const shipmentStatuses = ["in_transit", "out_for_delivery", "attempted_delivery", "delivered", "failure"] as const;
 
-function FulfilledCard({ o, f }: { o: Order; f: Fulfillment }) {
+function FulfilledCard({ o, f, shipment }: { o: Order; f: Fulfillment; shipment?: Shipment }) {
   const { t, date } = useI18n();
   const { can } = useStore();
   const act = useOrderAction(o.id);
@@ -255,6 +262,7 @@ function FulfilledCard({ o, f }: { o: Order; f: Fulfillment }) {
         )}
       </div>
       <LineList o={o} rows={rows} />
+      {shipment && <ShipmentPanel orderId={o.id} s={shipment} />}
       {tracking && <TrackingModal o={o} f={f} onClose={() => setTracking(false)} />}
     </Card>
   );

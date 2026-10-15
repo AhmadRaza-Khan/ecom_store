@@ -15,6 +15,7 @@ import locEn from "./loc.en";
 import redesignEn from "./redesign.en";
 import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
+import couriersEn from "./couriers.en";
 
 const en = {
   ...catalogEn,
@@ -25,6 +26,7 @@ const en = {
   ...shippingEn,
   ...checkoutEn,
   ...paymentsEn,
+  ...couriersEn,
   ...ordersEn,
   ...themesEn,
   ...contentEn,
@@ -282,6 +284,7 @@ const en = {
   "notif.type.trial_ended": "Trial ended",
   "notif.type.collaborator_request": "Collaborator requests",
   "notif.type.transfer_accepted": "Store transfer accepted",
+  "notif.type.invoice_issued": "Invoices to customers",
   "notif.type.shipping_update": "Shipping updates to customers",
   "notif.type.out_for_delivery": "Out for delivery (customers)",
   "notif.type.delivered": "Delivered (customers)",

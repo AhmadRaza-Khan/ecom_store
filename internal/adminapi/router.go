@@ -14,11 +14,13 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
@@ -59,6 +61,8 @@ type Deps struct {
 	Shipping     *shipping.Service
 	Checkout     *checkout.Service
 	Payments     *payments.Service
+	Couriers     *couriers.Service
+	Invoices     *invoices.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -121,6 +125,12 @@ func authenticated(r chi.Router, d Deps) {
 		d.Checkout.StoreRoutes(store)
 		d.Payments.StoreRoutes(store)
 		d.Orders.StoreRoutes(store)
+		if d.Couriers != nil {
+			d.Couriers.StoreRoutes(store)
+		}
+		if d.Invoices != nil {
+			d.Invoices.StoreRoutes(store)
+		}
 		d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
 		d.Content.StoreRoutes(store)
 		d.Domains.StoreRoutes(store)
