@@ -102,17 +102,22 @@ func policyTemplate(kind, lang, name, email, phone string) string {
 }
 
 // ensurePolicies drafts the policies once (new stores; and older ones the
-// first time Settings > Policies opens).
+// first time Settings > Policies opens). A draft nobody has edited yet
+// (version 1, still the other language's default title) is redrafted in
+// the primary language, e.g. after the store's primary language changed.
 func (s *Service) ensurePolicies(ctx context.Context, tx db.TenantTx, name, locale string) error {
-	lang := "en"
+	lang, other := "en", "ar"
 	if strings.HasPrefix(locale, "ar") {
-		lang = "ar"
+		lang, other = "ar", "en"
 	}
 	var email, phone string
 	_ = tx.QueryRow(ctx, `SELECT coalesce(contact_email::text, ''), support_phone FROM store_settings`).Scan(&email, &phone)
 	for _, k := range PolicyKinds {
-		if _, err := tx.Exec(ctx, `INSERT INTO policies (store_id, kind, title, body_html) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
-			tx.StoreID(), k, policyTitles[lang][k], policyTemplate(k, lang, name, email, phone)); err != nil {
+		title, body := policyTitles[lang][k], policyTemplate(k, lang, name, email, phone)
+		if _, err := tx.Exec(ctx, `INSERT INTO policies (store_id, kind, title, body_html) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (store_id, kind) DO UPDATE SET title = excluded.title, body_html = excluded.body_html
+			WHERE policies.version = 1 AND policies.title = $5`,
+			tx.StoreID(), k, title, body, policyTitles[other][k]); err != nil {
 			return err
 		}
 	}

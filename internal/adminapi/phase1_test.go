@@ -424,6 +424,12 @@ func TestTrialCapCountsProvisioningStores(t *testing.T) {
 			assert.False(t, handles[h])
 			if i == 0 {
 				assert.Equal(t, "same-name", h)
+				// Arabic listed first still makes English the primary storefront language.
+				var primary string
+				var enabled []string
+				require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT primary_locale, enabled_locales FROM stores WHERE handle = $1`, h).Scan(&primary, &enabled))
+				assert.Equal(t, "en", primary)
+				assert.Equal(t, []string{"en", "ar"}, enabled)
 			} else {
 				assert.Regexp(t, `^[a-z][a-z2-9]{7}$`, h, "taken address: random fallback")
 			}

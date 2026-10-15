@@ -175,6 +175,11 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 			return Created{}, errs.Invalid("invalid_locale", "Unsupported language: "+l)
 		}
 	}
+	// English is the primary storefront language whenever it's enabled; the
+	// others (Arabic) are served under their prefix (/ar/…) when chosen.
+	if i := slices.Index(locales, "en"); i > 0 {
+		locales = append([]string{"en"}, slices.Delete(slices.Clone(locales), i, i+1)...)
+	}
 	if in.Color != "" && !validColor(in.Color) {
 		return Created{}, errs.Invalid("invalid_color", "Colour must be like #1a2b3c.")
 	}

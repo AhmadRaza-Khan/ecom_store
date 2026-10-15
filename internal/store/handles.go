@@ -132,14 +132,14 @@ type CountryDefaults struct {
 }
 
 var countries = map[string]CountryDefaults{
-	"QA": {"QAR", "Asia/Qatar", []string{"ar", "en"}},
-	"AE": {"AED", "Asia/Dubai", []string{"ar", "en"}},
-	"SA": {"SAR", "Asia/Riyadh", []string{"ar", "en"}},
-	"KW": {"KWD", "Asia/Kuwait", []string{"ar", "en"}},
-	"BH": {"BHD", "Asia/Bahrain", []string{"ar", "en"}},
-	"OM": {"OMR", "Asia/Muscat", []string{"ar", "en"}},
-	"JO": {"JOD", "Asia/Amman", []string{"ar", "en"}},
-	"EG": {"EGP", "Africa/Cairo", []string{"ar", "en"}},
+	"QA": {"QAR", "Asia/Qatar", []string{"en", "ar"}},
+	"AE": {"AED", "Asia/Dubai", []string{"en", "ar"}},
+	"SA": {"SAR", "Asia/Riyadh", []string{"en", "ar"}},
+	"KW": {"KWD", "Asia/Kuwait", []string{"en", "ar"}},
+	"BH": {"BHD", "Asia/Bahrain", []string{"en", "ar"}},
+	"OM": {"OMR", "Asia/Muscat", []string{"en", "ar"}},
+	"JO": {"JOD", "Asia/Amman", []string{"en", "ar"}},
+	"EG": {"EGP", "Africa/Cairo", []string{"en", "ar"}},
 	"US": {"USD", "America/New_York", []string{"en"}},
 	"GB": {"GBP", "Europe/London", []string{"en"}},
 }

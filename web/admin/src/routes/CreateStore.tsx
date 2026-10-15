@@ -20,7 +20,7 @@ export function CreateStore() {
   const [name, setName] = useState("");
   const [country, setCountry] = useState("QA");
   const [currency, setCurrency] = useState("QAR");
-  const [locales, setLocales] = useState<string[]>(["ar", "en"]);
+  const [locales, setLocales] = useState<string[]>(["en", "ar"]);
   const [color, setColor] = useState(colors[0]);
   const [created, setCreated] = useState<Created | null>(null);
 
@@ -76,7 +76,7 @@ export function CreateStore() {
                 </Field>
                 <fieldset className="space-y-2">
                   <legend className="text-sm font-medium">{t("create.languages")}</legend>
-                  {[["ar", "العربية"], ["en", "English"]].map(([code, label]) => (
+                  {[["en", "English"], ["ar", "العربية"]].map(([code, label]) => (
                     <label key={code} className="flex items-center gap-2 text-sm">
                       <input type="checkbox" checked={locales.includes(code)}
                         onChange={(e) => setLocales(e.target.checked ? [...locales, code] : locales.length > 1 ? locales.filter((l) => l !== code) : locales)} />
