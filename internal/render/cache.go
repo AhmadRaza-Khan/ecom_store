@@ -50,7 +50,7 @@ func cacheableRequest(req *http.Request) bool {
 		}
 	}
 	q := req.URL.Query()
-	return !q.Has("preview_theme") && !q.Has("form_type") && !q.Has("contact_posted")
+	return !q.Has("preview_theme") && !q.Has("design_token") && !q.Has("form_type") && !q.Has("contact_posted")
 }
 
 // normalizedQuery sorts parameters and drops tracking ones.

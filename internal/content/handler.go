@@ -43,6 +43,16 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Put("/menus/{id}", c, s.httpUpdateMenu)
 	rt.Delete("/menus/{id}", c, s.httpDeleteMenu)
 	rt.Get("/link-targets", c, s.httpLinkTargets)
+	// The link picker (specs 20 §3): menus and the theme editor.
+	rt.Get("/link-picker/search", authz.Decl{AnyMember: true}, func(w http.ResponseWriter, r *http.Request) {
+		if authz.Require(r.Context(), authz.OnlineContent) != nil && authz.Require(r.Context(), authz.ThemesCustomize) != nil {
+			httpx.WriteError(w, r, authz.ErrForbidden)
+			return
+		}
+		typ, q := r.URL.Query().Get("type"), strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+		out, err := s.linkTargets(r.Context(), typ, q)
+		respond(w, r, http.StatusOK, map[string]any{"data": out}, err)
+	})
 	rt.Get("/theme-templates", c, s.httpThemeTemplates)
 
 	rt.Get("/redirects", c, s.httpRedirects)
@@ -313,6 +323,26 @@ func (s *Service) httpLinkTargets(w http.ResponseWriter, r *http.Request) {
 func (s *Service) LinkTargets(ctx context.Context, typ, q string) ([]LinkTarget, error) {
 	if err := authz.Require(ctx, authz.OnlineContent); err != nil {
 		return nil, err
+	}
+	return s.linkTargets(ctx, typ, q)
+}
+
+// fixedLinks are the picker's pages without a resource behind them.
+var fixedLinks = []LinkTarget{
+	{Type: "home", Title: "Home page", URL: "/"}, {Type: "catalog", Title: "All products", URL: "/collections/all"},
+	{Type: "collections", Title: "All collections", URL: "/collections"}, {Type: "search", Title: "Search", URL: "/search"},
+	{Type: "cart", Title: "Cart", URL: "/cart"}, {Type: "account", Title: "Customer account", URL: "/account"},
+}
+
+func (s *Service) linkTargets(ctx context.Context, typ, q string) ([]LinkTarget, error) {
+	if typ == "fixed" {
+		out := []LinkTarget{}
+		for _, l := range fixedLinks {
+			if q == "" || strings.Contains(strings.ToLower(l.Title), q) {
+				out = append(out, l)
+			}
+		}
+		return out, nil
 	}
 	like := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q) + "%"
 	queries := map[string]string{

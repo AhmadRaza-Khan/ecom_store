@@ -121,6 +121,8 @@ var Before = map[string]Prereq{
 	},
 	"theme_files":         themePrereq,
 	"theme_file_versions": themePrereq,
+	"theme_snapshots":     themePrereq,
+	"theme_editor_drafts": themePrereq,
 	"order_lines":         orderPrereq,
 	"order_tags":          orderPrereq,
 	"order_events":        orderPrereq,
@@ -213,6 +215,12 @@ var Rows = map[string]RowFunc{
 	},
 	"theme_file_versions": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "path": "snippets/x.liquid"}
+	},
+	"theme_editor_drafts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "theme_id": fixedID(s, n, "theme"), "base_version": 1}
+	},
+	"theme_snapshots": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "name": "R", "theme_version": 1, "files": "[]"}
 	},
 	"pages": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "title": "P", "handle": fmt.Sprintf("p-%d-%s", n, uuid.NewString()[:8])}

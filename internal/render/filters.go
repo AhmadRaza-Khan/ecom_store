@@ -291,7 +291,10 @@ func handleize(s string) string {
 }
 
 func addFilters(e *liquid.Engine) {
-	reg := func(name string, fn any) { e.RegisterFilter(name, wrapFilter(fn)) }
+	reg := func(name string, fn any) {
+		registeredFilters.Store(name, true)
+		e.RegisterFilter(name, wrapFilter(fn))
+	}
 
 	// --- translations ---
 	reg("t", func(key any, st *state, args ...any) any {

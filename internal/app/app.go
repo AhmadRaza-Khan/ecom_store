@@ -28,6 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/render"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
@@ -131,6 +132,7 @@ func Build(c Config, d Deps) *Services {
 	pay := payments.NewService(payments.Config{StorefrontURL: st.StorefrontURL, APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, co, d.Resolver, d.Log)
 	st.RegisterGuideCheck("setup_payments", pay.HasPaymentMethod)
 	themes := theme.NewService(d.Tenant, d.Cache, d.Jobs, d.Log)
+	themes.SetLiquidSpec(func() any { return render.LiquidSpec() })
 	cont := content.NewService(content.Config{AdminURL: c.AdminURL, Argon2: d.Argon2}, d.Tenant, d.Cache, d.Jobs, ms, n, d.Log)
 	cat.SetRedirector(cont)
 	st.RegisterStep(cont.ProvisioningStep())

@@ -50,6 +50,7 @@ const ShippingProfileEditor = lazyRouteComponent(() => import("./routes/settings
 const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/LocalDelivery"), "LocalDeliveryEditor");
 const CheckoutSettingsPage = lazyRouteComponent(() => import("./routes/settings/CheckoutSettings"), "CheckoutSettingsPage");
 const ThemesPage = lazyRouteComponent(() => import("./routes/online-store/Themes"), "ThemesPage");
+const CodeEditorPage = lazyRouteComponent(() => import("./routes/online-store/code/CodeEditor"), "CodeEditorPage");
 const OrderList = lazyRouteComponent(() => import("./routes/orders/OrderList"), "OrderList");
 const OrderDetail = lazyRouteComponent(() => import("./routes/orders/OrderDetail"), "OrderDetail");
 const FulfillOrder = lazyRouteComponent(() => import("./routes/orders/Fulfill"), "FulfillOrder");
@@ -124,6 +125,7 @@ const accept = (path: string, kind: Parameters<typeof Accept>[0]["kind"]) =>
 const routeTree = root.addChildren([
   index,
   r("/stores", Chooser),
+  r("/editor/$handle/themes/$themeId/code", CodeEditorPage),
   createRoute({ getParentRoute: () => root, path: "/stores/new", component: CreateStore,
     validateSearch: (s: Record<string, unknown>): { org?: string } => (typeof s.org === "string" ? { org: s.org } : {}) }),
   r("/onboarding", Onboarding),
@@ -191,6 +193,10 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
     r("/storefront/themes", ThemesPage, store),
+    // The theme editors open in their own tab, outside the admin shell.
+    createRoute({ getParentRoute: () => store, path: "/storefront/themes/$themeId/code", beforeLoad: ({ params }) => {
+      throw redirect({ to: "/editor/$handle/themes/$themeId/code", params: params as never, replace: true });
+    } }),
     r("/storefront/pages", PageList, store),
     r("/storefront/pages/$pageId", PageEditor, store),
     r("/storefront/preferences", PreferencesPage, store),

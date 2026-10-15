@@ -210,7 +210,7 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 				st.layout = "password"
 			}
 			page := st.renderLayout(content)
-			if st.previewing() {
+			if st.previewing() && !st.design {
 				page = injectBeforeBody(page, previewBar(st))
 			}
 			if err := ctx.Err(); err != nil {
@@ -335,9 +335,16 @@ func (st *state) findSection(id string) (themepkg.SectionData, string, bool) {
 func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Request, sc tenancy.StoreContext, w http.ResponseWriter) (*state, error) {
 	st := &state{r: r, ctx: ctx, tx: tx, req: req, sc: sc, styles: map[string]bool{}, counters: map[string]int{}, role: "main", globals: map[string]any{}}
 	st.l = &loader{ctx: ctx, tx: tx, r: r, st: st, products: map[uuid.UUID]*Obj{}, colls: map[uuid.UUID]*Obj{}, assets: map[uuid.UUID]media.Asset{}}
-	// Which theme: a preview link (staff), else the live one.
+	// Which theme: the visual editor (design token), a preview link (staff), else the live one.
 	themeID := uuid.Nil
-	if tok := req.URL.Query().Get("preview_theme"); tok != "" || req.URL.Query().Has("preview_theme") {
+	if tok := req.URL.Query().Get("design_token"); tok != "" {
+		if id, ok := r.themes.ResolveDesign(ctx, sc.ID, tok); ok {
+			themeID, st.design, st.designToken = id, true, tok
+		}
+	}
+	if themeID != uuid.Nil {
+		// design mode: no preview cookie, the token travels in every URL
+	} else if tok := req.URL.Query().Get("preview_theme"); tok != "" || req.URL.Query().Has("preview_theme") {
 		if id, ok := r.themes.ResolvePreview(ctx, sc.ID, tok); ok {
 			themeID = id
 			http.SetCookie(w, &http.Cookie{Name: previewCookie, Value: tok, Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: 86400})
@@ -380,6 +387,15 @@ func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Reque
 		r.cache.put(c)
 	}
 	st.c = c
+	if st.design {
+		draft, _, err := r.themes.DraftFiles(ctx, tx, themeID)
+		if err != nil {
+			return nil, err
+		}
+		if len(draft) > 0 {
+			st.c = c.overlay(draft)
+		}
+	}
 	if st.preview {
 		var role string
 		_ = tx.QueryRow(ctx, `SELECT role::text FROM themes WHERE id = $1`, themeID).Scan(&role)
@@ -540,7 +556,7 @@ func (st *state) finishGlobals() {
 	locale := map[string]any{"iso_code": st.lang, "name": langName(st.lang), "endonym_name": langName(st.lang), "primary": st.lang == st.primaryLang(),
 		"root_url": root + "/", "direction": map[bool]string{true: "rtl", false: "ltr"}[strings.HasPrefix(st.lang, "ar")]}
 	g["request"] = map[string]any{"host": st.req.Host, "path": st.req.URL.Path, "origin": origin, "locale": locale, "page_type": st.pageType,
-		"design_mode": false, "visual_preview_mode": false}
+		"design_mode": st.design, "visual_preview_mode": st.design}
 	g["routes"] = map[string]any{"root_url": root + "/", "account_url": "/account", "account_login_url": "/account/login",
 		"account_logout_url": "/account/logout", "account_register_url": "/account/register", "account_addresses_url": "/account/addresses",
 		"account_recover_url": "/account/recover", "cart_url": root + "/cart", "cart_add_url": "/cart/add", "cart_change_url": "/cart/change",

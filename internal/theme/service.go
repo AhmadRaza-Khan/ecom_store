@@ -60,7 +60,12 @@ type Service struct {
 	rc     redis.Cmdable
 	events outbox.Emitter
 	log    *slog.Logger
+	spec   func() any // Liquid reference for the code editor (internal/render)
 }
+
+// SetLiquidSpec installs the code editor's Liquid reference (render imports
+// this package, so it's passed in).
+func (s *Service) SetLiquidSpec(fn func() any) { s.spec = fn }
 
 func NewService(tdb *db.TenantDB, rc redis.Cmdable, jc *jobs.Client, log *slog.Logger) *Service {
 	return &Service{tdb: tdb, rc: rc, events: outbox.Emitter{Jobs: jc}, log: log}
@@ -285,6 +290,9 @@ func (s *Service) Publish(ctx context.Context, id uuid.UUID) (Theme, error) {
 		if cur.Role == "main" {
 			t = cur
 			return nil
+		}
+		if cur.Role == "development" {
+			return ErrDevTheme
 		}
 		files, err := s.files(ctx, tx, id, true)
 		if err != nil {
@@ -595,7 +603,7 @@ func (s *Service) putRaw(ctx context.Context, tx db.TenantTx, id uuid.UUID, path
 	if _, err := tx.Exec(ctx, `INSERT INTO theme_files (store_id, theme_id, path, sha, size, library, updated_by, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, now())
 		ON CONFLICT (store_id, theme_id, path) DO UPDATE SET sha = excluded.sha, size = excluded.size, library = excluded.library,
-		  updated_by = excluded.updated_by, updated_at = now()`, tx.StoreID(), id, path, sha, len(content), lib, author); err != nil {
+		  updated_by = excluded.updated_by, updated_at = now(), problems = '[]'`, tx.StoreID(), id, path, sha, len(content), lib, author); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO theme_file_versions (store_id, id, theme_id, path, sha, library, author) VALUES ($1, $2, $3, $4, $5, $6, $7)`,

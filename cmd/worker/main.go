@@ -47,6 +47,7 @@ import (
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
 	"github.com/sooquna/sooquna/internal/tenancy"
+	"github.com/sooquna/sooquna/internal/theme"
 )
 
 type cfg struct {
@@ -168,6 +169,7 @@ func run() error {
 	river.AddWorker(workers, &payments.ReconcileWorker{Payments: svc.Payments, Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &content.PublishWorker{Content: svc.Content, Pool: b.Platform.Pool(), Log: b.Log})
 	svc.Domains.Workers(workers)
+	river.AddWorker(workers, &theme.SnapshotWorker{Themes: svc.Themes, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -194,6 +196,7 @@ func run() error {
 			content.PublishJob(),
 			domains.MonitorJob(),
 			search.DriftJob(),
+			theme.SnapshotJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

@@ -51,6 +51,9 @@ async function uploadZip(storeId: string, file: File) {
 export function ThemesPage() {
   const { t, relative } = useI18n();
   const { id, can, summary } = useStore();
+  // The theme editors open in a new tab (full-screen tools, outside the admin).
+  const openEditor = (themeId: string, kind: "code" | "customize") =>
+    window.open(`/editor/${encodeURIComponent(summary.data!.handle)}/themes/${themeId}/${kind}`, "_blank", "noopener");
   const qc = useQueryClient();
   const toast = useToast();
   const [modal, setModal] = useState<"" | "library" | { rename: Theme }>("");
@@ -98,7 +101,7 @@ export function ThemesPage() {
             {publish && item(t("themes.rename"), () => setModal({ rename: th }))}
             {publish && item(t("themes.duplicate"), () => act.mutate({ path: `/themes/${th.id}/duplicate`, done: t("themes.duplicated") }))}
             {item(t("themes.download"), () => void download(storePath(id!, `/themes/${th.id}/download`), `${th.name}.zip`).catch(fail))}
-            {item(t("themes.edit_code"), () => toast(t("themes.code_editor_soon")))}
+            {item(can("online_store.themes.edit_code") ? t("themes.edit_code") : t("themes.view_code"), () => openEditor(th.id, "code"))}
             {publish && th.role !== "main" && item(t("themes.delete"), async () => {
               if (await confirmDialog({ title: t("themes.delete_title", { name: th.name }), body: t("themes.delete_body"), tone: "critical", confirmLabel: t("themes.delete") }))
                 act.mutate({ path: `/themes/${th.id}`, method: "DELETE", done: t("themes.deleted") });

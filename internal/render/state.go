@@ -2,6 +2,7 @@ package render
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -43,6 +44,8 @@ type state struct {
 	templateSuffix  string
 	selectedVariant string
 	preview         bool // errors are shown inline (theme preview)
+	design          bool // the visual editor's preview (draft overlay, inspector)
+	designToken     string
 
 	depth       int
 	sections    int
@@ -221,7 +224,12 @@ func (st *state) blockObj(parent *themepkg.Schema, id string, bd themepkg.BlockD
 		}
 	}
 	attrs := html("")
-	if st.preview {
+	switch {
+	case st.design:
+		sid, _ := section.fields["id"].(string)
+		attrs = html(fmt.Sprintf(`data-block-id="%s" data-block-type="%s" data-block-section="%s"`,
+			template.HTMLEscapeString(id), template.HTMLEscapeString(bd.Type), template.HTMLEscapeString(sid)))
+	case st.preview:
 		attrs = html(fmt.Sprintf(`data-block-id="%s"`, template.HTMLEscapeString(id)))
 	}
 	o := newObj("block", bd.Type, map[string]any{"id": id, "type": bd.Type, "shopify_attributes": attrs, "__theme_block": themeBlock})
@@ -272,7 +280,12 @@ func (st *state) renderSection(id string, sd themepkg.SectionData, groupClass st
 		tag = "div"
 	}
 	class := strings.Join(strings.Fields("shopify-section "+groupClass+" "+cssClass(schema.Class)), " ")
-	return fmt.Sprintf(`<%s id="shopify-section-%s" class="%s">%s</%s>`, tag, template.HTMLEscapeString(id), class, body, tag)
+	design := ""
+	if st.design {
+		design = fmt.Sprintf(` data-section-id="%s" data-section-type="%s" data-section-name="%s"`, template.HTMLEscapeString(id),
+			template.HTMLEscapeString(sd.Type), template.HTMLEscapeString(cmp.Or(schema.Name, sd.Type)))
+	}
+	return fmt.Sprintf(`<%s id="shopify-section-%s" class="%s"%s>%s</%s>`, tag, template.HTMLEscapeString(id), class, design, body, tag)
 }
 
 // renderGroup renders a section group (sections/header-group.json).
@@ -407,13 +420,16 @@ func (st *state) header() string {
 	cfg, _ := json.Marshal(map[string]any{"shop": st.sc.Handle, "locale": st.lang, "currency": st.sc.Currency,
 		"theme": map[string]any{"id": st.c.id, "name": st.c.name, "role": st.role}, "routes": map[string]string{"cart_add_url": "/cart/add",
 			"cart_change_url": "/cart/change", "cart_update_url": "/cart/update", "cart_url": "/cart", "predictive_search_url": "/search/suggest"},
-		"design_mode": false, "page_type": st.pageType})
+		"design_mode": st.design, "page_type": st.pageType})
 	var b strings.Builder
 	b.WriteString(`<meta name="generator" content="Sooquna">`)
 	if st.role != "main" || st.sc.StorefrontMode() != tenancy.StorefrontOpen {
 		b.WriteString(`<meta name="robots" content="noindex,nofollow">`)
 	}
 	b.WriteString(`<script>window.Sooquna=window.Shopify=` + safeJSON(cfg) + `;</script>`)
+	if st.design {
+		b.WriteString(st.designBridge())
+	}
 	return b.String()
 }
 

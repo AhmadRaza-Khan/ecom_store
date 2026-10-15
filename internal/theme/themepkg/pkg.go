@@ -37,12 +37,12 @@ var (
 		"blocks":       regexp.MustCompile(`^blocks/_?[a-z0-9_-]+\.liquid$`),
 		"snippets":     regexp.MustCompile(`^snippets/[a-z0-9_-]+\.liquid$`),
 		"custom_pages": regexp.MustCompile(`^custom_pages/[a-z0-9-]+\.liquid$`),
-		"assets":       regexp.MustCompile(`^assets/[A-Za-z0-9_.-]+\.(css|js|json|svg|png|jpg|jpeg|gif|webp|avif|ico|woff|woff2|ttf|otf|txt|liquid)$`),
+		"assets":       regexp.MustCompile(`^assets/[A-Za-z0-9_.-]+\.(css|js|json|svg|png|jpg|jpeg|gif|webp|avif|ico|woff|woff2|ttf|otf|txt|liquid|mp4|webm|pdf)$`),
 		"config":       regexp.MustCompile(`^config/settings_(schema|data)\.json$`),
 		"locales":      regexp.MustCompile(`^locales/[a-z]{2}(-[A-Z]{2})?(\.default)?(\.schema)?\.json$`),
 	}
 	binaryExt = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true, ".avif": true, ".ico": true,
-		".woff": true, ".woff2": true, ".ttf": true, ".otf": true}
+		".woff": true, ".woff2": true, ".ttf": true, ".otf": true, ".mp4": true, ".webm": true, ".pdf": true}
 )
 
 // ValidPath reports whether p may be part of a theme.

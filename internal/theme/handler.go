@@ -63,6 +63,13 @@ func (s *Service) StoreRoutes(rt *authz.Router, storefrontURL func(handle string
 	rt.Get("/themes/{id}/file", view, s.httpReadFile)
 	// Code edits need edit_code, template/settings JSON customize: checked in the service.
 	rt.Put("/themes/{id}/file", authz.Decl{AnyMember: true}, s.httpWriteFile)
+	s.editorRoutes(rt, storefrontURL)
+	s.codeRoutes(rt, func() any {
+		if s.spec == nil {
+			return map[string]any{"tags": []any{}, "filters": []any{}, "objects": []any{}}
+		}
+		return s.spec()
+	})
 }
 
 func respond(w http.ResponseWriter, r *http.Request, status int, v any, err error) {

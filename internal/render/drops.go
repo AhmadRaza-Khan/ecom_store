@@ -429,6 +429,9 @@ func (l *loader) resolveSetting(typ string, v any) any {
 	case "richtext", "inline_richtext", "html":
 		return html(sanitize(s))
 	case "url":
+		if m, ok := v.(map[string]any); ok {
+			return l.linkRef(m)
+		}
 		return l.st.resolveURL(s)
 	case "checkbox":
 		b, _ := v.(bool)
@@ -451,6 +454,59 @@ func (l *loader) resolveSetting(typ string, v any) any {
 		return newObj("custom_page", s, map[string]any{"name": s, "url": l.localURL("/custom/" + s)})
 	}
 	return v
+}
+
+// linkRef renders a typed link from the link picker (specs 20 §3):
+// resources are stored by id, so renamed handles keep working, and paths
+// get the current language's prefix.
+func (l *loader) linkRef(m map[string]any) string {
+	str := func(k string) string { s, _ := m[k].(string); return s }
+	typ := str("type")
+	fixed := map[string]string{"home": "/", "catalog": "/collections/all", "collections": "/collections", "search": "/search",
+		"cart": "/cart", "account": "/account"}
+	if p, ok := fixed[typ]; ok {
+		return l.localURL(p)
+	}
+	switch typ {
+	case "custom_page":
+		if name := str("name"); themepkg.SafeURL("/"+name) && l.st.c.has("custom_pages/"+name+".liquid") {
+			return l.localURL("/custom/" + name)
+		}
+		return "#"
+	case "policy":
+		if name := str("name"); name != "" && themepkg.SafeURL("/"+name) {
+			return l.localURL("/policies/" + name)
+		}
+		return "#"
+	case "anchor":
+		return "#" + strings.TrimPrefix(str("value"), "#")
+	case "url":
+		if v := str("value"); themepkg.SafeURL(v) {
+			return l.st.resolveURL(v)
+		}
+		return "#"
+	}
+	id, err := uuid.Parse(str("id"))
+	if err != nil {
+		return "#"
+	}
+	queries := map[string]string{
+		"product":    `SELECT '/products/' || handle FROM products WHERE id = $1 AND deleted_at IS NULL`,
+		"collection": `SELECT '/collections/' || handle FROM collections WHERE id = $1`,
+		"page":       `SELECT '/pages/' || handle FROM pages WHERE id = $1 AND deleted_at IS NULL`,
+		"blog":       `SELECT '/blogs/' || handle FROM blogs WHERE id = $1`,
+		"article": `SELECT '/blogs/' || b.handle || '/' || a.handle FROM articles a JOIN blogs b ON b.store_id = a.store_id AND b.id = a.blog_id
+			WHERE a.id = $1`,
+	}
+	q, ok := queries[typ]
+	if !ok {
+		return "#"
+	}
+	var p string
+	if err := l.tx.QueryRow(l.ctx, q, id).Scan(&p); err != nil {
+		return "#"
+	}
+	return l.localURL(p)
 }
 
 // ---------- helpers ----------

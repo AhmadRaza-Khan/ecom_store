@@ -10,11 +10,13 @@ export class ApiError extends Error {
   status: number;
   code: string;
   errors: FieldError[];
+  body: Record<string, unknown>; // the whole problem (extension members, e.g. a conflict's saved content)
   constructor(status: number, body: { code?: string; detail?: string; title?: string; errors?: FieldError[] }) {
     super(body.detail || body.title || `Request failed (${status})`);
     this.status = status;
     this.code = body.code ?? "error";
     this.errors = body.errors ?? [];
+    this.body = body as Record<string, unknown>;
   }
 }
 

@@ -23,7 +23,7 @@ type compiled struct {
 	files   themepkg.Files
 	assets  map[string]string // assets/x → sha (cache busting)
 
-	mu      sync.Mutex
+	mu      *sync.Mutex // shared with design-mode overlays (same Liquid files)
 	tpls    map[string]*liquid.Template
 	tplErrs map[string]error
 	schemas map[string]*themepkg.Schema
@@ -36,7 +36,7 @@ type compiled struct {
 }
 
 func compile(snap theme.Snapshot, assets map[string]string) *compiled {
-	c := &compiled{id: snap.ID, version: snap.Version, name: snap.Name, files: snap.Files, assets: assets,
+	c := &compiled{id: snap.ID, version: snap.Version, name: snap.Name, files: snap.Files, assets: assets, mu: &sync.Mutex{},
 		tpls: map[string]*liquid.Template{}, tplErrs: map[string]error{}, schemas: map[string]*themepkg.Schema{},
 		locales: map[string]map[string]any{}, defaultLang: "en"}
 	_ = json.Unmarshal(snap.Files["theme.json"], &c.manifest)
@@ -80,6 +80,22 @@ func compile(snap theme.Snapshot, assets map[string]string) *compiled {
 		}
 	}
 	return c
+}
+
+// overlay is the theme with the editor draft's JSON files on top (design
+// mode). Liquid files are unchanged, so parsed templates and schemas are
+// shared with the cached theme.
+func (c *compiled) overlay(draft map[string][]byte) *compiled {
+	files := make(map[string][]byte, len(c.files)+len(draft))
+	for p, b := range c.files {
+		files[p] = b
+	}
+	for p, b := range draft {
+		files[p] = b
+	}
+	o := compile(theme.Snapshot{ID: c.id, Version: c.version, Name: c.name, Files: files}, c.assets)
+	o.mu, o.tpls, o.tplErrs, o.schemas = c.mu, c.tpls, c.tplErrs, c.schemas
+	return o
 }
 
 // template returns a parsed file (cached), or nil if it doesn't exist.
