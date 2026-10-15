@@ -417,6 +417,7 @@ func (s *Service) checkoutPage(r *http.Request, token string) (page, error) {
 		if p.View, err = s.compute(ctx, tx, c); err != nil {
 			return err
 		}
+		localizeView(ctx, tx, &p.View)
 		return s.fillPage(r, tx, &p)
 	})
 	return p, err

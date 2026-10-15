@@ -24,6 +24,19 @@ jobs:
       - uses: golangci/golangci-lint-action@v8
         with: { version: v2.14.0 }
 
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: web/admin }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/admin/package-lock.json }
+      - run: npm ci
+      # Types, then translations: every key in Arabic, same placeholders, valid plurals (specs 28 §5).
+      - run: npm run typecheck
+      - run: npm run build
+
   test:
     runs-on: ubuntu-latest
     steps:

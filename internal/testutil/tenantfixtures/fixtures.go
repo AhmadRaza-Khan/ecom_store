@@ -222,6 +222,13 @@ var Rows = map[string]RowFunc{
 	"theme_snapshots": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "name": "R", "theme_version": 1, "files": "[]"}
 	},
+	"store_locales": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "locale": []string{"ar", "fr", "ur", "hi", "tl", "ml"}[n%6]}
+	},
+	"translations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "resource_type": "product", "resource_id": uuid.NewString(), "locale": "ar", "key": "title",
+			"value": "عنوان", "digest": "d"}
+	},
 	"pages": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "title": "P", "handle": fmt.Sprintf("p-%d-%s", n, uuid.NewString()[:8])}
 	},

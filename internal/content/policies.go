@@ -10,6 +10,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 )
@@ -189,4 +190,75 @@ func (s *Service) UpdatePolicy(ctx context.Context, kind string, in PolicyInput)
 		return s.events.Emit(ctx, tx, "policy.updated", outboxRes("policy", kind), nil)
 	})
 	return p, err
+}
+
+// menuTitlesAr: Arabic for the titles the platform's default menus use.
+var menuTitlesAr = map[string]string{"Main menu": "القائمة الرئيسية", "Footer menu": "قائمة التذييل", "Home": "الرئيسية", "Catalog": "المتجر",
+	"Search": "البحث", "Contact": "تواصل معنا", "Refund policy": "سياسة الاسترداد", "Privacy policy": "سياسة الخصوصية",
+	"Terms of service": "شروط الخدمة", "Shipping policy": "سياسة الشحن", "Contact information": "معلومات التواصل", "Legal notice": "إشعار قانوني"}
+
+// SeedTranslations adds Arabic for what the platform drafted in English:
+// policies nobody edited yet and default menu titles (specs 28 §8).
+func SeedTranslations(ctx context.Context, tx db.TenantTx, locale, storeName string) error {
+	if locale != "ar" {
+		return nil
+	}
+	var email, phone string
+	_ = tx.QueryRow(ctx, `SELECT coalesce(contact_email::text, ''), support_phone FROM store_settings`).Scan(&email, &phone)
+	rows, err := tx.Query(ctx, `SELECT kind, title, body_html, version FROM policies`)
+	if err != nil {
+		return err
+	}
+	type pol struct {
+		kind, title, body string
+		version           int
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pol, error) {
+		var p pol
+		return p, r.Scan(&p.kind, &p.title, &p.body, &p.version)
+	})
+	if err != nil {
+		return err
+	}
+	for _, p := range list {
+		if p.title == policyTitles["en"][p.kind] {
+			if err := localize.Seed(ctx, tx, "policy", p.kind, locale, "title", policyTitles["ar"][p.kind], p.title); err != nil {
+				return err
+			}
+		}
+		if p.version == 1 && p.body == policyTemplate(p.kind, "en", storeName, email, phone) {
+			if err := localize.Seed(ctx, tx, "policy", p.kind, locale, "body_html", policyTemplate(p.kind, "ar", storeName, email, phone), p.body); err != nil {
+				return err
+			}
+		}
+	}
+	menus, err := StorefrontMenus(ctx, tx)
+	if err != nil {
+		return err
+	}
+	var walk func(id string, items []MenuItem) error
+	walk = func(id string, items []MenuItem) error {
+		for _, it := range items {
+			if ar, ok := menuTitlesAr[it.Title]; ok && it.ID != "" {
+				if err := localize.Seed(ctx, tx, "menu", id, locale, "item:"+it.ID, ar, it.Title); err != nil {
+					return err
+				}
+			}
+			if err := walk(id, it.Items); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, m := range menus {
+		if ar, ok := menuTitlesAr[m.Title]; ok {
+			if err := localize.Seed(ctx, tx, "menu", m.ID.String(), locale, "title", ar, m.Title); err != nil {
+				return err
+			}
+		}
+		if err := walk(m.ID.String(), m.Items); err != nil {
+			return err
+		}
+	}
+	return nil
 }

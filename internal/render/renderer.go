@@ -26,10 +26,12 @@ import (
 	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/tenancy"
@@ -106,6 +108,7 @@ func (r *Renderer) Routes(rt chi.Router) {
 	rt.Get("/password", r.page("password", r.prepPassword))
 	rt.Post("/password", r.httpPassword)
 	rt.Post("/contact", r.httpContact)
+	rt.Post("/localization", r.httpLocalization)
 	rt.Get("/cdn/shop/t/{theme}/assets/{file}", r.httpAsset)
 	r.seoRoutes(rt)
 	rt.NotFound(r.page("404", r.prep404))
@@ -157,6 +160,15 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 				return err
 			}
 			st.pageType, st.templateName = pageType, pageType
+			if st.badLocale != "" {
+				// A language the store doesn't publish: the same page in the primary language.
+				target := st.req.URL.Path
+				if st.req.URL.RawQuery != "" {
+					target += "?" + st.req.URL.RawQuery
+				}
+				http.Redirect(w, req, target, http.StatusFound)
+				return errHandled
+			}
 			if pageType != "password" && st.locked() {
 				http.Redirect(w, req, st.rootURL()+"/password", http.StatusFound)
 				return errHandled
@@ -409,16 +421,16 @@ func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Reque
 // previewing: a staff preview link is active (preview bar, inline errors).
 func (st *state) previewing() bool { return st.preview }
 
-// langOf: the /ar path prefix (set by LocaleMiddleware), else the store's
-// primary locale when the theme has it, else the theme default.
+// langOf: the /xx path prefix (set by LocaleMiddleware) when the store
+// publishes that language, else the primary language.
 func (st *state) langOf() string {
-	if l, ok := st.ctx.Value(langKey{}).(string); ok && st.c.locales[l] != nil {
-		return l
+	if l, ok := st.ctx.Value(langKey{}).(string); ok && l != st.primaryLang() {
+		if st.localeAllowed(l) {
+			return l
+		}
+		st.badLocale = l
 	}
-	if l := strings.ToLower(st.sc.PrimaryLocale); st.c.locales[l] != nil {
-		return l
-	}
-	return st.c.defaultLang
+	return st.primaryLang()
 }
 
 func (st *state) rootURL() string {
@@ -429,10 +441,10 @@ func (st *state) rootURL() string {
 }
 
 // primaryLang is the language served without a URL prefix: the store's
-// primary language when the theme has it, else the theme's default. Every
-// other language lives under /{lang}.
+// primary language. Every other published language lives under /{lang};
+// theme texts fall back to the theme's default where it lacks one.
 func (st *state) primaryLang() string {
-	if l := strings.ToLower(st.sc.PrimaryLocale); st.c.locales[l] != nil {
+	if l := strings.ToLower(st.sc.PrimaryLocale); l != "" {
 		return l
 	}
 	return st.c.defaultLang
@@ -554,7 +566,7 @@ func (st *state) finishGlobals() {
 	g["settings"] = st.l.settingsObj(st.c.settingsDefs, st.c.settings)
 	root := st.rootURL()
 	locale := map[string]any{"iso_code": st.lang, "name": langName(st.lang), "endonym_name": langName(st.lang), "primary": st.lang == st.primaryLang(),
-		"root_url": root + "/", "direction": map[bool]string{true: "rtl", false: "ltr"}[strings.HasPrefix(st.lang, "ar")]}
+		"root_url": root + "/", "direction": localize.Dir(st.lang)}
 	g["request"] = map[string]any{"host": st.req.Host, "path": st.req.URL.Path, "origin": origin, "locale": locale, "page_type": st.pageType,
 		"design_mode": st.design, "visual_preview_mode": st.design}
 	g["routes"] = map[string]any{"root_url": root + "/", "account_url": "/account", "account_login_url": "/account/login",
@@ -649,24 +661,19 @@ func (st *state) finishGlobals() {
 	}
 }
 
+// languages: the store's published languages, primary first.
 func (st *state) languages() []any {
-	var out []any
-	for l := range st.c.locales {
-		if l == st.primaryLang() {
-			out = append([]any{l}, out...)
-		} else {
-			out = append(out, l)
-		}
+	langs := st.published()
+	out := make([]any, 0, len(langs))
+	for _, l := range langs {
+		out = append(out, l)
 	}
-	return nonNil(out)
+	return out
 }
 
 func langName(l string) string {
-	switch l {
-	case "ar":
-		return "العربية"
-	case "en":
-		return "English"
+	if lang := localize.LanguageOf(l); lang != nil {
+		return lang.Endonym
 	}
 	return l
 }
@@ -699,6 +706,7 @@ func (st *state) cartObj() *Obj {
 				data = map[string]any{"item_count": int64(0), "items": []any{}, "total_price": int64(0), "currency": st.sc.Currency}
 			}
 			if items, ok := data["items"].([]any); ok {
+				st.translateCartItems(items)
 				for _, it := range items {
 					if m, ok := it.(map[string]any); ok {
 						m["variant"] = map[string]any{"id": m["variant_id"], "title": m["variant_title"], "image": m["image"]}
@@ -1207,14 +1215,16 @@ func (r *Renderer) PrimaryDomain(next http.Handler) http.Handler {
 
 type langKey struct{}
 
-// LocaleMiddleware serves /ar/... as the Arabic storefront (specs 28): the
-// prefix is stripped before routing and remembered for the render.
+// LocaleMiddleware serves /ar/... (and every other language the platform
+// offers) as that language's storefront (specs 28): the prefix is stripped
+// before routing and remembered; the render checks the store publishes it.
 func LocaleMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		p := req.URL.Path
-		for _, l := range []string{"ar", "en"} {
+		for _, lang := range localize.Languages {
+			l := lang.Code
 			if p == "/"+l || strings.HasPrefix(p, "/"+l+"/") {
-				r2 := req.Clone(context.WithValue(req.Context(), langKey{}, l))
+				r2 := req.Clone(i18n.WithPathLocale(context.WithValue(req.Context(), langKey{}, l), l))
 				r2.URL.Path = strings.TrimPrefix(p, "/"+l)
 				if r2.URL.Path == "" {
 					r2.URL.Path = "/"
@@ -1231,6 +1241,52 @@ func LocaleMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, req)
 	})
+}
+
+// httpLocalization is the theme's language (and country) form (specs 28
+// §7): it remembers the choice and goes to the same page in that language.
+func (r *Renderer) httpLocalization(w http.ResponseWriter, req *http.Request) {
+	sc, ok := tenancy.FromContext(req.Context())
+	if !ok {
+		http.NotFound(w, req)
+		return
+	}
+	_ = req.ParseForm()
+	want := strings.ToLower(strings.TrimSpace(req.PostForm.Get("locale_code")))
+	back := req.PostForm.Get("return_to")
+	if back == "" || !strings.HasPrefix(back, "/") || strings.HasPrefix(back, "//") || strings.ContainsAny(back, "\r\n\\") {
+		back = "/"
+	}
+	// The path without any language prefix.
+	for _, lang := range localize.Languages {
+		if back == "/"+lang.Code || strings.HasPrefix(back, "/"+lang.Code+"/") || strings.HasPrefix(back, "/"+lang.Code+"?") {
+			back = cmp.Or(strings.TrimPrefix(back, "/"+lang.Code), "/")
+			if strings.HasPrefix(back, "?") {
+				back = "/" + back
+			}
+			break
+		}
+	}
+	primary := strings.ToLower(sc.PrimaryLocale)
+	ctx := req.Context()
+	var published []string
+	_ = r.tdb.WithStore(ctx, sc.ID, func(tx db.TenantTx) error {
+		var err error
+		published, err = localize.Published(ctx, tx, primary)
+		return err
+	})
+	if !slices.Contains(published, want) {
+		want = primary
+	}
+	// Not HttpOnly: the language suggestion reads it (it only names a language).
+	http.SetCookie(w, &http.Cookie{Name: "localization", Value: want, Path: "/", MaxAge: 365 * 86400, Secure: true, SameSite: http.SameSiteLaxMode}) //nolint:gosec // see above
+	if want != primary {
+		back = "/" + want + strings.TrimSuffix(back, "/")
+		if back == "/"+want {
+			back += "/"
+		}
+	}
+	http.Redirect(w, req, back, http.StatusSeeOther) //nolint:gosec // back is a same-site path: checked above (leading /, no //, backslash or CR/LF)
 }
 
 // ---------- helpers ----------
@@ -1272,6 +1328,10 @@ func previewBar(st *state) string {
 func (st *state) prefs() content.StorefrontPrefs {
 	if st.prefsLoaded == nil {
 		p := content.LoadStorefrontPrefs(st.ctx, st.tx)
+		if t := st.l.one("shop", "shop"); t != nil {
+			p.HomeTitle, p.HomeDescription = or(t, "home_title", p.HomeTitle), or(t, "home_description", p.HomeDescription)
+			p.PasswordMessage = or(t, "password_message", p.PasswordMessage)
+		}
 		st.prefsLoaded = &p
 	}
 	return *st.prefsLoaded

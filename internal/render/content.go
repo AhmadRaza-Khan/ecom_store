@@ -35,6 +35,10 @@ func (r *Renderer) contentRoutes(rt chi.Router) {
 // ---------- drops ----------
 
 func (l *loader) pageObj(id uuid.UUID, title, handle, body, suffix, author, seoTitle, seoDesc string, published *time.Time) *Obj {
+	if t := l.one("page", id.String()); t != nil {
+		title, body, seoTitle, seoDesc = or(t, "title", title), or(t, "body_html", body), or(t, "seo_title", seoTitle), or(t, "seo_description", seoDesc)
+		handle = l.handleFor(t, handle)
+	}
 	o := newObj("page", title, map[string]any{"id": id.String(), "title": title, "handle": handle, "url": l.localURL("/pages/" + handle),
 		"content": html(body), "author": author, "published_at": published, "template_suffix": suffix, "seo_title": seoTitle,
 		"seo_description": seoDesc})
@@ -54,7 +58,11 @@ func (l *loader) pageByHandle(handle string) (*Obj, string, error) {
 	var id uuid.UUID
 	var title, h, body, suffix, author, st, sd, custom string
 	var pub *time.Time
-	err := l.tx.QueryRow(l.ctx, pageSQL+` AND handle = $1`, handle).Scan(&id, &title, &h, &body, &suffix, &author, &st, &sd, &pub, &custom)
+	where, arg := ` AND handle = $1`, any(handle)
+	if rid, ok := l.resourceByHandle("page", handle); ok {
+		where, arg = ` AND id = $1::uuid`, rid
+	}
+	err := l.tx.QueryRow(l.ctx, pageSQL+where, arg).Scan(&id, &title, &h, &body, &suffix, &author, &st, &sd, &pub, &custom)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, "", nil
 	}
@@ -72,10 +80,20 @@ type blogRow struct {
 
 func (l *loader) blogByHandle(handle string) (*blogRow, error) {
 	var b blogRow
-	err := l.tx.QueryRow(l.ctx, `SELECT id, title, handle, comments, template_suffix, seo_title, seo_description FROM blogs WHERE handle = $1`, handle).
+	where, arg := `handle = $1`, any(handle)
+	if id, ok := l.resourceByHandle("blog", handle); ok {
+		where, arg = `id = $1::uuid`, id
+	}
+	err := l.tx.QueryRow(l.ctx, `SELECT id, title, handle, comments, template_suffix, seo_title, seo_description FROM blogs WHERE `+where, arg).
 		Scan(&b.id, &b.title, &b.handle, &b.comments, &b.suffix, &b.seoTitle, &b.seoDsc)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
+	}
+	if err == nil {
+		if t := l.one("blog", b.id.String()); t != nil {
+			b.title, b.seoTitle, b.seoDsc = or(t, "title", b.title), or(t, "seo_title", b.seoTitle), or(t, "seo_description", b.seoDsc)
+			b.handle = l.handleFor(t, b.handle)
+		}
 	}
 	return &b, err
 }
@@ -85,19 +103,38 @@ const articleSQL = `SELECT a.id, a.title, a.handle, a.author, a.body_html, a.sum
 	(SELECT count(*) FROM comments c WHERE c.store_id = a.store_id AND c.article_id = a.id AND c.status = 'published')
 	FROM articles a WHERE a.published_at IS NOT NULL AND a.published_at <= now()`
 
+type articleRow struct {
+	id                                                        uuid.UUID
+	title, handle, author, body, summary, alt, suffix, st, sd string
+	img                                                       *uuid.UUID
+	tags                                                      []string
+	pub                                                       *time.Time
+	created, updated                                          time.Time
+	comments                                                  int
+}
+
 func (l *loader) scanArticles(b *blogRow, rows pgx.Rows) ([]any, error) {
-	defer rows.Close()
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (articleRow, error) {
+		var a articleRow
+		return a, r.Scan(&a.id, &a.title, &a.handle, &a.author, &a.body, &a.summary, &a.img, &a.alt, &a.tags, &a.pub, &a.created, &a.updated,
+			&a.suffix, &a.st, &a.sd, &a.comments)
+	})
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(list))
+	for i, a := range list {
+		ids[i] = a.id.String()
+	}
+	trs := l.tr("article", ids...)
 	var out []any
-	for rows.Next() {
-		var id uuid.UUID
-		var title, handle, author, body, summary, alt, suffix, st, sd string
-		var img *uuid.UUID
-		var tags []string
-		var pub *time.Time
-		var created, updated time.Time
-		var comments int
-		if err := rows.Scan(&id, &title, &handle, &author, &body, &summary, &img, &alt, &tags, &pub, &created, &updated, &suffix, &st, &sd, &comments); err != nil {
-			return nil, err
+	for _, a := range list {
+		id, title, handle, author, body, summary, alt, suffix, st, sd := a.id, a.title, a.handle, a.author, a.body, a.summary, a.alt, a.suffix, a.st, a.sd
+		img, tags, pub, created, updated, comments := a.img, a.tags, a.pub, a.created, a.updated, a.comments
+		if t := trs[id.String()]; t != nil {
+			title, body, summary, alt = or(t, "title", title), or(t, "body_html", body), or(t, "summary_html", summary), or(t, "image_alt", alt)
+			st, sd = or(t, "seo_title", st), or(t, "seo_description", sd)
+			handle = l.handleFor(t, handle)
 		}
 		url := l.localURL("/blogs/" + b.handle + "/" + handle)
 		o := newObj("article", title, map[string]any{"id": id.String(), "title": title, "handle": handle, "url": url, "author": author,
@@ -221,7 +258,11 @@ func (l *loader) blogObj(b *blogRow, tag string) *Obj {
 }
 
 func (l *loader) articleByHandle(b *blogRow, handle string) (*Obj, error) {
-	rows, err := l.tx.Query(l.ctx, articleSQL+` AND a.blog_id = $1 AND a.handle = $2`, b.id, handle)
+	where, arg := ` AND a.blog_id = $1 AND a.handle = $2`, any(handle)
+	if id, ok := l.resourceByHandle("article", handle); ok {
+		where, arg = ` AND a.blog_id = $1 AND a.id = $2::uuid`, id
+	}
+	rows, err := l.tx.Query(l.ctx, articleSQL+where, b.id, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -241,6 +282,7 @@ func (l *loader) contentLinklists() map[string]any {
 	}
 	out := l.linklists()
 	path := l.st.path()
+	var t map[string]string // the menu being converted's translations
 	var conv func(items []content.MenuItem) ([]any, bool)
 	conv = func(items []content.MenuItem) ([]any, bool) {
 		links := make([]any, 0, len(items))
@@ -261,16 +303,24 @@ func (l *loader) contentLinklists() map[string]any {
 					}
 				}
 			}
-			links = append(links, newObj("link", it.Title, map[string]any{"title": it.Title, "url": href, "links": nonNil(children),
+			title := or(t, "item:"+it.ID, it.Title)
+			links = append(links, newObj("link", title, map[string]any{"title": title, "url": href, "links": nonNil(children),
 				"active": active, "current": it.Href == path, "child_active": childActive, "child_current": childActive, "levels": levels,
 				"type": it.Type + "_link", "handle": handleize(it.Title)}))
 			anyActive = anyActive || active || childActive
 		}
 		return nonNil(links), anyActive
 	}
+	ids := make([]string, len(menus))
+	for i, m := range menus {
+		ids[i] = m.ID.String()
+	}
+	trs := l.tr("menu", ids...)
 	for _, m := range menus {
+		t = trs[m.ID.String()]
 		links, _ := conv(m.Items)
-		out[m.Handle] = newObj("linklist", m.Title, map[string]any{"handle": m.Handle, "title": m.Title, "links": links, "levels": 3})
+		title := or(t, "title", m.Title)
+		out[m.Handle] = newObj("linklist", title, map[string]any{"handle": m.Handle, "title": title, "links": links, "levels": 3})
 	}
 	return out
 }
@@ -482,12 +532,24 @@ func (l *loader) policies() []any {
 	if err != nil {
 		return []any{}
 	}
-	defer rows.Close()
+	type pol struct{ k, t, b string }
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pol, error) {
+		var x pol
+		return x, r.Scan(&x.k, &x.t, &x.b)
+	})
+	if err != nil {
+		return []any{}
+	}
+	kinds := make([]string, len(list))
+	for i, x := range list {
+		kinds[i] = x.k
+	}
+	trs := l.tr("policy", kinds...)
 	var out []any
-	for rows.Next() {
-		var k, t, b string
-		if rows.Scan(&k, &t, &b) != nil {
-			break
+	for _, x := range list {
+		k, t, b := x.k, x.t, x.b
+		if tr := trs[k]; tr != nil {
+			t, b = or(tr, "title", t), or(tr, "body_html", b)
 		}
 		out = append(out, newObj("policy", t, map[string]any{"title": t, "body": html(b), "url": l.localURL("/policies/" + content.PolicyHandle(k)),
 			"handle": content.PolicyHandle(k), "kind": k}))

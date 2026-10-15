@@ -7,6 +7,8 @@
 //	sooqunactl search setup       create the search indexes and apply their settings
 //	sooqunactl search reindex <store-handle|all>
 //	                              rebuild a store's search documents now
+//	sooqunactl localize seed <store-handle|all>
+//	                              add default translations (policies, menus, theme text)
 package main
 
 import (
@@ -28,7 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
-const usage = "usage: sooqunactl keys rotate|list | secret keyring|hmac | search setup | search reindex <store-handle|all>"
+const usage = "usage: sooqunactl keys rotate|list | secret keyring|hmac | search setup | search reindex <store-handle|all> | localize seed <store-handle|all>"
 
 type cfg struct {
 	PlatformDatabaseURL string `env:"DATABASE_PLATFORM_URL,required"`
@@ -43,6 +45,11 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) >= 2 && args[0] == "localize" {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		return runLocalize(ctx, args)
+	}
 	if len(args) >= 2 && args[0] == "search" && (args[1] == "setup" || args[1] == "reindex") {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 		defer stop()

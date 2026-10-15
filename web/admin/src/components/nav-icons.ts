@@ -2,7 +2,7 @@
 // stroke 1.75, 18px in the sidebar, 16px inline. Pages and the shell never
 // pick nav icons ad hoc.
 import {
-  Activity, ArrowLeftRight, BadgePercent, Bell, Blocks, Boxes, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, CreditCard,
+  Activity, ArrowLeftRight, Languages, SpellCheck, BadgePercent, Bell, Blocks, Boxes, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, CreditCard,
   FileText, Gift, Globe, HandCoins, Images, Landmark, LayoutDashboard, LayoutGrid, LifeBuoy, ListTree, MessageSquareText, Newspaper,
   Package, PanelsTopLeft, Power, ReceiptText, Rocket, ScanSearch, ScrollText, Send, Settings2, Shapes, ShieldCheck, ShoppingBag, ShoppingCart,
   SlidersHorizontal, Sparkles, Store, TicketPercent, Truck, UserCog, UserRound, UsersRound, Wallet, Warehouse, type LucideIcon,
@@ -42,6 +42,7 @@ export const navIcons = {
   files: Images,
   preferences: SlidersHorizontal,
   searchDiscovery: ScanSearch,
+  translate: SpellCheck,
   customContent: Shapes,
   analytics: ChartNoAxesCombined,
   // settings groups and sections
@@ -53,6 +54,7 @@ export const navIcons = {
   storeProfile: Building2,
   storeStatus: Power,
   policies: ScrollText,
+  languages: Languages,
   paymentMethods: CreditCard,
   checkout: ShoppingCart,
   shipping: Truck,

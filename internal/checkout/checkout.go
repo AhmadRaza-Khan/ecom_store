@@ -194,6 +194,13 @@ func (s *Service) Start(ctx context.Context, in StartInput) (string, error) {
 				return err
 			}
 		}
+		// The shopper's chosen language (the /ar URL or the language form) wins.
+		if l := cmpLocale(in.Cart.Locale, current(ctx).PrimaryLocale); in.Cart.LocaleChosen && l != c.Locale {
+			if _, err := tx.Exec(ctx, `UPDATE checkouts SET locale = $2 WHERE id = $1`, c.ID, l); err != nil {
+				return err
+			}
+			c.Locale = l
+		}
 		c.Lines, c.DiscountCodes, c.Note = cartLines(cart), cart.DiscountCodes, cart.Note
 		if c.CustomerID == nil {
 			c.CustomerID = cart.CustomerID
@@ -456,7 +463,9 @@ func (s *Service) View(ctx context.Context, token string) (View, error) {
 		if err != nil {
 			return err
 		}
-		out, err = s.compute(ctx, tx, c)
+		if out, err = s.compute(ctx, tx, c); err == nil {
+			localizeView(ctx, tx, &out)
+		}
 		return err
 	})
 	return out, err
@@ -594,6 +603,7 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 			return err
 		}
 		v.Status = c.Status
+		localizeView(ctx, tx, &v)
 		out = v
 		return nil
 	})
@@ -684,6 +694,7 @@ func (s *Service) Complete(ctx context.Context, token string, in CompleteInput) 
 			if err := saveCheckout(ctx, tx, c, &v.Pricing); err != nil {
 				return err
 			}
+			localizeView(ctx, tx, &v)
 			return &ErrPriceChanged{View: v}
 		}
 

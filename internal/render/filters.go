@@ -310,11 +310,23 @@ func addFilters(e *liquid.Engine) {
 				break
 			}
 		}
+		// The merchant's own wording for this language (Translate › Theme texts).
+		if st.translating() {
+			if o, has := st.themeString(k); has {
+				v, ok = o, true
+			}
+		}
 		if !ok {
 			return "translation missing: " + st.lang + "." + k
 		}
 		if m, isMap := v.(map[string]any); isMap { // pluralization
-			v = m[pluralKey(st.lang, toInt(kw["count"]), m)]
+			pk := pluralKey(st.lang, toInt(kw["count"]), m)
+			v = m[pk]
+			if st.translating() {
+				if o, has := st.themeString(k + "." + pk); has {
+					v = o
+				}
+			}
 		}
 		s := str(v)
 		for name, val := range kw {
@@ -333,13 +345,7 @@ func addFilters(e *liquid.Engine) {
 
 	// --- money (minor units in, Shopify-style strings out) ---
 	money := func(code, trim, noSymbol bool) func(any, *state) string {
-		return func(v any, st *state) string {
-			cur := "QAR"
-			if st != nil {
-				cur = st.sc.Currency
-			}
-			return formatMoney(v, cur, code, trim, noSymbol)
-		}
+		return func(v any, st *state) string { return st.money(v, code, trim, noSymbol) }
 	}
 	reg("money", money(false, false, false))
 	reg("money_with_currency", money(true, false, false))
@@ -481,8 +487,7 @@ func addFilters(e *liquid.Engine) {
 		if len(pos) > 0 {
 			format = str(pos[0])
 		}
-		t = st.inZone(t)
-		return html(`<time datetime="` + t.UTC().Format(time.RFC3339) + `">` + esc(strftime(t, format, st.lang)) + `</time>`)
+		return html(`<time datetime="` + t.UTC().Format(time.RFC3339) + `">` + esc(st.dateString(t, format, "")) + `</time>`)
 	})
 	reg("date", func(v any, st *state, args ...any) string {
 		t, ok := parseTime(v)
@@ -498,7 +503,7 @@ func addFilters(e *liquid.Engine) {
 			format = map[string]string{"abbreviated_date": "%b %d, %Y", "basic": "%m/%d/%Y", "date": "%B %d, %Y", "on_date": "%B %d, %Y",
 				"long": "%B %d, %Y at %I:%M %p", "short": "%d %b %H:%M"}[f]
 		}
-		return strftime(st.inZone(t), format, st.lang)
+		return st.dateString(t, format, str(kw["calendar"]))
 	})
 	reg("json", func(v any) any {
 		b, err := json.Marshal(unsafe(v))

@@ -121,7 +121,7 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()
@@ -136,6 +136,8 @@ func newEnv(t *testing.T) *env {
 	e.ownerID = e.user("owner@example.com", true)
 	e.storeID = ids.New()
 	_, err = owner.Exec(ctx, `INSERT INTO stores (id, handle, name, status, country, currency) VALUES ($1, 'shop', 'Shop', 'active', 'QA', 'QAR')`, e.storeID)
+	require.NoError(t, err)
+	_, err = owner.Exec(ctx, `INSERT INTO store_locales (store_id, locale, published) VALUES ($1, 'en', true), ($1, 'ar', true)`, e.storeID)
 	require.NoError(t, err)
 	_, err = owner.Exec(ctx, `INSERT INTO store_members (store_id, user_id, kind) VALUES ($1, $2, 'owner')`, e.storeID, e.ownerID)
 	require.NoError(t, err)

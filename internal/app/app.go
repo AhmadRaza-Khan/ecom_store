@@ -18,6 +18,7 @@ import (
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orders"
@@ -62,6 +63,8 @@ type Config struct {
 	MeiliKey          string `env:"MEILI_MASTER_KEY"`
 	MeiliPublicURL    string `env:"MEILI_PUBLIC_URL"`
 	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
+	// DEEPL_API_KEY enables automatic translation (specs 28 §2).
+	DeepLKey string `env:"DEEPL_API_KEY"`
 }
 
 type Deps struct {
@@ -98,6 +101,7 @@ type Services struct {
 	Content   *content.Service
 	Domains   *domains.Service
 	Search    *search.Service
+	Localize  *localize.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -145,6 +149,13 @@ func Build(c Config, d Deps) *Services {
 	st.RegisterStep(themes.ProvisioningStep())
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
+	var mt localize.Translator
+	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
+		mt = dl
+	}
+	loc := localize.NewService(d.Tenant, d.Platform, d.Cache, d.Resolver, bill, mt, d.Log)
+	loc.RegisterSeeder(content.SeedTranslations)
+	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes, Content: cont, Domains: dom, Search: srch}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

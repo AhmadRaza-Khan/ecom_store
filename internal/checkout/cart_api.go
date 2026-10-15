@@ -145,7 +145,14 @@ func toCartJSON(c *Cart, b Breakdown) cartJSON {
 // ---------- requests ----------
 
 func (s *Service) cartRequest(r *http.Request) CartRequest {
+	// The shopper's language: the URL (/ar/cart/add.js), their saved choice,
+	// then the browser's (specs 28 §1).
 	req := CartRequest{Locale: i18n.Negotiate("", r.Header.Get("Accept-Language"))}
+	if l := i18n.PathLocale(r.Context()); l != "" {
+		req.Locale, req.LocaleChosen = l, true
+	} else if c, err := r.Cookie("localization"); err == nil && c.Value != "" {
+		req.Locale, req.LocaleChosen = c.Value, true
+	}
 	if c, err := r.Cookie(CartCookie); err == nil {
 		req.Token = c.Value
 	}

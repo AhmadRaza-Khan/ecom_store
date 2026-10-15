@@ -14,6 +14,8 @@ const SettingsIndex = lazyRouteComponent(() => import("./routes/settings/Setting
 const SettingsLayout = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsLayout");
 const MetaobjectsIndex = lazyRouteComponent(() => import("./routes/content/Metaobjects"), "MetaobjectsIndex");
 const StoreStatus = lazyRouteComponent(() => import("./routes/settings/Settings"), "StoreStatus");
+const LanguagesSettings = lazyRouteComponent(() => import("./routes/settings/Languages"), "LanguagesSettings");
+const TranslatePage = lazyRouteComponent(() => import("./routes/online-store/Translate"), "TranslatePage");
 const UsersSettings = lazyRouteComponent(() => import("./routes/settings/Users"), "UsersSettings");
 const NotificationSettings = lazyRouteComponent(() => import("./routes/settings/Notifications"), "NotificationSettings");
 const FilesSettings = lazyRouteComponent(() => import("./routes/settings/Files"), "FilesSettings");
@@ -179,6 +181,7 @@ const routeTree = root.addChildren([
       r("/customer-privacy", PrivacyRequests, settings),
       r("/activity", ActivitySettings, settings),
       r("/store-status", StoreStatus, settings),
+      r("/languages", LanguagesSettings, settings),
     ]),
     createRoute({ getParentRoute: () => store, path: "/inventory", component: InventoryPage,
       validateSearch: (s: Record<string, unknown>): { location?: string } => (typeof s.location === "string" ? { location: s.location } : {}) }),
@@ -203,6 +206,7 @@ const routeTree = root.addChildren([
     r("/storefront/pages/$pageId", PageEditor, store),
     r("/storefront/preferences", PreferencesPage, store),
     r("/storefront/search", SearchDiscoveryPage, store),
+    r("/storefront/translate", TranslatePage, store),
     r("/orders", OrderList, store),
     r("/orders/$orderId", OrderDetail, store),
     createRoute({ getParentRoute: () => store, path: "/orders/$orderId/fulfill", component: FulfillOrder,

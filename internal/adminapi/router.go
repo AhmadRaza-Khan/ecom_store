@@ -19,6 +19,7 @@ import (
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/oauth"
@@ -63,6 +64,7 @@ type Deps struct {
 	Content      *content.Service
 	Domains      *domains.Service
 	Search       *search.Service
+	Localize     *localize.Service
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -123,6 +125,7 @@ func authenticated(r chi.Router, d Deps) {
 		d.Content.StoreRoutes(store)
 		d.Domains.StoreRoutes(store)
 		d.Search.StoreRoutes(store)
+		d.Localize.StoreRoutes(store)
 		// Later modules mount their store routes here.
 	})
 }

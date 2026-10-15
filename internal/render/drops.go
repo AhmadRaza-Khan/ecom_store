@@ -243,6 +243,11 @@ func (l *loader) variantObj(product *Obj, v variantRow, options []productOption)
 // ---------- collections ----------
 
 func (l *loader) collectionObj(c collRow) *Obj {
+	if t := l.one("collection", c.ID.String()); t != nil {
+		c.Title, c.Body = or(t, "title", c.Title), or(t, "body_html", c.Body)
+		c.SEOTitle, c.SEODesc = or(t, "seo_title", c.SEOTitle), or(t, "seo_description", c.SEODesc)
+		c.Handle = l.handleFor(t, c.Handle)
+	}
 	o := newObj("collection", c.Title, map[string]any{
 		"id": c.ID.String(), "title": c.Title, "handle": c.Handle, "url": l.localURL("/collections/" + c.Handle), "description": html(c.Body),
 		"products_count": c.Count, "all_products_count": c.Count, "template_suffix": c.Suffix, "published_at": c.PublishedAt,

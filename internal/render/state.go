@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/tenancy"
@@ -46,6 +47,15 @@ type state struct {
 	preview         bool // errors are shown inline (theme preview)
 	design          bool // the visual editor's preview (draft overlay, inspector)
 	designToken     string
+	badLocale       string // a /xx prefix for a language the store doesn't publish
+
+	// languages & translations (localize.go)
+	locales      []string
+	locSet       *localize.Settings
+	trCache      map[string]map[string]map[string]string
+	themeContent map[string]map[string]string
+	themeStrings map[string]string
+	trPrefix     string // the section/block being rendered, for theme content translations
 
 	depth       int
 	sections    int
@@ -233,12 +243,17 @@ func (st *state) blockObj(parent *themepkg.Schema, id string, bd themepkg.BlockD
 		attrs = html(fmt.Sprintf(`data-block-id="%s"`, template.HTMLEscapeString(id)))
 	}
 	o := newObj("block", bd.Type, map[string]any{"id": id, "type": bd.Type, "shopify_attributes": attrs, "__theme_block": themeBlock})
-	o.Set("settings", st.l.settingsObj(defs, bd.Settings))
+	parentPrefix := st.trPrefix
+	if parentPrefix != "" {
+		st.trPrefix = parentPrefix + "/blocks/" + id
+	}
+	o.Set("settings", st.l.settingsObj(defs, st.trSettings(bd.Settings)))
 	var schema *themepkg.Schema
 	if themeBlock {
 		schema = st.c.schema("blocks/" + bd.Type + ".liquid")
 	}
 	o.Set("blocks", st.blockObjs(schema, bd.Blocks, bd.BlockOrder, section))
+	st.trPrefix = parentPrefix
 	o.fields["__static"] = bd.Blocks
 	return o
 }
@@ -264,12 +279,15 @@ func (st *state) renderSection(id string, sd themepkg.SectionData, groupClass st
 	}
 	schema := st.c.schema(path)
 	sec := newObj("section", id, map[string]any{"id": id, "index": st.sections, "location": groupClass})
-	sec.Set("settings", st.l.settingsObj(schema.Settings, sd.Settings))
+	outerPrefix := st.trPrefix
+	st.trPrefix = st.sectionTrPrefix(id)
+	sec.Set("settings", st.l.settingsObj(schema.Settings, st.trSettings(sd.Settings)))
 	sec.Set("blocks", st.blockObjs(schema, sd.Blocks, sd.BlockOrder, sec))
 	sec.fields["__static"] = sd.Blocks
 	st.stack = append(st.stack, sec)
 	body, err := st.renderFile(path, map[string]any{"section": sec})
 	st.stack = st.stack[:len(st.stack)-1]
+	st.trPrefix = outerPrefix
 	if err != nil {
 		body += st.errorHTML(path, err)
 	}
@@ -427,6 +445,8 @@ func (st *state) header() string {
 		b.WriteString(`<meta name="robots" content="noindex,nofollow">`)
 	}
 	b.WriteString(`<script>window.Sooquna=window.Shopify=` + safeJSON(cfg) + `;</script>`)
+	b.WriteString(st.alternates(st.origin()))
+	b.WriteString(st.languageSuggestion())
 	if st.design {
 		b.WriteString(st.designBridge())
 	}

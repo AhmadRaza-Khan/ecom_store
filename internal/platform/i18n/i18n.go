@@ -6,6 +6,7 @@
 package i18n
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/fs"
@@ -106,4 +107,18 @@ func (c *Catalog) T(locale, key string, args ...string) string {
 		pairs = append(pairs, "{"+args[i]+"}", args[i+1])
 	}
 	return strings.NewReplacer(pairs...).Replace(msg)
+}
+
+type pathLocaleKey struct{}
+
+// WithPathLocale records the language a storefront URL asked for (/ar/…),
+// so every handler behind the prefix — pages, the cart API — follows it.
+func WithPathLocale(ctx context.Context, locale string) context.Context {
+	return context.WithValue(ctx, pathLocaleKey{}, locale)
+}
+
+// PathLocale is the URL's language ("" without a prefix).
+func PathLocale(ctx context.Context) string {
+	l, _ := ctx.Value(pathLocaleKey{}).(string)
+	return l
 }

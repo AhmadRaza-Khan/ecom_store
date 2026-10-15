@@ -45,6 +45,7 @@ export const modules: NavModule[] = [
     { to: "/storefront/files", label: "nav.files", icon: "files" },
     { to: "/storefront/preferences", label: "nav.preferences", icon: "preferences", perm: "online_store.content" },
     { to: "/storefront/search", label: "nav.search_discovery", icon: "searchDiscovery", perm: "online_store.content" },
+    { to: "/storefront/translate", label: "nav.translate", icon: "translate", perm: "online_store.content" },
     { to: "/storefront/custom-content", label: "nav.metaobjects", icon: "customContent", perm: "online_store.content" },
   ] },
   { id: "insights", label: "nav.module.insights", icon: "insights", items: [
@@ -61,6 +62,7 @@ export type SettingsGroup = { id: string; label: Key; hint: Key; icon: NavIcon; 
 export const settingsGroups: SettingsGroup[] = [
   { id: "business", label: "settings.group.business", hint: "settings.group.business_hint", icon: "business", sections: [
     { to: "/store-profile", label: "settings.general", hint: "settings.general_hint", icon: "storeProfile", perm: "settings.general" },
+    { to: "/languages", label: "settings.languages", hint: "settings.languages_hint", icon: "languages", perm: "settings.general" },
     { to: "/store-status", label: "settings.status", hint: "settings.status_hint", icon: "storeStatus", perm: "settings.general" },
     { to: "/policies", label: "policies.title", hint: "policies.settings_hint", icon: "policies", perm: "settings.general" },
   ] },

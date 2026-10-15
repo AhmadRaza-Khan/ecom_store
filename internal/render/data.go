@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -62,7 +63,11 @@ func scanProduct(r pgx.Row) (productRow, error) {
 
 // productByHandle loads a published product (nil when there's none).
 func (l *loader) productByHandle(handle string) (*Obj, error) {
-	rows, err := l.tx.Query(l.ctx, `SELECT `+productCols+` FROM products p WHERE p.handle = $1 AND `+publishedProduct, handle)
+	where, arg := `p.handle = $1`, any(handle)
+	if id, ok := l.resourceByHandle("product", handle); ok {
+		where, arg = `p.id = $1::uuid`, id
+	}
+	rows, err := l.tx.Query(l.ctx, `SELECT `+productCols+` FROM products p WHERE `+where+` AND `+publishedProduct, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -223,13 +228,19 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 		}
 		return vs, ms, os
 	}
+	strIDs := make([]string, len(list))
+	for i, p := range list {
+		strIDs[i] = p.ID.String()
+	}
+	trs := l.tr("product", strIDs...)
 	out := make([]*Obj, 0, len(list))
 	for _, p := range list {
 		vs, ms, os := byProduct(p.ID)
 		var options []productOption
 		for _, o := range os {
-			options = append(options, productOption{Name: o.Name, Position: o.Position, Values: o.Values, Swatches: o.Swatches})
+			options = append(options, productOption{Name: o.Name, Position: o.Position, Values: slices.Clone(o.Values), Swatches: o.Swatches})
 		}
+		l.translateProduct(&p, options, vs, trs[p.ID.String()])
 		obj := l.productObj(p, vs, ms, options)
 		l.products[p.ID] = obj
 		out = append(out, obj)
@@ -304,7 +315,11 @@ func scanColl(r pgx.Row) (collRow, error) {
 }
 
 func (l *loader) collectionByHandle(handle string) (*Obj, error) {
-	rows, err := l.tx.Query(l.ctx, `SELECT `+collCols+` FROM collections c WHERE c.handle = $1 AND `+publishedCollection, handle)
+	where, arg := `c.handle = $1`, any(handle)
+	if id, ok := l.resourceByHandle("collection", handle); ok {
+		where, arg = `c.id = $1::uuid`, id
+	}
+	rows, err := l.tx.Query(l.ctx, `SELECT `+collCols+` FROM collections c WHERE `+where+` AND `+publishedCollection, arg)
 	if err != nil {
 		return nil, err
 	}

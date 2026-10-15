@@ -195,9 +195,10 @@ func saveCart(ctx context.Context, tx db.TenantTx, c *Cart) error {
 
 // CartRequest identifies the cart (cookie) and buyer of a storefront request.
 type CartRequest struct {
-	Token      string
-	Locale     string
-	CustomerID *uuid.UUID // signed-in buyer (customer session), if any
+	Token        string
+	Locale       string
+	LocaleChosen bool       // from the URL or the language form: follows the shopper as they switch
+	CustomerID   *uuid.UUID // signed-in buyer (customer session), if any
 }
 
 // withCart runs fn on the request's cart, creating one when create is set.
@@ -223,6 +224,12 @@ func (s *Service) withCart(ctx context.Context, req CartRequest, create bool, fn
 				return err
 			}
 			c.CustomerID = req.CustomerID
+		}
+		if l := cmpLocale(req.Locale, current(ctx).PrimaryLocale); req.LocaleChosen && l != c.Locale {
+			if _, err := tx.Exec(ctx, `UPDATE carts SET locale = $2 WHERE id = $1`, c.ID, l); err != nil {
+				return err
+			}
+			c.Locale = l
 		}
 		if fn != nil {
 			if err := fn(tx, c); err != nil {

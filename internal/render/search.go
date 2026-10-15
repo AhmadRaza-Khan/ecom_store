@@ -74,7 +74,9 @@ func (st *state) filterObjs(facets []search.Facet) []any {
 		param := f.Param
 		// The merchant's label; the untouched defaults follow the visitor's language.
 		label := f.Spec.Label
-		if defaultLabels[f.Spec.Kind] == label {
+		if t := st.l.one("search_filter", f.Spec.ID.String()); t != nil {
+			label = or(t, "label", label)
+		} else if defaultLabels[f.Spec.Kind] == label {
 			label = st.translate("filters."+f.Spec.Kind, label)
 		}
 		obj := map[string]any{"label": label, "param_name": param, "type": f.Type, "presentation": presentation(f.Spec),

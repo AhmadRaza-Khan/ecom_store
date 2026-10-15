@@ -66,7 +66,7 @@ func compile(snap theme.Snapshot, assets map[string]string) *compiled {
 		}
 	}
 	for p, b := range snap.Files {
-		if !strings.HasPrefix(p, "locales/") || strings.HasSuffix(p, ".schema.json") {
+		if !strings.HasPrefix(p, "locales/") || strings.HasSuffix(p, ".schema.json") || strings.HasSuffix(p, ".content.json") {
 			continue
 		}
 		name := strings.TrimSuffix(strings.TrimPrefix(p, "locales/"), ".json")

@@ -1,3 +1,4 @@
+import { formatMessage } from "./message";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import en, { type Key } from "../locales/en";
 import ar from "../locales/ar";
@@ -57,11 +58,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         document.documentElement.lang = l;
         setLocaleState(l);
       },
-      t: (key, vars) => {
-        let s = dicts[locale][key] ?? en[key] ?? key;
-        if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
-        return s;
-      },
+      t: (key, vars) => formatMessage(dicts[locale][key] ?? en[key] ?? key, vars, locale),
       num: (n) => nf.format(n),
       money: (n, currency) => new Intl.NumberFormat(tag, { style: "currency", currency }).format(n),
       date: (d, opts = { dateStyle: "medium" }) => new Intl.DateTimeFormat(tag, opts).format(new Date(d)),
