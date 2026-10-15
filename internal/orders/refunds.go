@@ -333,8 +333,8 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 	switch {
 	case amount > 0:
 		msg = display(amount, o.Currency) + " was refunded"
-		if o.PaymentMethod == "skipcash" {
-			msg += " (return it to the buyer in SkipCash)"
+		if gatewayPaid(o.PaymentMethod) {
+			msg += " (return it to the buyer in " + providerName(o.PaymentMethod) + ")"
 		}
 		msg += "."
 	default:

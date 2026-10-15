@@ -36,14 +36,6 @@ const (
 	skipCashRejected  = 5
 )
 
-// SkipCashCredentials come from the merchant's SkipCash portal.
-type SkipCashCredentials struct {
-	ClientID   string `json:"client_id"`
-	KeyID      string `json:"key_id"`
-	KeySecret  string `json:"key_secret"`
-	WebhookKey string `json:"webhook_key"`
-}
-
 // SkipCash talks to the SkipCash API. BaseURLs are overridable for tests.
 type SkipCash struct {
 	HTTP       *http.Client
@@ -53,6 +45,51 @@ type SkipCash struct {
 
 func NewSkipCash() *SkipCash {
 	return &SkipCash{HTTP: &http.Client{Timeout: 15 * time.Second}, SandboxURL: SkipCashSandboxURL, LiveURL: SkipCashLiveURL}
+}
+
+func (g *SkipCash) Info() GatewayInfo {
+	return GatewayInfo{Provider: ProviderSkipCash, Name: "SkipCash", Kind: "cards", Countries: []string{"QA"}, Currencies: []string{"QAR"},
+		Methods: []string{"visa", "mastercard", "apple_pay"},
+		Fields: []Field{{Key: "client_id", Secret: true, Required: true}, {Key: "key_id", Secret: true, Required: true},
+			{Key: "key_secret", Secret: true, Required: true}, {Key: "webhook_key", Secret: true}},
+		Webhook: true, ReturnURL: true, SignupURL: "https://skipcash.app", DocsURL: "https://dev.skipcash.app/doc/api-integration/",
+		Title: "Credit / debit card", Description: "You'll be redirected to SkipCash to pay securely."}
+}
+
+// Check catches the mix-ups merchants make copying from the portal.
+func (g *SkipCash) Check(c Creds, _ bool) error {
+	switch {
+	case c["client_id"] == c["key_id"]:
+		return fieldErr("client_id", "is_key_id", "This is the Key ID. Enter the Client ID from your SkipCash portal.")
+	case c["key_secret"] == c["webhook_key"]:
+		return fieldErr("key_secret", "is_webhook_key", "This is the webhook key. Enter the Key secret, the long value next to the Key ID in your SkipCash portal.")
+	}
+	return nil
+}
+
+func (g *SkipCash) Create(ctx context.Context, c Creds, test bool, p Payment) (Session, error) {
+	ref, payURL, err := g.create(ctx, c, test, SkipCashPayment{Amount: decimal(p.Amount, p.Currency), FirstName: cmpOr(p.FirstName, "Customer"),
+		LastName: orDash(p.LastName), Phone: p.Phone, Email: p.Email, Street: orDash(p.Street), City: orDash(p.City),
+		State: cmpOr(p.State, orDash(p.City)), Country: cmpOr(p.Country, "QA"), PostalCode: p.Zip, TransactionID: p.AttemptID})
+	return Session{Ref: ref, RedirectURL: payURL}, err
+}
+
+// ReturnRef: SkipCash appends ?id={payment id}; the status in the URL can be
+// altered by the shopper, so only the id is used.
+func (g *SkipCash) ReturnRef(r *http.Request, _ func() (Creds, bool)) (string, *StatusResult) {
+	ref := r.URL.Query().Get("id")
+	if _, err := uuid.Parse(ref); err != nil {
+		return "", nil
+	}
+	return ref, nil
+}
+
+func (g *SkipCash) Webhook(c Creds, h http.Header, body []byte) (Webhook, error) {
+	var ev SkipCashWebhook
+	if err := json.Unmarshal(body, &ev); err != nil || ev.PaymentID == "" {
+		return Webhook{}, errors.New("not a SkipCash webhook")
+	}
+	return Webhook{Ref: ev.PaymentID, EventID: ev.PaymentID + ":" + ev.StatusID.String(), SigOK: ev.Verify(c["webhook_key"], h.Get("Authorization"))}, nil
 }
 
 func (g *SkipCash) base(test bool) string {
@@ -98,29 +135,20 @@ type skipCashResponse struct {
 	ResultObj    json.RawMessage `json:"resultObj"`
 }
 
-// GatewayError is a failure reported by the gateway (shown to the merchant in
-// the attempt, to the buyer as a generic message).
-type GatewayError struct {
-	Code    string
-	Message string
-}
-
-func (e *GatewayError) Error() string { return "skipcash: " + e.Message }
-
-// Create starts a payment and returns SkipCash's payment id and pay URL.
-func (g *SkipCash) Create(ctx context.Context, c SkipCashCredentials, test bool, p SkipCashPayment) (ref, payURL string, err error) {
+// create starts a payment and returns SkipCash's payment id and pay URL.
+func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPayment) (ref, payURL string, err error) {
 	uid := uuid.NewString()
 	if p.PostalCode == "" {
 		p.PostalCode = "00000" // Qatar has no postal codes; SkipCash requires the field
 	}
 	p.State = stateCode(p.State, p.City, p.Country)
-	auth := signature(c.KeySecret, [][2]string{
-		{"Uid", uid}, {"KeyId", c.KeyID}, {"Amount", p.Amount}, {"FirstName", p.FirstName}, {"LastName", p.LastName},
+	auth := signature(c["key_secret"], [][2]string{
+		{"Uid", uid}, {"KeyId", c["key_id"]}, {"Amount", p.Amount}, {"FirstName", p.FirstName}, {"LastName", p.LastName},
 		{"Phone", p.Phone}, {"Email", p.Email}, {"Street", p.Street}, {"City", p.City}, {"State", p.State},
 		{"Country", p.Country}, {"PostalCode", p.PostalCode}, {"TransactionId", p.TransactionID},
 	})
 	body, _ := json.Marshal(map[string]string{
-		"uid": uid, "keyId": c.KeyID, "amount": p.Amount, "firstName": p.FirstName, "lastName": p.LastName, "phone": p.Phone,
+		"uid": uid, "keyId": c["key_id"], "amount": p.Amount, "firstName": p.FirstName, "lastName": p.LastName, "phone": p.Phone,
 		"email": p.Email, "street": p.Street, "city": p.City, "state": p.State, "country": p.Country, "postalCode": p.PostalCode,
 		"transactionId": p.TransactionID,
 	})
@@ -138,7 +166,7 @@ func (g *SkipCash) Create(ctx context.Context, c SkipCashCredentials, test bool,
 		return "", "", err
 	}
 	if res.PayURL == "" || res.ID == "" {
-		return "", "", &GatewayError{Code: "no_pay_url", Message: "SkipCash didn't return a payment page."}
+		return "", "", &GatewayError{Provider: ProviderSkipCash, Code: "no_pay_url", Message: "SkipCash didn't return a payment page."}
 	}
 	return res.ID, res.PayURL, nil
 }
@@ -171,17 +199,10 @@ func stateCode(state, city, country string) string {
 	return "NA"
 }
 
-// StatusResult is a payment's state at SkipCash.
-type StatusResult struct {
-	State  string // paid | pending | failed | cancelled
-	Amount string
-	Raw    map[string]any // redacted for the ledger
-}
-
 // Status asks SkipCash for a payment's state (authenticated with the client id).
-func (g *SkipCash) Status(ctx context.Context, c SkipCashCredentials, test bool, ref string) (StatusResult, error) {
+func (g *SkipCash) Status(ctx context.Context, c Creds, test bool, ref string) (StatusResult, error) {
 	if _, err := uuid.Parse(ref); err != nil {
-		return StatusResult{}, &GatewayError{Code: "bad_reference", Message: "Not a SkipCash payment id."}
+		return StatusResult{}, &GatewayError{Provider: ProviderSkipCash, Code: "bad_reference", Message: "Not a SkipCash payment id."}
 	}
 	// The host is configuration (sandbox or live), the path a validated id.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, g.base(test)+"/api/v1/payments/"+url.PathEscape(ref), nil) //nolint:gosec // see above
@@ -189,7 +210,7 @@ func (g *SkipCash) Status(ctx context.Context, c SkipCashCredentials, test bool,
 		return StatusResult{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", c.ClientID)
+	req.Header.Set("Authorization", c["client_id"])
 	var res struct {
 		ID            string      `json:"id"`
 		StatusID      int         `json:"statusId"`
@@ -200,7 +221,7 @@ func (g *SkipCash) Status(ctx context.Context, c SkipCashCredentials, test bool,
 	if err := g.do(req, &res); err != nil {
 		return StatusResult{}, err
 	}
-	out := StatusResult{Amount: res.Amount.String(), Raw: map[string]any{"id": res.ID, "status_id": res.StatusID, "amount": res.Amount.String(),
+	out := StatusResult{Ref: res.ID, AttemptID: res.TransactionID, Amount: res.Amount.String(), Currency: "QAR", Raw: map[string]any{"id": res.ID, "status_id": res.StatusID, "amount": res.Amount.String(),
 		"transaction_id": res.TransactionID, "visa_id": res.VisaID}}
 	switch res.StatusID {
 	case skipCashPaid:
@@ -222,16 +243,16 @@ func (g *SkipCash) Status(ctx context.Context, c SkipCashCredentials, test bool,
 // otherwise. The key id and secret: a signed payment request with a State
 // SkipCash refuses (over 2 characters), so a good signature gets a
 // validation error and no payment is ever created, a bad one gets 401.
-func (g *SkipCash) TestConnection(ctx context.Context, c SkipCashCredentials, test bool) error {
+func (g *SkipCash) TestConnection(ctx context.Context, c Creds, test bool) error {
 	if _, err := g.Status(ctx, c, test, uuid.NewString()); probeErr(err) != nil {
 		var ge *GatewayError
 		if errors.As(err, &ge) {
-			return &GatewayError{Code: ge.Code, Message: "SkipCash rejected the Client ID."}
+			return &GatewayError{Provider: ProviderSkipCash, Code: ge.Code, Message: "SkipCash rejected the Client ID."}
 		}
 		return err
 	}
 	uid := uuid.NewString()
-	fields := [][2]string{{"Uid", uid}, {"KeyId", c.KeyID}, {"Amount", "1.00"}, {"FirstName", "Connection"}, {"LastName", "Test"},
+	fields := [][2]string{{"Uid", uid}, {"KeyId", c["key_id"]}, {"Amount", "1.00"}, {"FirstName", "Connection"}, {"LastName", "Test"},
 		{"Phone", "+97400000000"}, {"Email", "test@example.com"}, {"Street", "-"}, {"City", "Doha"}, {"State", "invalid"},
 		{"Country", "QA"}, {"PostalCode", "00000"}, {"TransactionId", uid}}
 	body := map[string]string{}
@@ -239,60 +260,42 @@ func (g *SkipCash) TestConnection(ctx context.Context, c SkipCashCredentials, te
 		body[strings.ToLower(f[0][:1])+f[0][1:]] = f[1]
 	}
 	raw, _ := json.Marshal(body)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.base(test)+"/api/v1/payments", bytes.NewReader(raw))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.base(test)+"/api/v1/payments", bytes.NewReader(raw)) //nolint:gosec // the provider's configured host (sandbox or live), never user input
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", signature(c.KeySecret, fields))
+	req.Header.Set("Authorization", signature(c["key_secret"], fields))
 	if err := probeErr(g.do(req, nil)); err != nil {
 		var ge *GatewayError
 		if errors.As(err, &ge) {
-			return &GatewayError{Code: ge.Code, Message: "SkipCash rejected the Key ID or Key secret."}
+			return &GatewayError{Provider: ProviderSkipCash, Code: ge.Code, Message: "SkipCash rejected the Key ID or Key secret."}
 		}
 		return err
 	}
 	return nil
 }
 
-// probeErr keeps only the errors that mean the credentials or the
-// connection are wrong; anything else is SkipCash answering normally.
-func probeErr(err error) error {
-	var ge *GatewayError
-	if errors.As(err, &ge) && ge.Code == "unauthorized" {
-		return err
-	}
-	var ne *netError
-	if errors.As(err, &ne) {
-		return err
-	}
-	return nil
-}
-
-type netError struct{ err error }
-
-func (e *netError) Error() string { return "skipcash unreachable: " + e.err.Error() }
-
 func (g *SkipCash) do(req *http.Request, into any) error {
 	resp, err := g.HTTP.Do(req) //nolint:gosec // requests only go to the configured SkipCash host
 	if err != nil {
-		return &netError{err}
+		return &netError{ProviderSkipCash, err}
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-		return &GatewayError{Code: "unauthorized", Message: "SkipCash rejected the credentials."}
+		return &GatewayError{Provider: ProviderSkipCash, Code: "unauthorized", Message: "SkipCash rejected the credentials."}
 	}
 	var env skipCashResponse
 	if err := json.Unmarshal(raw, &env); err != nil {
-		return &GatewayError{Code: "bad_response", Message: fmt.Sprintf("Unexpected response from SkipCash (HTTP %d).", resp.StatusCode)}
+		return &GatewayError{Provider: ProviderSkipCash, Code: "bad_response", Message: fmt.Sprintf("Unexpected response from SkipCash (HTTP %d).", resp.StatusCode)}
 	}
 	if resp.StatusCode >= 300 || env.HasError {
 		msg := env.ErrorMessage
 		if msg == "" {
 			msg = fmt.Sprintf("SkipCash returned HTTP %d.", resp.StatusCode)
 		}
-		return &GatewayError{Code: "gateway_error", Message: msg}
+		return &GatewayError{Provider: ProviderSkipCash, Code: "gateway_error", Message: msg}
 	}
 	if into != nil && len(env.ResultObj) > 0 {
 		return json.Unmarshal(env.ResultObj, into)

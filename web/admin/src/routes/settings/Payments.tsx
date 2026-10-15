@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote, Copy, CreditCard, ShieldCheck } from "lucide-react";
+import { Banknote, CalendarClock, Copy, CreditCard, ExternalLink, Landmark, ShieldCheck, Wallet } from "lucide-react";
 import { api, ApiError, requireStepUp, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -9,23 +9,36 @@ import { BackToSettings } from "./Settings";
 import type { Key } from "../../locales/en";
 
 type COD = { fee_type: "none" | "fixed" | "percent"; fee: string; min_total: string; max_total: string; instructions: string };
+type Manual = { name?: string; instructions: string };
+type GatewayField = { key: string; secret: boolean; required: boolean; options?: string[] };
+type Gateway = {
+  provider: string; name: string; kind: "cards" | "pay_later"; countries: string[]; currencies: string[]; methods: string[];
+  fields: GatewayField[]; webhook: boolean; return_url: boolean; signup_url: string; docs_url: string;
+};
 type Provider = {
-  provider: "skipcash" | "cod"; enabled: boolean; test_mode: boolean; configured: boolean; credentials: Record<string, string>;
-  cod?: COD; return_url?: string; webhook_url?: string; currencies: string[]; version: number;
+  provider: string; enabled: boolean; test_mode: boolean; configured: boolean; available: boolean; credentials: Record<string, string>;
+  gateway?: Gateway; cod?: COD; manual?: Manual; return_url?: string; webhook_url?: string; currencies: string[]; version: number;
 };
 
-// Settings > Payment methods: payment providers that take cards, and
-// manual methods like cash on delivery.
+const METHOD_LABELS: Record<string, string> = {
+  visa: "Visa", mastercard: "Mastercard", amex: "Amex", apple_pay: "Apple Pay", mada: "mada", knet: "KNET", benefit: "Benefit", tabby: "Tabby", tamara: "Tamara", paylater: "PayLater",
+};
+
+const FIELD_HINTS = new Set(["key_secret", "webhook_key", "secret_key", "api_key", "country", "webhook_secret", "merchant_id", "website",
+  "merchant_code", "api_token", "notification_token", "client_secret", "outlet_id"]);
+
+// Settings > Payment methods: payment providers that take cards, pay-later
+// providers, and manual methods like cash on delivery and bank transfer.
 export function PaymentsSettings() {
   const { t } = useI18n();
   const { id, can, summary } = useStore();
   const edit = can("settings.payments");
-  const [modal, setModal] = useState<null | "skipcash" | "cod">(null);
-  const [opening, setOpening] = useState<null | "skipcash" | "cod">(null);
+  const [modal, setModal] = useState<string | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
   // Saving needs a recent second-factor sign-in, so it's asked for before the
   // form opens (never on Save, which would lose what was typed). Verifying
   // leaves the page and comes back with ?manage=… to reopen the form.
-  const manage = async (kind: "skipcash" | "cod") => {
+  const manage = async (kind: string) => {
     setOpening(kind);
     try {
       if (await requireStepUp(`${location.pathname}?manage=${kind}`)) setModal(kind);
@@ -35,60 +48,74 @@ export function PaymentsSettings() {
   };
   useEffect(() => {
     const kind = new URLSearchParams(location.search).get("manage");
-    if (kind !== "skipcash" && kind !== "cod") return;
+    if (!kind || !/^[a-z_]+$/.test(kind)) return;
     history.replaceState(history.state, "", location.pathname);
     void manage(kind);
   }, []);
   const q = useQuery({ queryKey: ["store", id, "payments"], enabled: !!id,
     queryFn: () => api<{ data: Provider[] }>(storePath(id!, "/payments/providers")).then((r) => r.data) });
   if (q.isError) return <Page title={t("pay.title")} back={<BackToSettings />}><ErrorState error={q.error} retry={() => q.refetch()} /></Page>;
-  const sc = q.data?.find((p) => p.provider === "skipcash");
-  const cod = q.data?.find((p) => p.provider === "cod");
+  const list = q.data ?? [];
+  const cur = summary.data?.currency ?? "QAR";
   const none = q.data && !q.data.some((p) => p.enabled);
   const status = (p: Provider) => p.enabled
-    ? <Badge tone={p.test_mode && p.provider !== "cod" ? "warning" : "success"}>{p.test_mode && p.provider !== "cod" ? t("pay.test_mode") : t("pay.active")}</Badge>
+    ? <Badge tone={p.test_mode && p.gateway ? "warning" : "success"}>{p.test_mode && p.gateway ? t("pay.test_mode") : t("pay.active")}</Badge>
     : <Badge>{t("pay.inactive")}</Badge>;
+  const open = modal ? list.find((p) => p.provider === modal) : undefined;
+
+  const row = (p: Provider, icon: React.ReactNode, name: string, hint: string, extra?: React.ReactNode) => (
+    <li key={p.provider} className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0">
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${p.gateway ? "bg-ink text-white" : "bg-subtle text-ink-muted"}`}>{icon}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2"><span className="font-medium text-ink">{name}</span>{status(p)}</div>
+        <p className="text-sm text-ink-muted">{hint}</p>
+        {extra}
+      </div>
+      {edit && (p.available || p.enabled
+        ? <Button loading={opening === p.provider} onClick={() => manage(p.provider)}>{p.configured && (p.enabled || p.gateway) ? t("pay.manage") : t("pay.activate")}</Button>
+        : <span className="self-center text-xs text-ink-muted">{t("pay.unavailable", { cur })}</span>)}
+    </li>
+  );
+  const gatewayRow = (p: Provider) => {
+    const g = p.gateway!;
+    return row(p, g.kind === "pay_later" ? <CalendarClock className="size-5" /> : <CreditCard className="size-5" />, g.name, t(`pay.gw.${g.provider}.hint` as Key),
+      <p className="mt-1 text-xs text-ink-muted" dir="auto">{[...g.methods.map((m) => METHOD_LABELS[m] ?? m), g.currencies.join(" · ")].join(" · ")}</p>);
+  };
+  const cards = list.filter((p) => p.gateway?.kind === "cards");
+  const later = list.filter((p) => p.gateway?.kind === "pay_later");
+  const byName = (n: string) => list.find((p) => p.provider === n);
+  const cod = byName("cod"), bank = byName("bank_transfer"), custom = byName("manual");
 
   return (
     <Page title={t("pay.title")} back={<BackToSettings />} narrow>
       {none && <Banner tone="warning">{t("pay.none_active")}</Banner>}
       {summary.data?.is_development && <Banner tone="info">{t("pay.dev_store")}</Banner>}
 
-      <Card title={t("pay.providers")}>
-        <p className="-mt-2 mb-4 text-sm text-stone-600">{t("pay.providers_hint")}</p>
-        {!sc ? <Skeleton /> : (
-          <div className="flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-900 text-white"><CreditCard className="size-5" /></span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2"><span className="font-medium">SkipCash</span>{status(sc)}</div>
-              <p className="text-sm text-stone-600">{t("pay.skipcash_hint")}</p>
-              <p className="mt-1 text-xs text-stone-500">{t("pay.skipcash_methods")}</p>
-            </div>
-            {edit && <Button loading={opening === "skipcash"} onClick={() => manage("skipcash")}>{sc.configured ? t("pay.manage") : t("pay.activate")}</Button>}
-          </div>
-        )}
-        <p className="mt-3 flex items-center gap-2 text-xs text-stone-500"><ShieldCheck className="size-3.5" />{t("pay.pci")}</p>
+      <Card title={t("pay.providers")} description={t("pay.providers_hint")}>
+        {!q.data ? <Skeleton lines={4} /> : <ul className="divide-y divide-line">{cards.map(gatewayRow)}</ul>}
+        <p className="mt-4 flex items-center gap-2 text-xs text-ink-muted"><ShieldCheck className="size-3.5 shrink-0" />{t("pay.pci")}</p>
       </Card>
 
-      <Card title={t("pay.manual")}>
-        <p className="-mt-2 mb-4 text-sm text-stone-600">{t("pay.manual_hint")}</p>
-        {!cod ? <Skeleton /> : (
-          <div className="flex items-start gap-4 rounded-lg border border-stone-200 bg-white p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-stone-100 text-stone-700"><Banknote className="size-5" /></span>
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{t("pay.cod")}</span>{status(cod)}</div>
-              <p className="text-sm text-stone-600">{t("pay.cod_hint")}</p>
-              {cod.enabled && cod.cod && cod.cod.fee_type !== "none" && (
-                <p className="mt-1 text-xs text-stone-500">{cod.cod.fee_type === "percent" ? t("pay.fee_percent", { n: cod.cod.fee }) : t("pay.fee_fixed", { n: cod.cod.fee })}</p>
-              )}
-            </div>
-            {edit && <Button loading={opening === "cod"} onClick={() => manage("cod")}>{cod.enabled ? t("pay.manage") : t("pay.activate")}</Button>}
-          </div>
+      <Card title={t("pay.pay_later")} description={t("pay.pay_later_hint")}>
+        {!q.data ? <Skeleton lines={2} /> : <ul className="divide-y divide-line">{later.map(gatewayRow)}</ul>}
+      </Card>
+
+      <Card title={t("pay.manual")} description={t("pay.manual_hint")}>
+        {!q.data ? <Skeleton lines={3} /> : (
+          <ul className="divide-y divide-line">
+            {cod && row(cod, <Banknote className="size-5" />, t("pay.cod"), t("pay.cod_hint"),
+              cod.enabled && cod.cod && cod.cod.fee_type !== "none" && (
+                <p className="mt-1 text-xs text-ink-muted">{cod.cod.fee_type === "percent" ? t("pay.fee_percent", { n: cod.cod.fee }) : t("pay.fee_fixed", { n: cod.cod.fee })}</p>
+              ))}
+            {bank && row(bank, <Landmark className="size-5" />, t("pay.bank"), t("pay.bank_hint"))}
+            {custom && row(custom, <Wallet className="size-5" />, custom.manual?.name || t("pay.custom"), t("pay.custom_hint"))}
+          </ul>
         )}
       </Card>
 
-      {modal === "skipcash" && sc && <SkipCashModal p={sc} onClose={() => setModal(null)} />}
-      {modal === "cod" && cod && <CODModal p={cod} onClose={() => setModal(null)} />}
+      {open?.gateway && <GatewayModal p={open} onClose={() => setModal(null)} />}
+      {open?.provider === "cod" && <CODModal p={open} onClose={() => setModal(null)} />}
+      {(open?.provider === "bank_transfer" || open?.provider === "manual") && <ManualModal p={open} onClose={() => setModal(null)} />}
     </Page>
   );
 }
@@ -106,32 +133,29 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SkipCashModal({ p, onClose }: { p: Provider; onClose: () => void }) {
-  const { t } = useI18n();
+function GatewayModal({ p, onClose }: { p: Provider; onClose: () => void }) {
+  const { t, locale } = useI18n();
   const { id, summary } = useStore();
   const qc = useQueryClient();
   const toast = useToast();
-  const [f, setF] = useState({ enabled: p.enabled || !p.configured, test_mode: p.test_mode, client_id: "", key_id: "", key_secret: "", webhook_key: "" });
+  const g = p.gateway!;
+  const [f, setF] = useState({ enabled: p.enabled || !p.configured, test_mode: p.test_mode, credentials: {} as Record<string, string> });
   const refresh = () => qc.invalidateQueries({ queryKey: ["store", id, "payments"] });
   const save = useMutation({
-    mutationFn: () => api<Provider>(storePath(id!, "/payments/providers/skipcash"), { method: "PUT", body: { ...f, version: p.version } }),
+    mutationFn: () => api<Provider>(storePath(id!, `/payments/providers/${g.provider}`), { method: "PUT", body: { ...f, version: p.version } }),
     onSuccess: () => { toast(t("common.saved")); refresh(); onClose(); },
   });
   const test = useMutation({
-    mutationFn: () => api(storePath(id!, "/payments/providers/skipcash/test"), { method: "POST" }),
-    onSuccess: () => toast(t("pay.connection_ok")),
+    mutationFn: () => api(storePath(id!, `/payments/providers/${g.provider}/test`), { method: "POST" }),
+    onSuccess: () => toast(t("pay.connection_ok", { name: g.name })),
   });
   const err = save.error;
-  const secret = (k: "client_id" | "key_id" | "key_secret" | "webhook_key", label: Key, hint?: Key) => (
-    <Field label={t(label)} hint={hint && t(hint)} error={fieldError(err, k)}>
-      {/* Not a login form: keep password managers from filling or saving these. */}
-      <Input dir="ltr" type={k === "key_secret" || k === "webhook_key" ? "password" : "text"} name={`skipcash_${k}`}
-        autoComplete={k === "key_secret" || k === "webhook_key" ? "new-password" : "off"} data-1p-ignore data-lpignore="true" value={f[k]}
-        placeholder={p.credentials[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
-    </Field>
-  );
+  const cur = summary.data?.currency ?? "";
+  const regions = new Intl.DisplayNames([locale], { type: "region" });
+  const hint = (k: string) => (FIELD_HINTS.has(k) ? t(`pay.field.${k}_hint` as Key) : undefined);
+  const steps = t(`pay.gw.${g.provider}.steps` as Key).split("\n");
   return (
-    <Modal open variant="sheet" title={p.configured ? t("pay.skipcash_manage") : t("pay.skipcash_activate")} onClose={onClose}
+    <Modal open variant="sheet" title={p.configured ? t("pay.manage_title", { name: g.name }) : t("pay.activate_title", { name: g.name })} onClose={onClose}
       footer={<>
         {p.configured && <Button className="me-auto" loading={test.isPending} onClick={() => test.mutate()}>{t("pay.test_connection")}</Button>}
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -139,28 +163,54 @@ function SkipCashModal({ p, onClose }: { p: Provider; onClose: () => void }) {
       </>}>
       {err && !(err instanceof ApiError && err.errors.length) && <Banner tone="critical">{err.message}</Banner>}
       {test.error && <Banner tone="critical">{test.error.message}</Banner>}
-      {summary.data?.currency !== "QAR" && <Banner tone="warning">{t("pay.skipcash_qar")}</Banner>}
-      <p className="text-sm text-stone-600">{t("pay.skipcash_intro")}</p>
+      {!p.available && <Banner tone="warning">{t("pay.only_currencies", { name: g.name, list: g.currencies.join(", "), cur })}</Banner>}
+
+      <section className="rounded-lg border border-line bg-subtle/50 p-4">
+        <h3 className="text-sm font-semibold text-ink">{t("pay.how_to", { name: g.name })}</h3>
+        <ol className="mt-2 list-decimal space-y-1.5 ps-5 text-sm text-ink-muted marker:text-ink-muted">
+          {steps.map((s, i) => <li key={i}>{s}</li>)}
+        </ol>
+        <div className="mt-3 flex flex-wrap gap-4 text-sm">
+          <a className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={g.signup_url} target="_blank" rel="noreferrer">{t("pay.signup")}<ExternalLink className="size-3.5" /></a>
+          <a className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={g.docs_url} target="_blank" rel="noreferrer">{t("pay.docs")}<ExternalLink className="size-3.5" /></a>
+        </div>
+      </section>
+
       <div className="grid gap-3 sm:grid-cols-2">
-        {secret("client_id", "pay.client_id")}
-        {secret("key_id", "pay.key_id")}
-        {secret("key_secret", "pay.key_secret", "pay.key_secret_hint")}
-        {secret("webhook_key", "pay.webhook_key", "pay.webhook_key_hint")}
+        {g.fields.map((fd) => (
+          <Field key={fd.key} label={t(`pay.field.${fd.key}` as Key)} optional={!fd.required} hint={hint(fd.key)} error={fieldError(err, fd.key)}>
+            {fd.options ? (
+              <Select value={f.credentials[fd.key] ?? p.credentials[fd.key] ?? ""} onChange={(e) => setF({ ...f, credentials: { ...f.credentials, [fd.key]: e.target.value } })}>
+                <option value="" disabled>{t("pay.choose_country")}</option>
+                {fd.options.map((o) => <option key={o} value={o}>{regions.of(o) ?? o}</option>)}
+              </Select>
+            ) : (
+              // Not a login form: keep password managers from filling or saving these.
+              <Input dir="ltr" type={fd.secret ? "password" : "text"} name={`${g.provider}_${fd.key}`} autoComplete={fd.secret ? "new-password" : "off"}
+                data-1p-ignore data-lpignore="true" value={f.credentials[fd.key] ?? ""} placeholder={p.credentials[fd.key] || ""}
+                onChange={(e) => setF({ ...f, credentials: { ...f.credentials, [fd.key]: e.target.value } })} />
+            )}
+          </Field>
+        ))}
       </div>
-      {p.configured && <p className="text-xs text-stone-500">{t("pay.blank_keeps")}</p>}
-      <div className="space-y-3 rounded-lg border border-stone-200 bg-white p-3">
-        <div className="text-sm font-medium">{t("pay.portal_setup")}</div>
-        <p className="text-xs text-stone-600">{t("pay.portal_setup_hint")}</p>
-        {p.return_url && <CopyField label={t("pay.return_url")} value={p.return_url} />}
-        {p.webhook_url && <CopyField label={t("pay.webhook_url")} value={p.webhook_url} />}
-      </div>
+      {p.configured && <p className="text-xs text-ink-muted">{t("pay.blank_keeps")}</p>}
+
+      {(p.return_url || p.webhook_url) && (
+        <div className="space-y-3 rounded-lg border border-line bg-white p-3">
+          <div className="text-sm font-medium">{t("pay.portal_setup", { name: g.name })}</div>
+          <p className="text-xs text-ink-muted">{t("pay.portal_setup_hint")}</p>
+          {p.return_url && <CopyField label={t("pay.return_url")} value={p.return_url} />}
+          {p.webhook_url && <CopyField label={t("pay.webhook_url")} value={p.webhook_url} />}
+        </div>
+      )}
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5" checked={f.test_mode} disabled={summary.data?.is_development} onChange={(e) => setF({ ...f, test_mode: e.target.checked })} />
-        <span><span className="font-medium">{t("pay.test_mode_label")}</span><span className="block text-stone-600">{t("pay.test_mode_hint")}</span></span>
+        <span><span className="font-medium">{t("pay.test_mode_label")}</span><span className="block text-ink-muted">{t("pay.test_mode_hint")}</span></span>
       </label>
       <label className="flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
-        <span><span className="font-medium">{t("pay.enable_skipcash")}</span><span className="block text-stone-600">{t("pay.enable_skipcash_hint")}</span></span>
+        <span><span className="font-medium">{t("pay.enable", { name: g.name })}</span>
+          <span className="block text-ink-muted">{g.kind === "pay_later" ? t("pay.enable_later_hint", { name: g.name }) : t("pay.enable_cards_hint", { name: g.name })}</span></span>
       </label>
     </Modal>
   );
@@ -187,7 +237,7 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
         <Button variant="primary" loading={save.isPending} onClick={() => save.mutate(true)}>{p.enabled ? t("common.save") : t("pay.activate")}</Button>
       </>}>
       {err && !(err instanceof ApiError && err.errors.length) && <Banner tone="critical">{err.message}</Banner>}
-      <p className="text-sm text-stone-600">{t("pay.cod_intro")}</p>
+      <p className="text-sm text-ink-muted">{t("pay.cod_intro")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("pay.fee")}>
           <Select value={f.fee_type} onChange={(e) => setF({ ...f, fee_type: e.target.value as COD["fee_type"] })}>
@@ -210,6 +260,41 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
       </div>
       <Field label={t("pay.instructions")} optional hint={t("pay.instructions_hint")} error={fieldError(err, "instructions")}>
         <Textarea rows={2} maxLength={500} value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
+      </Field>
+    </Modal>
+  );
+}
+
+// Bank transfer (account details) and the custom manual method (a name and
+// instructions).
+function ManualModal({ p, onClose }: { p: Provider; onClose: () => void }) {
+  const { t } = useI18n();
+  const { id } = useStore();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const bank = p.provider === "bank_transfer";
+  const [f, setF] = useState({ name: p.manual?.name ?? "", instructions: p.manual?.instructions ?? "" });
+  const save = useMutation({
+    mutationFn: (enabled: boolean) => api<Provider>(storePath(id!, `/payments/providers/${p.provider}`), { method: "PUT", body: { ...f, enabled, version: p.version } }),
+    onSuccess: () => { toast(t("common.saved")); qc.invalidateQueries({ queryKey: ["store", id, "payments"] }); onClose(); },
+  });
+  const err = save.error;
+  return (
+    <Modal open variant="sheet" title={bank ? t("pay.bank") : t("pay.custom")} onClose={onClose}
+      footer={<>
+        {p.enabled && <Button variant="critical" className="me-auto" loading={save.isPending} onClick={() => save.mutate(false)}>{t("pay.deactivate")}</Button>}
+        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="primary" loading={save.isPending} onClick={() => save.mutate(true)}>{p.enabled ? t("common.save") : t("pay.activate")}</Button>
+      </>}>
+      {err && !(err instanceof ApiError && err.errors.length) && <Banner tone="critical">{err.message}</Banner>}
+      <p className="text-sm text-ink-muted">{bank ? t("pay.bank_intro") : t("pay.custom_intro")}</p>
+      {!bank && (
+        <Field label={t("pay.custom_name")} hint={t("pay.custom_name_hint")} error={fieldError(err, "name")}>
+          <Input maxLength={60} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        </Field>
+      )}
+      <Field label={bank ? t("pay.bank_details") : t("pay.instructions")} hint={bank ? t("pay.bank_details_hint") : undefined} optional={!bank} error={fieldError(err, "instructions")}>
+        <Textarea rows={bank ? 5 : 3} maxLength={1000} value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
       </Field>
     </Modal>
   );

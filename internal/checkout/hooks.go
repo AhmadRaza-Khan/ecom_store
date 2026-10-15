@@ -48,6 +48,25 @@ type PaymentRequest struct {
 	FirstName, LastName string
 	Street, City, State string
 	Country, Zip        string
+	// What's bought (pay-later providers check the basket), in minor units.
+	Locale                          string
+	Lines                           []PaymentLine
+	Shipping, Tax, Discount, Tipped int64
+	ShipTo                          *PaymentAddress
+}
+
+type PaymentLine struct {
+	Title     string
+	SKU       string
+	Quantity  int64
+	UnitPrice int64
+	Total     int64 // after discounts
+}
+
+type PaymentAddress struct {
+	FirstName, LastName, Phone string
+	Street, City, Region       string
+	Country, Zip               string
 }
 
 type PaymentStart struct {

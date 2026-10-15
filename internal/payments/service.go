@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -43,13 +44,16 @@ type Service struct {
 	keyring  crypto.Keyring
 	checkout *checkout.Service
 	stores   *tenancy.Resolver
-	skipcash *SkipCash
+	gateways map[string]Gateway
 	log      *slog.Logger
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, pool *pgxpool.Pool, kr crypto.Keyring, co *checkout.Service, stores *tenancy.Resolver,
 	log *slog.Logger) *Service {
-	s := &Service{cfg: cfg, tdb: tdb, pool: pool, keyring: kr, checkout: co, stores: stores, skipcash: NewSkipCash(), log: log}
+	s := &Service{cfg: cfg, tdb: tdb, pool: pool, keyring: kr, checkout: co, stores: stores, log: log, gateways: map[string]Gateway{
+		ProviderSkipCash: NewSkipCash(), ProviderSadad: NewSadad(), ProviderTap: NewTap(), ProviderMyFatoorah: NewMyFatoorah(),
+		ProviderPayLater: NewPayLater(), ProviderTabby: NewTabby(), ProviderTamara: NewTamara(),
+	}}
 	co.SetPayments(s)
 	return s
 }
@@ -57,8 +61,11 @@ func NewService(cfg Config, tdb *db.TenantDB, pool *pgxpool.Pool, kr crypto.Keyr
 // Log is the service logger (jobs share it).
 func (s *Service) Log() *slog.Logger { return s.log }
 
-// SetSkipCash swaps the SkipCash client (tests point it at a fake server).
-func (s *Service) SetSkipCash(g *SkipCash) { s.skipcash = g }
+// SetGateway swaps a provider's client (tests point it at a fake server).
+func (s *Service) SetGateway(provider string, g Gateway) { s.gateways[provider] = g }
+
+// SetSkipCash swaps the SkipCash client.
+func (s *Service) SetSkipCash(g *SkipCash) { s.SetGateway(ProviderSkipCash, g) }
 
 func current(ctx context.Context) tenancy.StoreContext {
 	sc, _ := tenancy.FromContext(ctx)
@@ -87,9 +94,24 @@ func fieldErr(field, code, msg string) error {
 }
 
 const (
-	ProviderSkipCash = "skipcash"
-	ProviderCOD      = "cod"
+	ProviderSkipCash   = "skipcash"
+	ProviderSadad      = "sadad"
+	ProviderTap        = "tap"
+	ProviderMyFatoorah = "myfatoorah"
+	ProviderPayLater   = "paylater"
+	ProviderTabby      = "tabby"
+	ProviderTamara     = "tamara"
+	ProviderCOD        = "cod"
+	ProviderBank       = "bank_transfer"
+	ProviderManual     = "manual"
 )
+
+// gatewayOrder is Settings > Payments' order: Qatar's providers first.
+var gatewayOrder = []string{ProviderSkipCash, ProviderSadad, ProviderMyFatoorah, ProviderTap, ProviderPayLater, ProviderTabby, ProviderTamara}
+
+// manualProviders take no money online: the order is placed with payment
+// pending and marked paid by the merchant (13).
+var manualProviders = []string{ProviderCOD, ProviderBank, ProviderManual}
 
 // ---------- providers ----------
 
@@ -126,17 +148,25 @@ func credsAAD(storeID uuid.UUID, provider string) []byte {
 	return []byte("payment_credentials:" + storeID.String() + ":" + provider)
 }
 
-func (s *Service) skipCashCreds(storeID uuid.UUID, p provider) (SkipCashCredentials, error) {
-	var c SkipCashCredentials
+// creds decrypts a provider's credentials (with the store's currency added).
+func (s *Service) creds(ctx context.Context, storeID uuid.UUID, p provider) (Creds, error) {
+	c := Creds{}
 	if len(p.credsEnc) == 0 {
-		return c, errs.Invalid("not_configured", "SkipCash isn't set up.")
+		return c, errs.Invalid("not_configured", "This payment provider isn't set up.")
 	}
-	raw, err := s.keyring.Decrypt(p.credsEnc, credsAAD(storeID, ProviderSkipCash))
+	raw, err := s.keyring.Decrypt(p.credsEnc, credsAAD(storeID, p.Provider))
 	if err != nil {
 		return c, err
 	}
-	return c, json.Unmarshal(raw, &c)
+	if err := json.Unmarshal(raw, &c); err != nil {
+		return c, err
+	}
+	c[storeCurrency] = current(ctx).Currency
+	return c, nil
 }
+
+// inTestMode: development stores never take real payments.
+func inTestMode(ctx context.Context, p provider) bool { return p.TestMode || current(ctx).Development }
 
 // mask shows the end of a secret: "••••a1b2".
 func mask(v string) string {
@@ -160,38 +190,70 @@ type CODSettings struct {
 	Instructions string `json:"instructions"`
 }
 
+// ManualSettings: bank transfer (the account details) and a custom manual
+// method (its name and instructions), shown at checkout and on the order
+// confirmation (specs 12 §3).
+type ManualSettings struct {
+	Name         string `json:"name,omitempty"`
+	Instructions string `json:"instructions"`
+}
+
 type ProviderView struct {
 	Provider    string            `json:"provider"`
 	Enabled     bool              `json:"enabled"`
 	TestMode    bool              `json:"test_mode"`
 	Configured  bool              `json:"configured"`
-	Credentials map[string]string `json:"credentials"` // masked
+	Available   bool              `json:"available"`   // takes the store's currency
+	Credentials map[string]string `json:"credentials"` // secrets masked
+	Gateway     *GatewayInfo      `json:"gateway,omitempty"`
 	COD         *CODSettings      `json:"cod,omitempty"`
-	ReturnURL   string            `json:"return_url,omitempty"`  // to paste into the SkipCash portal
+	Manual      *ManualSettings   `json:"manual,omitempty"`
+	ReturnURL   string            `json:"return_url,omitempty"`  // to paste into the provider's portal
 	WebhookURL  string            `json:"webhook_url,omitempty"` // likewise
 	Currencies  []string          `json:"currencies"`
 	Version     int32             `json:"version"`
 }
 
+func (s *Service) returnURL(ctx context.Context, provider string) string {
+	if s.cfg.StorefrontURL == nil {
+		return ""
+	}
+	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/") + "/payments/" + provider + "/return"
+}
+
+func (s *Service) webhookURL(ctx context.Context, provider string) string {
+	return strings.TrimRight(s.cfg.APIURL, "/") + "/hooks/payments/" + provider + "/" + current(ctx).ID.String()
+}
+
 func (s *Service) view(ctx context.Context, name string, p provider) ProviderView {
-	v := ProviderView{Provider: name, Enabled: p.Enabled, TestMode: p.TestMode, Credentials: p.Hint, Version: p.Version}
+	v := ProviderView{Provider: name, Enabled: p.Enabled, TestMode: p.TestMode, Credentials: p.Hint, Version: p.Version, Currencies: []string{}, Available: true}
 	if v.Credentials == nil {
 		v.Credentials = map[string]string{}
 	}
-	switch name {
-	case ProviderSkipCash:
+	if g, ok := s.gateways[name]; ok {
+		info := g.Info()
+		v.Gateway = &info
 		v.Configured = len(p.credsEnc) > 0
-		v.Currencies = []string{"QAR"}
-		if s.cfg.StorefrontURL != nil {
-			v.ReturnURL = s.cfg.StorefrontURL(current(ctx).Handle) + "/payments/skipcash/return"
+		v.Currencies = info.Currencies
+		v.Available = slices.Contains(info.Currencies, current(ctx).Currency)
+		if info.ReturnURL {
+			v.ReturnURL = s.returnURL(ctx, name)
 		}
-		v.WebhookURL = strings.TrimRight(s.cfg.APIURL, "/") + "/hooks/payments/skipcash/" + current(ctx).ID.String()
+		if info.Webhook {
+			v.WebhookURL = s.webhookURL(ctx, name)
+		}
+		return v
+	}
+	v.Configured = true
+	switch name {
 	case ProviderCOD:
-		v.Configured = true
-		v.Currencies = []string{}
 		c := CODSettings{FeeType: "none"}
 		_ = json.Unmarshal(p.Settings, &c)
 		v.COD = &c
+	case ProviderBank, ProviderManual:
+		m := ManualSettings{}
+		_ = json.Unmarshal(p.Settings, &m)
+		v.Manual = &m
 	}
 	return v
 }
@@ -207,7 +269,7 @@ func (s *Service) Providers(ctx context.Context) ([]ProviderView, error) {
 		if err != nil {
 			return err
 		}
-		for _, name := range []string{ProviderSkipCash, ProviderCOD} {
+		for _, name := range append(slices.Clone(gatewayOrder), manualProviders...) {
 			p, ok := ps[name]
 			if !ok {
 				p = provider{Provider: name, TestMode: true}
@@ -222,22 +284,27 @@ func (s *Service) Providers(ctx context.Context) ([]ProviderView, error) {
 	return out, err
 }
 
-type SkipCashInput struct {
-	Enabled    bool    `json:"enabled"`
-	TestMode   bool    `json:"test_mode"`
-	ClientID   *string `json:"client_id"` // nil or "" keeps the stored value
-	KeyID      *string `json:"key_id"`
-	KeySecret  *string `json:"key_secret"`
-	WebhookKey *string `json:"webhook_key"`
-	Version    int32   `json:"version"`
+// GatewayInput turns a provider on or off and sets its credentials. Blank
+// or missing credentials keep what is stored.
+type GatewayInput struct {
+	Enabled     bool              `json:"enabled"`
+	TestMode    bool              `json:"test_mode"`
+	Credentials map[string]string `json:"credentials"`
+	Version     int32             `json:"version"`
 }
 
-// UpdateSkipCash saves credentials (encrypted) and the switches. Turning it
-// on requires credentials that SkipCash accepts.
-func (s *Service) UpdateSkipCash(ctx context.Context, in SkipCashInput) (ProviderView, error) {
+// UpdateGateway saves credentials (encrypted) and the switches. Turning a
+// provider on needs every required credential and the store's currency;
+// one card provider is active at a time (as on Shopify).
+func (s *Service) UpdateGateway(ctx context.Context, name string, in GatewayInput) (ProviderView, error) {
 	if err := authz.Require(ctx, authz.SettingsPayments); err != nil {
 		return ProviderView{}, err
 	}
+	g, ok := s.gateways[name]
+	if !ok {
+		return ProviderView{}, errs.NotFound("provider_not_found", "Payment provider not found.")
+	}
+	info := g.Info()
 	sc := current(ctx)
 	if sc.Development {
 		in.TestMode = true
@@ -248,98 +315,179 @@ func (s *Service) UpdateSkipCash(ctx context.Context, in SkipCashInput) (Provide
 		if err != nil {
 			return err
 		}
-		cur, exists := ps[ProviderSkipCash]
+		cur, exists := ps[name]
 		if exists && in.Version != cur.Version {
 			return errs.Conflict("version_conflict", "This was changed by someone else. Reload to see their changes.")
 		}
-		var creds SkipCashCredentials
+		creds := Creds{}
 		if exists && len(cur.credsEnc) > 0 {
-			if creds, err = s.skipCashCreds(sc.ID, cur); err != nil {
+			if creds, err = s.creds(ctx, sc.ID, cur); err != nil {
 				return err
 			}
+			delete(creds, storeCurrency)
 		}
-		for _, f := range []struct {
-			in  *string
-			dst *string
-		}{{in.ClientID, &creds.ClientID}, {in.KeyID, &creds.KeyID}, {in.KeySecret, &creds.KeySecret}, {in.WebhookKey, &creds.WebhookKey}} {
-			if f.in != nil && strings.TrimSpace(*f.in) != "" {
-				*f.dst = strings.TrimSpace(*f.in)
+		changed := []string{}
+		for _, f := range info.Fields {
+			v := strings.TrimSpace(in.Credentials[f.Key])
+			if v == "" {
+				continue
 			}
+			if len(f.Options) > 0 && !slices.Contains(f.Options, v) {
+				return fieldErr(f.Key, "invalid", "Choose one of the options.")
+			}
+			if utf8.RuneCountInString(v) > 500 {
+				return fieldErr(f.Key, "too_long", "This value is too long.")
+			}
+			creds[f.Key] = v
+			changed = append(changed, f.Key)
 		}
 		if in.Enabled {
-			switch {
-			case creds.ClientID == "":
-				return fieldErr("client_id", "required", "Enter the Client ID from your SkipCash portal.")
-			case creds.KeyID == "":
-				return fieldErr("key_id", "required", "Enter the Key ID from your SkipCash portal.")
-			case creds.KeySecret == "":
-				return fieldErr("key_secret", "required", "Enter the Key secret from your SkipCash portal.")
-			case creds.ClientID == creds.KeyID:
-				return fieldErr("client_id", "is_key_id", "This is the Key ID. Enter the Client ID from your SkipCash portal.")
-			case creds.KeySecret == creds.WebhookKey:
-				return fieldErr("key_secret", "is_webhook_key", "This is the webhook key. Enter the Key secret, the long value next to the Key ID in your SkipCash portal.")
-			case sc.Currency != "QAR":
-				return errs.Invalid("currency_unsupported", "SkipCash only takes payments in QAR.")
+			for _, f := range info.Fields {
+				if f.Required && creds[f.Key] == "" {
+					return fieldErr(f.Key, "required", "Enter this from your "+info.Name+" account.")
+				}
 			}
+			if !slices.Contains(info.Currencies, sc.Currency) {
+				return errs.Invalid("currency_unsupported", info.Name+" takes payments in "+strings.Join(info.Currencies, ", ")+", not "+sc.Currency+".")
+			}
+			if info.Kind == "cards" {
+				for _, other := range gatewayOrder {
+					if o, ok := ps[other]; ok && other != name && o.Enabled && s.gateways[other].Info().Kind == "cards" {
+						return errs.Conflict("card_provider_active", "Only one card payment provider can be active. Turn off "+
+							s.gateways[other].Info().Name+" first.")
+					}
+				}
+			}
+		}
+		if err := g.Check(creds, in.TestMode); err != nil {
+			return err
 		}
 		raw, _ := json.Marshal(creds)
-		enc, err := s.keyring.Encrypt(raw, credsAAD(sc.ID, ProviderSkipCash))
+		enc, err := s.keyring.Encrypt(raw, credsAAD(sc.ID, name))
 		if err != nil {
 			return err
 		}
-		hint, _ := json.Marshal(map[string]string{"client_id": mask(creds.ClientID), "key_id": mask(creds.KeyID),
-			"key_secret": mask(creds.KeySecret), "webhook_key": mask(creds.WebhookKey)})
-		if _, err := tx.Exec(ctx, `INSERT INTO payment_providers (store_id, provider, enabled, test_mode, credentials_enc, credentials_hint)
-			VALUES ($1, 'skipcash', $2, $3, $4, $5)
-			ON CONFLICT (store_id, provider) DO UPDATE SET enabled = $2, test_mode = $3, credentials_enc = $4, credentials_hint = $5,
-			  version = payment_providers.version + 1`, sc.ID, in.Enabled, in.TestMode, enc, hint); err != nil {
-			return err
-		}
-		ps, err = loadProviders(ctx, tx)
-		if err != nil {
-			return err
-		}
-		out = s.view(ctx, ProviderSkipCash, ps[ProviderSkipCash])
-		// Never the secrets themselves: which ones changed, and the switches.
-		changed := []string{}
-		for k, v := range map[string]*string{"client_id": in.ClientID, "key_id": in.KeyID, "key_secret": in.KeySecret, "webhook_key": in.WebhookKey} {
-			if v != nil && strings.TrimSpace(*v) != "" {
-				changed = append(changed, k)
+		hints := map[string]string{}
+		for _, f := range info.Fields {
+			if f.Secret {
+				hints[f.Key] = mask(creds[f.Key])
+			} else {
+				hints[f.Key] = creds[f.Key]
 			}
 		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "payment_provider.updated", ResourceType: "payment_provider", ResourceID: ProviderSkipCash,
+		hint, _ := json.Marshal(hints)
+		if _, err := tx.Exec(ctx, `INSERT INTO payment_providers (store_id, provider, enabled, test_mode, credentials_enc, credentials_hint)
+			VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (store_id, provider) DO UPDATE SET enabled = $3, test_mode = $4, credentials_enc = $5, credentials_hint = $6,
+			  version = payment_providers.version + 1`, sc.ID, name, in.Enabled, in.TestMode, enc, hint); err != nil {
+			return err
+		}
+		if ps, err = loadProviders(ctx, tx); err != nil {
+			return err
+		}
+		out = s.view(ctx, name, ps[name])
+		// Never the secrets themselves: which ones changed, and the switches.
+		return audit.Write(ctx, tx, audit.Entry{Action: "payment_provider.updated", ResourceType: "payment_provider", ResourceID: name,
 			Metadata: map[string]any{"enabled": in.Enabled, "test_mode": in.TestMode, "credentials_changed": changed}})
 	})
 	return out, err
 }
 
-// TestSkipCash checks the stored credentials with SkipCash.
-func (s *Service) TestSkipCash(ctx context.Context) error {
+// TestGateway checks the stored credentials with the provider.
+func (s *Service) TestGateway(ctx context.Context, name string) error {
 	if err := authz.Require(ctx, authz.SettingsPayments); err != nil {
 		return err
 	}
-	var creds SkipCashCredentials
+	g, ok := s.gateways[name]
+	if !ok {
+		return errs.NotFound("provider_not_found", "Payment provider not found.")
+	}
+	var creds Creds
 	var test bool
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		ps, err := loadProviders(ctx, tx)
 		if err != nil {
 			return err
 		}
-		p, ok := ps[ProviderSkipCash]
-		if !ok {
-			return errs.Invalid("not_configured", "Save your SkipCash credentials first.")
+		p, ok := ps[name]
+		if !ok || len(p.credsEnc) == 0 {
+			return errs.Invalid("not_configured", "Save your "+g.Info().Name+" credentials first.")
 		}
-		test = p.TestMode || current(ctx).Development
-		creds, err = s.skipCashCreds(current(ctx).ID, p)
+		test = inTestMode(ctx, p)
+		creds, err = s.creds(ctx, current(ctx).ID, p)
 		return err
 	})
 	if err != nil {
 		return err
 	}
-	if err := s.skipcash.TestConnection(ctx, creds, test); err != nil {
-		return errs.Invalid("connection_failed", "SkipCash didn't accept these credentials: "+err.Error())
+	if err := g.TestConnection(ctx, creds, test); err != nil {
+		var ge *GatewayError
+		if errors.As(err, &ge) {
+			return errs.Invalid("connection_failed", g.Info().Name+" didn't accept these credentials: "+ge.Message)
+		}
+		var fe *errs.Error
+		if errors.As(err, &fe) {
+			return err
+		}
+		return errs.Invalid("connection_failed", "Couldn't reach "+g.Info().Name+". Try again in a minute.")
 	}
 	return nil
+}
+
+// TestSkipCash checks SkipCash's stored credentials.
+func (s *Service) TestSkipCash(ctx context.Context) error {
+	return s.TestGateway(ctx, ProviderSkipCash)
+}
+
+type ManualInput struct {
+	Enabled bool `json:"enabled"`
+	ManualSettings
+	Version int32 `json:"version"`
+}
+
+// UpdateManual saves bank transfer or the custom manual method.
+func (s *Service) UpdateManual(ctx context.Context, name string, in ManualInput) (ProviderView, error) {
+	if err := authz.Require(ctx, authz.SettingsPayments); err != nil {
+		return ProviderView{}, err
+	}
+	in.Name, in.Instructions = strings.TrimSpace(in.Name), strings.TrimSpace(in.Instructions)
+	if name == ProviderBank {
+		in.Name = ""
+		if in.Enabled && in.Instructions == "" {
+			return ProviderView{}, fieldErr("instructions", "required", "Enter the bank account customers transfer to.")
+		}
+	} else if in.Enabled && in.Name == "" {
+		return ProviderView{}, fieldErr("name", "required", "Name the payment method, like \"Pay at the store\".")
+	}
+	if utf8.RuneCountInString(in.Name) > 60 {
+		return ProviderView{}, fieldErr("name", "too_long", "Keep the name under 60 characters.")
+	}
+	if utf8.RuneCountInString(in.Instructions) > 1000 {
+		return ProviderView{}, fieldErr("instructions", "too_long", "Keep instructions under 1,000 characters.")
+	}
+	var out ProviderView
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		ps, err := loadProviders(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if p, ok := ps[name]; ok && p.Version != in.Version {
+			return errs.Conflict("version_conflict", "This was changed by someone else. Reload to see their changes.")
+		}
+		settings, _ := json.Marshal(in.ManualSettings)
+		if _, err := tx.Exec(ctx, `INSERT INTO payment_providers (store_id, provider, enabled, test_mode, settings) VALUES ($1, $2, $3, false, $4)
+			ON CONFLICT (store_id, provider) DO UPDATE SET enabled = $3, settings = $4, version = payment_providers.version + 1`,
+			tx.StoreID(), name, in.Enabled, settings); err != nil {
+			return err
+		}
+		if ps, err = loadProviders(ctx, tx); err != nil {
+			return err
+		}
+		out = s.view(ctx, name, ps[name])
+		return audit.Write(ctx, tx, audit.Entry{Action: "payment_provider.updated", ResourceType: "payment_provider", ResourceID: name,
+			Metadata: map[string]any{"enabled": in.Enabled, "name": in.Name}})
+	})
+	return out, err
 }
 
 type CODInput struct {

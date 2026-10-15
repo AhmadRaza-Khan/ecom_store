@@ -24,6 +24,7 @@ h1 { font-size: 24px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 8px;
 h2 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 12px; }
 h3 { font-size: 14px; font-weight: 600; margin: 20px 0 10px; }
 .muted { color: var(--muted); }
+.preline { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
 .small { font-size: 12.5px; }
 .center { text-align: center; }
 [hidden] { display: none !important; }

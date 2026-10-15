@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html/template"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -26,10 +28,9 @@ import (
 // a recent sign-in (step-up, specs 03 §4); reading is checked in the service.
 func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Get("/payments/providers", authz.Decl{AnyMember: true}, s.httpProviders)
-	rt.Put("/payments/providers/skipcash", authz.Decl{Permission: authz.SettingsPayments}, s.httpUpdateSkipCash)
-	rt.Post("/payments/providers/skipcash/test", authz.Decl{Permission: authz.SettingsPayments, NoAudit: true, Why: "read-only connection check"},
-		s.httpTestSkipCash)
-	rt.Put("/payments/providers/cod", authz.Decl{Permission: authz.SettingsPayments}, s.httpUpdateCOD)
+	rt.Put("/payments/providers/{provider}", authz.Decl{Permission: authz.SettingsPayments}, s.httpUpdateProvider)
+	rt.Post("/payments/providers/{provider}/test", authz.Decl{Permission: authz.SettingsPayments, NoAudit: true, Why: "read-only connection check"},
+		s.httpTestProvider)
 }
 
 func (s *Service) httpProviders(w http.ResponseWriter, r *http.Request) {
@@ -41,13 +42,47 @@ func (s *Service) httpProviders(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out})
 }
 
-func (s *Service) httpUpdateSkipCash(w http.ResponseWriter, r *http.Request) {
-	var in SkipCashInput
-	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
-		httpx.WriteError(w, r, err)
-		return
+func (s *Service) httpUpdateProvider(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "provider")
+	var out ProviderView
+	var err error
+	switch name {
+	case ProviderCOD:
+		var in CODInput
+		if err = httpx.DecodeJSON(w, r, &in, 16<<10); err == nil {
+			out, err = s.UpdateCOD(r.Context(), in)
+		}
+	case ProviderBank, ProviderManual:
+		var in ManualInput
+		if err = httpx.DecodeJSON(w, r, &in, 16<<10); err == nil {
+			out, err = s.UpdateManual(r.Context(), name, in)
+		}
+	default:
+		// {enabled, test_mode, version, credentials: {…}}; a credential may
+		// also come at the top level ({"client_id": …}).
+		var raw map[string]json.RawMessage
+		if err = httpx.DecodeJSON(w, r, &raw, 16<<10); err == nil {
+			in := GatewayInput{Credentials: map[string]string{}}
+			for k, v := range raw {
+				switch k {
+				case "enabled":
+					_ = json.Unmarshal(v, &in.Enabled)
+				case "test_mode":
+					_ = json.Unmarshal(v, &in.TestMode)
+				case "version":
+					_ = json.Unmarshal(v, &in.Version)
+				case "credentials":
+					_ = json.Unmarshal(v, &in.Credentials)
+				default:
+					var str string
+					if json.Unmarshal(v, &str) == nil && in.Credentials[k] == "" {
+						in.Credentials[k] = str
+					}
+				}
+			}
+			out, err = s.UpdateGateway(r.Context(), name, in)
+		}
 	}
-	out, err := s.UpdateSkipCash(r.Context(), in)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -55,74 +90,168 @@ func (s *Service) httpUpdateSkipCash(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, out)
 }
 
-func (s *Service) httpTestSkipCash(w http.ResponseWriter, r *http.Request) {
-	if err := s.TestSkipCash(r.Context()); err != nil {
+func (s *Service) httpTestProvider(w http.ResponseWriter, r *http.Request) {
+	if err := s.TestGateway(r.Context(), chi.URLParam(r, "provider")); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-func (s *Service) httpUpdateCOD(w http.ResponseWriter, r *http.Request) {
-	var in CODInput
-	if err := httpx.DecodeJSON(w, r, &in, 16<<10); err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	out, err := s.UpdateCOD(r.Context(), in)
-	if err != nil {
-		httpx.WriteError(w, r, err)
-		return
-	}
-	httpx.WriteJSON(w, http.StatusOK, out)
-}
-
 // ---------- the buyer's return (store domain) ----------
 
-// StorefrontRoutes mounts the SkipCash return URL. The merchant sets it in
-// the SkipCash portal; SkipCash appends ?id={payment id}. Only the id is
-// used: the status in the URL can be altered by the shopper.
+// StorefrontRoutes mounts the providers' return URLs and the page that
+// posts Sadad's signed form.
 func (s *Service) StorefrontRoutes(r chi.Router) {
-	r.Get("/payments/skipcash/return", s.httpSkipCashReturn)
+	r.Get("/payments/{provider}/return", s.httpReturn)
+	r.Post("/payments/{provider}/return", s.httpReturn) // Sadad posts its signed result
+	r.Get("/payments/{provider}/pay/{attempt}", s.httpPayForm)
 }
 
-func (s *Service) httpSkipCashReturn(w http.ResponseWriter, r *http.Request) {
-	ref := r.URL.Query().Get("id")
-	if _, err := uuid.Parse(ref); err != nil {
+// httpReturn: the buyer is back from the provider. What the URL says about
+// the payment is never trusted: the provider is asked (or its signed post
+// is checked).
+func (s *Service) httpReturn(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "provider")
+	g, ok := s.gateways[name]
+	if !ok {
 		http.Redirect(w, r, "/cart", http.StatusSeeOther)
 		return
 	}
-	token, state, err := s.Confirm(r.Context(), current(r.Context()).ID, ref)
+	ctx := r.Context()
+	storeID := current(ctx).ID
+	w.Header().Set("Cache-Control", "no-store")
+	var ref string
+	var verified *StatusResult
+	if rt, ok := g.(returner); ok {
+		ref, verified = rt.ReturnRef(r, func() (Creds, bool) {
+			var c Creds
+			err := s.inStore(ctx, func(tx db.TenantTx) error {
+				ps, err := loadProviders(ctx, tx)
+				if err != nil {
+					return err
+				}
+				c, err = s.creds(ctx, storeID, ps[name])
+				return err
+			})
+			return c, err == nil
+		})
+	}
+	attempt, _ := uuid.Parse(r.URL.Query().Get("attempt"))
+	if r.URL.Query().Get("cancel") == "1" && attempt != uuid.Nil && ref == "" {
+		token, err := s.Cancelled(ctx, storeID, name, attempt)
+		if err != nil || token == "" {
+			http.Redirect(w, r, "/cart", http.StatusSeeOther)
+			return
+		}
+		http.Redirect(w, r, "/checkouts/"+token+"?payment=failed", http.StatusSeeOther) //nolint:gosec // token comes from our payment attempt
+		return
+	}
+	if ref == "" && attempt != uuid.Nil { // no reference on the way back: the attempt has it
+		_ = s.inStore(ctx, func(tx db.TenantTx) error {
+			a, err := findAttempt(ctx, tx, `provider = $1 AND id = $2`, name, attempt)
+			ref = a.Ref
+			return err
+		})
+	}
+	if ref == "" {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	token, state, err := s.Confirm(ctx, storeID, name, ref, verified)
 	if token == "" {
 		if err != nil {
-			s.log.WarnContext(r.Context(), "skipcash return", "error", err)
+			s.log.WarnContext(ctx, "payment return", "provider", name, "error", err)
 		}
 		http.Redirect(w, r, "/cart", http.StatusSeeOther)
 		return
 	}
-	w.Header().Set("Cache-Control", "no-store")
 	switch {
 	case err == nil && state == "paid":
 		http.Redirect(w, r, "/checkouts/"+token+"/thank-you", http.StatusSeeOther) //nolint:gosec // token comes from our payment attempt
 	case err == nil && state == "failed":
 		http.Redirect(w, r, "/checkouts/"+token+"?payment=failed", http.StatusSeeOther) //nolint:gosec // as above
-	default: // still pending (or SkipCash unreachable): the job finishes it
+	default: // still pending (or the provider unreachable): the job finishes it
 		http.Redirect(w, r, "/checkouts/"+token+"?payment=pending", http.StatusSeeOther) //nolint:gosec // as above
 	}
+}
+
+var payFormPage = template.Must(template.New("pay").Parse(`<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Redirecting to payment…</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:90vh;color:#333;margin:0}button{font:inherit;padding:.6em 1.2em}</style>
+</head><body>
+<form id="pay" method="post" action="{{.Action}}">
+{{range $k, $v := .Fields}}<input type="hidden" name="{{$k}}" value="{{$v}}">
+{{end}}<p>Redirecting to the payment page…</p><noscript><button type="submit">Continue to payment</button></noscript>
+</form>
+<script nonce="{{.Nonce}}">document.getElementById("pay").submit()</script>
+</body></html>`))
+
+// httpPayForm posts a provider's signed form (Sadad) from the buyer's
+// browser. Only a pending attempt's form is shown, never twice settled.
+func (s *Service) httpPayForm(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "provider")
+	id, err := uuid.Parse(chi.URLParam(r, "attempt"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	ctx := r.Context()
+	var form PostForm
+	err = s.inStore(ctx, func(tx db.TenantTx) error {
+		var raw []byte
+		var status string
+		if err := tx.QueryRow(ctx, `SELECT status, gateway_session FROM payment_attempts WHERE provider = $1 AND id = $2 AND order_id IS NULL`,
+			name, id).Scan(&status, &raw); err != nil {
+			return err
+		}
+		if status != "pending" {
+			return errs.NotFound("not_found", "Not found.")
+		}
+		var sess struct {
+			Form PostForm `json:"form"`
+		}
+		if err := json.Unmarshal(raw, &sess); err != nil || sess.Form.Action == "" {
+			return errs.NotFound("not_found", "Not found.")
+		}
+		form = sess.Form
+		return nil
+	})
+	if err != nil {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	u, err := url.Parse(form.Action)
+	if err != nil || u.Scheme != "https" {
+		http.NotFound(w, r)
+		return
+	}
+	nonce := ids.New().String()
+	h := w.Header()
+	h.Set("Cache-Control", "no-store")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-"+nonce+"'; form-action https://"+u.Host+
+		"; frame-ancestors 'none'; base-uri 'none'")
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	_ = payFormPage.Execute(w, map[string]any{"Action": form.Action, "Fields": form.Fields, "Nonce": nonce})
 }
 
 // ---------- webhooks (API host) ----------
 
 // WebhookRoutes mounts POST /hooks/payments/{provider}/{store_id}: stored
-// raw first, then the payment is re-checked with the gateway. Always fast,
-// always 200 for well-formed requests (the gateway retries otherwise).
+// raw first, then the payment is re-checked with the provider. Always fast,
+// always 200 for well-formed requests (providers retry otherwise).
 func (s *Service) WebhookRoutes(r chi.Router) {
-	r.Post("/hooks/payments/skipcash/{store_id}", s.httpSkipCashWebhook)
+	r.Post("/hooks/payments/{provider}/{store_id}", s.httpWebhook)
 }
 
-func (s *Service) httpSkipCashWebhook(w http.ResponseWriter, r *http.Request) {
+func (s *Service) httpWebhook(w http.ResponseWriter, r *http.Request) {
+	name := chi.URLParam(r, "provider")
+	g, ok := s.gateways[name]
+	wh, hooks := g.(webhooker)
 	storeID, err := uuid.Parse(chi.URLParam(r, "store_id"))
-	if err != nil {
+	if !ok || !hooks || err != nil {
 		httpx.WriteError(w, r, errs.NotFound("not_found", "Not found."))
 		return
 	}
@@ -131,43 +260,61 @@ func (s *Service) httpSkipCashWebhook(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, errs.Invalid("bad_body", "Unreadable body."))
 		return
 	}
-	var ev SkipCashWebhook
-	if err := json.Unmarshal(raw, &ev); err != nil || ev.PaymentID == "" {
-		httpx.WriteError(w, r, errs.Invalid("bad_body", "Not a SkipCash webhook."))
-		return
-	}
 	ctx := r.Context()
-	sigOK := false
+	var creds Creds
 	_ = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
 		ps, err := loadProviders(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if creds, err := s.skipCashCreds(storeID, ps[ProviderSkipCash]); err == nil {
-			sigOK = ev.Verify(creds.WebhookKey, r.Header.Get("Authorization"))
+		sctx, err := s.forStore(ctx, storeID)
+		if err != nil {
+			return err
 		}
-		return nil
+		creds, err = s.creds(sctx, storeID, ps[name])
+		return err
 	})
-	eventID := ev.PaymentID + ":" + ev.StatusID.String()
+	ev, err := wh.Webhook(creds, r.Header, raw)
+	if err != nil {
+		httpx.WriteError(w, r, errs.Invalid("bad_body", "Not a payment notification."))
+		return
+	}
+	payload := raw
+	if !json.Valid(payload) { // a form post: kept as text
+		payload, _ = json.Marshal(map[string]string{"body": string(raw)})
+	}
 	var logID uuid.UUID
 	err = s.pool.QueryRow(ctx, `INSERT INTO gateway_webhook_events (id, store_id, provider, event_id, signature_ok, payload)
-		VALUES ($1, $2, 'skipcash', $3, $4, $5) ON CONFLICT (provider, event_id) DO NOTHING RETURNING id`,
-		ids.New(), storeID, eventID, sigOK, raw).Scan(&logID)
+		VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (provider, event_id) DO NOTHING RETURNING id`,
+		ids.New(), storeID, name, ev.EventID, ev.SigOK, payload).Scan(&logID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		w.WriteHeader(http.StatusOK) // a duplicate delivery: already handled
+		s.ack(w, name) // a duplicate delivery: already handled
 		return
 	}
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	_, _, cerr := s.Confirm(ctx, storeID, ev.PaymentID)
+	var verified *StatusResult
+	if ev.SigOK {
+		verified = ev.Verified
+	}
+	_, _, cerr := s.Confirm(ctx, storeID, name, ev.Ref, verified)
 	var msg *string
 	if cerr != nil {
 		m := cerr.Error()
 		msg = &m
 	}
 	_, _ = s.pool.Exec(ctx, `UPDATE gateway_webhook_events SET processed_at = now(), error = $2 WHERE id = $1`, logID, msg)
+	s.ack(w, name)
+}
+
+// ack answers a webhook the way the provider expects.
+func (s *Service) ack(w http.ResponseWriter, name string) {
+	if name == ProviderSadad {
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "success"})
+		return
+	}
 	w.WriteHeader(http.StatusOK)
 }
 
@@ -187,26 +334,27 @@ type ReconcileWorker struct {
 }
 
 func (w *ReconcileWorker) Work(ctx context.Context, _ *river.Job[ReconcileArgs]) error {
-	rows, err := w.Pool.Query(ctx, `SELECT store_id, gateway_ref, created_at FROM payment_attempts
-		WHERE status = 'pending' AND method <> 'cod' AND gateway_ref IS NOT NULL AND created_at < now() - interval '2 minutes'
+	rows, err := w.Pool.Query(ctx, `SELECT store_id, provider, gateway_ref, created_at FROM payment_attempts
+		WHERE status = 'pending' AND method IN ('card', 'pay_later') AND gateway_ref IS NOT NULL AND created_at < now() - interval '2 minutes'
 		ORDER BY created_at LIMIT 200`)
 	if err != nil {
 		return err
 	}
 	type pending struct {
-		store uuid.UUID
-		ref   string
-		at    time.Time
+		store    uuid.UUID
+		provider string
+		ref      string
+		at       time.Time
 	}
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (pending, error) {
 		var p pending
-		return p, r.Scan(&p.store, &p.ref, &p.at)
+		return p, r.Scan(&p.store, &p.provider, &p.ref, &p.at)
 	})
 	if err != nil {
 		return err
 	}
 	for _, p := range list {
-		if err := w.Payments.Reconcile(ctx, p.store, p.ref, p.at); err != nil {
+		if err := w.Payments.Reconcile(ctx, p.store, p.provider, p.ref, p.at); err != nil {
 			w.Log.WarnContext(ctx, "payment reconciliation failed", "store_id", p.store, "ref", p.ref, "error", err)
 		}
 	}

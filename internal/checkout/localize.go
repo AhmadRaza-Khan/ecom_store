@@ -88,9 +88,16 @@ func localizeView(ctx context.Context, tx db.TenantTx, v *View) {
 
 // The platform's own payment method names, in the checkout's language.
 var platformPaymentKeys = map[string]string{
-	"Cash on Delivery (COD)": "payment.cod",
-	"Credit / debit card":    "payment.card",
-	"Cash on delivery fee":   "payment.cod_fee",
+	"Cash on Delivery (COD)":  "payment.cod",
+	"Credit / debit card":     "payment.card",
+	"Cash on delivery fee":    "payment.cod_fee",
+	"Bank transfer":           "payment.bank_transfer",
+	"Pay later with PayLater": "payment.paylater",
+	"Pay later with Tabby":    "payment.tabby",
+	"Pay later with Tamara":   "payment.tamara",
+	"Split your purchase into 4 interest-free payments. You'll be redirected to Tabby.":  "payment.tabby_desc",
+	"Split your purchase into interest-free payments. You'll be redirected to Tamara.":   "payment.tamara_desc",
+	"Split your purchase into interest-free payments. You'll be redirected to PayLater.": "payment.paylater_desc",
 }
 
 func platformTitles(locale string, v *View) {
@@ -98,10 +105,17 @@ func platformTitles(locale string, v *View) {
 		if k, ok := platformPaymentKeys[s]; ok {
 			return msgs.T(locale, k)
 		}
+		// "You'll be redirected to SkipCash to pay securely."
+		if name, ok := strings.CutPrefix(s, "You'll be redirected to "); ok {
+			if name, ok = strings.CutSuffix(name, " to pay securely."); ok {
+				return msgs.T(locale, "payment.redirect", "name", name)
+			}
+		}
 		return s
 	}
 	for i := range v.PaymentMethods {
 		v.PaymentMethods[i].Title = tr(v.PaymentMethods[i].Title)
+		v.PaymentMethods[i].Description = tr(v.PaymentMethods[i].Description)
 		v.PaymentMethods[i].FeeTitle = tr(v.PaymentMethods[i].FeeTitle)
 	}
 	v.Pricing.PaymentFeeTitle = tr(v.Pricing.PaymentFeeTitle)

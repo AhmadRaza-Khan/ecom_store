@@ -15,6 +15,10 @@
         <h2>{{.T "thanks.confirmed"}}</h2>
         <p class="muted">{{if .View.Email}}{{.T "thanks.email" "email" .View.Email}}{{else}}{{.T "thanks.sms"}}{{end}}</p>
       </section>
+      {{with .ManualPayment}}<section class="block card">
+        <h2>{{$.T "thanks.pay_instructions" "method" .Title}}</h2>
+        <p class="preline">{{.Description}}</p>
+      </section>{{end}}
       <section class="block card">
         <h2>{{.T "thanks.details"}}</h2>
         <div class="details">

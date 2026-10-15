@@ -177,16 +177,26 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 }
 
 func providerName(method string) string {
+	if n, ok := gatewayNames[method]; ok {
+		return n
+	}
 	switch method {
 	case "cod":
 		return "Cash on Delivery (COD)"
-	case "skipcash":
-		return "SkipCash"
+	case "bank_transfer":
+		return "bank transfer"
 	case "manual":
 		return "a manual payment"
 	}
 	return method
 }
+
+// gatewayNames: providers that took the money online (refunds go back
+// through their portals).
+var gatewayNames = map[string]string{"skipcash": "SkipCash", "sadad": "Sadad", "myfatoorah": "MyFatoorah", "tap": "Tap Payments",
+	"paylater": "PayLater", "tabby": "Tabby", "tamara": "Tamara"}
+
+func gatewayPaid(method string) bool { _, ok := gatewayNames[method]; return ok }
 
 // insertOrder writes the order, its lines, tags, fulfillment orders and
 // timeline; links the customer; counts discount uses; and sends emails.

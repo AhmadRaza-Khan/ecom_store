@@ -736,6 +736,18 @@ func (s *Service) Complete(ctx context.Context, token string, in CompleteInput) 
 				req.Phone = bill.Phone
 			}
 		}
+		req.Locale, req.Shipping, req.Tax, req.Discount, req.Tipped = c.Locale, v.Pricing.ShippingTotal, v.Pricing.Tax, v.Pricing.DiscountTotal, v.Pricing.Tip
+		for _, l := range v.Pricing.Lines {
+			title := l.ProductTitle
+			if l.VariantTitle != "" && l.VariantTitle != "Default Title" {
+				title += " - " + l.VariantTitle
+			}
+			req.Lines = append(req.Lines, PaymentLine{Title: title, SKU: l.SKU, Quantity: l.Quantity, UnitPrice: l.UnitPrice, Total: l.FinalLinePrice})
+		}
+		if a := c.ShippingAddress; a != nil && c.DeliveryMethod == "shipping" {
+			req.ShipTo = &PaymentAddress{FirstName: a.FirstName, LastName: a.LastName, Phone: a.Phone, Street: strings.TrimSpace(a.Address1 + " " + a.Address2),
+				City: a.City, Region: a.ProvinceCode, Country: a.CountryCode, Zip: a.Zip}
+		}
 		start, err := s.payments.Start(ctx, tx, req)
 		if err != nil {
 			return err

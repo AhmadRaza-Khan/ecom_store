@@ -184,6 +184,17 @@ func (p page) T(key string, args ...any) string {
 	return msgs.T(p.Lang, key, pairs...)
 }
 
+// ManualPayment is the chosen manual method (bank transfer, a custom
+// method, cash on delivery) when it has instructions for the buyer.
+func (p page) ManualPayment() *PaymentMethod {
+	for i, m := range p.View.PaymentMethods {
+		if m.Handle == p.View.PaymentMethod && (m.Kind == "manual" || m.Kind == "cod") && m.Description != "" {
+			return &p.View.PaymentMethods[i]
+		}
+	}
+	return nil
+}
+
 // Money formats minor units in the checkout currency ("QAR 12.50").
 func (p page) Money(amount int64) string {
 	cur := p.View.Currency

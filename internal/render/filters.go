@@ -555,7 +555,7 @@ func addFilters(e *liquid.Engine) {
 	})
 	reg("payment_type_svg_tag", func(v any, args ...any) any {
 		label := map[string]string{"cod": "COD", "visa": "VISA", "master": "MC", "mastercard": "MC", "skipcash": "SkipCash", "apple_pay": "Pay",
-			"mada": "mada", "american_express": "AMEX"}[str(v)]
+			"mada": "mada", "american_express": "AMEX", "tabby": "tabby", "tamara": "tamara", "paylater": "PayLater"}[str(v)]
 		if label == "" {
 			label = str(v)
 		}

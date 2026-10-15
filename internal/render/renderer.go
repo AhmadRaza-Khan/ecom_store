@@ -486,9 +486,11 @@ func (st *state) settingsRow() storeSettings {
 		for rows.Next() {
 			var p string
 			if rows.Scan(&p) == nil {
-				if p == "skipcash" {
+				switch p {
+				case "skipcash", "sadad", "myfatoorah", "tap":
 					s.paymentTypes = append(s.paymentTypes, "visa", "master")
-				} else {
+				case "bank_transfer", "manual":
+				default:
 					s.paymentTypes = append(s.paymentTypes, p)
 				}
 			}

@@ -110,3 +110,6 @@ export function remainingOf(o: Order, lineId: string) {
   return o.fulfillment_orders.filter((f) => f.status !== "closed" && f.status !== "cancelled")
     .reduce((n, f) => n + (f.lines.find((l) => l.line_id === lineId)?.remaining ?? 0), 0);
 }
+
+// Providers that took the money online: refunds go back through their portal.
+export const GATEWAYS: Record<string, string> = { skipcash: "SkipCash", sadad: "Sadad", myfatoorah: "MyFatoorah", tap: "Tap Payments", paylater: "PayLater", tabby: "Tabby", tamara: "Tamara" };

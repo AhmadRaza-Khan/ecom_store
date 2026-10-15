@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -15,27 +16,46 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
-	"github.com/sooquna/sooquna/internal/platform/money"
 )
 
 // ---------- checkout.Payments ----------
 
-// Methods lists what this checkout can pay with.
+// Methods lists what this checkout can pay with: the active card provider,
+// pay-later providers, then manual methods.
 func (s *Service) Methods(ctx context.Context, tx db.TenantTx, in checkout.MethodsInput) ([]checkout.PaymentMethod, error) {
 	ps, err := loadProviders(ctx, tx)
 	if err != nil {
 		return nil, err
 	}
 	var out []checkout.PaymentMethod
-	if p, ok := ps[ProviderSkipCash]; ok && p.Enabled && len(p.credsEnc) > 0 && in.Currency == "QAR" {
-		out = append(out, checkout.PaymentMethod{Handle: ProviderSkipCash, Kind: "redirect", Title: "Credit / debit card",
-			Description: "You'll be redirected to SkipCash to pay securely.", Icons: []string{"visa", "mastercard"}})
+	for _, name := range gatewayOrder {
+		p, ok := ps[name]
+		if !ok || !p.Enabled || len(p.credsEnc) == 0 {
+			continue
+		}
+		info := s.gateways[name].Info()
+		if !slices.Contains(info.Currencies, in.Currency) || (info.MinAmount > 0 && in.Total < info.MinAmount) ||
+			(info.MaxAmount > 0 && in.Total > info.MaxAmount) {
+			continue
+		}
+		out = append(out, checkout.PaymentMethod{Handle: name, Kind: "redirect", Title: info.Title, Description: info.Description, Icons: info.Methods})
 	}
 	if p, ok := ps[ProviderCOD]; ok && p.Enabled {
 		var c CODSettings
 		_ = json.Unmarshal(p.Settings, &c)
 		if m, ok := codMethod(c, in); ok {
 			out = append(out, m)
+		}
+	}
+	for _, name := range []string{ProviderBank, ProviderManual} {
+		if p, ok := ps[name]; ok && p.Enabled {
+			var m ManualSettings
+			_ = json.Unmarshal(p.Settings, &m)
+			title := m.Name
+			if name == ProviderBank {
+				title = "Bank transfer"
+			}
+			out = append(out, checkout.PaymentMethod{Handle: name, Kind: "manual", Title: title, Description: m.Instructions})
 		}
 	}
 	return out, nil
@@ -68,9 +88,9 @@ func codMethod(c CODSettings, in checkout.MethodsInput) (checkout.PaymentMethod,
 	return m, true
 }
 
-// Start records the attempt and starts the payment. Cash on delivery has
-// nothing to collect online: the order is placed with payment pending.
-// SkipCash returns its hosted payment page to redirect to.
+// Start records the attempt and starts the payment. Manual methods (cash on
+// delivery, bank transfer…) have nothing to collect online: the order is
+// placed with payment pending. A provider returns its page to go to.
 func (s *Service) Start(ctx context.Context, tx db.TenantTx, req checkout.PaymentRequest) (checkout.PaymentStart, error) {
 	ps, err := loadProviders(ctx, tx)
 	if err != nil {
@@ -82,43 +102,72 @@ func (s *Service) Start(ctx context.Context, tx db.TenantTx, req checkout.Paymen
 	}
 	attempt := ids.New()
 	key := req.Token + ":" + strconv.Itoa(n+1)
-	switch req.Method {
-	case ProviderCOD:
+	if slices.Contains(manualProviders, req.Method) {
+		if p, ok := ps[req.Method]; !ok || !p.Enabled {
+			return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_attempts (store_id, id, checkout_id, checkout_token, provider, method, amount, currency, idempotency_key)
-			VALUES ($1, $2, $3, $4, 'cod', 'cod', $5, $6, $7)`, tx.StoreID(), attempt, req.CheckoutID, req.Token, req.Amount, req.Currency, key); err != nil {
+			VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8)`, tx.StoreID(), attempt, req.CheckoutID, req.Token, req.Method, req.Amount, req.Currency, key); err != nil {
 			return checkout.PaymentStart{}, err
 		}
-		return checkout.PaymentStart{Payment: &checkout.PaymentResult{Method: ProviderCOD, Status: "pending", Amount: req.Amount, AttemptID: attempt}}, nil
-
-	case ProviderSkipCash:
-		p := ps[ProviderSkipCash]
-		creds, err := s.skipCashCreds(tx.StoreID(), p)
-		if err != nil {
-			return checkout.PaymentStart{}, err
-		}
-		test := p.TestMode || current(ctx).Development
-		m, err := money.New(req.Amount, req.Currency)
-		if err != nil {
-			return checkout.PaymentStart{}, err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO payment_attempts (store_id, id, checkout_id, checkout_token, provider, method, amount, currency, test, idempotency_key)
-			VALUES ($1, $2, $3, $4, 'skipcash', 'card', $5, $6, $7, $8)`, tx.StoreID(), attempt, req.CheckoutID, req.Token, req.Amount, req.Currency, test, key); err != nil {
-			return checkout.PaymentStart{}, err
-		}
-		ref, payURL, err := s.skipcash.Create(ctx, creds, test, SkipCashPayment{Amount: m.Decimal(), FirstName: cmpOr(req.FirstName, "Customer"),
-			LastName: cmpOr(req.LastName, "-"), Phone: req.Phone, Email: req.Email, Street: cmpOr(req.Street, "-"), City: cmpOr(req.City, "-"),
-			State: cmpOr(req.State, cmpOr(req.City, "-")), Country: cmpOr(req.Country, "QA"), PostalCode: req.Zip, TransactionID: attempt.String()})
-		if err != nil {
-			s.log.WarnContext(ctx, "skipcash payment creation failed", "store_id", tx.StoreID(), "error", err)
-			return checkout.PaymentStart{}, errs.Unavailable("payment_unavailable", "Card payments aren't available right now. Try again or choose another payment method.", err)
-		}
-		session, _ := json.Marshal(map[string]string{"pay_url": payURL})
-		if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET gateway_ref = $2, gateway_session = $3 WHERE id = $1`, attempt, ref, session); err != nil {
-			return checkout.PaymentStart{}, err
-		}
-		return checkout.PaymentStart{RedirectURL: payURL}, nil
+		return checkout.PaymentStart{Payment: &checkout.PaymentResult{Method: req.Method, Status: "pending", Amount: req.Amount, AttemptID: attempt}}, nil
 	}
-	return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
+
+	g, ok := s.gateways[req.Method]
+	p, enabled := ps[req.Method]
+	if !ok || !enabled || !p.Enabled {
+		return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
+	}
+	creds, err := s.creds(ctx, tx.StoreID(), p)
+	if err != nil {
+		return checkout.PaymentStart{}, err
+	}
+	info := g.Info()
+	test := inTestMode(ctx, p)
+	method := "card"
+	if info.Kind == "pay_later" {
+		method = "pay_later"
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO payment_attempts (store_id, id, checkout_id, checkout_token, provider, method, amount, currency, test, idempotency_key)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, tx.StoreID(), attempt, req.CheckoutID, req.Token, req.Method, method, req.Amount, req.Currency,
+		test, key); err != nil {
+		return checkout.PaymentStart{}, err
+	}
+	ret := s.returnURL(ctx, req.Method) + "?attempt=" + attempt.String()
+	pay := Payment{AttemptID: attempt.String(), Amount: req.Amount, Currency: req.Currency, FirstName: req.FirstName, LastName: req.LastName,
+		Email: req.Email, Phone: req.Phone, Street: req.Street, City: req.City, State: req.State, Country: req.Country, Zip: req.Zip,
+		Lang: strings.ToLower(strings.SplitN(req.Locale, "-", 2)[0]), StoreName: current(ctx).Name, ReturnURL: ret, CancelURL: ret + "&cancel=1",
+		WebhookURL: s.webhookURL(ctx, req.Method), Shipping: req.Shipping, Tax: req.Tax, Discount: req.Discount}
+	for _, l := range req.Lines {
+		pay.Lines = append(pay.Lines, PaymentLine{Title: l.Title, SKU: l.SKU, Quantity: l.Quantity, UnitPrice: l.UnitPrice, Total: l.Total})
+	}
+	if a := req.ShipTo; a != nil {
+		pay.ShipTo = &Address{FirstName: a.FirstName, LastName: a.LastName, Phone: a.Phone, Street: a.Street, City: a.City, Region: a.Region,
+			Country: a.Country, Zip: a.Zip}
+	}
+	sess, err := g.Create(ctx, creds, test, pay)
+	if err != nil {
+		s.log.WarnContext(ctx, "payment creation failed", "store_id", tx.StoreID(), "provider", req.Method, "error", err)
+		msg := "Card payments aren't available right now. Try again or choose another payment method."
+		var ge *GatewayError
+		if errors.As(err, &ge) && ge.Code == "rejected" {
+			msg = ge.Message // the buyer isn't eligible (pay later)
+		} else if info.Kind == "pay_later" {
+			msg = info.Name + " isn't available right now. Try again or choose another payment method."
+		}
+		return checkout.PaymentStart{}, errs.Unavailable("payment_unavailable", msg, err)
+	}
+	redirect := sess.RedirectURL
+	session := map[string]any{"pay_url": sess.RedirectURL}
+	if sess.Form != nil { // a form to post (Sadad): our page submits it
+		session = map[string]any{"form": sess.Form}
+		redirect = "/payments/" + req.Method + "/pay/" + attempt.String()
+	}
+	raw, _ := json.Marshal(session)
+	if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET gateway_ref = $2, gateway_session = $3 WHERE id = $1`, attempt, sess.Ref, raw); err != nil {
+		return checkout.PaymentStart{}, err
+	}
+	return checkout.PaymentStart{RedirectURL: redirect}, nil
 }
 
 func cmpOr(v, def string) string {
@@ -142,7 +191,7 @@ func (s *Service) RecordOrderPayment(ctx context.Context, tx db.TenantTx, orderI
 		return err
 	}
 	status := "success"
-	if p.Status == "pending" { // cash on delivery: collected on delivery (13 marks it paid)
+	if p.Status == "pending" { // manual methods: collected later (13 marks it paid)
 		status = "pending"
 	}
 	if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET order_id = $2 WHERE id = $1`, p.AttemptID, orderID); err != nil {
@@ -157,72 +206,172 @@ func (s *Service) RecordOrderPayment(ctx context.Context, tx db.TenantTx, orderI
 
 // ---------- confirmation ----------
 
-// Confirm settles a SkipCash payment by asking SkipCash (never trusting what
-// the browser or a webhook says). Paid: the checkout completes into an
-// order; failed or cancelled: the checkout reopens. Safe to call any number
-// of times from the return URL, the webhook and the reconciliation job.
-func (s *Service) Confirm(ctx context.Context, storeID uuid.UUID, ref string) (token, state string, err error) {
+type attemptRow struct {
+	ID       uuid.UUID
+	Token    string
+	Amount   int64
+	Currency string
+	Status   string
+	OrderID  *uuid.UUID
+	Test     bool
+	Ref      string
+}
+
+func findAttempt(ctx context.Context, tx db.TenantTx, where string, args ...any) (attemptRow, error) {
+	var a attemptRow
+	err := tx.QueryRow(ctx, `SELECT id, checkout_token, amount, currency, status, order_id, test, coalesce(gateway_ref, '') FROM payment_attempts WHERE `+where, args...).
+		Scan(&a.ID, &a.Token, &a.Amount, &a.Currency, &a.Status, &a.OrderID, &a.Test, &a.Ref)
+	return a, err
+}
+
+// Confirm settles a provider payment by asking the provider (or from a
+// signed result, for providers without a status lookup). Paid: the checkout
+// completes into an order; failed or cancelled: the checkout reopens. Safe
+// to call any number of times from the return URL, the webhook and the
+// reconciliation job.
+func (s *Service) Confirm(ctx context.Context, storeID uuid.UUID, name, ref string, verified *StatusResult) (token, state string, err error) {
 	if ctx, err = s.forStore(ctx, storeID); err != nil {
 		return "", "", err
 	}
-	var attemptID uuid.UUID
-	var amountMinor int64
-	var currency, status string
-	var orderID *uuid.UUID
-	var creds SkipCashCredentials
-	var test bool
+	g, ok := s.gateways[name]
+	if !ok {
+		return "", "", errs.NotFound("payment_not_found", "Payment not found.")
+	}
+	var a attemptRow
+	var found bool
+	var creds Creds
+	var p provider
 	err = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
-		err := tx.QueryRow(ctx, `SELECT id, checkout_token, amount, currency, status, order_id, test FROM payment_attempts
-			WHERE provider = 'skipcash' AND gateway_ref = $1`, ref).Scan(&attemptID, &token, &amountMinor, &currency, &status, &orderID, &test)
-		if noRows(err) {
-			return errs.NotFound("payment_not_found", "Payment not found.")
-		}
-		if err != nil {
-			return err
-		}
 		ps, err := loadProviders(ctx, tx)
 		if err != nil {
 			return err
 		}
-		creds, err = s.skipCashCreds(storeID, ps[ProviderSkipCash])
+		p = ps[name]
+		if creds, err = s.creds(ctx, storeID, p); err != nil {
+			return err
+		}
+		a, err = findAttempt(ctx, tx, `provider = $1 AND gateway_ref = $2`, name, ref)
+		if err == nil {
+			found = true
+			return nil
+		}
+		if noRows(err) {
+			return nil
+		}
 		return err
 	})
 	if err != nil {
 		return "", "", err
 	}
-	if orderID != nil {
-		return token, "paid", nil // already done
+	if found && a.OrderID != nil {
+		return a.Token, "paid", nil // already done
 	}
-	if status == "failed" || status == "cancelled" || status == "expired" {
-		return token, "failed", nil
+	if found && (a.Status == "failed" || a.Status == "cancelled" || a.Status == "expired") {
+		return a.Token, "failed", nil
 	}
-	st, err := s.skipcash.Status(ctx, creds, test, ref)
-	if err != nil {
-		return token, "", err
+	st := verified
+	if st == nil {
+		r, err := g.Status(ctx, creds, found && a.Test || !found && inTestMode(ctx, p), ref)
+		if err != nil {
+			return a.Token, "", err
+		}
+		st = &r
+	}
+	if !found { // looked up by another key (MyFatoorah's payment id): find it by the provider's reference or ours
+		err = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+			var err error
+			if st.Ref != "" {
+				if a, err = findAttempt(ctx, tx, `provider = $1 AND gateway_ref = $2`, name, st.Ref); err == nil || !noRows(err) {
+					return err
+				}
+			}
+			id, perr := uuid.Parse(st.AttemptID)
+			if perr != nil {
+				return errs.NotFound("payment_not_found", "Payment not found.")
+			}
+			if a, err = findAttempt(ctx, tx, `provider = $1 AND id = $2`, name, id); noRows(err) {
+				return errs.NotFound("payment_not_found", "Payment not found.")
+			}
+			return err
+		})
+		if err != nil {
+			return "", "", err
+		}
+		if a.Ref != "" && st.Ref != "" && a.Ref != st.Ref {
+			return "", "", errs.NotFound("payment_not_found", "Payment not found.")
+		}
+		if a.OrderID != nil {
+			return a.Token, "paid", nil
+		}
+		if a.Status == "failed" || a.Status == "cancelled" || a.Status == "expired" {
+			return a.Token, "failed", nil
+		}
+	}
+	if st.State == "authorized" {
+		if set, ok := g.(settler); ok {
+			r, err := set.Settle(ctx, creds, a.Test, a.Ref, *st)
+			if err != nil {
+				return a.Token, "", err
+			}
+			st = &r
+		}
 	}
 	switch st.State {
-	case "paid":
-		// The amount must be what we asked for.
-		paid, perr := money.Parse(st.Amount, currency)
-		if perr != nil || paid.Amount != amountMinor {
-			s.log.ErrorContext(ctx, "skipcash amount mismatch", "store_id", storeID, "ref", ref, "amount", st.Amount)
-			return token, "", errs.Conflict("amount_mismatch", "The payment amount doesn't match the order.")
+	case "paid", "authorized":
+		// The amount must be what we asked for (a provider that converts to its
+		// account currency reports another currency, and PayLater reports none:
+		// the payment was created server-side for this amount).
+		if st.Amount != "" && (st.Currency == "" || st.Currency == a.Currency) {
+			if !sameAmount(st.Amount, a.Currency, a.Amount) {
+				s.log.ErrorContext(ctx, "payment amount mismatch", "store_id", storeID, "provider", name, "ref", ref, "amount", st.Amount)
+				return a.Token, "", errs.Conflict("amount_mismatch", "The payment amount doesn't match the order.")
+			}
 		}
-		if err := s.setAttempt(ctx, storeID, attemptID, "captured", st.Raw, "", ""); err != nil {
-			return token, "", err
+		status := "captured"
+		if st.State == "authorized" {
+			status = "authorized"
 		}
-		if _, err := s.checkout.Paid(ctx, token, checkout.PaymentResult{Method: ProviderSkipCash, Status: "paid", Reference: ref,
-			Amount: amountMinor, AttemptID: attemptID}); err != nil {
-			return token, "", err
+		if err := s.setAttempt(ctx, storeID, a.ID, status, st.Raw, "", ""); err != nil {
+			return a.Token, "", err
 		}
-		return token, "paid", nil
+		if _, err := s.checkout.Paid(ctx, a.Token, checkout.PaymentResult{Method: name, Status: map[string]string{"captured": "paid", "authorized": "authorized"}[status],
+			Reference: cmpOr(a.Ref, st.Ref), Amount: a.Amount, AttemptID: a.ID}); err != nil {
+			return a.Token, "", err
+		}
+		return a.Token, "paid", nil
 	case "failed", "cancelled":
-		if err := s.setAttempt(ctx, storeID, attemptID, st.State, st.Raw, st.State, "The payment was "+st.State+" at SkipCash."); err != nil {
-			return token, "", err
+		if err := s.setAttempt(ctx, storeID, a.ID, st.State, st.Raw, st.State, "The payment was "+st.State+" at "+g.Info().Name+"."); err != nil {
+			return a.Token, "", err
 		}
-		return token, "failed", s.checkout.PaymentFailed(ctx, token)
+		return a.Token, "failed", s.checkout.PaymentFailed(ctx, a.Token)
 	}
-	return token, "pending", nil
+	return a.Token, "pending", nil
+}
+
+// Cancelled: the buyer came back from the provider's cancel link. Unless the
+// provider already took the money, the attempt is cancelled and the
+// checkout reopens.
+func (s *Service) Cancelled(ctx context.Context, storeID uuid.UUID, name string, attempt uuid.UUID) (token string, err error) {
+	var a attemptRow
+	if err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		var err error
+		a, err = findAttempt(ctx, tx, `provider = $1 AND id = $2`, name, attempt)
+		return err
+	}); err != nil {
+		return "", err
+	}
+	if a.Ref != "" {
+		if _, state, err := s.Confirm(ctx, storeID, name, a.Ref, nil); err == nil && state != "pending" {
+			return a.Token, nil
+		}
+	}
+	if a.OrderID != nil || a.Status != "pending" {
+		return a.Token, nil
+	}
+	if err := s.setAttempt(ctx, storeID, a.ID, "cancelled", map[string]any{}, "cancelled", "The buyer cancelled at the provider."); err != nil {
+		return a.Token, err
+	}
+	return a.Token, s.checkout.PaymentFailed(ctx, a.Token)
 }
 
 func (s *Service) setAttempt(ctx context.Context, storeID, id uuid.UUID, status string, raw map[string]any, code, msg string) error {
@@ -238,29 +387,30 @@ func (s *Service) setAttempt(ctx context.Context, storeID, id uuid.UUID, status 
 	})
 }
 
-// Reconcile settles a store's SkipCash payments that are still pending:
+// Reconcile settles a store's provider payments that are still pending:
 // polled until final; after an hour without a result they expire and the
 // checkout reopens (its stock and slot holds are released).
-func (s *Service) Reconcile(ctx context.Context, storeID uuid.UUID, ref string, createdAt time.Time) error {
+func (s *Service) Reconcile(ctx context.Context, storeID uuid.UUID, name, ref string, createdAt time.Time) error {
 	ctx, err := s.forStore(ctx, storeID)
 	if err != nil {
 		return err
 	}
-	token, state, err := s.Confirm(ctx, storeID, ref)
+	token, state, err := s.Confirm(ctx, storeID, name, ref, nil)
 	if err != nil {
 		var ge *GatewayError
-		if !errors.As(err, &ge) {
+		var ne *netError
+		if !errors.As(err, &ge) && !errors.As(err, &ne) {
 			return err
 		}
 	}
 	if state == "pending" && time.Since(createdAt) > time.Hour {
 		var id uuid.UUID
 		if err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
-			return tx.QueryRow(ctx, `SELECT id FROM payment_attempts WHERE gateway_ref = $1`, ref).Scan(&id)
+			return tx.QueryRow(ctx, `SELECT id FROM payment_attempts WHERE provider = $1 AND gateway_ref = $2`, name, ref).Scan(&id)
 		}); err != nil {
 			return err
 		}
-		if err := s.setAttempt(ctx, storeID, id, "expired", map[string]any{}, "expired", "No result from SkipCash within an hour."); err != nil {
+		if err := s.setAttempt(ctx, storeID, id, "expired", map[string]any{}, "expired", "No result from the provider within an hour."); err != nil {
 			return err
 		}
 		return s.checkout.PaymentFailed(ctx, token)

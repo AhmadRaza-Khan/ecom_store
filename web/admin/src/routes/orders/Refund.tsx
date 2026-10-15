@@ -5,7 +5,7 @@ import { Package } from "lucide-react";
 import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
-import { lineLabel, type RefundCalc } from "../../lib/orders";
+import { GATEWAYS, lineLabel, type RefundCalc } from "../../lib/orders";
 import { Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, Skeleton } from "../../components/ui";
 import { useOrder, useOrderAction } from "./OrderDetail";
 import { useDebounced } from "../products/ProductList";
@@ -98,7 +98,7 @@ export function RefundOrder() {
                 <Input inputMode="decimal" dir="ltr" value={value} onChange={(e) => setAmount(e.target.value)} />
               </Field>
             </div>
-            {o.payment_method === "skipcash" && Number(value) > 0 && <div className="mt-3"><Banner tone="info">{t("ord.refund_gateway_hint")}</Banner></div>}
+            {GATEWAYS[o.payment_method] && Number(value) > 0 && <div className="mt-3"><Banner tone="info">{t("ord.refund_gateway_hint", { name: GATEWAYS[o.payment_method] })}</Banner></div>}
             {o.payment_method === "cod" && Number(o.total_received) === 0 && <div className="mt-3"><Banner tone="info">{t("ord.refund_unpaid_hint")}</Banner></div>}
             {o.email && <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />{t("ord.notify_customer")}</label>}
             <Button variant="primary" className="mt-4 w-full" disabled={nothing || calc.isError} loading={act.isPending} onClick={submit}>

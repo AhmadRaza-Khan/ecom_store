@@ -6,7 +6,7 @@ import { api, isAuthPrompt, newKey, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { addressBody, addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
-import { lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
+import { GATEWAYS, lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
 import { TagsInput } from "../../components/TagsInput";
@@ -307,7 +307,7 @@ function PaymentCard({ o }: { o: Order }) {
             <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5">
               <Badge tone={x.status === "success" ? "success" : x.status === "pending" ? "warning" : "critical"}>{t(`ord.txn.${x.status}` as Key)}</Badge>
               <span className="font-medium">{t(`ord.txn_kind.${x.kind}` as Key)}</span>
-              <span className="text-stone-600">{t(`ord.method.${x.method}` as Key)}{x.test && ` · ${t("ord.test")}`}</span>
+              <span className="text-stone-600">{t(`ord.method.${x.provider}` as Key)}{x.test && ` · ${t("ord.test")}`}</span>
               {x.gateway_ref && <span className="truncate text-xs text-stone-500" dir="ltr">{x.gateway_ref}</span>}
               <div className="flex-1" />
               <span className="text-stone-500">{date(x.created_at, { dateStyle: "medium", timeStyle: "short" })}</span>
@@ -480,7 +480,7 @@ function CancelModal({ o, onClose }: { o: Order; onClose: () => void }) {
       <div className="space-y-4 text-sm">
         {paid > 0 && (
           <label className="flex items-start gap-2"><input type="checkbox" className="mt-0.5" checked={f.refund} disabled={!can("orders.refund")} onChange={(e) => setF({ ...f, refund: e.target.checked })} />
-            <span>{t("ord.cancel_refund", { amount: money(paid, o.currency) })}{o.payment_method === "skipcash" && <span className="block text-xs text-stone-500">{t("ord.refund_gateway_hint")}</span>}</span></label>
+            <span>{t("ord.cancel_refund", { amount: money(paid, o.currency) })}{GATEWAYS[o.payment_method] && <span className="block text-xs text-stone-500">{t("ord.refund_gateway_hint", { name: GATEWAYS[o.payment_method] })}</span>}</span></label>
         )}
         <label className="flex items-center gap-2"><input type="checkbox" checked={f.restock} onChange={(e) => setF({ ...f, restock: e.target.checked })} />{t("ord.restock_items")}</label>
         <Field label={t("ord.cancel_reason")}>
