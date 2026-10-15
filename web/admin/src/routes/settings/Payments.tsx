@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, Copy, CreditCard, ShieldCheck } from "lucide-react";
-import { api, ApiError, storePath } from "../../lib/api";
+import { api, ApiError, requireStepUp, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
@@ -21,6 +21,24 @@ export function PaymentsSettings() {
   const { id, can, summary } = useStore();
   const edit = can("settings.payments");
   const [modal, setModal] = useState<null | "skipcash" | "cod">(null);
+  const [opening, setOpening] = useState<null | "skipcash" | "cod">(null);
+  // Saving needs a recent second-factor sign-in, so it's asked for before the
+  // form opens (never on Save, which would lose what was typed). Verifying
+  // leaves the page and comes back with ?manage=… to reopen the form.
+  const manage = async (kind: "skipcash" | "cod") => {
+    setOpening(kind);
+    try {
+      if (await requireStepUp(`${location.pathname}?manage=${kind}`)) setModal(kind);
+    } finally {
+      setOpening(null);
+    }
+  };
+  useEffect(() => {
+    const kind = new URLSearchParams(location.search).get("manage");
+    if (kind !== "skipcash" && kind !== "cod") return;
+    history.replaceState(history.state, "", location.pathname);
+    void manage(kind);
+  }, []);
   const q = useQuery({ queryKey: ["store", id, "payments"], enabled: !!id,
     queryFn: () => api<{ data: Provider[] }>(storePath(id!, "/payments/providers")).then((r) => r.data) });
   if (q.isError) return <Page title={t("pay.title")} back={<BackToSettings />}><ErrorState error={q.error} retry={() => q.refetch()} /></Page>;
@@ -46,7 +64,7 @@ export function PaymentsSettings() {
               <p className="text-sm text-stone-600">{t("pay.skipcash_hint")}</p>
               <p className="mt-1 text-xs text-stone-500">{t("pay.skipcash_methods")}</p>
             </div>
-            {edit && <Button onClick={() => setModal("skipcash")}>{sc.configured ? t("pay.manage") : t("pay.activate")}</Button>}
+            {edit && <Button loading={opening === "skipcash"} onClick={() => manage("skipcash")}>{sc.configured ? t("pay.manage") : t("pay.activate")}</Button>}
           </div>
         )}
         <p className="mt-3 flex items-center gap-2 text-xs text-stone-500"><ShieldCheck className="size-3.5" />{t("pay.pci")}</p>
@@ -64,7 +82,7 @@ export function PaymentsSettings() {
                 <p className="mt-1 text-xs text-stone-500">{cod.cod.fee_type === "percent" ? t("pay.fee_percent", { n: cod.cod.fee }) : t("pay.fee_fixed", { n: cod.cod.fee })}</p>
               )}
             </div>
-            {edit && <Button onClick={() => setModal("cod")}>{cod.enabled ? t("pay.manage") : t("pay.activate")}</Button>}
+            {edit && <Button loading={opening === "cod"} onClick={() => manage("cod")}>{cod.enabled ? t("pay.manage") : t("pay.activate")}</Button>}
           </div>
         )}
       </Card>
@@ -106,12 +124,14 @@ function SkipCashModal({ p, onClose }: { p: Provider; onClose: () => void }) {
   const err = save.error;
   const secret = (k: "client_id" | "key_id" | "key_secret" | "webhook_key", label: Key, hint?: Key) => (
     <Field label={t(label)} hint={hint && t(hint)} error={fieldError(err, k)}>
-      <Input dir="ltr" type={k === "key_secret" || k === "webhook_key" ? "password" : "text"} autoComplete="off" value={f[k]}
+      {/* Not a login form: keep password managers from filling or saving these. */}
+      <Input dir="ltr" type={k === "key_secret" || k === "webhook_key" ? "password" : "text"} name={`skipcash_${k}`}
+        autoComplete={k === "key_secret" || k === "webhook_key" ? "new-password" : "off"} data-1p-ignore data-lpignore="true" value={f[k]}
         placeholder={p.credentials[k] || ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
     </Field>
   );
   return (
-    <Modal open title={p.configured ? t("pay.skipcash_manage") : t("pay.skipcash_activate")} onClose={onClose}
+    <Modal open variant="sheet" title={p.configured ? t("pay.skipcash_manage") : t("pay.skipcash_activate")} onClose={onClose}
       footer={<>
         {p.configured && <Button className="me-auto" loading={test.isPending} onClick={() => test.mutate()}>{t("pay.test_connection")}</Button>}
         <Button onClick={onClose}>{t("common.cancel")}</Button>
@@ -124,7 +144,7 @@ function SkipCashModal({ p, onClose }: { p: Provider; onClose: () => void }) {
       <div className="grid gap-3 sm:grid-cols-2">
         {secret("client_id", "pay.client_id")}
         {secret("key_id", "pay.key_id")}
-        {secret("key_secret", "pay.key_secret")}
+        {secret("key_secret", "pay.key_secret", "pay.key_secret_hint")}
         {secret("webhook_key", "pay.webhook_key", "pay.webhook_key_hint")}
       </div>
       {p.configured && <p className="text-xs text-stone-500">{t("pay.blank_keeps")}</p>}
@@ -160,7 +180,7 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
   });
   const err = save.error;
   return (
-    <Modal open title={t("pay.cod")} onClose={onClose}
+    <Modal open variant="sheet" title={t("pay.cod")} onClose={onClose}
       footer={<>
         {p.enabled && <Button variant="critical" className="me-auto" loading={save.isPending} onClick={() => save.mutate(false)}>{t("pay.deactivate")}</Button>}
         <Button onClick={onClose}>{t("common.cancel")}</Button>

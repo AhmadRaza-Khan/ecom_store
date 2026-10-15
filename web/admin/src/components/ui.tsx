@@ -37,12 +37,17 @@ export function Spinner({ className = "size-5" }: { className?: string }) {
   return <span role="status" aria-label="loading" className={cx("inline-block animate-spin rounded-full border-2 border-current border-t-transparent", className)} />;
 }
 
-export function Card({ title, actions, children, className }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, description, actions, children, className }: {
+  title?: ReactNode; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string;
+}) {
   return (
     <section className={cx("surface", className)}>
       {(title || actions) && (
-        <header className="flex min-h-9 items-center justify-between gap-3 px-5 pt-5">
-          {title && <h2 className="text-lg font-semibold text-ink">{title}</h2>}
+        <header className="flex min-h-9 items-start justify-between gap-3 px-5 pt-5">
+          <div className="min-w-0">
+            {title && <h2 className="pt-1.5 text-base font-semibold leading-6 text-ink">{title}</h2>}
+            {description && <p className="mt-0.5 text-[13px] text-ink-muted">{description}</p>}
+          </div>
           {actions}
         </header>
       )}
@@ -63,9 +68,9 @@ export function Page({ title, description, back, actions, children, narrow, stic
       <div className={cx("flex flex-wrap items-start justify-between gap-3",
         sticky && "sticky top-14 z-20 -mx-4 -mt-6 border-b border-line bg-white/95 px-4 py-4 backdrop-blur sm:-mx-8 sm:-mt-8 sm:px-8")}>
         <div className="flex min-w-0 items-start gap-1.5">
-          {back && <div className="pt-1">{back}</div>}
+          {back && <div className="pt-1 sm:pt-1.5">{back}</div>}
           <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-ink">{title}</h1>
+            <h1 className="truncate text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[28px]">{title}</h1>
             {description && <p className="mt-1 text-sm text-ink-muted">{description}</p>}
           </div>
         </div>
@@ -227,7 +232,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
-  const [auth, setAuth] = useState<AuthPrompt | null>(null);
+  const [auth, setAuth] = useState<{ code: AuthPrompt; returnTo?: string } | null>(null);
 
   useEffect(() => {
     openConfirm = (o) => new Promise<boolean>((resolve) => {
@@ -235,7 +240,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
       resolver.current = resolve;
       setConfirm(o);
     });
-    const off = onAuthPrompt((code) => setAuth(code));
+    const off = onAuthPrompt((code, returnTo) => setAuth({ code, returnTo }));
     return () => { openConfirm = null; off(); };
   }, []);
 
@@ -259,16 +264,16 @@ export function DialogProvider({ children }: { children: ReactNode }) {
         </Modal>
       )}
       {auth && (
-        <Modal open size="sm" title={t(auth === "mfa_required" ? "security.mfa_title" : "security.stepup_title")} onClose={closeAuth}
+        <Modal open size="sm" title={t(auth.code === "mfa_required" ? "security.mfa_title" : "security.stepup_title")} onClose={closeAuth}
           footer={<>
             <Button onClick={closeAuth}>{t("common.cancel")}</Button>
-            {auth === "mfa_required"
+            {auth.code === "mfa_required"
               ? <a href={`${import.meta.env.VITE_ACCOUNTS_URL}/account`} className="inline-flex h-8 items-center rounded-md px-3 text-sm font-medium btn-primary">{t("security.mfa_action")}</a>
-              : <Button autoFocus variant="primary" onClick={() => redirectToLogin({ stepUp: true })}>{t("security.stepup_action")}</Button>}
+              : <Button autoFocus variant="primary" onClick={() => redirectToLogin({ stepUp: true, returnTo: auth.returnTo })}>{t("security.stepup_action")}</Button>}
           </>}>
           <div className="flex gap-3">
             <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-stone-200 text-stone-700" aria-hidden><ShieldCheck className="size-4" /></div>
-            <p className="text-sm text-stone-600">{t(auth === "mfa_required" ? "security.mfa_body" : "security.stepup_body")}</p>
+            <p className="text-sm text-stone-600">{t(auth.code === "mfa_required" ? "security.mfa_body" : "security.stepup_body")}</p>
           </div>
         </Modal>
       )}
@@ -328,20 +333,54 @@ export function SettingRows({ children }: { children: ReactNode }) {
   return <div className="-my-5 divide-y divide-line">{children}</div>;
 }
 
-export function SettingRow({ label, description, error, optional, children }: {
-  label: ReactNode; description?: ReactNode; error?: string; optional?: boolean; children: ReactNode;
+// group: the control is a set of radios/checkboxes (rendered as a labelled
+// group, not one <label>, so each option keeps its own label).
+export function SettingRow({ label, description, error, optional, group, children }: {
+  label: ReactNode; description?: ReactNode; error?: string; optional?: boolean; group?: boolean; children: ReactNode;
 }) {
   const { t } = useI18n();
+  const Tag = group ? "div" : "label";
   return (
-    <label className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
+    <Tag role={group ? "group" : undefined} className="grid gap-x-8 gap-y-2 py-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
       <span className="space-y-0.5">
-        <span className="block text-sm font-medium text-ink md:pt-2">{label} {optional && <span className="font-normal text-ink-subtle">({t("common.optional")})</span>}</span>
+        <span className={cx("block text-sm font-medium text-ink", !group && "md:pt-2")}>{label} {optional && <span className="font-normal text-ink-subtle">({t("common.optional")})</span>}</span>
         {description && <span className="block text-[13px] text-ink-muted">{description}</span>}
       </span>
       <span className="block space-y-1">
         {children}
         {error && <span className="flex items-center gap-1 text-xs text-danger"><CircleAlert className="size-3.5" />{error}</span>}
       </span>
+    </Tag>
+  );
+}
+
+// SettingCheck: an on/off setting as a row — label and description on the
+// start side, the checkbox on the end side.
+export function SettingCheck({ label, description, checked, disabled, onChange, children }: {
+  label: ReactNode; description?: ReactNode; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void; children?: ReactNode;
+}) {
+  return (
+    <div className="py-5">
+      <label className="flex items-start justify-between gap-6">
+        <span className="space-y-0.5">
+          <span className="block text-sm font-medium text-ink">{label}</span>
+          {description && <span className="block text-[13px] text-ink-muted">{description}</span>}
+        </span>
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+      {children && <div className="mt-4">{children}</div>}
+    </div>
+  );
+}
+
+// Choice: one radio option with an optional description, for SettingRow groups.
+export function Choice({ label, description, checked, disabled, onChange, name }: {
+  label: ReactNode; description?: ReactNode; checked: boolean; disabled?: boolean; onChange: () => void; name?: string;
+}) {
+  return (
+    <label className="flex items-start gap-3 text-sm">
+      <input type="radio" name={name} className="mt-0.5" checked={checked} disabled={disabled} onChange={onChange} />
+      <span><span className="font-medium text-ink">{label}</span>{description && <span className="block text-[13px] text-ink-muted">{description}</span>}</span>
     </label>
   );
 }

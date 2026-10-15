@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore, useStoreQuery } from "../../lib/store";
-import { Badge, Card, Page, Skeleton, useToast } from "../../components/ui";
+import { Badge, Card, Page, SettingCheck, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 import type { Key } from "../../locales/en";
 
@@ -32,14 +32,11 @@ export function NotificationSettings() {
     <Page title={t("settings.notifications")} back={<BackToSettings />} narrow>
       <Card title={t("notif.store_emails")}>
         {settings.isPending ? <Skeleton /> : (
-          <ul className="divide-y divide-stone-100">
+          <SettingRows>
             {Object.entries(settings.data?.email ?? {}).map(([typ, on]) => (
-              <li key={typ} className="flex items-center justify-between py-2.5 text-sm">
-                <span>{t(`notif.type.${typ}` as Key)}</span>
-                <input type="checkbox" role="switch" aria-checked={on} checked={on} onChange={(e) => toggle.mutate({ [typ]: e.target.checked })} className="size-4" />
-              </li>
+              <SettingCheck key={typ} label={t(`notif.type.${typ}` as Key)} checked={on} onChange={(v) => toggle.mutate({ [typ]: v })} />
             ))}
-          </ul>
+          </SettingRows>
         )}
       </Card>
       <Card title={t("notif.log")}>

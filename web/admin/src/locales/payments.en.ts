@@ -40,6 +40,7 @@ const paymentsEn = {
   "pay.client_id": "Client ID",
   "pay.key_id": "Key ID",
   "pay.key_secret": "Key secret",
+  "pay.key_secret_hint": "The long value shown with the Key ID — not the webhook key.",
   "pay.webhook_key": "Webhook key",
   "pay.webhook_key_hint": "Lets us check that webhooks come from SkipCash.",
   "pay.blank_keeps": "Leave a field blank to keep its saved value. Saved keys are encrypted and never shown again.",

@@ -72,6 +72,10 @@ func (f *fakeSkipCash) serve(w http.ResponseWriter, r *http.Request) {
 			reply(http.StatusUnauthorized, map[string]any{"hasError": true, "errorMessage": "Invalid signature"})
 			return
 		}
+		if len(b["state"]) > 2 { // validated after the signature, like the real API
+			reply(http.StatusBadRequest, map[string]any{"hasError": true, "errorMessage": "The length of 'State' must be 2 characters or fewer."})
+			return
+		}
 		id := uuid.NewString()
 		f.status[id], f.amount[id] = 1, b["amount"]
 		f.created++
@@ -125,6 +129,13 @@ func TestPaymentSettings(t *testing.T) {
 	assert.Contains(t, sc["return_url"], "/payments/skipcash/return")
 	assert.Contains(t, sc["webhook_url"], "/hooks/payments/skipcash/"+e.storeID.String())
 
+	// The admin checks the step-up before opening the form.
+	status, out = e.do(stepped(e.ownerID), http.MethodGet, "/admin/v1/me/step-up", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Greater(t, out["valid_for"], float64(200))
+	_, out = e.do(plain(e.ownerID), http.MethodGet, "/admin/v1/me/step-up", nil)
+	assert.Contains(t, []string{"step_up_required", "mfa_required"}, out["code"])
+
 	// Changing payment settings needs a recent second factor.
 	body := map[string]any{"enabled": true, "test_mode": true, "client_id": f.clientID, "key_id": "key-1", "key_secret": f.secret}
 	status, out = e.do(plain(e.ownerID), http.MethodPut, e.store("/payments/providers/skipcash"), body)
@@ -146,9 +157,24 @@ func TestPaymentSettings(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	status, out = e.do(stepped(e.ownerID), http.MethodPost, e.store("/payments/providers/skipcash/test"), nil)
 	assert.Equal(t, http.StatusOK, status, "%v", out)
+	f.secret = "rotated-secret" // the test also signs a request, so a wrong key secret fails it
+	status, _ = e.do(stepped(e.ownerID), http.MethodPost, e.store("/payments/providers/skipcash/test"), nil)
+	assert.Equal(t, http.StatusUnprocessableEntity, status)
+	f.secret = "key-secret-abc"
 	f.clientID = "rotated" // SkipCash no longer accepts the stored client id
 	status, _ = e.do(stepped(e.ownerID), http.MethodPost, e.store("/payments/providers/skipcash/test"), nil)
 	assert.Equal(t, http.StatusUnprocessableEntity, status)
+	assert.Zero(t, f.created, "testing never creates a payment")
+
+	// The webhook key pasted as the key secret is caught on save.
+	var version int32
+	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT version FROM payment_providers WHERE provider = 'skipcash'`).Scan(&version))
+	status, out = e.do(stepped(e.ownerID), http.MethodPut, e.store("/payments/providers/skipcash"), map[string]any{"enabled": true, "test_mode": true,
+		"key_secret": "same-key", "webhook_key": "same-key", "version": version})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+	status, out = e.do(stepped(e.ownerID), http.MethodPut, e.store("/payments/providers/skipcash"), map[string]any{"enabled": true, "test_mode": true,
+		"client_id": "key-1", "version": version})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "the key id pasted as the client id: %v", out)
 
 	// Cash on delivery with a fee and limits.
 	status, out = e.do(stepped(e.ownerID), http.MethodPut, e.store("/payments/providers/cod"), map[string]any{"enabled": true, "fee_type": "percent",

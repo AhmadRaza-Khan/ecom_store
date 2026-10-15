@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, ImagePlus } from "lucide-react";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
-import { Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Skeleton, useToast } from "../../components/ui";
+import { Banner, Button, Card, Choice, ErrorState, Field, fieldError, Input, Page, SaveBar, SettingCheck, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 import type { Key } from "../../locales/en";
 
@@ -43,40 +43,23 @@ export function CheckoutSettingsPage() {
   const dirty = JSON.stringify({ ...f, logo_url: undefined }) !== JSON.stringify({ ...q.data, logo_url: undefined });
   const err = save.error;
   const radio = <K extends keyof CheckoutSettings>(k: K, value: CheckoutSettings[K], label: Key, hint?: Key) => (
-    <label className="flex items-start gap-3 text-sm">
-      <input type="radio" className="mt-0.5" checked={f[k] === value} disabled={!edit} onChange={() => set(k, value)} />
-      <span><span className="font-medium">{t(label)}</span>{hint && <span className="block text-stone-600">{t(hint)}</span>}</span>
-    </label>
+    <Choice label={t(label)} description={hint && t(hint)} checked={f[k] === value} disabled={!edit} onChange={() => set(k, value)} />
   );
-  const check = (k: "require_login" | "tipping_enabled" | "terms_checkbox" | "billing_same_default" | "order_notes", label: Key, hint?: Key) => (
-    <label className="flex items-start gap-3 text-sm">
-      <input type="checkbox" className="mt-0.5" checked={f[k]} disabled={!edit} onChange={(e) => set(k, e.target.checked)} />
-      <span><span className="font-medium">{t(label)}</span>{hint && <span className="block text-stone-600">{t(hint)}</span>}</span>
-    </label>
+  const check = (k: "require_login" | "tipping_enabled" | "terms_checkbox" | "billing_same_default" | "order_notes", label: Key, hint?: Key, children?: ReactNode) => (
+    <SettingCheck label={t(label)} description={hint && t(hint)} checked={f[k]} disabled={!edit} onChange={(v) => set(k, v)}>{children}</SettingCheck>
   );
-  const visibility = (k: "company_field" | "address2_field" | "shipping_phone_field", label: Key) => (
-    <div className="space-y-2">
-      <div className="text-sm font-medium">{t(label)}</div>
-      <div className="flex flex-wrap gap-4">
-        {(["hidden", "optional", "required"] as const).map((v) => (
-          <label key={v} className="flex items-center gap-2 text-sm">
-            <input type="radio" checked={f[k] === v} disabled={!edit} onChange={() => set(k, v)} />{t(`co.vis.${v}` as Key)}
+  // Three-way choices (hidden / optional / required …) as a row of radios.
+  const options = <K extends "company_field" | "address2_field" | "shipping_phone_field" | "email_marketing" | "sms_marketing">(
+    k: K, label: Key, values: readonly CheckoutSettings[K][], prefix: "co.vis" | "co.mkt") => (
+    <SettingRow group label={t(label)}>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 md:pt-0.5">
+        {values.map((v) => (
+          <label key={String(v)} className="flex items-center gap-2 text-sm">
+            <input type="radio" checked={f[k] === v} disabled={!edit} onChange={() => set(k, v)} />{t(`${prefix}.${String(v)}` as Key)}
           </label>
         ))}
       </div>
-    </div>
-  );
-  const marketing = (k: "email_marketing" | "sms_marketing", label: Key) => (
-    <div className="space-y-2">
-      <div className="text-sm font-medium">{t(label)}</div>
-      <div className="flex flex-wrap gap-4">
-        {(["hidden", "unchecked", "checked"] as const).map((v) => (
-          <label key={v} className="flex items-center gap-2 text-sm">
-            <input type="radio" checked={f[k] === v} disabled={!edit} onChange={() => set(k, v)} />{t(`co.mkt.${v}` as Key)}
-          </label>
-        ))}
-      </div>
-    </div>
+    </SettingRow>
   );
   const storefront = summary.data?.storefront_url;
 
@@ -86,11 +69,9 @@ export function CheckoutSettingsPage() {
       {edit && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setF(q.data!)} />}
       {err instanceof ApiError && err.errors.length > 0 && <Banner tone="critical">{err.errors[0].message}</Banner>}
 
-      <Card title={t("co.style")}>
-        <p className="-mt-2 mb-4 text-sm text-stone-600">{t("co.style_hint")}</p>
-        <div className="grid gap-5 sm:grid-cols-[auto_1fr]">
-          <div>
-            <div className="mb-1.5 text-sm font-medium">{t("co.logo")}</div>
+      <Card title={t("co.style")} description={t("co.style_hint")}>
+        <SettingRows>
+          <SettingRow group label={t("co.logo")}>
             <input ref={logoInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={async (e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
@@ -107,80 +88,82 @@ export function CheckoutSettingsPage() {
                 : <span className="flex items-center gap-2 text-sm"><ImagePlus className="size-4" />{t("co.logo_add")}</span>}
             </button>
             {f.logo_asset_id && edit && <Button variant="plain" className="mt-1" onClick={() => { set("logo_asset_id", null); setLogoPreview(null); }}>{t("common.remove")}</Button>}
-          </div>
-          <div className="space-y-4">
-            <Field label={t("co.accent")} error={fieldError(err, "accent_color")}>
-              <div className="flex items-center gap-2">
-                <input type="color" value={f.accent_color} disabled={!edit} onChange={(e) => set("accent_color", e.target.value)}
-                  className="h-9 w-12 cursor-pointer rounded-md border border-stone-200 bg-white p-1" aria-label={t("co.accent")} />
-                <Input className="w-32" dir="ltr" value={f.accent_color} disabled={!edit} onChange={(e) => set("accent_color", e.target.value)} />
-              </div>
-            </Field>
-            <Field label={t("co.radius", { n: f.button_radius })}>
-              <input type="range" min={0} max={24} value={f.button_radius} disabled={!edit} onChange={(e) => set("button_radius", Number(e.target.value))} className="w-full accent-brand" />
-            </Field>
-            <div className="flex items-center gap-3 text-sm text-stone-600">
+          </SettingRow>
+          <SettingRow group label={t("co.accent")} error={fieldError(err, "accent_color")}>
+            <div className="flex items-center gap-2">
+              <input type="color" value={f.accent_color} disabled={!edit} onChange={(e) => set("accent_color", e.target.value)}
+                className="h-9 w-12 cursor-pointer rounded-md border border-stone-200 bg-white p-1" aria-label={t("co.accent")} />
+              <Input className="w-32" dir="ltr" aria-label={t("co.accent")} value={f.accent_color} disabled={!edit} onChange={(e) => set("accent_color", e.target.value)} />
+            </div>
+          </SettingRow>
+          <SettingRow label={t("co.radius", { n: f.button_radius })}>
+            <input type="range" min={0} max={24} value={f.button_radius} disabled={!edit} onChange={(e) => set("button_radius", Number(e.target.value))} className="mt-2 w-full accent-brand" />
+            <span className="flex items-center gap-3 pt-2 text-sm text-stone-600">
               {t("co.sample")}
               <span className="inline-flex h-10 items-center px-6 font-semibold text-white" style={{ background: f.accent_color, borderRadius: f.button_radius }}>{t("co.pay_now")}</span>
-            </div>
-          </div>
-        </div>
+            </span>
+          </SettingRow>
+        </SettingRows>
       </Card>
 
-      <Card title={t("co.contact")}>
-        <p className="-mt-2 mb-3 text-sm text-stone-600">{t("co.contact_hint")}</p>
-        <div className="space-y-3">
-          {radio("contact_method", "email_or_phone", "co.contact.either", "co.contact.either_hint")}
-          {radio("contact_method", "email", "co.contact.email")}
-          {radio("contact_method", "phone", "co.contact.phone", "co.contact.phone_hint")}
-          <div className="border-t border-stone-200 pt-3">{check("require_login", "co.require_login", "co.require_login_hint")}</div>
-        </div>
+      <Card title={t("co.contact")} description={t("co.contact_hint")}>
+        <SettingRows>
+          <SettingRow group label={t("co.contact_method")}>
+            <div className="space-y-3">
+              {radio("contact_method", "email_or_phone", "co.contact.either", "co.contact.either_hint")}
+              {radio("contact_method", "email", "co.contact.email")}
+              {radio("contact_method", "phone", "co.contact.phone", "co.contact.phone_hint")}
+            </div>
+          </SettingRow>
+          {check("require_login", "co.require_login", "co.require_login_hint")}
+        </SettingRows>
       </Card>
 
       <Card title={t("co.info")}>
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <div className="text-sm font-medium">{t("co.full_name")}</div>
-            {radio("first_name_field", "optional", "co.name.last")}
-            {radio("first_name_field", "required", "co.name.both")}
-          </div>
-          {visibility("company_field", "co.company")}
-          {visibility("address2_field", "co.address2")}
-          {visibility("shipping_phone_field", "co.shipping_phone")}
-        </div>
+        <SettingRows>
+          <SettingRow group label={t("co.full_name")}>
+            <div className="space-y-2">
+              {radio("first_name_field", "optional", "co.name.last")}
+              {radio("first_name_field", "required", "co.name.both")}
+            </div>
+          </SettingRow>
+          {options("company_field", "co.company", ["hidden", "optional", "required"] as const, "co.vis")}
+          {options("address2_field", "co.address2", ["hidden", "optional", "required"] as const, "co.vis")}
+          {options("shipping_phone_field", "co.shipping_phone", ["hidden", "optional", "required"] as const, "co.vis")}
+        </SettingRows>
       </Card>
 
-      <Card title={t("co.marketing")}>
-        <p className="-mt-2 mb-3 text-sm text-stone-600">{t("co.marketing_hint")}</p>
-        <div className="space-y-5">
-          {marketing("email_marketing", "co.mkt.email")}
-          {marketing("sms_marketing", "co.mkt.sms")}
-        </div>
+      <Card title={t("co.marketing")} description={t("co.marketing_hint")}>
+        <SettingRows>
+          {options("email_marketing", "co.mkt.email", ["hidden", "unchecked", "checked"] as const, "co.mkt")}
+          {options("sms_marketing", "co.mkt.sms", ["hidden", "unchecked", "checked"] as const, "co.mkt")}
+        </SettingRows>
       </Card>
 
       <Card title={t("co.tipping")}>
-        {check("tipping_enabled", "co.tipping_enable", "co.tipping_hint")}
-        {f.tipping_enabled && (
-          <div className="mt-4 grid max-w-sm grid-cols-3 gap-3">
-            {f.tip_presets.map((p, i) => (
-              <Field key={i} label={t("co.tip_n", { n: i + 1 })} error={i === 0 ? fieldError(err, "tip_presets") : undefined}>
-                <div className="relative">
-                  <Input type="number" min={1} max={100} dir="ltr" className="pe-7" value={p} disabled={!edit}
-                    onChange={(e) => set("tip_presets", f.tip_presets.map((x, j) => (j === i ? Math.max(1, Math.min(100, Number(e.target.value) || 1)) : x)))} />
-                  <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm text-stone-500">%</span>
-                </div>
-              </Field>
-            ))}
-          </div>
-        )}
+        <SettingRows>
+          {check("tipping_enabled", "co.tipping_enable", "co.tipping_hint", f.tipping_enabled && (
+            <div className="grid max-w-sm grid-cols-3 gap-3">
+              {f.tip_presets.map((p, i) => (
+                <Field key={i} label={t("co.tip_n", { n: i + 1 })} error={i === 0 ? fieldError(err, "tip_presets") : undefined}>
+                  <div className="relative">
+                    <Input type="number" min={1} max={100} dir="ltr" className="pe-7" value={p} disabled={!edit}
+                      onChange={(e) => set("tip_presets", f.tip_presets.map((x, j) => (j === i ? Math.max(1, Math.min(100, Number(e.target.value) || 1)) : x)))} />
+                    <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm text-stone-500">%</span>
+                  </div>
+                </Field>
+              ))}
+            </div>
+          ))}
+        </SettingRows>
       </Card>
 
       <Card title={t("co.processing")}>
-        <div className="space-y-3">
+        <SettingRows>
           {check("billing_same_default", "co.billing_same")}
           {check("order_notes", "co.notes", "co.notes_hint")}
           {check("terms_checkbox", "co.terms", "co.terms_hint")}
-        </div>
+        </SettingRows>
       </Card>
     </Page>
   );

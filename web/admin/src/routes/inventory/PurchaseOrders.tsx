@@ -113,7 +113,7 @@ export function PurchaseOrderDetail() {
   const back = <Link to="/store/$handle/purchase-orders" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
 
   return (
-    <Page title={isNew ? t("po.add") : po.data!.name} back={back}
+    <Page sticky title={isNew ? t("po.add") : po.data!.name} back={back}
       actions={!isNew && <>
         <Badge tone={statusTone(status)}>{t(`po.status.${status}` as Key)}</Badge>
         <Button variant="plain" onClick={() => download(storePath(id!, `/purchase-orders/${poId}/pdf`), "purchase-order.pdf").catch((e) => toast(e.message, true))}>{t("po.pdf")}</Button>
@@ -229,7 +229,7 @@ function SupplierModal({ onClose, onSaved }: { onClose: () => void; onSaved: (s:
     onSuccess: (s) => { qc.invalidateQueries({ queryKey: ["store", id, "suppliers"] }); onSaved(s); },
   });
   return (
-    <Modal open title={t("po.new_supplier")} onClose={onClose}
+    <Modal open variant="sheet" title={t("po.new_supplier")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!f.name} loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {save.error && <Banner tone="critical">{save.error.message}</Banner>}
       <Field label={t("po.supplier_name")}><Input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>

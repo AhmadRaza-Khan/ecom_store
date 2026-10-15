@@ -5,7 +5,7 @@ tmp_dir = "tmp/storefront"
 [build]
 cmd = "go build -o ./tmp/storefront/app ./cmd/storefront"
 entrypoint = ["./tmp/storefront/app"]
-include_ext = ["go", "sql", "liquid", "json"]
+include_ext = ["go", "sql", "liquid", "json", "html", "js", "css"]
 exclude_dir = ["tmp", "bin", "web", "deploy", "sooquna-specs", "node_modules", ".git"]
 exclude_regex = ["_test\\.go$"]
 delay = 300

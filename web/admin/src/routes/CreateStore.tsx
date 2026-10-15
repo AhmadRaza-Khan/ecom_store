@@ -6,7 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { countries, currencies } from "../lib/countries";
 import { useStoreEvents } from "../lib/realtime";
 import { TopBar } from "../components/Shell";
-import { Banner, Button, Card, cx, Field, fieldError, Input, Select, Spinner } from "../components/ui";
+import { Banner, Button, Card, cx, Field, fieldError, Input, Select, Skeleton, Spinner } from "../components/ui";
 
 type Created = { store_id: string; handle: string };
 type Provisioning = { finished: boolean; steps: { name: string; state: "pending" | "done" | "failed" }[] };
@@ -139,7 +139,7 @@ function ProvisioningScreen({ created, name }: { created: Created; name: string 
                 <span className={cx(s.state === "done" && "text-stone-500")}>{label(s.name)}</span>
                 {s.state === "failed" && <span className="text-xs text-amber-700">{t("create.failed_step")}</span>}
               </li>
-            )) ?? <Spinner />}
+            )) ?? <Skeleton lines={3} />}
           </ol>
         </Card>
         {done && <Link to="/store/$handle" params={{ handle: created.handle }}><Button variant="primary">{t("create.open")}</Button></Link>}

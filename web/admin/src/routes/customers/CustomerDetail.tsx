@@ -64,7 +64,7 @@ function NewCustomer() {
   }, [err]);
   const dirty = !!(f.first_name || f.last_name || f.email || f.phone || f.note || f.tags.length);
   return (
-    <Page title={t("cust.new_title")} back={back(handle, t("cust.title"))} narrow>
+    <Page sticky title={t("cust.new_title")} back={back(handle, t("cust.title"))} narrow>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => navigate({ to: "/store/$handle/customers", params: { handle }, ignoreBlocker: true })} />
       {err && <Banner tone="critical">{err.message}</Banner>}
       <Card title={t("cust.overview")}>
@@ -520,7 +520,7 @@ function ContactModal({ c, onClose, onSaved }: { c: Customer; onClose: () => voi
   });
   const err = save.error;
   return (
-    <Modal open title={t("cust.edit_contact")} onClose={onClose}
+    <Modal open variant="sheet" title={t("cust.edit_contact")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {err && !fieldError(err, "email") && !fieldError(err, "phone") && <Banner tone="critical">{err.message}</Banner>}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -562,7 +562,7 @@ function AddressesModal({ c, onClose }: { c: Customer; onClose: () => void }) {
   });
   const list = addrs.data?.addresses ?? [];
   return (
-    <Modal open title={editing ? (editing.id ? t("cust.edit_address") : t("cust.add_address")) : t("cust.addresses")} onClose={onClose}
+    <Modal open variant="sheet" title={editing ? (editing.id ? t("cust.edit_address") : t("cust.add_address")) : t("cust.addresses")} onClose={onClose}
       footer={editing ? <><Button onClick={() => (list.length ? setEditing(null) : onClose())}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate(editing)}>{t("common.save")}</Button></>
         : <Button onClick={onClose}>{t("product.done")}</Button>}>
       {editing ? (

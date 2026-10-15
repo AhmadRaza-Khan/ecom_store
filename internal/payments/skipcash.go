@@ -113,6 +113,7 @@ func (g *SkipCash) Create(ctx context.Context, c SkipCashCredentials, test bool,
 	if p.PostalCode == "" {
 		p.PostalCode = "00000" // Qatar has no postal codes; SkipCash requires the field
 	}
+	p.State = stateCode(p.State, p.City, p.Country)
 	auth := signature(c.KeySecret, [][2]string{
 		{"Uid", uid}, {"KeyId", c.KeyID}, {"Amount", p.Amount}, {"FirstName", p.FirstName}, {"LastName", p.LastName},
 		{"Phone", p.Phone}, {"Email", p.Email}, {"Street", p.Street}, {"City", p.City}, {"State", p.State},
@@ -140,6 +141,34 @@ func (g *SkipCash) Create(ctx context.Context, c SkipCashCredentials, test bool,
 		return "", "", &GatewayError{Code: "no_pay_url", Message: "SkipCash didn't return a payment page."}
 	}
 	return res.ID, res.PayURL, nil
+}
+
+// qatarMunicipalities maps the checkout's municipality names to their
+// ISO 3166-2:QA codes.
+var qatarMunicipalities = map[string]string{
+	"doha": "DA", "al rayyan": "RA", "al wakrah": "WA", "umm salal": "US", "al khor": "KH",
+	"al daayen": "ZA", "al shamal": "MS", "al sheehaniya": "SH",
+}
+
+// stateCode fits SkipCash's State field, which takes at most 2 characters.
+// Qatar addresses have no state, so the municipality's code stands in.
+func stateCode(state, city, country string) string {
+	state = strings.TrimSpace(state)
+	if n := len([]rune(state)); n > 0 && n <= 2 {
+		return strings.ToUpper(state)
+	}
+	if strings.EqualFold(country, "QA") {
+		if c, ok := qatarMunicipalities[strings.ToLower(strings.TrimSpace(city))]; ok {
+			return c
+		}
+		return "DA"
+	}
+	for _, v := range []string{state, city} {
+		if r := []rune(strings.TrimSpace(v)); len(r) >= 2 {
+			return strings.ToUpper(string(r[:2]))
+		}
+	}
+	return "NA"
 }
 
 // StatusResult is a payment's state at SkipCash.
@@ -188,10 +217,47 @@ func (g *SkipCash) Status(ctx context.Context, c SkipCashCredentials, test bool,
 	return out, nil
 }
 
-// TestConnection checks the client id against the API: an unknown payment id
-// answers "not found" for valid credentials and 401/403 otherwise.
+// TestConnection checks both credentials SkipCash uses. The client id: an
+// unknown payment id answers "not found" for a valid one and 401/403
+// otherwise. The key id and secret: a signed payment request with a State
+// SkipCash refuses (over 2 characters), so a good signature gets a
+// validation error and no payment is ever created, a bad one gets 401.
 func (g *SkipCash) TestConnection(ctx context.Context, c SkipCashCredentials, test bool) error {
-	_, err := g.Status(ctx, c, test, uuid.NewString())
+	if _, err := g.Status(ctx, c, test, uuid.NewString()); probeErr(err) != nil {
+		var ge *GatewayError
+		if errors.As(err, &ge) {
+			return &GatewayError{Code: ge.Code, Message: "SkipCash rejected the Client ID."}
+		}
+		return err
+	}
+	uid := uuid.NewString()
+	fields := [][2]string{{"Uid", uid}, {"KeyId", c.KeyID}, {"Amount", "1.00"}, {"FirstName", "Connection"}, {"LastName", "Test"},
+		{"Phone", "+97400000000"}, {"Email", "test@example.com"}, {"Street", "-"}, {"City", "Doha"}, {"State", "invalid"},
+		{"Country", "QA"}, {"PostalCode", "00000"}, {"TransactionId", uid}}
+	body := map[string]string{}
+	for _, f := range fields {
+		body[strings.ToLower(f[0][:1])+f[0][1:]] = f[1]
+	}
+	raw, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.base(test)+"/api/v1/payments", bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", signature(c.KeySecret, fields))
+	if err := probeErr(g.do(req, nil)); err != nil {
+		var ge *GatewayError
+		if errors.As(err, &ge) {
+			return &GatewayError{Code: ge.Code, Message: "SkipCash rejected the Key ID or Key secret."}
+		}
+		return err
+	}
+	return nil
+}
+
+// probeErr keeps only the errors that mean the credentials or the
+// connection are wrong; anything else is SkipCash answering normally.
+func probeErr(err error) error {
 	var ge *GatewayError
 	if errors.As(err, &ge) && ge.Code == "unauthorized" {
 		return err

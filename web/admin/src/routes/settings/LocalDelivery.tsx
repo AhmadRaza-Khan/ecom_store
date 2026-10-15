@@ -66,7 +66,7 @@ export function LocalDeliveryEditor() {
   const firstError = err instanceof ApiError && err.errors.length > 0 ? err.errors[0].message : undefined;
 
   return (
-    <Page title={t("ship.local_delivery_for", { name: d.location.name })} back={backLink} narrow>
+    <Page sticky title={t("ship.local_delivery_for", { name: d.location.name })} back={backLink} narrow>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => { setD(q.data!); setMode("view"); }} />
       {firstError && <Banner tone="critical">{firstError}</Banner>}
       {!d.location.is_active && <Banner tone="warning">{t("ship.location_inactive")}</Banner>}
@@ -167,7 +167,7 @@ export function LocalDeliveryEditor() {
               <div className="mt-2 flex flex-wrap gap-1">
                 {dayKeys.map((k, day) => (
                   <button key={k} type="button" aria-pressed={s.days.includes(day)}
-                    className={cx("rounded-full border px-2.5 py-1 text-xs", s.days.includes(day) ? "border-stone-900 bg-stone-900 text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50")}
+                    className={cx("rounded-full border px-2.5 py-1 text-xs", s.days.includes(day) ? "border-brand bg-brand text-white" : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50")}
                     onClick={() => setSlot(i, { days: s.days.includes(day) ? s.days.filter((x) => x !== day) : [...s.days, day].sort() })}>{t(k)}</button>
                 ))}
               </div>

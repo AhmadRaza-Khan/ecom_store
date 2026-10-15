@@ -172,7 +172,7 @@ function PickupModal({ p, onClose }: { p: Pickup; onClose: () => void }) {
     onSuccess: () => { toast(t("common.saved")); qc.invalidateQueries({ queryKey: ["store", id, "shipping"] }); qc.invalidateQueries({ queryKey: ["store", id, "locations"] }); onClose(); },
   });
   return (
-    <Modal open title={p.location.name} onClose={onClose}
+    <Modal open variant="sheet" title={p.location.name} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {save.error && !(save.error instanceof ApiError && save.error.errors.length) && <Banner tone="critical">{save.error.message}</Banner>}
       {!p.location.is_active && <Banner tone="warning">{t("ship.location_inactive")}</Banner>}
@@ -213,7 +213,7 @@ function PackageModal({ pkg, onClose }: { pkg: Package | null; onClose: () => vo
   const del = useMutation({ mutationFn: () => api(storePath(id!, `/shipping/packages/${pkg!.id}`), { method: "DELETE" }), onSuccess: refresh });
   const err = save.error;
   return (
-    <Modal open title={pkg ? t("ship.edit_package") : t("ship.add_package")} onClose={onClose}
+    <Modal open variant="sheet" title={pkg ? t("ship.edit_package") : t("ship.add_package")} onClose={onClose}
       footer={<>
         {pkg && <Button variant="critical" className="me-auto" loading={del.isPending} onClick={async () => {
           if (await confirmDialog({ title: t("ship.delete_package", { name: pkg.name }), confirmLabel: t("common.delete"), tone: "critical" })) del.mutate();

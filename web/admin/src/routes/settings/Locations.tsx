@@ -9,7 +9,7 @@ import { useLocations, type Location, type LocationAddress } from "../../lib/inv
 import { addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
 import { AddressForm } from "../../components/AddressForm";
 import {
-  Badge, Banner, Button, Card, confirmDialog, EmptyState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast,
+  Badge, Banner, Button, Card, Choice, confirmDialog, EmptyState, Field, fieldError, Input, Page, SaveBar, Select, SettingCheck, SettingRow, SettingRows, Skeleton, Textarea, useToast,
 } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 
@@ -135,7 +135,7 @@ export function LocationDetail() {
   const backLink = <Link to="/store/$handle/settings/warehouses" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {t("loc.title")}</Link>;
 
   return (
-    <Page title={isNew ? t("loc.add") : <span className="flex flex-wrap items-center gap-2">{l?.name}{l && !l.is_active && <Badge>{t("loc.inactive")}</Badge>}</span>} back={backLink}>
+    <Page sticky title={isNew ? t("loc.add") : <span className="flex flex-wrap items-center gap-2">{l?.name}{l && !l.is_active && <Badge>{t("loc.inactive")}</Badge>}</span>} back={backLink}>
       {manage && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => (isNew ? back() : setF(base))} />}
       {err && !fieldError(err, "name") && !(err as { errors?: unknown[] }).errors?.length && <Banner tone="critical">{err.message}</Banner>}
       <div className="grid gap-5 lg:grid-cols-3">
@@ -239,20 +239,26 @@ export function InventorySettings() {
   return (
     <Page title={t("settings.inventory")} back={<BackToSettings />} narrow>
       {!disabled && <SaveBar dirty={JSON.stringify(f) !== JSON.stringify(q.data)} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setF(q.data!)} />}
-      <Card title={t("invset.reserve_at")}>
-        <fieldset className="space-y-2 text-sm">
-          <label className="flex items-center gap-2"><input type="radio" disabled={disabled} checked={f.reserve_at === "checkout"} onChange={() => setF({ ...f, reserve_at: "checkout" })} />{t("invset.reserve_checkout")}</label>
-          <label className="flex items-center gap-2"><input type="radio" disabled={disabled} checked={f.reserve_at === "order"} onChange={() => setF({ ...f, reserve_at: "order" })} />{t("invset.reserve_order")}</label>
-        </fieldset>
-        {f.reserve_at === "checkout" && (
-          <div className="mt-3 max-w-40"><Field label={t("invset.reservation_minutes")}><Input type="number" min={1} max={1440} disabled={disabled} value={f.reservation_minutes}
-            onChange={(e) => setF({ ...f, reservation_minutes: Number(e.target.value) })} /></Field></div>
-        )}
-      </Card>
-      <Card title={t("inv.filter.low")}>
-        <div className="max-w-40"><Field label={t("invset.threshold")}><Input type="number" min={0} disabled={disabled} value={f.low_stock_threshold}
-          onChange={(e) => setF({ ...f, low_stock_threshold: Number(e.target.value) })} /></Field></div>
-        <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" disabled={disabled} checked={f.low_stock_digest} onChange={(e) => setF({ ...f, low_stock_digest: e.target.checked })} />{t("invset.digest")}</label>
+      <Card>
+        <SettingRows>
+          <SettingRow group label={t("invset.reserve_at")}>
+            <div className="space-y-2">
+              <Choice label={t("invset.reserve_checkout")} disabled={disabled} checked={f.reserve_at === "checkout"} onChange={() => setF({ ...f, reserve_at: "checkout" })} />
+              <Choice label={t("invset.reserve_order")} disabled={disabled} checked={f.reserve_at === "order"} onChange={() => setF({ ...f, reserve_at: "order" })} />
+            </div>
+          </SettingRow>
+          {f.reserve_at === "checkout" && (
+            <SettingRow label={t("invset.reservation_minutes")}>
+              <Input type="number" min={1} max={1440} className="max-w-40" disabled={disabled} value={f.reservation_minutes}
+                onChange={(e) => setF({ ...f, reservation_minutes: Number(e.target.value) })} />
+            </SettingRow>
+          )}
+          <SettingRow label={t("invset.threshold")} description={t("inv.filter.low")}>
+            <Input type="number" min={0} className="max-w-40" disabled={disabled} value={f.low_stock_threshold}
+              onChange={(e) => setF({ ...f, low_stock_threshold: Number(e.target.value) })} />
+          </SettingRow>
+          <SettingCheck label={t("invset.digest")} disabled={disabled} checked={f.low_stock_digest} onChange={(v) => setF({ ...f, low_stock_digest: v })} />
+        </SettingRows>
       </Card>
     </Page>
   );

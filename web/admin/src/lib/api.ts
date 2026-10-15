@@ -19,9 +19,9 @@ export class ApiError extends Error {
 }
 
 type AuthPromptCode = "step_up_required" | "mfa_required";
-const authPromptListeners = new Set<(code: AuthPromptCode) => void>();
+const authPromptListeners = new Set<(code: AuthPromptCode, returnTo?: string) => void>();
 
-export function onAuthPrompt(fn: (code: AuthPromptCode) => void) {
+export function onAuthPrompt(fn: (code: AuthPromptCode, returnTo?: string) => void) {
   authPromptListeners.add(fn);
   return () => { authPromptListeners.delete(fn); };
 }
@@ -30,7 +30,8 @@ export function onAuthPrompt(fn: (code: AuthPromptCode) => void) {
 // should not toast them too).
 export const isAuthPrompt = (e: unknown) => e instanceof ApiError && (e.code === "step_up_required" || e.code === "mfa_required");
 
-type Options = { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string> };
+// authPrompt: false leaves step-up / MFA errors to the caller (no dialog).
+type Options = { method?: string; body?: unknown; signal?: AbortSignal; headers?: Record<string, string>; authPrompt?: boolean };
 
 // newKey makes an Idempotency-Key for stock- and money-moving requests.
 export const newKey = () => crypto.randomUUID();
@@ -78,10 +79,27 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
     const err = new ApiError(res.status, body);
     // Sensitive actions: the app shows a dialog to re-authenticate (or turn
     // on two-step verification) and come back here.
-    if (isAuthPrompt(err)) authPromptListeners.forEach((fn) => fn(err.code as AuthPromptCode));
+    if (isAuthPrompt(err) && opts.authPrompt !== false) authPromptListeners.forEach((fn) => fn(err.code as AuthPromptCode));
     throw err;
   }
   return body as T;
+}
+
+// requireStepUp is for sensitive forms: it resolves true when a recent
+// second-factor sign-in has at least minSeconds left to fill the form in.
+// Otherwise it shows the security dialog, which verifies and comes back to
+// returnTo, and resolves false.
+export async function requireStepUp(returnTo: string, minSeconds = 180): Promise<boolean> {
+  let code: AuthPromptCode = "step_up_required";
+  try {
+    const r = await api<{ valid_for: number }>("/admin/v1/me/step-up", { authPrompt: false });
+    if (r.valid_for >= minSeconds) return true;
+  } catch (e) {
+    if (!isAuthPrompt(e)) throw e;
+    code = (e as ApiError).code as AuthPromptCode;
+  }
+  authPromptListeners.forEach((fn) => fn(code, returnTo));
+  return false;
 }
 
 export const storePath = (storeId: string, path = "") => `/admin/v1/stores/${storeId}${path}`;

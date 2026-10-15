@@ -26,7 +26,7 @@ export function MenuList() {
       <Card>
         <div className="-m-5">
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
                 <tr><th className="px-4 py-2 text-start font-medium">{t("menus.col.title")}</th><th className="px-4 py-2 text-start font-medium">{t("menus.col.items")}</th></tr>
               </thead>
@@ -38,7 +38,7 @@ export function MenuList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </Card>
@@ -162,7 +162,7 @@ export function MenuEditor() {
   const back = <Link to="/store/$handle/storefront/menus" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   const iconBtn = "flex size-7 items-center justify-center rounded text-stone-500 hover:bg-stone-200 hover:text-stone-900 disabled:opacity-30 disabled:hover:bg-transparent";
   return (
-    <Page title={isNew ? t("menus.add") : base.title} back={back} narrow>
+    <Page sticky title={isNew ? t("menus.add") : base.title} back={back} narrow>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setForm(base)} />
       {err && <Banner tone="critical">{err instanceof ApiError && err.status === 409 ? t("product.conflict") : err.message}</Banner>}
       <Card>
@@ -228,7 +228,7 @@ function ItemModal({ row, onClose, onSave }: { row: Row; onClose: () => void; on
   const [picking, setPicking] = useState(!row.title);
   const linkLabel = r.missing ? t("menus.missing") : r.type === "url" ? r.url : r.href || t(`link.type.${r.type}` as Key);
   return (
-    <Modal open title={row.title ? t("menus.edit_item") : t("menus.add_item")} onClose={onClose}
+    <Modal open variant="sheet" title={row.title ? t("menus.edit_item") : t("menus.add_item")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="primary" disabled={!r.title.trim() || (r.type === "url" ? !r.url : resourceTypes.includes(r.type) && !r.ref)} onClick={() => onSave(r)}>{t("common.save")}</Button></>}>
       <Field label={t("menus.item_title")}><Input autoFocus value={r.title} onChange={(e) => setR({ ...r, title: e.target.value })} /></Field>

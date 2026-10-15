@@ -42,6 +42,7 @@ const paymentsAr: Record<keyof typeof paymentsEn, string> = {
   "pay.client_id": "معرّف العميل (Client ID)",
   "pay.key_id": "معرّف المفتاح (Key ID)",
   "pay.key_secret": "المفتاح السري (Key secret)",
+  "pay.key_secret_hint": "القيمة الطويلة المعروضة مع Key ID — وليس مفتاح الويب هوك.",
   "pay.webhook_key": "مفتاح Webhook",
   "pay.webhook_key_hint": "يتيح التحقق من أن إشعارات Webhook صادرة من SkipCash.",
   "pay.blank_keeps": "اترك الحقل فارغاً للإبقاء على قيمته المحفوظة. المفاتيح المحفوظة مشفّرة ولا تُعرض مجدداً.",

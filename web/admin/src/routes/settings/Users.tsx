@@ -138,7 +138,7 @@ function InviteModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
   });
   const options = (roles.data?.data ?? []).filter((r) => r.key !== "owner");
   return (
-    <Modal open title={t("users.invite_title")} onClose={onClose}
+    <Modal open variant="sheet" title={t("users.invite_title")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={invite.isPending} disabled={!email || !role} onClick={() => invite.mutate()}>{t("users.invite")}</Button></>}>
       {invite.error && <Banner tone="critical">{invite.error.message}</Banner>}
       <Field label={t("users.email")}><Input type="email" dir="ltr" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
@@ -240,7 +240,7 @@ function ApproveWizard({ req, resume, onClose }: { req: Request; resume?: Resume
         {steps.map((s, i) => (
           <li key={s} className="flex flex-1 items-center gap-2" aria-current={i === step ? "step" : undefined}>
             <span className={cx("flex size-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-semibold",
-              i < step ? "border-stone-900 bg-stone-900 text-white" : i === step ? "border-stone-900 text-stone-900" : "border-stone-300 text-stone-400")}>
+              i < step ? "border-brand bg-brand text-white" : i === step ? "border-brand text-brand" : "border-stone-300 text-stone-400")}>
               {i < step ? <Check className="size-3" strokeWidth={3} /> : i + 1}
             </span>
             <span className={cx("truncate", i === step ? "font-medium text-stone-900" : "text-stone-500")}>{t(s)}</span>

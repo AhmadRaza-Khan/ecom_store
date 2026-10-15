@@ -7,7 +7,7 @@ import { api, isAuthPrompt, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { PrivacyRequest } from "../../lib/customers";
-import { Badge, Button, Card, confirmDialog, cx, EmptyState, Page, Skeleton, useToast } from "../../components/ui";
+import { Badge, Button, Card, confirmDialog, EmptyState, Page, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import type { Key } from "../../locales/en";
 
 const tone = (s: string) => (s === "completed" ? "success" : s === "failed" ? "critical" : s === "pending" ? "warning" : "neutral") as "success";
@@ -40,16 +40,12 @@ export function PrivacyRequests() {
     location.assign(url);
   };
   return (
-    <Page title={t("privacy.title")} back={<BackToSettings />}>
-      <p className="text-sm text-stone-600">{t("privacy.intro")}</p>
-      <Card className="overflow-hidden">
+    <Page title={t("privacy.title")} description={t("privacy.intro")} back={<BackToSettings />}>
+            <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="flex border-b border-stone-200 px-2">
-            {["pending", "processing", "completed", ""].map((s) => (
-              <button key={s} onClick={() => setStatus(s)} className={cx("border-b-2 px-3 py-2.5 text-sm", status === s ? "border-stone-900 font-medium" : "border-transparent text-stone-500 hover:text-stone-900")}>
-                {t(s ? (`privacy.status.${s}` as Key) : "cust.all")}
-              </button>
-            ))}
+          <div className="border-b border-line p-4">
+            <SegmentedViews label={t("privacy.title")} value={status} onChange={setStatus}
+              items={["pending", "processing", "completed", ""].map((s) => ({ value: s, label: t(s ? (`privacy.status.${s}` as Key) : "cust.all") }))} />
           </div>
           {list.isPending ? <div className="p-4"><Skeleton /></div> : !list.data?.length ? (
             <EmptyState icon={<ShieldCheck className="size-5" />} title={t("privacy.none")} />

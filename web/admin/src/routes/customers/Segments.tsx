@@ -170,7 +170,7 @@ export function SegmentEditor() {
 
   if (!isNew && existing.isPending) return <Page title="…"><Card><Skeleton lines={5} /></Card></Page>;
   return (
-    <Page title={isNew ? t("seg.new") : name || t("seg.title")}
+    <Page sticky title={isNew ? t("seg.new") : name || t("seg.title")}
       back={<Link to="/store/$handle/customers/segments" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {t("seg.title")}</Link>}
       actions={<>
         {!isNew && <Link to="/store/$handle/customers" params={{ handle }} search={{ segment: segmentId }}><Button>{t("seg.view_customers")}</Button></Link>}

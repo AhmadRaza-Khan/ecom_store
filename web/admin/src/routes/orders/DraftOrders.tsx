@@ -45,7 +45,7 @@ export function DraftOrderList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={5} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : list.data.data.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("draft.none")}</p>
           ) : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
                 <tr>
                   <th className="px-4 py-2 text-start font-medium">{t("draft.col.draft")}</th>
@@ -66,7 +66,7 @@ export function DraftOrderList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </Card>
@@ -345,7 +345,7 @@ function CustomItemModal({ onClose, onAdd, error }: { onClose: () => void; onAdd
   const { t } = useI18n();
   const [v, setV] = useState({ title: "", price: "", quantity: 1, taxable: true, requires_shipping: true });
   return (
-    <Modal open title={t("draft.custom_item")} onClose={onClose}
+    <Modal open variant="sheet" title={t("draft.custom_item")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="primary" disabled={!v.title.trim() || !v.price} onClick={() => onAdd({ quantity: v.quantity, custom: { title: v.title, price: v.price, taxable: v.taxable, requires_shipping: v.requires_shipping } })}>{t("draft.add")}</Button></>}>
       <div className="space-y-3 text-sm">
@@ -389,7 +389,7 @@ function ShippingModal({ value, onClose, onSave }: { value: { title: string; pri
   const { t } = useI18n();
   const [s, setS] = useState(value ?? { title: "", price: "" });
   return (
-    <Modal open title={t("draft.shipping")} onClose={onClose}
+    <Modal open variant="sheet" title={t("draft.shipping")} onClose={onClose}
       footer={<>{value && <Button variant="critical" onClick={() => onSave(null)}>{t("draft.remove_shipping")}</Button>}<div className="flex-1" />
         <Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="primary" disabled={!s.title.trim() || s.price === ""} onClick={() => onSave(s)}>{t("draft.apply")}</Button></>}>
@@ -405,7 +405,7 @@ function AddressModal({ value, onClose, onSave }: { value: Address; onClose: () 
   const { t } = useI18n();
   const [a, setA] = useState(value);
   return (
-    <Modal open title={t("ord.shipping_address")} onClose={onClose}
+    <Modal open variant="sheet" title={t("ord.shipping_address")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" onClick={() => onSave(a)}>{t("draft.apply")}</Button></>}>
       <AddressForm value={a} onChange={setA} />
     </Modal>

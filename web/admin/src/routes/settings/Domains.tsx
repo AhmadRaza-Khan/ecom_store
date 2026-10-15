@@ -127,7 +127,7 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
   const connect = useMutation({ mutationFn: () => api<{ data: Domain[] }>(storePath(id!, "/domains"), { body: { hostname: host } }) });
   if (connect.data) return <DNSModal domains={connect.data.data} onClose={onClose} />;
   return (
-    <Modal open title={t("connect.title")} onClose={onClose}
+    <Modal open variant="sheet" title={t("connect.title")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!host.trim()} loading={connect.isPending} onClick={() => connect.mutate()}>{t("connect.next")}</Button></>}>
       <Field label={t("connect.domain")} hint={t("connect.domain_hint")} error={fieldError(connect.error, "hostname") ?? (connect.error && !(connect.error instanceof ApiError && connect.error.errors.length) ? connect.error.message : undefined)}>
         <Input dir="ltr" autoFocus placeholder="example.com" value={host} onChange={(e) => setHost(e.target.value)}

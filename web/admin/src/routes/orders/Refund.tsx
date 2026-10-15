@@ -48,7 +48,7 @@ export function RefundOrder() {
   }, { onSuccess: () => navigate({ to: "/store/$handle/orders/$orderId", params: { handle, orderId } }) });
   const nothing = lines.length === 0 && !Number(shipping) && !Number(value);
   return (
-    <Page back={back} title={<span dir="ltr">{t("ord.refund_title", { name: o.name })}</span>}>
+    <Page sticky back={back} title={<span dir="ltr">{t("ord.refund_title", { name: o.name })}</span>}>
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title={t("ord.items_title")}>

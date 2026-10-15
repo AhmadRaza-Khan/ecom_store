@@ -86,7 +86,7 @@ function Toggle({ label, hint, checked, onChange, disabled }: { label: string; h
     <label className="flex cursor-pointer items-start justify-between gap-3">
       <span><span className="block font-medium">{label}</span>{hint && <span className="block text-xs text-stone-500">{hint}</span>}</span>
       <button type="button" role="switch" aria-checked={checked} disabled={disabled} onClick={() => onChange(!checked)}
-        className={cx("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50", checked ? "bg-stone-900" : "bg-stone-300")}>
+        className={cx("relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50", checked ? "bg-brand" : "bg-line-strong")}>
         <span className={cx("absolute top-0.5 size-4 rounded-full bg-white shadow transition-all", checked ? "start-[18px]" : "start-0.5")} />
       </button>
     </label>
@@ -187,7 +187,7 @@ function CountryModal({ row, edit, onClose }: { row: CountryRow; edit: boolean; 
   });
   const err = save.error;
   return (
-    <Modal open title={countryName(row.country, locale)} onClose={onClose}
+    <Modal open variant="sheet" title={countryName(row.country, locale)} onClose={onClose}
       footer={edit ? <><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></> : <Button onClick={onClose}>{t("product.done")}</Button>}>
       {err && !fieldError(err, "number") && !fieldError(err, "rate_percent") && <Banner tone="critical">{err.message}</Banner>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={!edit} checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} />{t("tax.collect_in", { country: countryName(row.country, locale) })}</label>
@@ -270,7 +270,7 @@ function OverrideModal({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const err = save.error;
   const needsTarget = f.scope === "product" || f.scope === "collection";
   return (
-    <Modal open title={t("tax.add_override")} onClose={onClose}
+    <Modal open variant="sheet" title={t("tax.add_override")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={needsTarget && !f.scope_id} loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {err && !fieldError(err, "rate_percent") && <Banner tone="critical">{err.message}</Banner>}
       <Field label={t("tax.applies_to")}>

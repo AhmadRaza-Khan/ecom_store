@@ -7,7 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Discount, DiscountType } from "../../lib/discounts";
 import type { Page as PageT } from "../../lib/catalog";
-import { Badge, Button, Card, cx, EmptyState, ErrorState, Input, Modal, Page, Skeleton } from "../../components/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, Input, Modal, Page, SegmentedViews, Skeleton } from "../../components/ui";
 import { FilterPill } from "../../components/FilterPill";
 import { useDebounced } from "../products/ProductList";
 import { summarize } from "./summary";
@@ -78,17 +78,11 @@ export function DiscountList() {
     <Page title={t("disc.title")} actions={create}>
       <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="flex overflow-x-auto border-b border-stone-200 px-2">
-            {["", "active", "scheduled", "expired"].map((s) => (
-              <button key={s} onClick={() => setStatus(s)}
-                className={cx("border-b-2 px-3 py-2.5 text-sm", status === s ? "border-stone-900 font-medium" : "border-transparent text-stone-500 hover:text-stone-900")}>
-                {t(s ? (`disc.status.${s}` as Key) : "cust.all")}
-              </button>
-            ))}
-          </div>
-          <div className="space-y-2 border-b border-stone-200 p-3">
-            <Input type="search" placeholder={t("disc.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
-            <div className="flex flex-wrap gap-2">
+          <div className="space-y-3 border-b border-line p-4">
+            <SegmentedViews label={t("disc.title")} value={status} onChange={setStatus}
+              items={["", "active", "scheduled", "expired"].map((s) => ({ value: s, label: t(s ? (`disc.status.${s}` as Key) : "cust.all") }))} />
+            <div className="flex flex-wrap items-center gap-2">
+              <Input type="search" className="min-w-48 flex-1" placeholder={t("disc.search")} aria-label={t("disc.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
               <FilterPill label={t("disc.filter.method")} value={method} onChange={setMethod} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")}
                 options={["code", "automatic"].map((v) => ({ value: v, label: t(`disc.method.${v}` as Key) }))} />
               <FilterPill label={t("disc.filter.type")} value={type} onChange={setType} searchPlaceholder={t("common.search")} clearLabel={t("products.filter.clear")}
@@ -98,7 +92,7 @@ export function DiscountList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={5} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : rows.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("disc.none_match")}</p>
           ) : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group"><tr>
                 <th className="px-4 py-2 text-start font-medium">{t("disc.col.title")}</th>
                 <th className="px-3 py-2 text-start font-medium">{t("disc.col.status")}</th>
@@ -121,12 +115,12 @@ export function DiscountList() {
                       <td className="hidden px-3 py-2.5 text-stone-600 md:table-cell">{t(`disc.method.${d.method}` as Key)}</td>
                       <td className="hidden px-3 py-2.5 text-stone-600 md:table-cell">{t(`disc.type.${d.type}` as Key)}</td>
                       <td className="hidden px-3 py-2.5 text-stone-600 md:table-cell">{combos.length ? combos.map((k) => t(`dsum.class.${k}` as Key)).join(", ") : "—"}</td>
-                      <td className="px-4 py-2.5 text-end tabular">{num(d.usage_count)}{d.usage_limit ? ` / ${num(d.usage_limit)}` : ""}</td>
+                      <td className="num px-4 py-2.5">{num(d.usage_count)}{d.usage_limit ? ` / ${num(d.usage_limit)}` : ""}</td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           )}
           {list.hasNextPage && <div className="border-t border-stone-200 p-3 text-center"><Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>{t("products.load_more")}</Button></div>}
         </div>

@@ -301,6 +301,16 @@ func RequireStepUp(ctx context.Context, ids *identity.Service) error {
 	return nil
 }
 
+// StepUpValidFor is how much longer the current step-up lasts, so the admin
+// can ask for it before showing a sensitive form rather than on its save.
+func StepUpValidFor(ctx context.Context, ids *identity.Service) (time.Duration, error) {
+	if err := RequireStepUp(ctx, ids); err != nil {
+		return 0, err
+	}
+	p, _ := oauth.PrincipalFrom(ctx)
+	return stepUpMaxAge - time.Since(p.AuthTime), nil
+}
+
 // ---------- field-level redaction (specs 03 §6) ----------
 
 // CanSeePII reports whether customer emails and phones may be shown unmasked.

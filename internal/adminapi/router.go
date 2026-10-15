@@ -95,6 +95,7 @@ func NewRouter(d Deps) chi.Router {
 func authenticated(r chi.Router, d Deps) {
 	user := d.Registry.Router(r, Prefix, d.Identity, d.Log)
 	user.Get("/me", authz.Decl{Authenticated: true}, me(d.Identity))
+	user.Get("/me/step-up", authz.Decl{Authenticated: true}, stepUp(d.Identity))
 	d.Authz.UserRoutes(user)
 	d.Store.UserRoutes(user)
 	d.Partner.UserRoutes(user, d.IPSource)
@@ -124,6 +125,19 @@ func authenticated(r chi.Router, d Deps) {
 		d.Search.StoreRoutes(store)
 		// Later modules mount their store routes here.
 	})
+}
+
+// stepUp reports how long the recent second-factor sign-in stays valid
+// (step_up_required / mfa_required when there is none).
+func stepUp(ids *identity.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		left, err := authz.StepUpValidFor(r.Context(), ids)
+		if err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{"valid_for": int(left.Seconds())})
+	}
 }
 
 func me(ids *identity.Service) http.HandlerFunc {

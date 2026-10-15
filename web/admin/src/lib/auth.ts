@@ -17,8 +17,8 @@ export function loginURL(returnTo = location.pathname + location.search, opts: {
   return "/bff/login?" + q.toString();
 }
 
-export function redirectToLogin(opts: { signup?: boolean; stepUp?: boolean } = {}): never {
-  location.assign(loginURL(undefined, opts));
+export function redirectToLogin(opts: { signup?: boolean; stepUp?: boolean; returnTo?: string } = {}): never {
+  location.assign(loginURL(opts.returnTo, opts));
   throw new SignedOut();
 }
 

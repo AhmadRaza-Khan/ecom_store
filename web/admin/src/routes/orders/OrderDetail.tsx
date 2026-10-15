@@ -548,7 +548,7 @@ function TrackingModal({ o, f, onClose }: { o: Order; f: Fulfillment; onClose: (
   const [v, setV] = useState({ tracking_company: f.tracking_company, tracking_number: f.tracking_number, tracking_url: carriers.includes(f.tracking_company) ? "" : f.tracking_url });
   const [notify, setNotify] = useState(!!o.email);
   return (
-    <Modal open title={t("ord.edit_tracking")} onClose={onClose}
+    <Modal open variant="sheet" title={t("ord.edit_tracking")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="primary" loading={act.isPending} onClick={() => act.mutate({ path: `/fulfillments/${f.id}`, method: "PATCH", body: { ...v, notify_customer: notify }, done: t("ord.tracking_saved") }, { onSuccess: onClose })}>{t("common.save")}</Button></>}>
       <TrackingFields v={v} onChange={setV} />
@@ -576,7 +576,7 @@ function ContactModal({ o, onClose }: { o: Order; onClose: () => void }) {
   const [email, setEmail] = useState(o.email);
   const [phone, setPhone] = useState(o.phone);
   return (
-    <Modal open title={t("ord.edit_contact")} onClose={onClose}
+    <Modal open variant="sheet" title={t("ord.edit_contact")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="primary" loading={act.isPending} onClick={() => act.mutate({ path: "", method: "PATCH", body: { version: o.version, email, phone } }, { onSuccess: onClose })}>{t("common.save")}</Button></>}>
       <div className="space-y-3">
@@ -593,7 +593,7 @@ function AddressModal({ o, onClose }: { o: Order; onClose: () => void }) {
   const act = useOrderAction(o.id);
   const [a, setA] = useState<Address>({ ...emptyAddress("QA"), ...(o.shipping_address ?? {}) });
   return (
-    <Modal open title={t("ord.edit_shipping_address")} onClose={onClose}
+    <Modal open variant="sheet" title={t("ord.edit_shipping_address")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button>
         <Button variant="primary" loading={act.isPending} onClick={() => act.mutate({ path: "", method: "PATCH", body: { version: o.version, shipping_address: addressBody(a) } }, { onSuccess: onClose })}>{t("common.save")}</Button></>}>
       <AddressForm value={a} onChange={setA} error={act.error} errorPrefix="shipping_address." />

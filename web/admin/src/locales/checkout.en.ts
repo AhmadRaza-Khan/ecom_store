@@ -13,6 +13,7 @@ const checkoutEn = {
   "co.pay_now": "Pay now",
   "co.contact": "Customer contact method",
   "co.contact_hint": "What customers use to check out and get order updates.",
+  "co.contact_method": "Customers check out with",
   "co.contact.either": "Phone number or email",
   "co.contact.either_hint": "Customers choose: updates go by text or email.",
   "co.contact.email": "Email",

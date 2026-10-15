@@ -187,7 +187,7 @@ export function ProductList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
             <p className="p-6 text-center text-sm text-stone-500">{t("products.none_match")}</p>
           ) : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="hidden text-start md:table-header-group">
                 <tr>
                   <th className="w-10 px-3 py-2"><input type="checkbox" aria-label="select all" checked={selected.size === rows.length || allMatching} onChange={toggleAll} /></th>
@@ -227,7 +227,7 @@ export function ProductList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {list.hasNextPage && <div className="border-t border-stone-200 p-3 text-center"><Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>{t("products.load_more")}</Button></div>}
         </div>

@@ -221,6 +221,11 @@
     showErrors(res.data);
   });
 
+  // Back from the payment page: Safari (and some phone browsers) restore this
+  // page from the back/forward cache as it was left, with Pay disabled.
+  // Reload it so the button works and the payment's state is current.
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+
   // ---- mobile order summary ----
   const details = $(".mobile-summary");
   if (details) details.addEventListener("toggle", () => body.classList.toggle("summary-open", details.open));

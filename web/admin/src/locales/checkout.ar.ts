@@ -15,6 +15,7 @@ const checkoutAr: Record<keyof typeof checkoutEn, string> = {
   "co.pay_now": "ادفع الآن",
   "co.contact": "طريقة التواصل مع العميل",
   "co.contact_hint": "ما يستخدمه العملاء لإتمام الطلب وتلقي تحديثاته.",
+  "co.contact_method": "يكمل العملاء الدفع باستخدام",
   "co.contact.either": "رقم الهاتف أو البريد الإلكتروني",
   "co.contact.either_hint": "يختار العميل: تصل التحديثات برسالة نصية أو بالبريد.",
   "co.contact.email": "البريد الإلكتروني",

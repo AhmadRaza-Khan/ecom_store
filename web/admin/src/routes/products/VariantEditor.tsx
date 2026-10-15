@@ -67,7 +67,7 @@ export function VariantEditor() {
   const image = v.image_media_id ? mediaById.get(v.image_media_id) : undefined;
 
   return (
-    <Page title={base.title || t("product.variant")} back={backTo}>
+    <Page sticky title={base.title || t("product.variant")} back={backTo}>
       {canEdit && <SaveBar dirty={dirty} saving={put.isPending} onSave={save} onDiscard={() => setV(base)} />}
       {err instanceof ApiError && err.status === 409 && (
         <Banner tone="critical" action={<Button onClick={() => product.refetch()}>{t("common.retry")}</Button>}>{t("product.conflict")}</Banner>

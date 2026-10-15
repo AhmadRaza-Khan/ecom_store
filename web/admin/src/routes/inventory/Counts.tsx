@@ -60,7 +60,7 @@ function CreateCount({ onClose }: { onClose: () => void }) {
     onSuccess: (c) => navigate({ to: "/store/$handle/inventory/counts/$countId", params: { handle, countId: c.id } }),
   });
   return (
-    <Modal open title={t("count.add")} onClose={onClose}
+    <Modal open variant="sheet" title={t("count.add")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!loc} loading={create.isPending} onClick={() => create.mutate()}>{t("count.add")}</Button></>}>
       {create.error && <Banner tone="critical">{create.error.message}</Banner>}
       <Field label={t("count.location")}><Select value={loc} onChange={(e) => setLoc(e.target.value)}>{active.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
@@ -115,7 +115,7 @@ export function CountDetail() {
   const c = count.data;
   const lines = (c.lines ?? []).filter((l) => filter === "" || (filter === "uncounted" ? l.counted === null : (l.variance ?? 0) !== 0));
   return (
-    <Page title={`${c.label}${c.name ? ` · ${c.name}` : ""}`} back={<Link to="/store/$handle/inventory/counts" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
+    <Page sticky title={`${c.label}${c.name ? ` · ${c.name}` : ""}`} back={<Link to="/store/$handle/inventory/counts" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
       actions={<Badge tone={statusTone(c.status)}>{t(`count.status.${c.status}` as Key)}</Badge>}>
       <p className="text-sm text-stone-600">{c.location_name} · {t("count.progress", { counted: c.counted_count, total: c.lines_count })}</p>
       {open && (

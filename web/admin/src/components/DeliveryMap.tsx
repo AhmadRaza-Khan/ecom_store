@@ -51,16 +51,19 @@ export default function DeliveryMap({ pin, areas, active, mode, onPin, onPoint, 
     const m = map.current, g = overlay.current;
     if (!m || !g) return;
     g.clearLayers();
+    // Leaflet needs literal colours: read the design tokens.
+    const css = getComputedStyle(document.documentElement);
+    const brand = css.getPropertyValue("--brand").trim(), muted = css.getPropertyValue("--text-muted").trim();
     areas.forEach((a, i) => {
       const on = i === active;
-      const style = { color: on ? "#0070f3" : "#666666", weight: on ? 3 : 1.5, fillOpacity: on ? 0.15 : 0.06 };
+      const style = { color: on ? brand : muted, weight: on ? 3 : 1.5, fillOpacity: on ? 0.15 : 0.06 };
       if (a.kind === "radius" && pin && Number(a.radius_km) > 0) {
         L.circle([pin.lat, pin.lng], { radius: Number(a.radius_km) * 1000, ...style }).bindTooltip(a.name).addTo(g);
       } else if (a.kind === "polygon" && a.polygon.length > 0) {
         const pts = a.polygon.map(([lng, lat]) => [lat, lng] as [number, number]);
         if (pts.length >= 3) L.polygon(pts, style).bindTooltip(a.name).addTo(g);
         else L.polyline(pts, style).addTo(g);
-        if (on && mode === "draw") pts.forEach((p) => L.circleMarker(p, { radius: 4, color: "#0070f3", fillOpacity: 1 }).addTo(g));
+        if (on && mode === "draw") pts.forEach((p) => L.circleMarker(p, { radius: 4, color: brand, fillOpacity: 1 }).addTo(g));
       }
     });
     if (pin) {

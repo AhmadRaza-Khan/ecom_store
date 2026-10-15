@@ -274,6 +274,10 @@ func (s *Service) UpdateSkipCash(ctx context.Context, in SkipCashInput) (Provide
 				return fieldErr("key_id", "required", "Enter the Key ID from your SkipCash portal.")
 			case creds.KeySecret == "":
 				return fieldErr("key_secret", "required", "Enter the Key secret from your SkipCash portal.")
+			case creds.ClientID == creds.KeyID:
+				return fieldErr("client_id", "is_key_id", "This is the Key ID. Enter the Client ID from your SkipCash portal.")
+			case creds.KeySecret == creds.WebhookKey:
+				return fieldErr("key_secret", "is_webhook_key", "This is the webhook key. Enter the Key secret, the long value next to the Key ID in your SkipCash portal.")
 			case sc.Currency != "QAR":
 				return errs.Invalid("currency_unsupported", "SkipCash only takes payments in QAR.")
 			}

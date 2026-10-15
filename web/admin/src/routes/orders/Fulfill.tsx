@@ -36,7 +36,7 @@ export function FulfillOrder() {
       ...(local ? {} : tracking), notify_customer: notify && !!o.email },
   }, { onSuccess: () => navigate({ to: "/store/$handle/orders/$orderId", params: { handle, orderId } }) });
   return (
-    <Page back={back} title={<span dir="ltr">{t("ord.fulfill_title", { name: o.name })}</span>}>
+    <Page sticky back={back} title={<span dir="ltr">{t("ord.fulfill_title", { name: o.name })}</span>}>
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           <Card title={t("ord.unfulfilled_n", { n: rows.reduce((n, r) => n + r.remaining, 0) })}>

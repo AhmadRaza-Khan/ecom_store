@@ -46,7 +46,7 @@ export function CustomDataSettings() {
       <Card title={t("product.metafields")} actions={manage && <Button onClick={() => setAdding(true)}>{t("custom.add_definition")}</Button>}>
         <div className="mb-3 flex gap-1">
           {owners.map((o) => (
-            <button key={o} onClick={() => setOwner(o)} className={cx("rounded-full px-3 py-1 text-sm", owner === o ? "bg-stone-900 text-white" : "bg-stone-100 hover:bg-stone-200")}>{t(`custom.owner.${o}`)}</button>
+            <button key={o} onClick={() => setOwner(o)} className={cx("rounded-full px-3 py-1 text-sm", owner === o ? "bg-brand text-white" : "bg-stone-100 hover:bg-stone-200")}>{t(`custom.owner.${o}`)}</button>
           ))}
         </div>
         {defs.isPending ? <Skeleton /> : defs.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("common.none")}</p> : (
@@ -112,7 +112,7 @@ function DefinitionModal({ owner, onClose }: { owner: string; onClose: () => voi
   });
   const err = create.error;
   return (
-    <Modal open title={t("custom.add_definition")} onClose={onClose}
+    <Modal open variant="sheet" title={t("custom.add_definition")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={create.isPending} disabled={!name} onClick={() => create.mutate()}>{t("common.save")}</Button></>}>
       {err && <Banner tone="critical">{err.message}</Banner>}
       <Field label={t("custom.name")} error={fieldError(err, "name")}><Input autoFocus value={name} onChange={(e) => { setName(e.target.value); if (nsKey === "custom." || nsKey === autoKey(name)) setNsKey(autoKey(e.target.value)); }} /></Field>
@@ -144,7 +144,7 @@ function MetaobjectTypeModal({ def, onClose }: { def: MODef | null; onClose: () 
   });
   const setField = (i: number, patch: Partial<FieldDef>) => setFields(fields.map((f, j) => (j === i ? { ...f, ...patch } : f)));
   return (
-    <Modal open title={def ? def.name : t("custom.add_metaobject_type")} onClose={onClose}
+    <Modal open variant="sheet" title={def ? def.name : t("custom.add_metaobject_type")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {save.error && <Banner tone="critical">{save.error.message}</Banner>}
       <Field label={t("custom.name")}><Input autoFocus value={name} onChange={(e) => { setName(e.target.value); if (!def) setType(e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")); }} /></Field>
@@ -191,7 +191,7 @@ export function MetaobjectEntries() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["store", id, "metaobjects", type] }),
   });
   return (
-    <Page title={def?.name ?? type} back={<Link to="/store/$handle/storefront/custom-content" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
+    <Page sticky title={def?.name ?? type} back={<Link to="/store/$handle/storefront/custom-content" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>}
       actions={<Button variant="primary" onClick={() => setEditing("new")}>{t("custom.add_entry")}</Button>} narrow>
       <Card>
         {entries.isPending ? <Skeleton /> : entries.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("custom.no_entries")}</p> : (
@@ -232,7 +232,7 @@ function EntryModal({ def, entry, onClose }: { def: MODef; entry: Entry | null; 
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "metaobjects", def.type] }); qc.invalidateQueries({ queryKey: ["store", id, "metaobject-definitions"] }); onClose(); },
   });
   return (
-    <Modal open title={entry?.display_name ?? t("custom.add_entry")} onClose={onClose}
+    <Modal open variant="sheet" title={entry?.display_name ?? t("custom.add_entry")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       {save.error && <Banner tone="critical">{save.error.message}</Banner>}
       <div className="-m-5"><MetafieldsCard definitions={asDefs} drafts={drafts} onChange={setDrafts} /></div>

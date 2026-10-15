@@ -4,7 +4,7 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { AccountSettings } from "../../lib/customers";
-import { Card, cx, Page, SaveBar, Skeleton, useToast } from "../../components/ui";
+import { Card, cx, Page, SaveBar, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 import type { Key } from "../../locales/en";
 
@@ -40,14 +40,18 @@ export function CustomerAccountsSettings() {
   return (
     <Page title={t("settings.customer_accounts")} back={<BackToSettings />} narrow>
       {!disabled && <SaveBar dirty={f.accounts !== q.data?.accounts || f.login_method !== q.data?.login_method} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setF(q.data!)} />}
-      <Card title={t("acct.accounts")}>
-        <Choice value={f.accounts} options={["optional", "required", "disabled"]} onChange={(accounts) => setF({ ...f, accounts })} disabled={disabled} prefix="acct.mode" />
+      <Card>
+        <SettingRows>
+          <SettingRow group label={t("acct.accounts")}>
+            <Choice value={f.accounts} options={["optional", "required", "disabled"]} onChange={(accounts) => setF({ ...f, accounts })} disabled={disabled} prefix="acct.mode" />
+          </SettingRow>
+          {f.accounts !== "disabled" && (
+            <SettingRow group label={t("acct.login")}>
+              <Choice value={f.login_method} options={["passwordless", "classic"]} onChange={(login_method) => setF({ ...f, login_method })} disabled={disabled} prefix="acct.method" />
+            </SettingRow>
+          )}
+        </SettingRows>
       </Card>
-      {f.accounts !== "disabled" && (
-        <Card title={t("acct.login")}>
-          <Choice value={f.login_method} options={["passwordless", "classic"]} onChange={(login_method) => setF({ ...f, login_method })} disabled={disabled} prefix="acct.method" />
-        </Card>
-      )}
       <p className="text-xs text-stone-500">{t("acct.theme_note")}</p>
     </Page>
   );

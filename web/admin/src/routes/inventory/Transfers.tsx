@@ -104,7 +104,7 @@ export function TransferDetail() {
   const back = <Link to="/store/$handle/transfers" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
 
   return (
-    <Page title={isNew ? t("tr.add") : tr.data!.name} back={back} narrow actions={!isNew && <Badge tone={statusTone(status)}>{t(`tr.status.${status}` as Key)}</Badge>}>
+    <Page sticky title={isNew ? t("tr.add") : tr.data!.name} back={back} narrow actions={!isNew && <Badge tone={statusTone(status)}>{t(`tr.status.${status}` as Key)}</Badge>}>
       {(save.error) && <Banner tone="critical">{save.error.message}</Banner>}
       <Card>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -119,7 +119,7 @@ export function TransferDetail() {
       </Card>
       <Card title={t("tr.items")} actions={editable && <Button onClick={() => setPicking(true)}>{t("tr.add_items")}</Button>}>
         {draft.lines.length === 0 ? <p className="text-sm text-stone-500">{t("common.none")}</p> : (
-          <table className="data-table w-full text-sm">
+          <div className="overflow-x-auto"><table className="data-table w-full text-sm">
             <tbody className="divide-y divide-line">
               {draft.lines.map((l, i) => {
                 const line = tr.data?.lines?.find((x) => x.inventory_item_id === l.item);
@@ -147,7 +147,7 @@ export function TransferDetail() {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
       </Card>
       <div className="flex flex-wrap justify-end gap-2">

@@ -170,7 +170,7 @@ export function CustomerList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} retry={() => list.refetch()} /></div> : rows.length === 0 ? (
             <p className="p-8 text-center text-sm text-stone-500">{t("cust.none_match")}</p>
           ) : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="hidden md:table-header-group">
                 <tr>
                   {can("customers.edit") && <th className="w-10 ps-4"><input type="checkbox" aria-label="select all" checked={rows.length > 0 && selected.size === rows.length}
@@ -213,7 +213,7 @@ export function CustomerList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {list.hasNextPage && <div className="border-t border-stone-200 p-3 text-center"><Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>{t("products.load_more")}</Button></div>}
         </div>

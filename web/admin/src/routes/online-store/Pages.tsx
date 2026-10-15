@@ -55,7 +55,7 @@ export function PageList() {
             </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-start text-xs text-stone-500">
                 <tr>
                   <th className="w-10 px-4 py-2"><input type="checkbox" aria-label={t("common.select_all")} checked={allOn} onChange={(e) => sel.setAll(rows.map((p) => p.id), e.target.checked)} /></th>
@@ -79,7 +79,7 @@ export function PageList() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </Card>
@@ -132,7 +132,7 @@ export function PageEditor() {
   const storefront = summary.data?.storefront_url ?? "";
   const back = <Link to="/store/$handle/storefront/pages" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   return (
-    <Page title={isNew ? t("pages.add") : base.title} back={back}
+    <Page sticky title={isNew ? t("pages.add") : base.title} back={back}
       actions={!isNew && base.visible && <a href={`${storefront}/pages/${base.handle}`} target="_blank" rel="noreferrer"><Button>{t("pages.view")}<ExternalLink className="size-3.5 rtl:-scale-x-100" /></Button></a>}>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setForm(base)} />
       {err && <Banner tone="critical">{err instanceof ApiError && err.status === 409 ? t("product.conflict") : err.message}</Banner>}

@@ -53,7 +53,7 @@ export function ShippingProfileEditor() {
   const usedLocations = (except: number) => new Set(p.groups.flatMap((g, i) => (i === except ? [] : g.location_ids)));
 
   return (
-    <Page title={p.is_default ? t("ship.general") : p.name} back={backLink} narrow>
+    <Page sticky title={p.is_default ? t("ship.general") : p.name} back={backLink} narrow>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setP(q.data!)} />
       {err instanceof ApiError && err.status !== 409 && err.errors.length > 0 && <Banner tone="critical">{err.errors[0].message}</Banner>}
       {err instanceof ApiError && err.status === 409 && <Banner tone="critical" action={<Button onClick={() => q.refetch()}>{t("common.retry")}</Button>}>{err.message}</Banner>}
@@ -303,7 +303,7 @@ function ZoneModal({ zone, others, onClose, onSave }: { zone: Zone | null; other
   const toggle = (code: string, on: boolean) => setSel(on ? [...sel, { code, provinces: [] }] : sel.filter((c) => c.code !== code));
   const valid = name.trim() !== "" && sel.length > 0;
   return (
-    <Modal open title={zone ? t("ship.edit_zone") : t("ship.create_zone")} onClose={onClose}
+    <Modal open variant="sheet" title={zone ? t("ship.edit_zone") : t("ship.create_zone")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!valid} onClick={() => onSave({ ...(zone ?? { rates: [] }), name: name.trim(), countries: sel })}>{t("product.done")}</Button></>}>
       <Field label={t("ship.zone_name")} hint={t("ship.zone_name_hint")}><Input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
       {sel.length > 0 && (
@@ -382,7 +382,7 @@ function RateModal({ rate, currency, onClose, onSave }: { rate: Rate | null; cur
   const valid = r.name.trim() !== "" && r.price !== "" && num(r.price) && num(r.min) && num(r.max) && (r.type === "flat" || !!(r.min || r.max))
     && (!r.min || !r.max || Number(r.min) <= Number(r.max)) && (!freeOn || (num(r.free_over) && !!r.free_over));
   return (
-    <Modal open title={rate ? t("ship.edit_rate") : t("ship.add_rate")} onClose={onClose}
+    <Modal open variant="sheet" title={rate ? t("ship.edit_rate") : t("ship.add_rate")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={!valid} onClick={() => onSave({ ...r, name: r.name.trim(), free_over: freeOn ? r.free_over : null })}>{t("product.done")}</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label={t("ship.transit_time")}>
@@ -436,7 +436,7 @@ function LocationsModal({ selected, taken, onClose, onSave }: { selected: string
   const locations = useLocations(id);
   const [sel, setSel] = useState<string[]>(selected);
   return (
-    <Modal open title={t("ship.shipping_from")} onClose={onClose}
+    <Modal open variant="sheet" title={t("ship.shipping_from")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" disabled={sel.length === 0} onClick={() => onSave(sel)}>{t("product.done")}</Button></>}>
       <p className="text-sm text-stone-600">{t("ship.locations_hint")}</p>
       <ul className="-mx-5 divide-y divide-stone-100 border-y border-stone-100">

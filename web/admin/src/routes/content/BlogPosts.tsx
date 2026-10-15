@@ -72,7 +72,7 @@ export function ArticleList() {
             </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
                 <tr>
                   <th className="w-10 px-4 py-2"><input type="checkbox" aria-label={t("common.select_all")} checked={allOn} onChange={(e) => sel.setAll(rows.map((a) => a.id), e.target.checked)} /></th>
@@ -100,7 +100,7 @@ export function ArticleList() {
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </Card>
@@ -132,7 +132,7 @@ function BlogManager({ onClose }: { onClose: () => void }) {
     onError: (e) => toast(e.message, true),
   });
   return (
-    <Modal open title={t("blog.manage")} onClose={onClose}
+    <Modal open variant="sheet" title={t("blog.manage")} onClose={onClose}
       footer={editing ? <><Button onClick={() => setEditing(null)}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate(editing)}>{t("common.save")}</Button></>
         : <Button variant="primary" onClick={() => setEditing({ title: "", comments: "disabled" })}>{t("blog.new_blog")}</Button>}>
       {editing ? (
@@ -238,7 +238,7 @@ export function ArticleEditor() {
   const blogHandle = blogs.data?.data.find((b) => b.id === form.blog_id)?.handle ?? "news";
   const back = <Link to="/store/$handle/storefront/blog" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200">←</Link>;
   return (
-    <Page title={isNew ? t("blog.add") : base.title} back={back}
+    <Page sticky title={isNew ? t("blog.add") : base.title} back={back}
       actions={!isNew && base.visible && art.data && <a href={`${storefront}/blogs/${art.data.blog_handle}/${base.handle}`} target="_blank" rel="noreferrer"><Button>{t("pages.view")}<ExternalLink className="size-3.5 rtl:-scale-x-100" /></Button></a>}>
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => { setForm(base); setImagePreview(art.data?.image_url); }} />
       {err && <Banner tone="critical">{err instanceof ApiError && err.status === 409 ? t("product.conflict") : err.message}</Banner>}

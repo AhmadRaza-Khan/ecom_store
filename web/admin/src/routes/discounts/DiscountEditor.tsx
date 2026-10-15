@@ -146,7 +146,7 @@ export function DiscountEditor() {
   const combinable = (["product", "order", "shipping"] as const);
 
   return (
-    <Page title={title} back={backLink} actions={menu}>
+    <Page sticky title={title} back={backLink} actions={menu}>
       {edit && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => (isNew ? navigate({ to: "/store/$handle/discounts", params: { handle }, ignoreBlocker: true }) : setF(base))} />}
       {err && !(err as { errors?: unknown[] }).errors?.length && <Banner tone="critical">{err.message}</Banner>}
       <div className="grid gap-5 lg:grid-cols-3">
@@ -160,7 +160,7 @@ export function DiscountEditor() {
                   <div className="inline-flex rounded-lg border border-stone-200 p-0.5">
                     {(["code", "automatic"] as const).map((m) => (
                       <button key={m} type="button" onClick={() => set("method", m)}
-                        className={cx("rounded-md px-3 py-1.5 text-sm", f.method === m ? "bg-stone-900 text-white" : "text-stone-600 hover:text-stone-900")}>{t(`disc.method_long.${m}` as Key)}</button>
+                        className={cx("rounded-md px-3 py-1.5 text-sm", f.method === m ? "bg-brand text-white" : "text-stone-600 hover:text-stone-900")}>{t(`disc.method_long.${m}` as Key)}</button>
                     ))}
                   </div>
                 </div>

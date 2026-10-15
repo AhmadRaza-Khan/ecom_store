@@ -45,7 +45,7 @@ export function AbandonedCheckoutList() {
           {list.isPending ? <div className="p-4"><Skeleton lines={5} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : rows.length === 0 ? (
             <p className="p-6 text-center text-sm text-stone-500">{t("ab.none")}</p>
           ) : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="hidden bg-stone-50 text-xs text-stone-500 md:table-header-group">
                 <tr>
                   <th className="px-4 py-2 text-start font-medium">{t("ab.col.checkout")}</th>
@@ -66,7 +66,7 @@ export function AbandonedCheckoutList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           {list.hasNextPage && <div className="border-t border-stone-200 p-3 text-center"><Button onClick={() => list.fetchNextPage()} loading={list.isFetchingNextPage}>{t("products.load_more")}</Button></div>}
         </div>
@@ -89,7 +89,7 @@ export function AbandonedCheckoutDetail() {
   const cur = d.currency;
   const minor = (n: number) => money(n / (["KWD", "BHD", "OMR", "JOD"].includes(cur) ? 1000 : 100), cur);
   return (
-    <Page back={back} title={<span className="flex items-center gap-3"><span dir="ltr">#{d.token.slice(0, 8)}</span>
+    <Page sticky back={back} title={<span className="flex items-center gap-3"><span dir="ltr">#{d.token.slice(0, 8)}</span>
       <Badge tone={d.recovered ? "success" : "neutral"}>{d.recovered ? t("ab.recovered") : t("ab.not_recovered")}</Badge></span>}>
       <p className="-mt-3 text-sm text-stone-600">{t("ab.abandoned_on", { when: date(d.abandoned_at) })}</p>
       <div className="grid gap-5 lg:grid-cols-3">

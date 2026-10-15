@@ -70,7 +70,7 @@ export function RedirectList() {
             </BulkBar>
           )}
           {list.isPending ? <div className="p-4"><Skeleton /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : (
-            <table className="data-table w-full text-sm">
+            <div className="overflow-x-auto"><table className="data-table w-full text-sm">
               <thead className="border-b border-stone-200 text-xs text-stone-500">
                 <tr>
                   <th className="w-10 px-4 py-2"><input type="checkbox" aria-label={t("common.select_all")} checked={allOn} onChange={(e) => sel.setAll(rows.map((r) => r.id), e.target.checked)} /></th>
@@ -92,7 +92,7 @@ export function RedirectList() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
       </Card>
@@ -117,7 +117,7 @@ function RedirectModal({ value, onClose }: { value: Partial<Redirect>; onClose: 
   });
   const err = save.error;
   return (
-    <Modal open title={r.id ? t("redirects.title") : t("redirects.add")} onClose={onClose}
+    <Modal open variant="sheet" title={r.id ? t("redirects.title") : t("redirects.add")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button></>}>
       <Field label={t("redirects.from")} hint={t("redirects.from_hint")} error={fieldError(err, "path")}>
         <Input dir="ltr" autoFocus value={r.path ?? ""} onChange={(e) => setR({ ...r, path: e.target.value })} />

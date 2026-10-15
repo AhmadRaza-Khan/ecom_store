@@ -20,6 +20,16 @@ func TestSkipCashSignature(t *testing.T) {
 	assert.Equal(t, "oCnwl/HosW9kaxvIelRMUlvww1J1VF+Eeosm80SURDQ=", signature("secret-xyz", fields))
 }
 
+// SkipCash's State takes at most 2 characters; Qatar addresses have none,
+// so the municipality's code stands in.
+func TestSkipCashStateCode(t *testing.T) {
+	assert.Equal(t, "DA", stateCode("", "Doha", "QA"))
+	assert.Equal(t, "RA", stateCode("", "al rayyan", "QA"))
+	assert.Equal(t, "DA", stateCode("Doha", "Somewhere", "QA"))
+	assert.Equal(t, "MA", stateCode("ma", "Muscat", "OM"))
+	assert.Equal(t, "RI", stateCode("Riyadh Province", "Riyadh", "SA"))
+}
+
 func TestCODRules(t *testing.T) {
 	in := checkout.MethodsInput{Currency: "QAR", Total: 50000}
 	m, ok := codMethod(CODSettings{FeeType: "percent", Fee: "2.5"}, in)
