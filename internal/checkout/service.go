@@ -12,12 +12,14 @@ import (
 	"encoding/base32"
 	"encoding/hex"
 	"log/slog"
+	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
@@ -52,12 +54,29 @@ type Service struct {
 	shipping   *shipping.Service
 	log        *slog.Logger
 
-	payments Payments
-	orders   Orders
-	invoices func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
+	payments  Payments
+	orders    Orders
+	giftCards GiftCards
+	invoices  func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
 	// gift: whether the store takes gift messages, and the longest one
 	// (store feature "gift_message", 39).
 	gift func(ctx context.Context, tx db.TenantTx) (bool, int)
+	// tracker records the cart and checkout steps for analytics (26).
+	tracker Tracker
+}
+
+// Tracker records storefront events server-side (internal/analytics).
+type Tracker interface {
+	Track(w http.ResponseWriter, r *http.Request, e analytics.Event)
+}
+
+// SetTracker connects analytics.
+func (s *Service) SetTracker(t Tracker) { s.tracker = t }
+
+func (s *Service) track(w http.ResponseWriter, r *http.Request, e analytics.Event) {
+	if s.tracker != nil {
+		s.tracker.Track(w, r, e)
+	}
 }
 
 // SetGiftMessages connects the gift message feature.
@@ -97,7 +116,10 @@ func (s *Service) SetThemedCart(v bool) { s.themedCart = v }
 
 // SetPayments and SetOrders connect modules 12 and 13.
 func (s *Service) SetPayments(p Payments) { s.payments = p }
-func (s *Service) SetOrders(o Orders)     { s.orders = o }
+
+// SetGiftCards lets buyers pay with gift cards (16 §4).
+func (s *Service) SetGiftCards(g GiftCards) { s.giftCards = g }
+func (s *Service) SetOrders(o Orders)       { s.orders = o }
 
 func current(ctx context.Context) tenancy.StoreContext {
 	sc, _ := tenancy.FromContext(ctx)

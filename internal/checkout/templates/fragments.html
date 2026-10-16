@@ -1,6 +1,6 @@
 {{/* Fragments: rendered into the page and again after every change. */}}
 
-{{define "summary_total"}}<span class="cur">{{.View.Currency}}</span> {{.Amount .View.Pricing.Total}}{{end}}
+{{define "summary_total"}}<span class="cur">{{.View.Currency}}</span> {{if .View.Pricing.GiftCards}}{{.Amount .View.Pricing.TotalDue}}{{else}}{{.Amount .View.Pricing.Total}}{{end}}{{end}}
 
 {{define "problems"}}
 {{if .View.Pricing.Problems}}
@@ -42,9 +42,10 @@
     <button type="submit" class="secondary">{{.T "summary.apply"}}</button>
   </form>
   <p class="error" data-error-for="add_code" hidden></p>
-  {{if .View.DiscountCodes}}
+  {{if or .View.DiscountCodes .View.Pricing.GiftCards}}
   <div class="codes">
     {{range .View.DiscountCodes}}<span class="chip">{{.}}<button type="button" aria-label="{{$.T "summary.remove_code"}}" data-remove-code="{{.}}">×</button></span>{{end}}
+    {{range .View.Pricing.GiftCards}}<span class="chip gift" dir="ltr">•••• {{.Last4}}<button type="button" aria-label="{{$.T "summary.remove_gift_card"}}" data-remove-gift-card="{{.ID}}">×</button></span>{{end}}
   </div>
   {{end}}
   {{end}}
@@ -63,7 +64,15 @@
     {{end}}
     {{if nonzero .View.Pricing.Tip}}<div><dt>{{.T "summary.tip"}}</dt><dd>{{.Money .View.Pricing.Tip}}</dd></div>{{end}}
     {{if nonzero .View.Pricing.PaymentFee}}<div><dt>{{.View.Pricing.PaymentFeeTitle}}</dt><dd>{{.Money .View.Pricing.PaymentFee}}</dd></div>{{end}}
+    {{if .View.Pricing.GiftCards}}
+    <div><dt>{{.T "summary.order_total"}}</dt><dd>{{.Money .View.Pricing.Total}}</dd></div>
+    {{range .View.Pricing.GiftCards}}
+    <div class="discount"><dt>{{$.T "summary.gift_card"}} <span class="tag" dir="ltr">•••• {{.Last4}}</span>{{if nonzero .Balance}} <span class="muted small">{{$.T "summary.gift_card_left" "amount" ($.Money .Balance)}}</span>{{end}}</dt><dd>−{{$.Money .Amount}}</dd></div>
+    {{end}}
+    <div class="total"><dt>{{.T "summary.total_due"}}</dt><dd><span class="cur">{{.View.Currency}}</span> <strong>{{.Amount .View.Pricing.TotalDue}}</strong></dd></div>
+    {{else}}
     <div class="total"><dt>{{.T "summary.total"}}</dt><dd><span class="cur">{{.View.Currency}}</span> <strong>{{.Amount .View.Pricing.Total}}</strong></dd></div>
+    {{end}}
     {{if and .View.Pricing.TaxCollected .View.Pricing.PricesIncludeTax (nonzero .View.Pricing.Tax)}}
     <p class="muted small incl">{{.T "summary.including_tax" "amount" (.Money .View.Pricing.Tax)}}</p>
     {{end}}
@@ -136,7 +145,9 @@
 {{end}}
 
 {{define "payment"}}
-{{if .View.PaymentMethods}}
+{{if and .View.Pricing.GiftCards (eq .View.Pricing.TotalDue 0)}}
+<div class="notice" role="status">{{.T "payment.covered"}}</div>
+{{else if .View.PaymentMethods}}
 <div class="choices stacked">
   {{range $i, $m := .View.PaymentMethods}}
   <label class="choice">

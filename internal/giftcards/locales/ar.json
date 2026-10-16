@@ -1,0 +1,21 @@
+{
+  "check.title": "التحقق من رصيد بطاقة الهدية",
+  "check.body": "أدخل الرمز الموجود في رسالة بطاقة الهدية لمعرفة الرصيد المتبقي.",
+  "check.code": "رمز بطاقة الهدية",
+  "check.submit": "التحقق من الرصيد",
+  "check.card": "بطاقة هدية تنتهي بـ {last4}",
+  "check.balance": "الرصيد:",
+  "check.expires": "تنتهي في {date}",
+  "check.status.active": "جاهزة للاستخدام عند الدفع.",
+  "check.status.used": "استُخدم رصيد هذه البطاقة بالكامل.",
+  "check.status.expired": "انتهت صلاحية هذه البطاقة.",
+  "check.status.disabled": "هذه البطاقة معطّلة. تواصل مع المتجر.",
+  "check.not_found": "لم نجد بطاقة هدية بهذا الرمز. تحقق منه وحاول مجدداً.",
+  "check.too_many": "محاولات كثيرة. حاول بعد بضع دقائق.",
+  "check.error": "حدث خطأ. حاول مجدداً.",
+  "panel.title": "بطاقات الهدايا",
+  "panel.value": "القيمة",
+  "panel.balance": "الرصيد",
+  "panel.sent_to": "أُرسلت إلى {email}",
+  "panel.sending_on": "ستُرسل إلى {email} في {date}"
+}

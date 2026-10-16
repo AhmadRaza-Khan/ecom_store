@@ -83,10 +83,23 @@ type Router struct {
 	reg    *Registry
 	ids    *identity.Service
 	log    *slog.Logger
+	filter RouteFilter
 }
 
 func (r *Registry) Router(cr chi.Router, prefix string, ids *identity.Service, log *slog.Logger) *Router {
 	return &Router{r: cr, prefix: strings.TrimRight(prefix, "/"), reg: r, ids: ids, log: log}
+}
+
+// RouteFilter decides which declared routes a filtered router mounts (the
+// public Admin API mounts a subset of the store routes) and may add
+// middleware that runs before the declaration is enforced.
+type RouteFilter func(method, pattern string, d Decl) (mw []func(http.Handler) http.Handler, ok bool)
+
+// FilteredRouter is a Router that mounts only the routes f accepts.
+func (r *Registry) FilteredRouter(cr chi.Router, prefix string, ids *identity.Service, log *slog.Logger, f RouteFilter) *Router {
+	rt := r.Router(cr, prefix, ids, log)
+	rt.filter = f
+	return rt
 }
 
 func (rt *Router) Get(p string, d Decl, h http.HandlerFunc)    { rt.handle(http.MethodGet, p, d, h) }
@@ -99,10 +112,17 @@ func (rt *Router) handle(method, pattern string, d Decl, h http.HandlerFunc) {
 	if !d.valid() {
 		panic("authz: invalid route declaration for " + method + " " + rt.prefix + pattern)
 	}
+	var mw []func(http.Handler) http.Handler
+	if rt.filter != nil {
+		var ok bool
+		if mw, ok = rt.filter(method, pattern, d); !ok {
+			return
+		}
+	}
 	rt.reg.mu.Lock()
 	rt.reg.decls[key(method, rt.prefix+pattern)] = d
 	rt.reg.mu.Unlock()
-	rt.r.With(rt.enforce(method, d)).Method(method, pattern, h)
+	rt.r.With(append(mw, rt.enforce(method, d))...).Method(method, pattern, h)
 }
 
 // enforce checks the declaration before the handler runs (services check

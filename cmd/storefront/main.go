@@ -123,6 +123,8 @@ func run() error {
 	renderer.SetContent(svc.Content)
 	renderer.SetSearch(svc.Search)
 	renderer.SetFeatures(svc.Features)
+	renderer.SetAnalytics(svc.Analytics)
+	go svc.Analytics.Run(ctx) // buffered event writes; flushes on shutdown
 
 	shop := chi.NewRouter()
 	shop.Use(render.LocaleMiddleware)
@@ -135,6 +137,9 @@ func run() error {
 		svc.Invoices.StorefrontRoutes(r)
 		svc.Account.Routes(r)
 		svc.Engage.StorefrontRoutes(r)
+		svc.Analytics.StorefrontRoutes(r)
+		svc.Marketing.StorefrontRoutes(r)
+		svc.GiftCards.StorefrontRoutes(r)
 		// The theme renders everything else (module 18): mounted last.
 		renderer.Routes(r)
 	})

@@ -37,6 +37,9 @@ type RefundInput struct {
 	Note           string     `json:"note"`
 	NotifyCustomer bool       `json:"notify_customer"`
 	IdempotencyKey string     `json:"idempotency_key"`
+	// ToGiftCard refunds what the gift cards that paid don't take back as a
+	// new gift card (store credit) instead of the original payment.
+	ToGiftCard bool `json:"to_gift_card"`
 }
 
 type RefundCalcLine struct {
@@ -306,16 +309,37 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 		return err
 	}
 
-	// Money.
+	// Money: gift cards that paid get theirs back first (as Shopify), the
+	// rest goes to the original payment or, if asked, a new gift card.
+	var toCards int64
+	var refundCard string
 	if amount > 0 {
+		rest := amount
+		if s.giftCards != nil {
+			if toCards, err = s.giftCards.RefundToCards(ctx, tx, o.ID, amount, o.Currency, actorName(ctx)); err != nil {
+				return err
+			}
+			rest -= toCards
+			if rest > 0 && in.ToGiftCard {
+				if refundCard, err = s.giftCards.IssueRefundCard(ctx, tx, o.ID, rest, o.Currency, actorName(ctx)); err != nil {
+					return err
+				}
+				toCards += rest
+				rest = 0
+			}
+		} else if in.ToGiftCard {
+			return fieldErr("to_gift_card", "unavailable", "Gift cards aren't available in this store.")
+		}
 		method := o.PaymentMethod
-		if method == "" {
+		if method == "" || method == "gift_card" {
 			method = "manual"
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
-			actor, idempotency_key) VALUES ($1, $2, $3, 'refund', 'success', 'manual', $4, $5, $6, $7, $8)`,
-			tx.StoreID(), ids.New(), o.ID, method, amount, o.Currency, actorName(ctx), "refund:"+id.String()); err != nil {
-			return err
+		if rest > 0 {
+			if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
+				actor, idempotency_key) VALUES ($1, $2, $3, 'refund', 'success', 'manual', $4, $5, $6, $7, $8)`,
+				tx.StoreID(), ids.New(), o.ID, method, rest, o.Currency, actorName(ctx), "refund:"+id.String()); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE orders SET total_refunded = total_refunded + $2 WHERE id = $1`, o.ID, amount); err != nil {
 			return err
@@ -333,8 +357,15 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 	switch {
 	case amount > 0:
 		msg = display(amount, o.Currency) + " was refunded"
-		if gatewayPaid(o.PaymentMethod) {
-			msg += " (return it to the buyer in " + providerName(o.PaymentMethod) + ")"
+		if toCards > 0 {
+			msg += " (" + display(toCards, o.Currency) + " to gift cards"
+			if refundCard != "" {
+				msg += ", including a new gift card ending " + refundCard
+			}
+			msg += ")"
+		}
+		if amount > toCards && gatewayPaid(o.PaymentMethod) {
+			msg += " (return " + display(amount-toCards, o.Currency) + " to the buyer in " + providerName(o.PaymentMethod) + ")"
 		}
 		msg += "."
 	default:

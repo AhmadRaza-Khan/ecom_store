@@ -9,6 +9,7 @@ import { GATEWAYS, lineLabel, type RefundCalc } from "../../lib/orders";
 import { Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, Skeleton } from "../../components/ui";
 import { useOrder, useOrderAction } from "./OrderDetail";
 import { useDebounced } from "../products/ProductList";
+import { useFeature } from "../online-store/Features";
 
 // Refund — quantities per item (unshipped first, then returned),
 // restock, shipping, a live summary, and an editable refund amount.
@@ -25,6 +26,8 @@ export function RefundOrder() {
   const [amount, setAmount] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [notify, setNotify] = useState(true);
+  const [toGiftCard, setToGiftCard] = useState(false);
+  const { feature: giftCards } = useFeature("gift_cards");
   const key = useMemo(() => crypto.randomUUID(), []);
   const lines = Object.entries(qty).filter(([, n]) => n > 0).map(([line_id, quantity]) => ({ line_id, quantity }));
   const input = useDebounced(JSON.stringify({ lines, shipping }), 250);
@@ -44,7 +47,7 @@ export function RefundOrder() {
   const value = amount ?? c?.suggested ?? "0.00";
   const submit = () => act.mutate({
     path: "/refunds", done: t("ord.refunded_done"),
-    body: { lines, shipping, amount: value, restock, note, notify_customer: notify && !!o.email, idempotency_key: key },
+    body: { lines, shipping, amount: value, restock, note, notify_customer: notify && !!o.email, idempotency_key: key, to_gift_card: toGiftCard },
   }, { onSuccess: () => navigate({ to: "/store/$handle/orders/$orderId", params: { handle, orderId } }) });
   const nothing = lines.length === 0 && !Number(shipping) && !Number(value);
   return (
@@ -100,6 +103,11 @@ export function RefundOrder() {
             </div>
             {GATEWAYS[o.payment_method] && Number(value) > 0 && <div className="mt-3"><Banner tone="info">{t("ord.refund_gateway_hint", { name: GATEWAYS[o.payment_method] })}</Banner></div>}
             {o.payment_method === "cod" && Number(o.total_received) === 0 && <div className="mt-3"><Banner tone="info">{t("ord.refund_unpaid_hint")}</Banner></div>}
+            {o.payment_method === "gift_card" || o.transactions?.some((x) => x.provider === "gift_card")
+              ? <p className="mt-3 text-[13px] text-ink-muted">{t("gc.refund_to_cards_note")}</p> : null}
+            {giftCards?.enabled && Number(value) > 0 && <label className="mt-4 flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={toGiftCard} onChange={(e) => setToGiftCard(e.target.checked)} />
+              <span>{t("gc.refund_as_card")}<span className="block text-[13px] text-ink-muted">{t("gc.refund_as_card_hint")}</span></span></label>}
             {o.email && <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />{t("ord.notify_customer")}</label>}
             <Button variant="primary" className="mt-4 w-full" disabled={nothing || calc.isError} loading={act.isPending} onClick={submit}>
               {Number(value) > 0 ? t("ord.refund_amount_btn", { amount: m(value) }) : t("ord.remove_items")}

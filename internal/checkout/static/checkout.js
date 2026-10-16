@@ -173,7 +173,9 @@
     const tip = ev.target.closest("[data-tip-percent]");
     if (tip) { ev.preventDefault(); queue({ tip_percent: parseInt(tip.dataset.tipPercent, 10) }); return; }
     const rm = ev.target.closest("[data-remove-code]");
-    if (rm) { ev.preventDefault(); queue({ remove_code: rm.dataset.removeCode }); }
+    if (rm) { ev.preventDefault(); queue({ remove_code: rm.dataset.removeCode }); return; }
+    const rg = ev.target.closest("[data-remove-gift-card]");
+    if (rg) { ev.preventDefault(); queue({ remove_gift_card: rg.dataset.removeGiftCard }); }
   });
 
   // discount codes (the form lives in the summary fragment)

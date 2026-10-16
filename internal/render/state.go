@@ -452,6 +452,10 @@ func (st *state) header() string {
 	}
 	b.WriteString(`<script>window.Sooquna=window.Shopify=` + safeJSON(cfg) + `;</script>`)
 	b.WriteString(st.alternates(st.origin()))
+	if st.pageType == "index" {
+		b.WriteString(st.verificationTags())
+	}
+	b.WriteString(st.analyticsTags())
 	b.WriteString(st.languageSuggestion())
 	if st.design {
 		b.WriteString(st.designBridge())

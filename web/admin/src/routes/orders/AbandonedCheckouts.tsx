@@ -1,17 +1,19 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Copy, ShoppingCart } from "lucide-react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, MailCheck, MessageCircle, Send, Settings2, ShoppingCart } from "lucide-react";
 import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Page as PageT } from "../../lib/catalog";
 import { Badge, Button, Card, EmptyState, ErrorState, Input, Page, Skeleton, useToast } from "../../components/ui";
+import { FeatureOffBanner } from "../online-store/Features";
 import { useDebounced } from "../products/ProductList";
 
 type Abandoned = {
   id: string; token: string; created_at: string; abandoned_at: string; name: string; email: string; phone: string; customer_id: string | null;
   country: string; region: string; total: string; currency: string; item_count: number; recovered: boolean; recovery_url: string;
+  recovery_steps: number; recovery_sent_at: string | null; recovery_clicked_at: string | null;
 };
 type Line = { key: string; product_title: string; variant_title: string; sku: string; image?: string; quantity: number; final_line_price: number; original_line_price: number };
 type Detail = Abandoned & {
@@ -34,11 +36,15 @@ export function AbandonedCheckoutList() {
     getNextPageParam: (last) => (last.page_info.has_next_page ? last.page_info.end_cursor : undefined),
   });
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
+  const settings = <Link to="/store/$handle/storefront/features" params={{ handle }} search={{ options: "abandoned_cart" } as never}>
+    <Button><Settings2 className="size-4" />{t("ab.reminder_settings")}</Button></Link>;
   if (list.isSuccess && rows.length === 0 && !q) {
-    return <Page title={t("ab.title")}><Card><EmptyState icon={<ShoppingCart className="size-5" />} title={t("ab.empty_title")} body={t("ab.empty_body")} /></Card></Page>;
+    return <Page title={t("ab.title")} actions={settings}><FeatureOffBanner feature="abandoned_cart" />
+      <Card><EmptyState icon={<ShoppingCart className="size-5" />} title={t("ab.empty_title")} body={t("ab.empty_body")} /></Card></Page>;
   }
   return (
-    <Page title={t("ab.title")}>
+    <Page title={t("ab.title")} actions={settings}>
+      <FeatureOffBanner feature="abandoned_cart" />
       <Card className="overflow-hidden">
         <div className="-m-5">
           <div className="border-b border-stone-200 p-3"><Input type="search" placeholder={t("ab.search")} value={search} onChange={(e) => setSearch(e.target.value)} /></div>
@@ -52,6 +58,7 @@ export function AbandonedCheckoutList() {
                   <th className="px-3 py-2 text-start font-medium">{t("ab.col.date")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("ab.col.placed_by")}</th>
                   <th className="px-3 py-2 text-start font-medium">{t("ab.col.status")}</th>
+                  <th className="px-3 py-2 text-start font-medium">{t("ab.col.reminders")}</th>
                   <th className="px-4 py-2 text-end font-medium">{t("ab.col.total")}</th>
                 </tr>
               </thead>
@@ -62,6 +69,9 @@ export function AbandonedCheckoutList() {
                     <td className="px-3 py-2.5 text-stone-600">{date(r.abandoned_at)}</td>
                     <td className="px-3 py-2.5"><div className="truncate">{r.name || r.email || r.phone}</div>{r.name && <div className="truncate text-xs text-stone-500" dir="ltr">{r.email || r.phone}</div>}</td>
                     <td className="px-3 py-2.5"><Badge tone={r.recovered ? "success" : "neutral"}>{r.recovered ? t("ab.recovered") : t("ab.not_recovered")}</Badge></td>
+                    <td className="px-3 py-2.5 text-stone-600">{r.recovery_steps > 0
+                      ? <span className="inline-flex items-center gap-1.5">{t("ab.reminders_sent", { n: String(r.recovery_steps) })}{r.recovery_clicked_at && <Badge tone="info">{t("ab.clicked")}</Badge>}</span>
+                      : <span className="text-stone-400">{t("ab.no_reminders")}</span>}</td>
                     <td className="px-4 py-2.5 text-end font-medium">{money(Number(r.total), r.currency)}</td>
                   </tr>
                 ))}
@@ -77,9 +87,15 @@ export function AbandonedCheckoutList() {
 
 export function AbandonedCheckoutDetail() {
   const { t, date, money } = useI18n();
-  const { id, handle } = useStore();
+  const { id, handle, can } = useStore();
   const toast = useToast();
+  const qc = useQueryClient();
   const { checkoutId } = useParams({ strict: false }) as { checkoutId: string };
+  const send = useMutation({
+    mutationFn: () => api(storePath(id!, `/abandoned-checkouts/${checkoutId}/send-recovery`), { method: "POST" }),
+    onSuccess: () => { toast(t("ab.reminder_sent")); void qc.invalidateQueries({ queryKey: ["store", id, "abandoned"] }); },
+    onError: (e) => toast((e as Error).message, true),
+  });
   const q = useQuery({ queryKey: ["store", id, "abandoned", "one", checkoutId], enabled: !!id,
     queryFn: () => api<Detail>(storePath(id!, `/abandoned-checkouts/${checkoutId}`)) });
   const back = <Link to="/store/$handle/orders/recovered" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label={t("ab.title")}>←</Link>;
@@ -122,6 +138,19 @@ export function AbandonedCheckoutDetail() {
               <Input readOnly dir="ltr" value={d.recovery_url} onFocus={(e) => e.target.select()} />
               <Button onClick={() => { void navigator.clipboard.writeText(d.recovery_url); toast(t("ab.copied")); }}><Copy className="size-4" />{t("ab.copy")}</Button>
             </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!d.recovered && d.email && can("orders.edit") && <Button variant="primary" loading={send.isPending} onClick={() => send.mutate()}><Send className="size-4" />{t("ab.send_reminder")}</Button>}
+              {!d.recovered && d.phone && (
+                <a className="inline-flex" target="_blank" rel="noreferrer"
+                  href={`https://wa.me/${d.phone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(t("ab.whatsapp_text", { name: d.shipping_address?.first_name || "", url: d.recovery_url }))}`}>
+                  <Button><MessageCircle className="size-4" />{t("ab.whatsapp")}</Button></a>
+              )}
+            </div>
+            {d.recovery_steps > 0 && (
+              <p className="mt-3 flex items-center gap-1.5 text-[13px] text-stone-600"><MailCheck className="size-4" />
+                {t("ab.reminder_status", { n: String(d.recovery_steps), when: d.recovery_sent_at ? date(d.recovery_sent_at) : "" })}
+                {d.recovery_clicked_at && <> · {t("ab.clicked_on", { when: date(d.recovery_clicked_at) })}</>}</p>
+            )}
           </Card>
         </div>
         <div className="space-y-5">

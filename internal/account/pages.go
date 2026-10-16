@@ -44,7 +44,7 @@ type loginData struct {
 func (s *Service) httpLogin(w http.ResponseWriter, r *http.Request) {
 	back := safeReturn(r.URL.Query().Get("return_to"))
 	if _, ok := s.session(r); ok {
-		http.Redirect(w, r, cmpOr(back, s.localized(r, "/account")), http.StatusSeeOther)
+		http.Redirect(w, r, cmpOr(back, s.localized(r, "/account")), http.StatusSeeOther) //nolint:gosec // safeReturn keeps it a path on this store
 		return
 	}
 	mode := strings.TrimPrefix(r.URL.Path, "/account/")

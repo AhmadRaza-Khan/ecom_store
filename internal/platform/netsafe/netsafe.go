@@ -56,6 +56,9 @@ type Options struct {
 	MaxRedirects int
 	AllowPrivate bool
 	AnyPort      bool
+	// NoRedirects returns a redirect response as it is (webhooks: a 3xx is
+	// not a delivery).
+	NoRedirects bool
 }
 
 // Client fetches untrusted URLs.
@@ -99,6 +102,9 @@ func New(o Options) *Client {
 			IdleConnTimeout:       30 * time.Second,
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if o.NoRedirects {
+				return http.ErrUseLastResponse
+			}
 			if len(via) > o.MaxRedirects {
 				return errors.New("netsafe: too many redirects")
 			}
@@ -123,6 +129,24 @@ func (c *Client) checkURL(u *url.URL) error {
 		return nil
 	}
 	return fmt.Errorf("%w: port %s", ErrBlocked, u.Port())
+}
+
+// Do sends req if its URL is allowed (the address is checked again when
+// connecting).
+func (c *Client) Do(req *http.Request) (*http.Response, error) {
+	if err := c.checkURL(req.URL); err != nil {
+		return nil, err
+	}
+	return c.hc.Do(req)
+}
+
+// CheckURL reports whether a URL may be called (scheme, credentials, port).
+func (c *Client) CheckURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("%w: invalid URL", ErrBlocked)
+	}
+	return c.checkURL(u)
 }
 
 // Fetch GETs rawURL and returns at most maxBytes of body with its content type.

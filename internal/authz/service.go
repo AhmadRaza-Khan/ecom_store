@@ -46,6 +46,10 @@ type Effective struct {
 	Permissions []Permission `json:"permissions"`
 	LocationIDs []uuid.UUID  `json:"location_ids"` // nil = all locations
 	ActorName   string       `json:"actor_name"`   // snapshot for audit rows
+	// OrdersSince limits apps without read_all_orders to recent orders (30).
+	OrdersSince *time.Time `json:"orders_since,omitempty"`
+	// AppID is set for API apps (module 30).
+	AppID *uuid.UUID `json:"app_id,omitempty"`
 }
 
 func (e Effective) Owner() bool { return e.Kind == "owner" }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
@@ -351,6 +352,9 @@ func (s *Service) httpAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setCartCookie(w, c)
+	for _, it := range items {
+		s.track(w, r, analytics.Event{Type: "product_added_to_cart", VariantID: it.VariantID.String(), Quantity: int(it.Quantity), Path: r.Header.Get("X-Page-Path")})
+	}
 	if !strings.HasSuffix(r.URL.Path, ".js") { // plain form post: to the cart page
 		http.Redirect(w, r, "/cart", http.StatusSeeOther)
 		return

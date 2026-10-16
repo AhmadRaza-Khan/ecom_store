@@ -61,7 +61,18 @@ type Service struct {
 	// codConfirm: cash on delivery orders wait for the customer's
 	// confirmation (store feature "cod_confirmation", 39).
 	codConfirm func(ctx context.Context, tx db.TenantTx) bool
+	giftCards  GiftCardRefunds
 }
+
+// GiftCardRefunds (16 §4): refunds go back to the gift cards that paid,
+// and can be given as a new gift card.
+type GiftCardRefunds interface {
+	RefundToCards(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, amount int64, currency, actor string) (int64, error)
+	IssueRefundCard(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, amount int64, currency, actor string) (string, error)
+}
+
+// SetGiftCards connects gift card refunds.
+func (s *Service) SetGiftCards(g GiftCardRefunds) { s.giftCards = g }
 
 // SetCODConfirmation connects the COD confirmation feature.
 func (s *Service) SetCODConfirmation(fn func(ctx context.Context, tx db.TenantTx) bool) {

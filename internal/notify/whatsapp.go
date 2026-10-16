@@ -321,7 +321,7 @@ func (s *Service) ConnectWhatsApp(ctx context.Context, in ConnectInput) (WhatsAp
 	if err := s.graph1(ctx, creds.AccessToken, http.MethodGet, "/"+in.PhoneNumberID+"?fields=display_phone_number,verified_name", nil, &phone); err != nil {
 		return WhatsAppSettings{}, waFieldErr("access_token", "Meta didn't accept these details: "+err.Error())
 	}
-	raw, _ := json.Marshal(creds)
+	raw, _ := json.Marshal(creds) //nolint:gosec // encrypted on the next line, never stored or logged in clear
 	enc, err := s.keyring.Encrypt(raw, waAAD(storeID))
 	if err != nil {
 		return WhatsAppSettings{}, err
@@ -604,7 +604,7 @@ func (s *Service) queueWhatsApp(ctx context.Context, tx db.TenantTx, e Email) er
 	}
 	params := make([]string, len(t.Params))
 	for i, k := range t.Params {
-		v := ""
+		var v string
 		switch k {
 		case "name":
 			v = e.Name
@@ -826,8 +826,9 @@ func (s *Service) httpWAVerify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain")
-	_, _ = io.WriteString(w, q.Get("hub.challenge"))
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_, _ = io.WriteString(w, q.Get("hub.challenge")) //nolint:gosec // Meta's handshake echoes it; plain text, after the verify token matched
 }
 
 type waHook struct {

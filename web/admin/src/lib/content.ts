@@ -36,7 +36,7 @@ export type Policy = { kind: string; handle: string; title: string; body_html: s
 export type Preferences = {
   home_title: string; home_description: string; share_image_asset_id: string | null; share_image_url?: string;
   password_enabled: boolean; password_set: boolean; password_message: string; spam_protection: boolean;
-  blocked_countries: string[]; launched: boolean; version: number;
+  blocked_countries: string[]; verification_tags: Record<string, string>; launched: boolean; version: number;
 };
 
 export type Submission = {

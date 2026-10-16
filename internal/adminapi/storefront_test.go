@@ -38,6 +38,7 @@ func (e *env) storefront() *shopper {
 	rd.SetContent(e.svc.Content)
 	rd.SetSearch(e.svc.Search)
 	rd.SetFeatures(e.svc.Features)
+	rd.SetAnalytics(e.svc.Analytics)
 	r := chi.NewRouter()
 	r.Use(render.LocaleMiddleware)
 	r.Group(func(r chi.Router) {
@@ -52,6 +53,9 @@ func (e *env) storefront() *shopper {
 		e.svc.Invoices.StorefrontRoutes(r)
 		e.svc.Account.Routes(r)
 		e.svc.Engage.StorefrontRoutes(r)
+		e.svc.Analytics.StorefrontRoutes(r)
+		e.svc.Marketing.StorefrontRoutes(r)
+		e.svc.GiftCards.StorefrontRoutes(r)
 		rd.Routes(r)
 	})
 	// Mounted like cmd/storefront: chi then routes on its own path copy.
@@ -269,7 +273,7 @@ func (s *shopper) get(path string) (shopRes, string) {
 func TestStorefrontPageCache(t *testing.T) {
 	e := newEnv(t)
 	e.openStore()
-	render.Subscribe(e.bus, e.rc)
+	// cached pages are purged by the env bus (newEnv)
 	p := e.createProduct(tshirt("Cached Shirt"))
 	e.drainEvents()
 	s := e.storefront()
@@ -306,7 +310,7 @@ func TestStorefrontPageCache(t *testing.T) {
 func TestStorefrontRenderLimitsAndErrors(t *testing.T) {
 	e := newEnv(t)
 	e.openStore()
-	render.Subscribe(e.bus, e.rc)
+	// cached pages are purged by the env bus (newEnv)
 	s := e.storefront()
 	s.page("/") // installs the theme (and caches the page)
 	status, themes := e.do(plain(e.ownerID), http.MethodGet, e.store("/themes"), nil)

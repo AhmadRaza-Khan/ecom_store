@@ -122,3 +122,11 @@ func (s *Service) NewsletterSignup(ctx context.Context, tx db.TenantTx, email st
 	_, err = s.create(ctx, tx, q, in)
 	return err
 }
+
+// UnsubscribeEmail records an email marketing unsubscribe (campaign links,
+// one-click List-Unsubscribe).
+func (s *Service) UnsubscribeEmail(ctx context.Context, tx db.TenantTx, customerID uuid.UUID) error {
+	q := customersdb.New(tx)
+	return s.applyConsents(ctx, tx, q, customerID, CustomerInput{EmailMarketing: &ConsentInput{State: "unsubscribed", OptInLevel: "single_opt_in"},
+		Source: "form"})
+}

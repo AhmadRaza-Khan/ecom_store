@@ -19,7 +19,7 @@ export const modules: NavModule[] = [
     { to: "/products", label: "nav.catalog", icon: "catalog", perm: "products.view", children: [
       { to: "/products", label: "nav.products", icon: "catalog", perm: "products.view" },
       { to: "/collections", label: "nav.collections", icon: "collections", perm: "products.view" },
-      { to: "/gift_cards", label: "nav.gift_cards", icon: "giftCards", perm: "products.view", soon: true },
+      { to: "/gift_cards", label: "nav.gift_cards", icon: "giftCards", perm: "gift_cards.view" },
     ] },
     { to: "/inventory", label: "nav.inventory", icon: "inventory", perm: "inventory.view", children: [
       { to: "/inventory", label: "nav.stock_levels", icon: "inventory", perm: "inventory.view" },
@@ -35,7 +35,11 @@ export const modules: NavModule[] = [
     { to: "/messages", label: "nav.form_submissions", icon: "messages", perm: "online_store.content" },
   ] },
   { id: "growth", label: "nav.module.growth", icon: "growth", items: [
-    { to: "/marketing", label: "nav.marketing", icon: "campaigns", perm: "marketing.view", soon: true },
+    { to: "/marketing", label: "nav.marketing", icon: "campaigns", perm: "marketing.view", children: [
+      { to: "/marketing/campaigns", label: "nav.campaigns", icon: "emailCampaigns", perm: "marketing.view" },
+      { to: "/marketing/automations", label: "nav.automations", icon: "automations", perm: "marketing.view" },
+      { to: "/marketing/feeds", label: "nav.feeds", icon: "feeds", perm: "marketing.view" },
+    ] },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },
     { to: "/reviews", label: "nav.reviews", icon: "reviews", perm: "products.view" },
   ] },
@@ -47,12 +51,16 @@ export const modules: NavModule[] = [
     { to: "/storefront/blog", label: "nav.blog_posts", icon: "blog", perm: "online_store.content" },
     { to: "/storefront/files", label: "nav.files", icon: "files" },
     { to: "/storefront/preferences", label: "nav.preferences", icon: "preferences", perm: "online_store.content" },
+    { to: "/storefront/seo", label: "nav.seo", icon: "seo", perm: "products.view" },
     { to: "/storefront/search", label: "nav.search_discovery", icon: "searchDiscovery", perm: "online_store.content" },
     { to: "/storefront/translate", label: "nav.translate", icon: "translate", perm: "online_store.content" },
     { to: "/storefront/custom-content", label: "nav.metaobjects", icon: "customContent", perm: "online_store.content" },
   ] },
   { id: "insights", label: "nav.module.insights", icon: "insights", items: [
-    { to: "/analytics", label: "nav.analytics", icon: "analytics", perm: "analytics.view", soon: true },
+    { to: "/analytics", label: "nav.analytics", icon: "analytics", perm: "analytics.view", children: [
+      { to: "/analytics/reports", label: "nav.reports", icon: "reports", perm: "analytics.view" },
+      { to: "/analytics/live", label: "nav.live_view", icon: "live", perm: "analytics.view" },
+    ] },
   ] },
   // Finance (payouts, transactions, invoices) has no pages yet: hidden
   // until it does (redesign.md §6, agreed).
@@ -85,6 +93,7 @@ export const settingsGroups: SettingsGroup[] = [
   { id: "privacy", label: "settings.group.privacy", hint: "settings.group.privacy_hint", icon: "privacy", sections: [
     { to: "/customer-accounts", label: "settings.customer_accounts", hint: "settings.customer_accounts_hint", icon: "customerAccounts", perm: "customers.view" },
     { to: "/customer-privacy", label: "settings.customer_privacy", hint: "settings.customer_privacy_hint", icon: "customerPrivacy", perm: "customers.view" },
+    { to: "/customer-events", label: "ce.title", hint: "ce.nav_hint", icon: "customerEvents", perm: "marketing.view" },
   ] },
   { id: "account", label: "settings.group.account", hint: "settings.group.account_hint", icon: "account", sections: [
     { to: "/team", label: "settings.users", hint: "settings.users_hint", icon: "team", perm: "staff.view" },
@@ -101,6 +110,7 @@ export const quickActions: { to: string; label: Key; icon: NavIcon; perm: string
   { to: "/customers/new", label: "palette.action.customer", icon: "customers", perm: "customers.edit" },
   { to: "/collections/new", label: "palette.action.collection", icon: "collections", perm: "products.edit" },
   { to: "/discounts/new", label: "palette.action.discount", icon: "discounts", perm: "discounts.manage" },
+  { to: "/marketing/campaigns/new", label: "palette.action.campaign", icon: "emailCampaigns", perm: "marketing.manage" },
   { to: "/storefront/pages/new", label: "palette.action.page", icon: "pages", perm: "online_store.content" },
   { to: "/storefront/blog/new", label: "palette.action.post", icon: "blog", perm: "online_store.content" },
 ];

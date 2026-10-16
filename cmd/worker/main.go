@@ -14,6 +14,7 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/app"
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/billing"
@@ -24,10 +25,12 @@ import (
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/engage"
+	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/idempotency"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
+	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
 	"github.com/sooquna/sooquna/internal/notify"
@@ -65,6 +68,9 @@ type cfg struct {
 	// The worker has no public listener; health, metrics and pprof are internal.
 	OpsAddr    string `env:"WORKER_OPS_ADDR" envDefault:"127.0.0.1:9082"`
 	MaxWorkers int    `env:"WORKER_MAX_WORKERS" envDefault:"50"`
+	// SMTP2GO_MARKETING_API_KEY: a separate sub-account for campaigns and
+	// automations (27 §3); order email's key when empty.
+	MarketingSMTP2GOKey string `env:"SMTP2GO_MARKETING_API_KEY"`
 
 	// Identity is needed to look up recipients (owners, staff).
 	AccountsURL    string `env:"ACCOUNTS_URL,required"`
@@ -149,8 +155,12 @@ func run() error {
 	svc.Customers.Subscribe(bus)
 	render.Subscribe(bus, b.Cache) // storefront page cache purge
 	svc.Search.Indexer().Subscribe(bus)
-	svc.Invoices.Subscribe(bus) // tax invoices and credit notes
-	svc.Engage.Subscribe(bus)   // store features: COD confirmation, review requests, back in stock
+	svc.Invoices.Subscribe(bus)             // tax invoices and credit notes
+	svc.Engage.Subscribe(bus)               // store features: COD confirmation, review requests, back in stock
+	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
+	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
+	svc.Marketing.Subscribe(bus)            // automations, email attribution, feed refresh
+	svc.GiftCards.Subscribe(bus)            // cards for paid gift card orders
 	svc.Search.Workers(workers, b.Platform.Pool())
 	if err := svc.Search.Indexer().Setup(ctx); err != nil {
 		// Not fatal: storefront search falls back to the database until
@@ -179,6 +189,26 @@ func run() error {
 	svc.Domains.Workers(workers)
 	river.AddWorker(workers, &theme.SnapshotWorker{Themes: svc.Themes, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &engage.SweepWorker{Engage: svc.Engage, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &analytics.RollupWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &analytics.RetentionWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &analytics.ScheduleWorker{Analytics: svc.Analytics, Notify: svc.Notify, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &analytics.ConversionWorker{Analytics: svc.Analytics})
+	// Marketing email (campaigns, automations) can go through its own
+	// provider account so bulk sending never affects order email reputation.
+	marketingMail := mail
+	if c.MarketingSMTP2GOKey != "" {
+		mc := c.Mail
+		mc.Provider, mc.SMTP2GOKey = "smtp2go", c.MarketingSMTP2GOKey
+		if marketingMail, _, err = mailer.New(mc); err != nil {
+			return err
+		}
+	}
+	svc.Marketing.SetMailer(marketingMail)
+	river.AddWorker(workers, &marketing.SweepWorker{Marketing: svc.Marketing, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &marketing.SendWorker{Marketing: svc.Marketing})
+	river.AddWorker(workers, &marketing.TestWorker{Marketing: svc.Marketing})
+	river.AddWorker(workers, &giftcards.FulfilWorker{GiftCards: svc.GiftCards})
+	river.AddWorker(workers, &giftcards.SendWorker{GiftCards: svc.GiftCards, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -209,6 +239,11 @@ func run() error {
 			search.DriftJob(),
 			theme.SnapshotJob(),
 			engage.SweepJob(),
+			marketing.SweepJob(),
+			giftcards.SendJob(),
+			analytics.RollupJob(),
+			analytics.RetentionJob(),
+			analytics.ScheduleJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

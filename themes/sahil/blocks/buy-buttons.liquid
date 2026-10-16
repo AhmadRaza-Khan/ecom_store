@@ -5,6 +5,7 @@
   {%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
     <input type="hidden" name="id" value="{{ v.id }}" data-variant-id>
     {%- if block.settings.inline_quantity -%}<input type="hidden" name="quantity" value="1">{%- endif -%}
+    {%- if product.gift_card? and features.gift_cards -%}{%- render 'gift-card-recipient', form_id: form_id -%}{%- endif -%}
     <button type="submit" name="add" class="button button--primary button--full" data-add-button {% unless v.available %}disabled{% endunless %}>
       {%- if v.available -%}{{ 'products.product.add_to_cart' | t }}{%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}
     </button>

@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
@@ -20,10 +21,12 @@ import (
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/engage"
 	"github.com/sooquna/sooquna/internal/features"
+	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
+	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/oauth"
@@ -67,6 +70,9 @@ type Deps struct {
 	Invoices     *invoices.Service
 	Features     *features.Service
 	Engage       *engage.Service
+	Analytics    *analytics.Service
+	Marketing    *marketing.Service
+	GiftCards    *giftcards.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -145,6 +151,15 @@ func authenticated(r chi.Router, d Deps) {
 		}
 		if d.Engage != nil {
 			d.Engage.StoreRoutes(store)
+		}
+		if d.Marketing != nil {
+			d.Marketing.StoreRoutes(store)
+		}
+		if d.GiftCards != nil {
+			d.GiftCards.StoreRoutes(store)
+		}
+		if d.Analytics != nil {
+			d.Analytics.StoreRoutes(store)
 		}
 		// Later modules mount their store routes here.
 	})

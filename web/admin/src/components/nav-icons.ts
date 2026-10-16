@@ -2,9 +2,9 @@
 // stroke 1.75, 18px in the sidebar, 16px inline. Pages and the shell never
 // pick nav icons ad hoc.
 import {
-  Activity, ArrowLeftRight, Languages, SpellCheck, BadgePercent, Bell, Blocks, Boxes, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, CreditCard,
+  Activity, ArrowLeftRight, Mail, Rss, SearchCheck, Workflow, Languages, SpellCheck, BadgePercent, Bell, Blocks, Boxes, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, CreditCard,
   FileText, Gift, Globe, HandCoins, Images, Landmark, LayoutDashboard, LayoutGrid, LifeBuoy, ListTree, MessageSquareText, Newspaper,
-  Package, PanelsTopLeft, Power, ReceiptText, Rocket, ScanSearch, ScrollText, Send, Settings2, Shapes, ShieldCheck, ShoppingBag, ShoppingCart, Star, ToggleRight, Undo2,
+  Package, PanelsTopLeft, Power, ReceiptText, Rocket, ScanSearch, ScrollText, Send, Settings2, Shapes, ShieldCheck, ShoppingBag, ShoppingCart, Star, Radio, Table2, MousePointerClick, ToggleRight, Undo2,
   SlidersHorizontal, Sparkles, Store, TicketPercent, Truck, UserCog, UserRound, UsersRound, Wallet, Warehouse, type LucideIcon,
 } from "lucide-react";
 
@@ -34,6 +34,10 @@ export const navIcons = {
   segments: Blocks,
   messages: MessageSquareText,
   campaigns: Send,
+  emailCampaigns: Mail,
+  automations: Workflow,
+  feeds: Rss,
+  seo: SearchCheck,
   discounts: TicketPercent,
   themes: Store,
   features: ToggleRight,
@@ -48,6 +52,9 @@ export const navIcons = {
   translate: SpellCheck,
   customContent: Shapes,
   analytics: ChartNoAxesCombined,
+  reports: Table2,
+  live: Radio,
+  customerEvents: MousePointerClick,
   // settings groups and sections
   business: Building2,
   selling: ShoppingBag,

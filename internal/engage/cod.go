@@ -117,19 +117,19 @@ func (s *Service) confirmCOD(ctx context.Context, tx db.TenantTx, o codOrder, by
 	return audit.Write(ctx, tx, audit.Entry{Action: "order.cod_confirmed", ResourceType: "order", ResourceID: o.id.String()})
 }
 
-func (s *Service) codByToken(r *http.Request) (features.Set, string, error) {
-	set, on := s.on(r.Context(), features.CODConfirmation)
-	if !on {
-		return set, "", ErrOff
+func (s *Service) codByToken(r *http.Request) (string, error) {
+	if _, on := s.on(r.Context(), features.CODConfirmation); !on {
+		return "", ErrOff
 	}
-	return set, chi.URLParam(r, "token"), nil
+	return chi.URLParam(r, "token"), nil
 }
 
 func (s *Service) httpCODConfirm(w http.ResponseWriter, r *http.Request) {
-	_, token, err := s.codByToken(r)
+	token, err := s.codByToken(r)
+	ctx := r.Context()
 	if err == nil {
-		err = s.inStore(r.Context(), func(tx db.TenantTx) error {
-			o, err := loadCOD(r.Context(), tx, "token = $1", token, true)
+		err = s.inStore(ctx, func(tx db.TenantTx) error {
+			o, err := loadCOD(ctx, tx, "token = $1", token, true)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrNotFound
 			}
@@ -139,7 +139,7 @@ func (s *Service) httpCODConfirm(w http.ResponseWriter, r *http.Request) {
 			if o.cancelled {
 				return errs.Conflict("cancelled", "This order was cancelled.")
 			}
-			return s.confirmCOD(system(r.Context(), "Customer"), tx, o, "customer")
+			return s.confirmCOD(system(ctx, "Customer"), tx, o, "customer")
 		})
 	}
 	reply(w, r, http.StatusOK, map[string]string{"cod_status": "confirmed"}, err)
@@ -148,7 +148,7 @@ func (s *Service) httpCODConfirm(w http.ResponseWriter, r *http.Request) {
 // httpCODDecline: the customer doesn't want the order after all (or never
 // placed it): cancelled, stock back, staff told.
 func (s *Service) httpCODDecline(w http.ResponseWriter, r *http.Request) {
-	_, token, err := s.codByToken(r)
+	token, err := s.codByToken(r)
 	if err != nil {
 		reply(w, r, 0, nil, err)
 		return

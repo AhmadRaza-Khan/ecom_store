@@ -28,8 +28,11 @@ type Preferences struct {
 	PasswordMessage   string     `json:"password_message"`
 	SpamProtection    bool       `json:"spam_protection"`
 	BlockedCountries  []string   `json:"blocked_countries"`
-	Launched          bool       `json:"launched"`
-	Version           int        `json:"version"`
+	// VerificationTags prove ownership to search engines and platforms
+	// (Google Search Console, Bing, Meta, Pinterest): their meta tag content.
+	VerificationTags map[string]string `json:"verification_tags"`
+	Launched         bool              `json:"launched"`
+	Version          int               `json:"version"`
 }
 
 type PreferencesInput struct {
@@ -43,7 +46,46 @@ type PreferencesInput struct {
 	PasswordMessage  string   `json:"password_message"`
 	SpamProtection   bool     `json:"spam_protection"`
 	BlockedCountries []string `json:"blocked_countries"`
+	// VerificationTags: nil keeps the current ones.
+	VerificationTags map[string]string `json:"verification_tags"`
 }
+
+// VerificationProviders are the meta tags a store can add, by the name
+// each platform's tag uses.
+var VerificationProviders = map[string]string{
+	"google":    "google-site-verification",
+	"bing":      "msvalidate.01",
+	"meta":      "facebook-domain-verification",
+	"pinterest": "p:domain_verify",
+	"yandex":    "yandex-verification",
+	"tiktok":    "tiktok-developers-site-verification",
+}
+
+var verificationRe = regexp.MustCompile(`^[A-Za-z0-9_\-.=+/:]{4,200}$`)
+
+// cleanVerification takes a pasted value or the whole <meta> tag.
+func cleanVerification(in map[string]string) (map[string]string, error) {
+	out := map[string]string{}
+	for k, v := range in {
+		if _, ok := VerificationProviders[k]; !ok {
+			return nil, fieldErr("verification_tags", "invalid", "Unknown verification provider.")
+		}
+		v = strings.TrimSpace(v)
+		if m := metaContentRe.FindStringSubmatch(v); m != nil {
+			v = m[1]
+		}
+		if v == "" {
+			continue
+		}
+		if !verificationRe.MatchString(v) {
+			return nil, fieldErr("verification_tags."+k, "invalid", "Paste the content value of the meta tag.")
+		}
+		out[k] = v
+	}
+	return out, nil
+}
+
+var metaContentRe = regexp.MustCompile(`content\s*=\s*["']([^"']*)["']`)
 
 var countryRe = regexp.MustCompile(`^[A-Z]{2}$`)
 
@@ -59,10 +101,13 @@ func (s *Service) readPrefs(ctx context.Context, tx db.TenantTx) (Preferences, e
 	var p Preferences
 	var hash *string
 	err := tx.QueryRow(ctx, `SELECT p.home_title, p.home_description, p.share_image_asset_id, p.password_message, p.spam_protection,
-		p.blocked_countries, p.version, coalesce(ss.password_protected, true), ss.storefront_password_hash
+		p.blocked_countries, p.version, coalesce(ss.password_protected, true), ss.storefront_password_hash, p.verification_tags
 		FROM online_store_prefs p LEFT JOIN store_settings ss ON ss.store_id = p.store_id`).
 		Scan(&p.HomeTitle, &p.HomeDescription, &p.ShareImageAssetID, &p.PasswordMessage, &p.SpamProtection, &p.BlockedCountries, &p.Version,
-			&p.PasswordEnabled, &hash)
+			&p.PasswordEnabled, &hash, &p.VerificationTags)
+	if p.VerificationTags == nil {
+		p.VerificationTags = map[string]string{}
+	}
 	p.PasswordSet = hash != nil && *hash != ""
 	if p.BlockedCountries == nil {
 		p.BlockedCountries = []string{}
@@ -108,6 +153,13 @@ func (s *Service) UpdatePreferences(ctx context.Context, in PreferencesInput) (P
 	if countries == nil {
 		countries = []string{}
 	}
+	var tags map[string]string
+	if in.VerificationTags != nil {
+		var err error
+		if tags, err = cleanVerification(in.VerificationTags); err != nil {
+			return Preferences{}, err
+		}
+	}
 	if in.Password != "" && (utf8.RuneCountInString(in.Password) < 4 || len(in.Password) > 100) {
 		return Preferences{}, fieldErr("password", "invalid", "Use 4 to 100 characters.")
 	}
@@ -123,14 +175,17 @@ func (s *Service) UpdatePreferences(ctx context.Context, in PreferencesInput) (P
 		if in.PasswordEnabled && !cur.PasswordSet && in.Password == "" {
 			return fieldErr("password", "required", "Set a password visitors enter to see the store.")
 		}
+		if tags == nil {
+			tags = cur.VerificationTags
+		}
 		if in.ShareImageAssetID != nil {
 			if _, ok := s.assetOK(ctx, tx, *in.ShareImageAssetID); !ok {
 				return fieldErr("share_image_asset_id", "invalid", "Choose an image from your files.")
 			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE online_store_prefs SET home_title = $1, home_description = $2, share_image_asset_id = $3,
-			password_message = $4, spam_protection = $5, blocked_countries = $6, version = version + 1`, in.HomeTitle, in.HomeDescription,
-			in.ShareImageAssetID, in.PasswordMessage, in.SpamProtection, countries); err != nil {
+			password_message = $4, spam_protection = $5, blocked_countries = $6, verification_tags = $7, version = version + 1`, in.HomeTitle, in.HomeDescription,
+			in.ShareImageAssetID, in.PasswordMessage, in.SpamProtection, countries, tags); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO store_settings (store_id) VALUES ($1) ON CONFLICT DO NOTHING`, tx.StoreID()); err != nil {
@@ -168,11 +223,13 @@ type StorefrontPrefs struct {
 	PasswordMessage            string
 	SpamProtection             bool
 	BlockedCountries           []string
+	VerificationTags           map[string]string
 }
 
 func LoadStorefrontPrefs(ctx context.Context, tx db.TenantTx) StorefrontPrefs {
 	p := StorefrontPrefs{SpamProtection: true}
-	_ = tx.QueryRow(ctx, `SELECT home_title, home_description, share_image_asset_id, password_message, spam_protection, blocked_countries
-		FROM online_store_prefs`).Scan(&p.HomeTitle, &p.HomeDescription, &p.ShareImageAssetID, &p.PasswordMessage, &p.SpamProtection, &p.BlockedCountries)
+	_ = tx.QueryRow(ctx, `SELECT home_title, home_description, share_image_asset_id, password_message, spam_protection, blocked_countries, verification_tags
+		FROM online_store_prefs`).Scan(&p.HomeTitle, &p.HomeDescription, &p.ShareImageAssetID, &p.PasswordMessage, &p.SpamProtection, &p.BlockedCountries,
+		&p.VerificationTags)
 	return p
 }

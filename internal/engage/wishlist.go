@@ -127,9 +127,10 @@ func (s *Service) httpWishlistAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in, err := decode[wishInput](w, r)
+	ctx := r.Context()
 	if err == nil {
-		err = s.inStore(r.Context(), func(tx db.TenantTx) error {
-			return addWish(r.Context(), tx, sess.CustomerID, in, set.Int(features.Wishlist, "max_items"))
+		err = s.inStore(ctx, func(tx db.TenantTx) error {
+			return addWish(ctx, tx, sess.CustomerID, in, set.Int(features.Wishlist, "max_items"))
 		})
 	}
 	if err != nil {
@@ -155,8 +156,9 @@ func (s *Service) httpWishlistRemove(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, ErrNotFound)
 		return
 	}
-	if err := s.inStore(r.Context(), func(tx db.TenantTx) error {
-		_, err := tx.Exec(r.Context(), `DELETE FROM wishlist_items WHERE customer_id = $1 AND product_id = $2`, sess.CustomerID, id)
+	ctx := r.Context()
+	if err := s.inStore(ctx, func(tx db.TenantTx) error {
+		_, err := tx.Exec(ctx, `DELETE FROM wishlist_items WHERE customer_id = $1 AND product_id = $2`, sess.CustomerID, id)
 		return err
 	}); err != nil {
 		reply(w, r, 0, nil, err)
@@ -188,9 +190,10 @@ func (s *Service) httpWishlistMerge(w http.ResponseWriter, r *http.Request) {
 	if len(in.Items) > 500 {
 		in.Items = in.Items[:500]
 	}
-	err = s.inStore(r.Context(), func(tx db.TenantTx) error {
+	ctx := r.Context()
+	err = s.inStore(ctx, func(tx db.TenantTx) error {
 		for _, it := range in.Items {
-			if err := addWish(r.Context(), tx, sess.CustomerID, it, set.Int(features.Wishlist, "max_items")); err != nil {
+			if err := addWish(ctx, tx, sess.CustomerID, it, set.Int(features.Wishlist, "max_items")); err != nil {
 				var e *errs.Error
 				if errors.As(err, &e) {
 					continue // gone, or the list is full: keep what fits

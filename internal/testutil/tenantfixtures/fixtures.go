@@ -7,6 +7,8 @@ package tenantfixtures
 import (
 	"fmt"
 
+	"time"
+
 	"github.com/google/uuid"
 )
 
@@ -144,6 +146,22 @@ var Before = map[string]Prereq{
 		return append(orderPrereq(s, n), Row{"refunds", map[string]any{"store_id": s, "id": fixedID(s, n, "refund"), "order_id": fixedID(s, n, "order"),
 			"amount": 0}})
 	},
+	"wishlist_items":  func(s uuid.UUID, n int) []Row { return append(customerPrereq(s, n), productPrereq(s, n)...) },
+	"product_reviews": productPrereq,
+	"review_votes": func(s uuid.UUID, n int) []Row {
+		return append(productPrereq(s, n), Row{"product_reviews", map[string]any{"store_id": s, "id": fixedID(s, n, "review"),
+			"product_id": fixedID(s, n, "product"), "author_name": "A", "rating": 5}})
+	},
+	"stock_notifications": variantPrereq,
+	"return_requests":     orderPrereq,
+	"fact_order_lines": func(s uuid.UUID, n int) []Row {
+		return []Row{{"fact_orders", factOrderRow(s, n, fixedID(s, n, "fact_order"))}}
+	},
+	"gift_card_transactions": func(s uuid.UUID, n int) []Row {
+		return []Row{{"gift_cards", giftCardRow(s, fixedID(s, n, "gift_card"))}}
+	},
+	"marketing_flow_runs": flowPrereq,
+	"marketing_messages":  flowPrereq,
 	"asset_references": func(s uuid.UUID, n int) []Row {
 		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
 			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}}}
@@ -193,6 +211,94 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
+	"store_features": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "key": []string{"wishlist", "reviews"}[n%2], "enabled": true}
+	},
+	"whatsapp_settings": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"wishlist_items": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "product_id": fixedID(s, n, "product")}
+	},
+	"product_reviews": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "product_id": fixedID(s, n, "product"), "author_name": "R", "rating": 4}
+	},
+	"review_votes": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "review_id": fixedID(s, n, "review"), "voter": fmt.Sprintf("v%d", n), "helpful": true}
+	},
+	"review_requests": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": uuid.New(), "email": fmt.Sprintf("r%d@example.com", n),
+			"token_hash": fmt.Sprintf("\\x%x", uuid.New()), "send_at": "2026-10-20T00:00:00Z"}
+	},
+	"stock_notifications": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "product_id": fixedID(s, n, "product_v"), "variant_id": fixedID(s, n, "variant"),
+			"contact_type": "email", "contact_value": fmt.Sprintf("bis%d@example.com", n)}
+	},
+	"return_requests": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "name": fmt.Sprintf("#R%d", n), "lines": "[]"}
+	},
+	"product_sales_ranks": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "product_id": uuid.New(), "units": 1, "rank": n + 1}
+	},
+	"analytics_settings": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"analytics_events": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "ts": time.Now().UTC().Format(time.RFC3339), "id": uuid.New(), "session_id": uuid.New(), "type": "page_viewed"}
+	},
+	"analytics_sessions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "started_at": "2026-10-16T10:00:00Z", "last_seen_at": "2026-10-16T10:00:00Z", "day": "2026-10-16"}
+	},
+	"fact_orders": func(s uuid.UUID, n int) map[string]any { return factOrderRow(s, n, uuid.New()) },
+	"fact_order_lines": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "order_id": fixedID(s, n, "fact_order"), "line_id": uuid.New(), "day": "2026-10-16", "title": "T",
+			"quantity": 1, "gross": 100, "discount": 0, "net": 100, "tax": 0}
+	},
+	"fact_refunds": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "refund_id": uuid.New(), "order_id": uuid.New(), "day": "2026-10-16", "amount": 1, "lines": 1, "shipping": 0, "units": 1}
+	},
+	"rollup_daily_sales": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "day": fmt.Sprintf("2026-10-%02d", n+1), "orders": 1, "gross": 1, "discounts": 0, "returns": 0, "net": 1,
+			"shipping": 0, "tax": 0, "total": 1, "units": 1, "customers": 1, "new_customers": 1}
+	},
+	"rollup_daily_traffic": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "day": fmt.Sprintf("2026-10-%02d", n+1), "sessions": 1, "visitors": 1, "pageviews": 1, "added_to_cart": 0,
+			"reached_checkout": 0, "converted": 0, "returning_sessions": 0}
+	},
+	"rollup_product_daily": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "day": "2026-10-16", "product_id": uuid.New()}
+	},
+	"customer_event_integrations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "provider": []string{"ga4", "meta"}[n%2]}
+	},
+	"custom_pixels": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": "Pixel", "code": ""}
+	},
+	"conversion_events": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "provider": "meta", "event_id": uuid.NewString()}
+	},
+	"gift_cards": func(s uuid.UUID, n int) map[string]any {
+		return giftCardRow(s, uuid.New())
+	},
+	"gift_card_transactions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "gift_card_id": fixedID(s, n, "gift_card"), "kind": "issue", "amount": 100, "balance_after": 100}
+	},
+	"marketing_flows": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": "Welcome", "trigger": map[string]any{"type": "customer_subscribed"}}
+	},
+	"marketing_flow_runs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "flow_id": fixedID(s, n, "flow"), "customer_id": uuid.New()}
+	},
+	"campaigns": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": "Sale"}
+	},
+	"marketing_messages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "flow_id": fixedID(s, n, "flow"), "flow_step": 0, "customer_id": uuid.New(),
+			"email": fmt.Sprintf("m%d@example.com", n), "token": uuid.NewString()}
+	},
+	"feeds": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "channel": "google", "name": "Google", "token": uuid.NewString()}
+	},
+	"report_schedules": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "report": "sales_over_time", "frequency": "weekly", "recipients": []string{"a@example.com"},
+			"next_run_at": "2026-10-20T07:00:00Z"}
+	},
 	"gateway_webhook_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"id": uuid.New(), "store_id": s, "provider": "skipcash", "event_id": uuid.NewString(), "signature_ok": true, "payload": "{}"}
 	},
@@ -618,4 +724,18 @@ func themePrereq(s uuid.UUID, n int) []Row {
 
 func blogPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"blogs", map[string]any{"store_id": s, "id": fixedID(s, n, "blog"), "title": "B", "handle": fmt.Sprintf("pb-%d", n)}}}
+}
+
+func factOrderRow(s uuid.UUID, n int, id uuid.UUID) map[string]any {
+	return map[string]any{"store_id": s, "order_id": id, "processed_at": "2026-10-16T10:00:00Z", "day": "2026-10-16", "name": fmt.Sprintf("#%d", n),
+		"source": "web", "currency": "QAR", "gross": 100, "discounts": 0, "returns": 0, "net": 100, "shipping": 0, "tax": 0, "total": 100, "units": 1}
+}
+
+func flowPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"marketing_flows", map[string]any{"store_id": s, "id": fixedID(s, n, "flow"), "name": "Flow", "trigger": map[string]any{"type": "first_order"}}}}
+}
+
+func giftCardRow(s, id uuid.UUID) map[string]any {
+	return map[string]any{"store_id": s, "id": id, "code_hash": fmt.Sprintf("\\x%x", uuid.New()), "last4": "ABCD", "initial_value": 100, "balance": 100,
+		"currency": "QAR", "source": "manual"}
 }

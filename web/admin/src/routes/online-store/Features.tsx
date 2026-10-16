@@ -1,7 +1,7 @@
 // Online store › Features (specs 39 §1, layer 1): the built-in capabilities a
 // merchant would otherwise install apps for. Switch them on here, set their
 // options, customise their look in the theme editor.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -49,6 +49,12 @@ export function FeaturesPage() {
   const live = themes.data?.find((th) => th.role === "main");
   const [configuring, setConfiguring] = useState<Feature | null>(null);
   const [filter, setFilter] = useState("");
+  // ?options=<key> opens that feature's options (links from other pages).
+  useEffect(() => {
+    const key = new URLSearchParams(location.search).get("options");
+    const f = key ? q.data?.find((x) => x.key === key) : undefined;
+    if (f) setConfiguring(f);
+  }, [q.data]);
   const toggle = useMutation({
     mutationFn: (f: Feature) => api<Feature>(storePath(id!, `/features/${f.key}`), { method: "PUT", body: { enabled: !f.on, version: f.version } }),
     onSuccess: (f) => {
@@ -92,7 +98,7 @@ export function FeaturesPage() {
                       <p className="mt-0.5 text-[13px] text-ink-muted">{t(`feat.${f.key}.description` as Key)}</p>
                       {f.locked && f.locked_reason && <p className="mt-1 text-[13px] text-danger">{f.locked_reason}</p>}
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-                        {f.fields.length > 0 && <button type="button" className="font-medium text-brand hover:underline" onClick={() => setConfiguring(f)}>{t("feat.options")}</button>}
+                        {(f.fields ?? []).length > 0 && <button type="button" className="font-medium text-brand hover:underline" onClick={() => setConfiguring(f)}>{t("feat.options")}</button>}
                         {f.theme && f.enabled && live && <button type="button" className="inline-flex items-center gap-1 font-medium text-brand hover:underline" onClick={() => customise(f)}><Paintbrush className="size-3.5" />{t("feat.customise")}</button>}
                         {f.admin && f.enabled && <Link to={`/store/$handle${f.admin}` as never} params={{ handle } as never} className="font-medium text-brand hover:underline">{t("feat.manage")}</Link>}
                         {!f.available && <Link to="/store/$handle/settings/subscription" params={{ handle }} className="font-medium text-brand hover:underline">{t("feat.see_plans")}</Link>}
@@ -142,7 +148,7 @@ export function FeatureOptions({ feature, edit, onClose }: { feature: Feature; e
       </>}>
       {err && !(err instanceof ApiError && err.errors.length) && <Banner tone="critical">{err.message}</Banner>}
       <div className="space-y-4">
-        {feature.fields.map((f) => {
+        {(feature.fields ?? []).map((f) => {
           const val = v[f.key];
           const hint = t(hintKey(f)) !== hintKey(f) ? t(hintKey(f)) : undefined;
           switch (f.type) {

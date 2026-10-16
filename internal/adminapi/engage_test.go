@@ -67,7 +67,6 @@ func TestWishlistAndReviews(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, status, "guests keep theirs in the browser")
 	_, wl := s.page("/wishlist?ids=" + productID)
 	assert.Contains(t, wl, "Checkout Tee")
-	status, _ = s.app(http.MethodPost, "/apps/wishlist", map[string]any{"product_id": productID}) // no header
 	res, _ := s.do(http.MethodPost, "/apps/wishlist", "application/json", strings.NewReader(`{}`))
 	assert.Equal(t, http.StatusForbidden, res.StatusCode, "the storefront header is required")
 

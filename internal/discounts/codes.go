@@ -462,3 +462,33 @@ func (s *Service) RedeemApplied(ctx context.Context, tx db.TenantTx, orderID uui
 	}
 	return nil
 }
+
+// IssueCode makes a one-off code under the platform's discount for a
+// feature (key, e.g. "abandoned_recovery"): percent off the order, valid
+// for ttl, usable once. The discount is created (or its percentage
+// updated) on first use.
+func (s *Service) IssueCode(ctx context.Context, tx db.TenantTx, key, title string, percent int, ttl time.Duration, prefix string) (string, error) {
+	if percent <= 0 || percent > 90 {
+		return "", fieldErr("percent", "invalid", "Choose 1 to 90 percent.")
+	}
+	var id uuid.UUID
+	err := tx.QueryRow(ctx, `INSERT INTO discounts (store_id, id, title, method, type, value_type, value, starts_at, created_by, system_key)
+		VALUES ($1, $2, $3, 'code', 'order', 'percentage', $4, now() - interval '1 day', 'Sooquna', $5)
+		ON CONFLICT (store_id, system_key) WHERE system_key IS NOT NULL DO UPDATE SET value = excluded.value, title = excluded.title
+		RETURNING id`, tx.StoreID(), ids.New(), title, int64(percent)*100, key).Scan(&id)
+	if err != nil {
+		return "", err
+	}
+	for range 5 {
+		code := randomCode(prefix, 8)
+		tag, err := tx.Exec(ctx, `INSERT INTO discount_codes (store_id, id, discount_id, code, expires_at, max_uses) VALUES ($1, $2, $3, $4, $5, 1)
+			ON CONFLICT (store_id, code) DO NOTHING`, tx.StoreID(), ids.New(), id, code, time.Now().Add(ttl))
+		if err != nil {
+			return "", err
+		}
+		if tag.RowsAffected() == 1 {
+			return code, nil
+		}
+	}
+	return "", errors.New("discounts: no free code")
+}

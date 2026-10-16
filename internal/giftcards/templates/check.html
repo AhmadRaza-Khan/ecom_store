@@ -1,0 +1,18 @@
+{{define "check.html"}}
+<section class="card">
+  <p class="muted">{{.T "check.body"}}</p>
+  {{with .Data.Error}}<div class="error banner" role="alert">{{$.T .}}</div>{{end}}
+  {{if .Data.Found}}
+  <div class="banner {{if eq .Data.Status "active"}}success{{end}}" role="status">
+    <p><strong>{{.T "check.card" "last4" .Data.Last4}}</strong></p>
+    <p>{{.T "check.balance"}} <strong dir="ltr">{{.Data.Balance}}</strong></p>
+    <p>{{.T (printf "check.status.%s" .Data.Status)}}{{if .Data.Expires}} · {{.T "check.expires" "date" .Data.Expires}}{{end}}</p>
+  </div>
+  {{end}}
+  <form method="post" autocomplete="off">
+    <div class="field"><input id="code" name="code" required placeholder=" " dir="ltr" autocapitalize="characters" spellcheck="false" maxlength="40"><label for="code">{{.T "check.code"}}</label></div>
+    <div hidden aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="primary" type="submit">{{.T "check.submit"}}</button>
+  </form>
+</section>
+{{end}}

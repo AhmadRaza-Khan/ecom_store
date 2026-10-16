@@ -104,3 +104,31 @@ type OrderNamer interface {
 type PaymentRecorder interface {
 	RecordOrderPayment(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, c Completed) error
 }
+
+// GiftCards (16 §4) lets buyers pay with gift cards: a payment that lowers
+// what's due, not a discount. Cards are debited when the buyer pays (held
+// for the checkout), credited back if the payment fails, and linked to the
+// order once it's placed.
+type GiftCards interface {
+	// Find resolves a typed code: nil (no error) when it isn't a gift card,
+	// a field error when it is one that can't be used.
+	Find(ctx context.Context, tx db.TenantTx, code, currency string) (*AppliedGiftCard, error)
+	// Balances is what each applied card can still pay (0: not usable).
+	Balances(ctx context.Context, tx db.TenantTx, ids []uuid.UUID) (map[uuid.UUID]int64, error)
+	Hold(ctx context.Context, tx db.TenantTx, checkoutID uuid.UUID, cards []GiftCardPayment) error
+	Release(ctx context.Context, tx db.TenantTx, checkoutID uuid.UUID) error
+	Attach(ctx context.Context, tx db.TenantTx, checkoutID, orderID uuid.UUID, currency string) error
+}
+
+type AppliedGiftCard struct {
+	ID    uuid.UUID `json:"id"`
+	Last4 string    `json:"last4"`
+}
+
+// GiftCardPayment is what a card pays on this checkout.
+type GiftCardPayment struct {
+	ID      uuid.UUID `json:"id"`
+	Last4   string    `json:"last4"`
+	Amount  int64     `json:"amount"`
+	Balance int64     `json:"balance"` // left on the card after this checkout
+}

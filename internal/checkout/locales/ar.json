@@ -80,7 +80,7 @@
  "shipping.title": "طريقة الشحن",
  "slots.title": "موعد التوصيل",
  "summary.apply": "تطبيق",
- "summary.code": "رمز الخصم",
+ "summary.code": "رمز الخصم أو بطاقة الهدية",
  "summary.free": "مجاني",
  "summary.hide": "إخفاء ملخص الطلب",
  "summary.including_tax": "يشمل {amount} ضرائب",
@@ -119,5 +119,11 @@
  "tip.title": "إضافة إكرامية",
  "transit.economy": "من 5 إلى 8 أيام عمل",
  "transit.express": "من يوم إلى يومي عمل",
- "transit.standard": "من 3 إلى 4 أيام عمل"
+ "transit.standard": "من 3 إلى 4 أيام عمل",
+ "summary.remove_gift_card": "إزالة بطاقة الهدية",
+ "summary.gift_card": "بطاقة هدية",
+ "summary.gift_card_left": "المتبقي {amount}",
+ "summary.order_total": "إجمالي الطلب",
+ "summary.total_due": "المبلغ المستحق",
+ "payment.covered": "بطاقات الهدايا تغطي هذا الطلب. لا يوجد مبلغ إضافي للدفع."
 }

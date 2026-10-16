@@ -20,6 +20,9 @@ import invoicesEn from "./invoices.en";
 import featuresEn from "./features.en";
 import whatsappEn from "./whatsapp.en";
 import engageEn from "./engage.en";
+import analyticsEn from "./analytics.en";
+import marketingEn from "./marketing.en";
+import giftCardsEn from "./giftcards.en";
 
 const en = {
   ...catalogEn,
@@ -35,6 +38,9 @@ const en = {
   ...featuresEn,
   ...whatsappEn,
   ...engageEn,
+  ...analyticsEn,
+  ...marketingEn,
+  ...giftCardsEn,
   ...ordersEn,
   ...themesEn,
   ...contentEn,

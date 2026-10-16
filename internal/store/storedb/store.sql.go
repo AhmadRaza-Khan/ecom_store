@@ -53,7 +53,7 @@ func (q *Queries) GetProvisioning(ctx context.Context, storeID uuid.UUID) (Store
 }
 
 const getStore = `-- name: GetStore :one
-SELECT id, cell_id, handle, name, status, country, currency, timezone, primary_locale, closed_at, created_at, updated_at, version, org_id, is_development, created_by, currency_locked_at, enabled_locales, weight_unit, unit_system, launched_at FROM stores WHERE id = $1
+SELECT id, cell_id, handle, name, status, country, currency, timezone, primary_locale, closed_at, created_at, updated_at, version, org_id, is_development, created_by, currency_locked_at, enabled_locales, weight_unit, unit_system, launched_at, handle_changed_at FROM stores WHERE id = $1
 `
 
 func (q *Queries) GetStore(ctx context.Context, id uuid.UUID) (Store, error) {
@@ -81,13 +81,14 @@ func (q *Queries) GetStore(ctx context.Context, id uuid.UUID) (Store, error) {
 		&i.WeightUnit,
 		&i.UnitSystem,
 		&i.LaunchedAt,
+		&i.HandleChangedAt,
 	)
 	return i, err
 }
 
 const getStoreSettings = `-- name: GetStoreSettings :one
 
-SELECT store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version FROM store_settings WHERE store_id = $1
+SELECT store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version, localization FROM store_settings WHERE store_id = $1
 `
 
 // ---------- tenant (store context) ----------
@@ -115,6 +116,7 @@ func (q *Queries) GetStoreSettings(ctx context.Context, storeID uuid.UUID) (Stor
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Localization,
 	)
 	return i, err
 }
@@ -180,7 +182,7 @@ const insertStore = `-- name: InsertStore :one
 INSERT INTO stores (id, handle, name, status, country, currency, timezone, primary_locale, enabled_locales,
                     org_id, is_development, created_by)
 VALUES ($1, $2, $3, 'provisioning', $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, cell_id, handle, name, status, country, currency, timezone, primary_locale, closed_at, created_at, updated_at, version, org_id, is_development, created_by, currency_locked_at, enabled_locales, weight_unit, unit_system, launched_at
+RETURNING id, cell_id, handle, name, status, country, currency, timezone, primary_locale, closed_at, created_at, updated_at, version, org_id, is_development, created_by, currency_locked_at, enabled_locales, weight_unit, unit_system, launched_at, handle_changed_at
 `
 
 type InsertStoreParams struct {
@@ -234,6 +236,7 @@ func (q *Queries) InsertStore(ctx context.Context, arg InsertStoreParams) (Store
 		&i.WeightUnit,
 		&i.UnitSystem,
 		&i.LaunchedAt,
+		&i.HandleChangedAt,
 	)
 	return i, err
 }
@@ -341,7 +344,7 @@ func (q *Queries) SetStoreStatus(ctx context.Context, arg SetStoreStatusParams) 
 const updateStoreDetails = `-- name: UpdateStoreDetails :one
 UPDATE stores SET name = $2, timezone = $3, weight_unit = $4, unit_system = $5, version = version + 1
 WHERE id = $1 AND version = $6
-RETURNING id, cell_id, handle, name, status, country, currency, timezone, primary_locale, closed_at, created_at, updated_at, version, org_id, is_development, created_by, currency_locked_at, enabled_locales, weight_unit, unit_system, launched_at
+RETURNING id, cell_id, handle, name, status, country, currency, timezone, primary_locale, closed_at, created_at, updated_at, version, org_id, is_development, created_by, currency_locked_at, enabled_locales, weight_unit, unit_system, launched_at, handle_changed_at
 `
 
 type UpdateStoreDetailsParams struct {
@@ -385,6 +388,7 @@ func (q *Queries) UpdateStoreDetails(ctx context.Context, arg UpdateStoreDetails
 		&i.WeightUnit,
 		&i.UnitSystem,
 		&i.LaunchedAt,
+		&i.HandleChangedAt,
 	)
 	return i, err
 }
@@ -394,7 +398,7 @@ UPDATE store_settings
 SET legal_name = $2, tax_registration_no = $3, address = $4, contact_email = $5, sender_email_name = $6,
     support_phone = $7, order_prefix = $8, order_suffix = $9, brand = $10, version = version + 1
 WHERE store_id = $1 AND version = $11
-RETURNING store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version
+RETURNING store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version, localization
 `
 
 type UpdateStoreSettingsParams struct {
@@ -447,6 +451,7 @@ func (q *Queries) UpdateStoreSettings(ctx context.Context, arg UpdateStoreSettin
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Localization,
 	)
 	return i, err
 }

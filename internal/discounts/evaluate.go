@@ -153,6 +153,24 @@ func (s *Service) Evaluate(ctx context.Context, tx db.TenantTx, in EvalInput) (p
 		if seen[c.DiscountID] {
 			continue
 		}
+		// One-off codes (recovery reminders, campaigns) expire and are used once.
+		var expires *time.Time
+		var maxUses *int32
+		if err := tx.QueryRow(ctx, `SELECT expires_at, max_uses FROM discount_codes WHERE id = $1`, c.ID).Scan(&expires, &maxUses); err != nil {
+			return pricing.Result{}, err
+		}
+		at := in.At
+		if at.IsZero() {
+			at = time.Now()
+		}
+		if expires != nil && at.After(*expires) {
+			rejected = append(rejected, pricing.Rejection{DiscountID: c.DiscountID, Code: c.Code, Reason: pricing.ReasonExpired})
+			continue
+		}
+		if maxUses != nil && c.UsageCount >= *maxUses {
+			rejected = append(rejected, pricing.Rejection{DiscountID: c.DiscountID, Code: c.Code, Reason: pricing.ReasonUsageLimitReached})
+			continue
+		}
 		d, err := q.GetDiscount(ctx, c.DiscountID)
 		if err != nil {
 			return pricing.Result{}, err

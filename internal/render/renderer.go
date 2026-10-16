@@ -65,6 +65,7 @@ type Renderer struct {
 	rc        redis.Cmdable
 	gates     gates
 	features  FeatureSource
+	analytics Analytics
 	cache     themeCache
 	log       *slog.Logger
 }

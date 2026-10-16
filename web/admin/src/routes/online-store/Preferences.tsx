@@ -11,10 +11,12 @@ import { Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveB
 import { CountrySelect, useCountryOptions } from "../../components/CountrySelect";
 
 type Form = { version: number; home_title: string; home_description: string; share_image_asset_id: string | null; password_enabled: boolean;
-  password: string; password_message: string; spam_protection: boolean; blocked_countries: string[] };
+  password: string; password_message: string; spam_protection: boolean; blocked_countries: string[]; verification_tags: Record<string, string> };
 const toForm = (p: Preferences): Form => ({ version: p.version, home_title: p.home_title, home_description: p.home_description,
   share_image_asset_id: p.share_image_asset_id, password_enabled: p.password_enabled, password: "", password_message: p.password_message,
-  spam_protection: p.spam_protection, blocked_countries: p.blocked_countries });
+  spam_protection: p.spam_protection, blocked_countries: p.blocked_countries, verification_tags: p.verification_tags ?? {} });
+
+const VERIFY = ["google", "bing", "meta", "pinterest", "tiktok", "yandex"] as const;
 
 // Storefront > Preferences.
 export function PreferencesPage() {
@@ -107,6 +109,19 @@ export function PreferencesPage() {
       {section(t("prefs.spam"), t("prefs.spam_hint"), (
         <Card>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.spam_protection} onChange={(e) => set({ spam_protection: e.target.checked })} />{t("prefs.spam_enabled")}</label>
+        </Card>
+      ))}
+      {section(t("prefs.verification"), t("prefs.verification_hint"), (
+        <Card>
+          <div className="space-y-3">
+            {VERIFY.map((k) => (
+              <Field key={k} label={t(`prefs.verify.${k}`)} optional error={fieldError(err, `verification_tags.${k}`)}>
+                <Input dir="ltr" placeholder={t("prefs.verify_placeholder")} value={form.verification_tags[k] ?? ""}
+                  onChange={(e) => set({ verification_tags: { ...form.verification_tags, [k]: e.target.value } })} />
+              </Field>
+            ))}
+            <p className="text-[13px] text-stone-500">{t("prefs.verification_note")}</p>
+          </div>
         </Card>
       ))}
       {section(t("prefs.blocked"), t("prefs.blocked_hint"), (

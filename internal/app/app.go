@@ -10,6 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/sooquna/sooquna/internal/account"
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
@@ -21,10 +22,12 @@ import (
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/engage"
 	"github.com/sooquna/sooquna/internal/features"
+	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
+	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orders"
@@ -109,6 +112,9 @@ type Services struct {
 	Features  *features.Service
 	Account   *account.Service
 	Engage    *engage.Service
+	Analytics *analytics.Service
+	Marketing *marketing.Service
+	GiftCards *giftcards.Service
 	Themes    *theme.Service
 	Content   *content.Service
 	Domains   *domains.Service
@@ -190,6 +196,15 @@ func Build(c Config, d Deps) *Services {
 	eng := engage.NewService(engage.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, feat, n, ord, cust, acct,
 		d.Resolver, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	co.SetGiftMessages(eng.GiftMessages)
+	an := analytics.NewService(analytics.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
+		d.Tenant, d.Platform, d.Cache, d.Jobs, d.Keyring, d.Resolver, d.Log)
+	co.SetTracker(an)
+	gc := giftcards.NewService(giftcards.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, feat, n, ord, acct,
+		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	co.SetGiftCards(gc)
+	ord.SetGiftCards(gc)
+	mkt := marketing.NewService(marketing.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
+		d.Tenant, d.Platform, d.Cache, feat, n, disc, cust, co, ms, d.Resolver, bill, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
 		mt = dl
@@ -198,5 +213,5 @@ func Build(c Config, d Deps) *Services {
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

@@ -1,0 +1,8 @@
+{{define "order_panel.html"}}
+<ul class="plain">
+{{range .Data}}
+  <li><strong dir="ltr">•••• {{.Last4}}</strong> · {{$.T "panel.value"}} <span dir="ltr">{{.Value}}</span> · {{$.T "panel.balance"}} <span dir="ltr">{{.Balance}}</span>
+  {{if .Recipient}}<br><span class="muted small">{{if .Sent}}{{$.T "panel.sent_to" "email" .Recipient}}{{else if .SendOn}}{{$.T "panel.sending_on" "email" .Recipient "date" .SendOn}}{{end}}</span>{{end}}</li>
+{{end}}
+</ul>
+{{end}}

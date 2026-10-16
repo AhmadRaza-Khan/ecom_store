@@ -133,8 +133,17 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 			o.Received = c.Payment.Amount
 			o.PaymentEvent = fmt.Sprintf("A %s payment was processed by %s.", display(c.Payment.Amount, co.Currency), providerName(c.Payment.Method))
 		default:
-			o.PaymentEvent = fmt.Sprintf("Payment of %s is pending on %s.", display(b.Total, co.Currency), providerName(c.Payment.Method))
+			o.PaymentEvent = fmt.Sprintf("Payment of %s is pending on %s.", display(b.Total-b.GiftCardTotal, co.Currency), providerName(c.Payment.Method))
 		}
+	}
+	// Gift cards paid their part already (16 §4).
+	if b.GiftCardTotal > 0 {
+		o.Received += b.GiftCardTotal
+		ev := fmt.Sprintf("A %s payment was made with gift cards.", display(b.GiftCardTotal, co.Currency))
+		if o.PaymentEvent != "" {
+			ev = o.PaymentEvent + " " + ev
+		}
+		o.PaymentEvent = ev
 	}
 
 	// Where each line ships from: where checkout reserved it.
@@ -185,6 +194,8 @@ func providerName(method string) string {
 	switch method {
 	case "cod":
 		return "Cash on Delivery (COD)"
+	case "gift_card":
+		return "gift card"
 	case "bank_transfer":
 		return "bank transfer"
 	case "manual":

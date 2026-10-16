@@ -1,8 +1,8 @@
 package render
 
 import (
-	"crypto/md5"
-	"crypto/sha1"
+	"crypto/md5"  //nolint:gosec // Liquid's md5 filter (not for security)
+	"crypto/sha1" //nolint:gosec // Liquid's sha1 filter (not for security)
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"

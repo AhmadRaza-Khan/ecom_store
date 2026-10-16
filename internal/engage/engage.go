@@ -314,4 +314,4 @@ func renderHTML(name string, v view) template.HTML {
 	return template.HTML(b.String()) //nolint:gosec // html/template output
 }
 
-func t(lang, key string, args ...string) string { return msgs.T(lang, key, args...) }
+func t(lang, key string) string { return msgs.T(lang, key) }

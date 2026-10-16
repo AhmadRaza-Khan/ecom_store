@@ -77,6 +77,17 @@
     "capability": "wishlist",
     "settings": [
       { "type": "checkbox", "id": "wishlist_on_cards", "label": "Heart on product cards", "default": true },
+      { "type": "select", "id": "wishlist_card_position", "label": "Heart position on cards", "default": "top_end",
+        "info": "Start and end follow the language: start is left in English, right in Arabic.",
+        "options": [
+          { "value": "top_end", "label": "Image, top end" },
+          { "value": "top_start", "label": "Image, top start" },
+          { "value": "bottom_end", "label": "Image, bottom end" },
+          { "value": "bottom_start", "label": "Image, bottom start" },
+          { "value": "title", "label": "Next to the product title" }
+        ] },
+      { "type": "checkbox", "id": "wishlist_card_hover", "label": "Show the heart on hover only (computers)",
+        "info": "Saved items always show their heart. Phones and tablets always show it.", "default": false },
       { "type": "checkbox", "id": "wishlist_in_header", "label": "Wishlist link in the header", "default": true },
       { "type": "paragraph", "content": "Add the Wishlist button block to product pages in the Product information section." }
     ]

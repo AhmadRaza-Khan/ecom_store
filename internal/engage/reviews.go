@@ -297,8 +297,8 @@ func (s *Service) httpReviewVote(w http.ResponseWriter, r *http.Request) {
 		voter = "v:" + hex.EncodeToString(h[:12])
 	}
 	var counts [2]int
-	err = s.inStore(r.Context(), func(tx db.TenantTx) error {
-		ctx := r.Context()
+	ctx := r.Context()
+	err = s.inStore(ctx, func(tx db.TenantTx) error {
 		tag, err := tx.Exec(ctx, `INSERT INTO review_votes (store_id, review_id, voter, helpful)
 			SELECT $1, id, $3, $4 FROM product_reviews WHERE id = $2 AND status = 'published'
 			ON CONFLICT (store_id, review_id, voter) DO UPDATE SET helpful = $4`, tx.StoreID(), id, voter, in.Helpful)

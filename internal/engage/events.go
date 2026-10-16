@@ -20,7 +20,7 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 	bus.Subscribe("engage.cod", "order.created", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // not a resource id we handle
 		}
 		ctx, err = s.forStore(ctx, e.StoreID)
 		if err != nil {
@@ -31,14 +31,14 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 	bus.Subscribe("engage.review_requests", "order.fulfilled", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // not a resource id we handle
 		}
 		return s.scheduleReviewRequest(ctx, tx, id)
 	})
 	bus.Subscribe("engage.back_in_stock", "inventory_level.updated", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {
-			return nil
+			return nil //nolint:nilerr // not a resource id we handle
 		}
 		ctx, err = s.forStore(ctx, e.StoreID)
 		if err != nil {

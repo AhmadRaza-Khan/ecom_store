@@ -1,0 +1,28 @@
+{%- comment -%}
+  Send a gift card to someone else (Shopify's recipient form): the
+  properties travel with the line; the store emails the card to the
+  recipient on the chosen date.
+{%- endcomment -%}
+<details class="gift-recipient" data-gift-recipient>
+  <summary>{{ 'products.gift_card.send_to_someone' | t }}</summary>
+  <div class="gift-recipient__fields">
+    <label class="field"><span>{{ 'products.gift_card.recipient_email' | t }}</span>
+      <input type="email" name="properties[Recipient email]" form="{{ form_id }}" autocomplete="off" dir="ltr" disabled></label>
+    <label class="field"><span>{{ 'products.gift_card.recipient_name' | t }}</span>
+      <input type="text" name="properties[Recipient name]" form="{{ form_id }}" maxlength="255" autocomplete="off" disabled></label>
+    <label class="field"><span>{{ 'products.gift_card.message' | t }}</span>
+      <textarea name="properties[Message]" form="{{ form_id }}" rows="3" maxlength="1000" disabled></textarea></label>
+    <label class="field"><span>{{ 'products.gift_card.send_on' | t }}</span>
+      <input type="date" name="properties[Send on]" form="{{ form_id }}" disabled></label>
+    <p class="gift-recipient__hint">{{ 'products.gift_card.hint' | t }}</p>
+  </div>
+</details>
+<script>
+  (() => {
+    const d = document.currentScript.previousElementSibling;
+    const sync = () => d.querySelectorAll('input, textarea').forEach((el) => { el.disabled = !d.open; if (!d.open) el.value = ''; });
+    d.addEventListener('toggle', sync);
+    const today = new Date().toISOString().slice(0, 10);
+    d.querySelector('input[type=date]').min = today;
+  })();
+</script>

@@ -134,10 +134,14 @@ type Breakdown struct {
 	PaymentFee       int64               `json:"payment_fee"` // e.g. a cash on delivery fee
 	PaymentFeeTitle  string              `json:"payment_fee_title,omitempty"`
 	Total            int64               `json:"total"`
-	RequiresShipping bool                `json:"requires_shipping"`
-	ItemCount        int64               `json:"item_count"`
-	TotalWeight      int64               `json:"total_weight"`
-	Problems         []Problem           `json:"problems"`
+	// Gift cards pay part or all of the total; TotalDue is what's left to pay.
+	GiftCards        []GiftCardPayment `json:"gift_cards"`
+	GiftCardTotal    int64             `json:"gift_card_total"`
+	TotalDue         int64             `json:"total_due"`
+	RequiresShipping bool              `json:"requires_shipping"`
+	ItemCount        int64             `json:"item_count"`
+	TotalWeight      int64             `json:"total_weight"`
+	Problems         []Problem         `json:"problems"`
 }
 
 // price runs the pipeline inside tx.
@@ -312,5 +316,8 @@ func (b Breakdown) Signature() string {
 	sort.Strings(codes)
 	sb.WriteString("|d:" + strings.Join(codes, ","))
 	sb.WriteString("|t:" + itoa(b.Tax) + "|tip:" + itoa(b.Tip) + "|fee:" + itoa(b.PaymentFee) + "|total:" + itoa(b.Total))
+	for _, g := range b.GiftCards {
+		sb.WriteString("|gc:" + g.ID.String() + ":" + itoa(g.Amount))
+	}
 	return hashString(sb.String())
 }

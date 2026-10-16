@@ -2,12 +2,16 @@ package render
 
 import (
 	"context"
+	"encoding/json"
+	"html/template"
 	"net/http"
+	"sort"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/customers"
 
 	"github.com/sooquna/sooquna/internal/features"
@@ -142,7 +146,8 @@ func (r *Renderer) httpBrowsingContext(w http.ResponseWriter, req *http.Request)
 		_, _ = w.Write([]byte(`{"detected_values":{}}`))
 		return
 	}
-	_, _ = w.Write([]byte(`{"detected_values":{"country":{"handle":"` + c + `","name":"` + c + `"}}}`))
+	b, _ := json.Marshal(map[string]any{"detected_values": map[string]any{"country": map[string]string{"handle": c, "name": c}}})
+	_, _ = w.Write(b)
 }
 
 // freeShippingThreshold is the cart total that ships free (minor units, 0:
@@ -219,4 +224,53 @@ func (r *Renderer) prepWishlist(st *state, w http.ResponseWriter) (int, error) {
 		"guest": st.features().Bool(features.Wishlist, "guest_wishlist"), "api_url": "/apps/wishlist"}
 	st.globals["page_title"] = st.translate("templates.wishlist.title", "Wishlist")
 	return 0, nil
+}
+
+// Analytics adds the storefront tracker, cookie banner and pixels to
+// content_for_header (internal/analytics, specs 26).
+type Analytics interface {
+	HeadTags(ctx context.Context, tx db.TenantTx, pageType string, event map[string]any, lang string) template.HTML
+}
+
+// SetAnalytics connects analytics.
+func (r *Renderer) SetAnalytics(a Analytics) { r.analytics = a }
+
+// analyticsTags: the page's own facts for the standard events.
+func (st *state) analyticsTags() string {
+	if st.r.analytics == nil || st.design {
+		return ""
+	}
+	ev := map[string]any{"currency": st.sc.Currency}
+	if p, ok := st.globals["product"].(*Obj); ok && st.pageType == "product" {
+		ev["product_id"] = p.Str("id")
+		if v, ok := p.Get("selected_or_first_available_variant").(*Obj); ok {
+			ev["variant_id"] = v.Str("id")
+			ev["value"] = toInt(v.Get("price"))
+		}
+	}
+	if c, ok := st.globals["collection"].(*Obj); ok && st.pageType == "collection" {
+		ev["collection_id"] = c.Str("id")
+	}
+	if st.pageType == "search" {
+		ev["query"] = st.query("q")
+	}
+	return string(st.r.analytics.HeadTags(st.ctx, st.tx, st.pageType, ev, st.lang))
+}
+
+// verificationTags: search engine and platform ownership tags (Online
+// Store > Preferences), on the home page as their checkers expect.
+func (st *state) verificationTags() string {
+	tags := st.prefs().VerificationTags
+	keys := make([]string, 0, len(tags))
+	for k := range tags {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		if name, ok := content.VerificationProviders[k]; ok {
+			b.WriteString(`<meta name="` + esc(name) + `" content="` + esc(tags[k]) + `">`)
+		}
+	}
+	return b.String()
 }

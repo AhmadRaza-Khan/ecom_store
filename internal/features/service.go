@@ -111,6 +111,13 @@ func (s *Service) states(ctx context.Context, tx db.TenantTx) ([]State, error) {
 	out := make([]State, 0, len(Registry))
 	for _, c := range Registry {
 		st := State{Capability: c, On: c.DefaultEnabled, Available: s.available(ctx, tx.StoreID(), c), Version: 0}
+		// Lists are never null in the API (the admin reads .length).
+		if st.Fields == nil {
+			st.Fields = []Field{}
+		}
+		if st.Requires == nil {
+			st.Requires = []string{}
+		}
 		r, ok := rows[c.Key]
 		if ok {
 			st.On, st.Locked, st.LockedReason, st.UpdatedBy, st.EnabledAt, st.Version = r.enabled, r.locked, r.reason, r.by, r.enabledAt, r.version

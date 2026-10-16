@@ -47,6 +47,8 @@ func TestStoreFeatures(t *testing.T) {
 	assert.Equal(t, true, byKey["cod_confirmation"]["enabled"])
 	assert.Equal(t, false, byKey["wishlist"]["enabled"])
 	assert.Equal(t, true, byKey["quick_view"]["enabled"])
+	assert.Equal(t, []any{}, byKey["quick_view"]["fields"], "lists are never null (the admin reads .length)")
+	assert.Equal(t, []any{}, byKey["quick_view"]["requires"])
 	assert.Equal(t, float64(100), byKey["wishlist"]["settings"].(map[string]any)["max_items"])
 
 	// Options are validated.

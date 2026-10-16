@@ -360,3 +360,9 @@ func validColor(c string) bool {
 	}
 	return true
 }
+
+// Suppressed reports an address that must not be emailed (hard bounces,
+// spam complaints), for senders outside the notification log (campaigns).
+func (s *Service) Suppressed(ctx context.Context, storeID uuid.UUID, address string) (bool, error) {
+	return notifydb.New(s.platform).IsSuppressed(ctx, notifydb.IsSuppressedParams{StoreID: &storeID, Address: strings.ToLower(address)})
+}

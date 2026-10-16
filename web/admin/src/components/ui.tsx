@@ -179,7 +179,7 @@ const modalStack: object[] = [];
 // Modal: centred, 18px radius. variant="sheet" slides in from the end side
 // (create/edit forms); content and behaviour are the same.
 export function Modal({ open, title, onClose, children, footer, size = "md", variant = "dialog" }: {
-  open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: "sm" | "md"; variant?: "dialog" | "sheet";
+  open: boolean; title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: "sm" | "md" | "full"; variant?: "dialog" | "sheet";
 }) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -202,12 +202,12 @@ export function Modal({ open, title, onClose, children, footer, size = "md", var
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal aria-label={typeof title === "string" ? title : undefined}
         className={cx("flex w-full flex-col overflow-hidden bg-white shadow-pop",
-          sheet ? "anim-sheet h-full max-w-lg rounded-s-2xl" : cx("anim-pop rounded-t-2xl sm:rounded-2xl", size === "sm" ? "max-w-md" : "max-w-lg"))}>
+          sheet ? "anim-sheet h-full max-w-lg rounded-s-2xl" : cx("anim-pop rounded-t-2xl sm:rounded-2xl", size === "sm" ? "max-w-md" : size === "full" ? "max-w-6xl" : "max-w-lg"))}>
         <header className="flex items-center justify-between gap-3 px-6 py-5 text-lg font-semibold">
           {title}
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-md p-1 text-ink-muted hover:bg-muted hover:text-ink"><X className="size-4" /></button>
         </header>
-        <div className={cx("space-y-4 overflow-y-auto px-6 pb-6", sheet ? "flex-1" : "max-h-[70vh]")}>{children}</div>
+        <div className={cx("space-y-4 overflow-y-auto px-6 pb-6", sheet ? "flex-1" : size === "full" ? "max-h-[80vh]" : "max-h-[70vh]")}>{children}</div>
         {footer && <footer className="flex justify-end gap-2 border-t border-line bg-subtle px-6 py-3.5">{footer}</footer>}
       </div>
     </div>

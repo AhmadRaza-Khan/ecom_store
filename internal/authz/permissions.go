@@ -6,6 +6,7 @@ package authz
 import (
 	"slices"
 	"sort"
+	"strings"
 )
 
 // Permission is a stable string key. Never rename a key: stored roles and API
@@ -184,21 +185,132 @@ var SystemRoles = func() map[string]SystemRole {
 	return m
 }()
 
-// ScopePermissions maps Admin API resource scopes (custom apps, module 30) to
-// permissions. A token's permissions are these, ANDed with the installing
-// user's permissions at grant time.
-var ScopePermissions = map[string][]Permission{
-	"read_orders":     {OrdersView, OrdersViewAll},
-	"write_orders":    {OrdersEdit, OrdersCreate, OrdersFulfill, OrdersCancel},
-	"read_products":   {ProductsView},
-	"write_products":  {ProductsEdit, ProductsDelete},
-	"read_inventory":  {InventoryView},
-	"write_inventory": {InventoryAdjust, InventoryTransfer},
-	"read_customers":  {CustomersView},
-	"write_customers": {CustomersEdit},
-	"read_discounts":  {DiscountsView},
-	"write_discounts": {DiscountsManage},
-	"read_content":    {ThemesView},
-	"write_content":   {OnlineContent},
-	"read_analytics":  {AnalyticsView},
+// APIScope is an Admin API resource scope (custom and partner apps, module
+// 30): read_<key> grants Read, write_<key> grants Read and Write. On a GET an
+// app holds only read permissions, so a permission shared by reading and
+// writing (online_store.content) can't be used to write with a read scope.
+type APIScope struct {
+	Key         string       `json:"key"`
+	Read        []Permission `json:"-"`
+	Write       []Permission `json:"-"`
+	ReadOnly    bool         `json:"read_only,omitempty"` // no write_ scope
+	Description string       `json:"description"`
+}
+
+// APIScopes are the resource scopes apps can ask for.
+var APIScopes = []APIScope{
+	{Key: "products", Read: []Permission{ProductsView}, Write: []Permission{ProductsEdit, ProductsDelete},
+		Description: "Products, variants, collections and the product taxonomy."},
+	{Key: "inventory", Read: []Permission{InventoryView, PurchaseOrdersManage}, Write: []Permission{InventoryAdjust, InventoryTransfer, PurchaseOrdersManage},
+		Description: "Stock levels, adjustments, transfers, suppliers and purchase orders."},
+	{Key: "locations", Read: []Permission{InventoryView}, Write: []Permission{SettingsGeneral},
+		Description: "Warehouses, shops and pickup points."},
+	{Key: "customers", Read: []Permission{CustomersView}, Write: []Permission{CustomersEdit, CustomersDelete},
+		Description: "Customers, their addresses and segments (contact details need read_customer_pii)."},
+	{Key: "orders", Read: []Permission{OrdersView, OrdersViewAll}, Write: []Permission{OrdersEdit, OrdersCancel, OrdersRefund},
+		Description: "Orders, transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders)."},
+	{Key: "draft_orders", Read: []Permission{OrdersView}, Write: []Permission{OrdersCreate},
+		Description: "Draft orders."},
+	{Key: "fulfillments", Read: []Permission{OrdersView}, Write: []Permission{OrdersFulfill},
+		Description: "Fulfillment orders, fulfillments, shipping labels and tracking."},
+	{Key: "returns", Read: []Permission{OrdersView}, Write: []Permission{ReturnsManage},
+		Description: "Return requests."},
+	{Key: "discounts", Read: []Permission{DiscountsView}, Write: []Permission{DiscountsManage},
+		Description: "Discounts and discount codes."},
+	{Key: "gift_cards", Read: []Permission{GiftCardsView}, Write: []Permission{GiftCardsIssue, GiftCardsDeactivate},
+		Description: "Gift cards and their balances."},
+	{Key: "content", Read: []Permission{OnlineContent, SettingsGeneral}, Write: []Permission{OnlineContent, SettingsGeneral},
+		Description: "Pages, blogs, articles, menus, redirects and policies."},
+	{Key: "themes", Read: []Permission{ThemesView}, Write: []Permission{ThemesPublish, ThemesEditCode, ThemesCustomize},
+		Description: "Themes and theme files."},
+	{Key: "files", Read: []Permission{SettingsFiles}, Write: []Permission{SettingsFiles},
+		Description: "Files and uploads."},
+	{Key: "markets", Read: []Permission{SettingsMarkets}, Write: []Permission{SettingsMarkets},
+		Description: "Markets and their currencies, languages and domains."},
+	{Key: "translations", Read: []Permission{OnlineContent, SettingsGeneral}, Write: []Permission{OnlineContent},
+		Description: "Languages and translated content."},
+	{Key: "reports", Read: []Permission{AnalyticsView, ReportsFinancial}, ReadOnly: true,
+		Description: "Analytics reports."},
+	{Key: "shipping", Read: []Permission{SettingsShipping}, ReadOnly: true,
+		Description: "Shipping profiles, zones, rates, local delivery and pickup."},
+	{Key: "metaobjects", Read: []Permission{ProductsView, OnlineContent}, Write: []Permission{ProductsEdit, OnlineContent, SettingsGeneral},
+		Description: "Metafields, their definitions, and metaobjects."},
+}
+
+// Special scopes beyond the resources.
+const (
+	ScopeAllOrders   = "read_all_orders"   // orders older than 60 days
+	ScopeCustomerPII = "read_customer_pii" // customer names, emails, phones and addresses
+)
+
+// ScopeKeys lists every scope string an app may request.
+func ScopeKeys() []string {
+	out := make([]string, 0, len(APIScopes)*2+2)
+	for _, s := range APIScopes {
+		out = append(out, "read_"+s.Key)
+		if !s.ReadOnly {
+			out = append(out, "write_"+s.Key)
+		}
+	}
+	return append(out, ScopeAllOrders, ScopeCustomerPII)
+}
+
+// ScopeResource finds a resource scope.
+func ScopeResource(key string) (APIScope, bool) {
+	for _, s := range APIScopes {
+		if s.Key == key {
+			return s, true
+		}
+	}
+	return APIScope{}, false
+}
+
+// ScopePermissionsFor is what a set of granted scopes allows: read
+// permissions only, or read and write for a mutating request.
+func ScopePermissionsFor(scopes []string, write bool) []Permission {
+	seen := map[Permission]bool{}
+	var out []Permission
+	add := func(ps []Permission) {
+		for _, p := range ps {
+			if !seen[p] {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	for _, sc := range scopes {
+		switch sc {
+		case ScopeCustomerPII:
+			add([]Permission{CustomersViewPII})
+			continue
+		case ScopeAllOrders:
+			continue
+		}
+		kind, key, ok := strings.Cut(sc, "_")
+		if !ok {
+			continue
+		}
+		r, ok := ScopeResource(key)
+		if !ok {
+			continue
+		}
+		switch kind {
+		case "read":
+			add(r.Read)
+		case "write":
+			add(r.Read)
+			if write {
+				add(r.Write)
+			}
+		}
+	}
+	return out
+}
+
+// HasScope reports read (or write) access to a resource: write_x includes read_x.
+func HasScope(scopes []string, resource string, write bool) bool {
+	if slices.Contains(scopes, "write_"+resource) {
+		return true
+	}
+	return !write && slices.Contains(scopes, "read_"+resource)
 }

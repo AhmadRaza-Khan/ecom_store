@@ -1,0 +1,21 @@
+{
+  "check.title": "Check a gift card balance",
+  "check.body": "Enter the code from your gift card email to see what's left on it.",
+  "check.code": "Gift card code",
+  "check.submit": "Check balance",
+  "check.card": "Gift card ending {last4}",
+  "check.balance": "Balance:",
+  "check.expires": "expires {date}",
+  "check.status.active": "Ready to use at checkout.",
+  "check.status.used": "This card has been used up.",
+  "check.status.expired": "This card has expired.",
+  "check.status.disabled": "This card is disabled. Contact the store.",
+  "check.not_found": "We couldn't find a gift card with that code. Check it and try again.",
+  "check.too_many": "Too many checks. Try again in a few minutes.",
+  "check.error": "Something went wrong. Try again.",
+  "panel.title": "Gift cards",
+  "panel.value": "value",
+  "panel.balance": "balance",
+  "panel.sent_to": "Sent to {email}",
+  "panel.sending_on": "Will be sent to {email} on {date}"
+}

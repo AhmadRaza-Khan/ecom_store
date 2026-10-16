@@ -80,7 +80,7 @@
  "shipping.title": "Shipping method",
  "slots.title": "Delivery time",
  "summary.apply": "Apply",
- "summary.code": "Discount code",
+ "summary.code": "Discount code or gift card",
  "summary.free": "Free",
  "summary.hide": "Hide order summary",
  "summary.including_tax": "Including {amount} in taxes",
@@ -119,5 +119,11 @@
  "tip.title": "Add tip",
  "transit.economy": "5 to 8 business days",
  "transit.express": "1 to 2 business days",
- "transit.standard": "3 to 4 business days"
+ "transit.standard": "3 to 4 business days",
+ "summary.remove_gift_card": "Remove gift card",
+ "summary.gift_card": "Gift card",
+ "summary.gift_card_left": "{amount} left",
+ "summary.order_total": "Order total",
+ "summary.total_due": "Total due",
+ "payment.covered": "Your gift cards cover this order. There's nothing more to pay."
 }

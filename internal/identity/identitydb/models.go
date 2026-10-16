@@ -238,6 +238,61 @@ func (e BulkJobStatus) Valid() bool {
 	return false
 }
 
+type CheckoutStatus string
+
+const (
+	CheckoutStatusOpen       CheckoutStatus = "open"
+	CheckoutStatusProcessing CheckoutStatus = "processing"
+	CheckoutStatusCompleted  CheckoutStatus = "completed"
+	CheckoutStatusExpired    CheckoutStatus = "expired"
+)
+
+func (e *CheckoutStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = CheckoutStatus(s)
+	case string:
+		*e = CheckoutStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for CheckoutStatus: %T", src)
+	}
+	return nil
+}
+
+type NullCheckoutStatus struct {
+	CheckoutStatus CheckoutStatus `json:"checkout_status"`
+	Valid          bool           `json:"valid"` // Valid is true if CheckoutStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullCheckoutStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.CheckoutStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.CheckoutStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullCheckoutStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.CheckoutStatus), nil
+}
+
+func (e CheckoutStatus) Valid() bool {
+	switch e {
+	case CheckoutStatusOpen,
+		CheckoutStatusProcessing,
+		CheckoutStatusCompleted,
+		CheckoutStatusExpired:
+		return true
+	}
+	return false
+}
+
 type CollabStatus string
 
 const (
@@ -625,6 +680,63 @@ func (e EarningStatus) Valid() bool {
 	return false
 }
 
+type FulfillmentOrderStatus string
+
+const (
+	FulfillmentOrderStatusOpen       FulfillmentOrderStatus = "open"
+	FulfillmentOrderStatusInProgress FulfillmentOrderStatus = "in_progress"
+	FulfillmentOrderStatusOnHold     FulfillmentOrderStatus = "on_hold"
+	FulfillmentOrderStatusClosed     FulfillmentOrderStatus = "closed"
+	FulfillmentOrderStatusCancelled  FulfillmentOrderStatus = "cancelled"
+)
+
+func (e *FulfillmentOrderStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = FulfillmentOrderStatus(s)
+	case string:
+		*e = FulfillmentOrderStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for FulfillmentOrderStatus: %T", src)
+	}
+	return nil
+}
+
+type NullFulfillmentOrderStatus struct {
+	FulfillmentOrderStatus FulfillmentOrderStatus `json:"fulfillment_order_status"`
+	Valid                  bool                   `json:"valid"` // Valid is true if FulfillmentOrderStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullFulfillmentOrderStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.FulfillmentOrderStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.FulfillmentOrderStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullFulfillmentOrderStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.FulfillmentOrderStatus), nil
+}
+
+func (e FulfillmentOrderStatus) Valid() bool {
+	switch e {
+	case FulfillmentOrderStatusOpen,
+		FulfillmentOrderStatusInProgress,
+		FulfillmentOrderStatusOnHold,
+		FulfillmentOrderStatusClosed,
+		FulfillmentOrderStatusCancelled:
+		return true
+	}
+	return false
+}
+
 type InventoryPolicy string
 
 const (
@@ -985,6 +1097,7 @@ const (
 	MessageStatusComplained MessageStatus = "complained"
 	MessageStatusFailed     MessageStatus = "failed"
 	MessageStatusSuppressed MessageStatus = "suppressed"
+	MessageStatusRead       MessageStatus = "read"
 )
 
 func (e *MessageStatus) Scan(src interface{}) error {
@@ -1030,7 +1143,8 @@ func (e MessageStatus) Valid() bool {
 		MessageStatusBounced,
 		MessageStatusComplained,
 		MessageStatusFailed,
-		MessageStatusSuppressed:
+		MessageStatusSuppressed,
+		MessageStatusRead:
 		return true
 	}
 	return false
@@ -1082,6 +1196,177 @@ func (e MetaobjectStatus) Valid() bool {
 	switch e {
 	case MetaobjectStatusActive,
 		MetaobjectStatusDraft:
+		return true
+	}
+	return false
+}
+
+type OrderFinancialStatus string
+
+const (
+	OrderFinancialStatusPending           OrderFinancialStatus = "pending"
+	OrderFinancialStatusAuthorized        OrderFinancialStatus = "authorized"
+	OrderFinancialStatusPartiallyPaid     OrderFinancialStatus = "partially_paid"
+	OrderFinancialStatusPaid              OrderFinancialStatus = "paid"
+	OrderFinancialStatusPartiallyRefunded OrderFinancialStatus = "partially_refunded"
+	OrderFinancialStatusRefunded          OrderFinancialStatus = "refunded"
+	OrderFinancialStatusVoided            OrderFinancialStatus = "voided"
+)
+
+func (e *OrderFinancialStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrderFinancialStatus(s)
+	case string:
+		*e = OrderFinancialStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrderFinancialStatus: %T", src)
+	}
+	return nil
+}
+
+type NullOrderFinancialStatus struct {
+	OrderFinancialStatus OrderFinancialStatus `json:"order_financial_status"`
+	Valid                bool                 `json:"valid"` // Valid is true if OrderFinancialStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrderFinancialStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrderFinancialStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrderFinancialStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrderFinancialStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrderFinancialStatus), nil
+}
+
+func (e OrderFinancialStatus) Valid() bool {
+	switch e {
+	case OrderFinancialStatusPending,
+		OrderFinancialStatusAuthorized,
+		OrderFinancialStatusPartiallyPaid,
+		OrderFinancialStatusPaid,
+		OrderFinancialStatusPartiallyRefunded,
+		OrderFinancialStatusRefunded,
+		OrderFinancialStatusVoided:
+		return true
+	}
+	return false
+}
+
+type OrderFulfillmentStatus string
+
+const (
+	OrderFulfillmentStatusUnfulfilled        OrderFulfillmentStatus = "unfulfilled"
+	OrderFulfillmentStatusPartiallyFulfilled OrderFulfillmentStatus = "partially_fulfilled"
+	OrderFulfillmentStatusFulfilled          OrderFulfillmentStatus = "fulfilled"
+	OrderFulfillmentStatusScheduled          OrderFulfillmentStatus = "scheduled"
+	OrderFulfillmentStatusOnHold             OrderFulfillmentStatus = "on_hold"
+)
+
+func (e *OrderFulfillmentStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrderFulfillmentStatus(s)
+	case string:
+		*e = OrderFulfillmentStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrderFulfillmentStatus: %T", src)
+	}
+	return nil
+}
+
+type NullOrderFulfillmentStatus struct {
+	OrderFulfillmentStatus OrderFulfillmentStatus `json:"order_fulfillment_status"`
+	Valid                  bool                   `json:"valid"` // Valid is true if OrderFulfillmentStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrderFulfillmentStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrderFulfillmentStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrderFulfillmentStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrderFulfillmentStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrderFulfillmentStatus), nil
+}
+
+func (e OrderFulfillmentStatus) Valid() bool {
+	switch e {
+	case OrderFulfillmentStatusUnfulfilled,
+		OrderFulfillmentStatusPartiallyFulfilled,
+		OrderFulfillmentStatusFulfilled,
+		OrderFulfillmentStatusScheduled,
+		OrderFulfillmentStatusOnHold:
+		return true
+	}
+	return false
+}
+
+type OrderState string
+
+const (
+	OrderStateOpen      OrderState = "open"
+	OrderStateArchived  OrderState = "archived"
+	OrderStateCancelled OrderState = "cancelled"
+)
+
+func (e *OrderState) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = OrderState(s)
+	case string:
+		*e = OrderState(s)
+	default:
+		return fmt.Errorf("unsupported scan type for OrderState: %T", src)
+	}
+	return nil
+}
+
+type NullOrderState struct {
+	OrderState OrderState `json:"order_state"`
+	Valid      bool       `json:"valid"` // Valid is true if OrderState is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullOrderState) Scan(value interface{}) error {
+	if value == nil {
+		ns.OrderState, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.OrderState.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullOrderState) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.OrderState), nil
+}
+
+func (e OrderState) Valid() bool {
+	switch e {
+	case OrderStateOpen,
+		OrderStateArchived,
+		OrderStateCancelled:
 		return true
 	}
 	return false
@@ -1241,6 +1526,183 @@ func (e PartnerStatus) Valid() bool {
 	case PartnerStatusPending,
 		PartnerStatusApproved,
 		PartnerStatusSuspended:
+		return true
+	}
+	return false
+}
+
+type PaymentAttemptStatus string
+
+const (
+	PaymentAttemptStatusPending    PaymentAttemptStatus = "pending"
+	PaymentAttemptStatusAuthorized PaymentAttemptStatus = "authorized"
+	PaymentAttemptStatusCaptured   PaymentAttemptStatus = "captured"
+	PaymentAttemptStatusFailed     PaymentAttemptStatus = "failed"
+	PaymentAttemptStatusCancelled  PaymentAttemptStatus = "cancelled"
+	PaymentAttemptStatusExpired    PaymentAttemptStatus = "expired"
+)
+
+func (e *PaymentAttemptStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentAttemptStatus(s)
+	case string:
+		*e = PaymentAttemptStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentAttemptStatus: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentAttemptStatus struct {
+	PaymentAttemptStatus PaymentAttemptStatus `json:"payment_attempt_status"`
+	Valid                bool                 `json:"valid"` // Valid is true if PaymentAttemptStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentAttemptStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentAttemptStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentAttemptStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentAttemptStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentAttemptStatus), nil
+}
+
+func (e PaymentAttemptStatus) Valid() bool {
+	switch e {
+	case PaymentAttemptStatusPending,
+		PaymentAttemptStatusAuthorized,
+		PaymentAttemptStatusCaptured,
+		PaymentAttemptStatusFailed,
+		PaymentAttemptStatusCancelled,
+		PaymentAttemptStatusExpired:
+		return true
+	}
+	return false
+}
+
+type PaymentTxnKind string
+
+const (
+	PaymentTxnKindAuthorization      PaymentTxnKind = "authorization"
+	PaymentTxnKindCapture            PaymentTxnKind = "capture"
+	PaymentTxnKindSale               PaymentTxnKind = "sale"
+	PaymentTxnKindVoid               PaymentTxnKind = "void"
+	PaymentTxnKindRefund             PaymentTxnKind = "refund"
+	PaymentTxnKindChargeback         PaymentTxnKind = "chargeback"
+	PaymentTxnKindChargebackReversal PaymentTxnKind = "chargeback_reversal"
+	PaymentTxnKindChange             PaymentTxnKind = "change"
+)
+
+func (e *PaymentTxnKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentTxnKind(s)
+	case string:
+		*e = PaymentTxnKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentTxnKind: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentTxnKind struct {
+	PaymentTxnKind PaymentTxnKind `json:"payment_txn_kind"`
+	Valid          bool           `json:"valid"` // Valid is true if PaymentTxnKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentTxnKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentTxnKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentTxnKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentTxnKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentTxnKind), nil
+}
+
+func (e PaymentTxnKind) Valid() bool {
+	switch e {
+	case PaymentTxnKindAuthorization,
+		PaymentTxnKindCapture,
+		PaymentTxnKindSale,
+		PaymentTxnKindVoid,
+		PaymentTxnKindRefund,
+		PaymentTxnKindChargeback,
+		PaymentTxnKindChargebackReversal,
+		PaymentTxnKindChange:
+		return true
+	}
+	return false
+}
+
+type PaymentTxnStatus string
+
+const (
+	PaymentTxnStatusPending PaymentTxnStatus = "pending"
+	PaymentTxnStatusSuccess PaymentTxnStatus = "success"
+	PaymentTxnStatusFailure PaymentTxnStatus = "failure"
+	PaymentTxnStatusError   PaymentTxnStatus = "error"
+)
+
+func (e *PaymentTxnStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PaymentTxnStatus(s)
+	case string:
+		*e = PaymentTxnStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PaymentTxnStatus: %T", src)
+	}
+	return nil
+}
+
+type NullPaymentTxnStatus struct {
+	PaymentTxnStatus PaymentTxnStatus `json:"payment_txn_status"`
+	Valid            bool             `json:"valid"` // Valid is true if PaymentTxnStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPaymentTxnStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.PaymentTxnStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PaymentTxnStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPaymentTxnStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PaymentTxnStatus), nil
+}
+
+func (e PaymentTxnStatus) Valid() bool {
+	switch e {
+	case PaymentTxnStatusPending,
+		PaymentTxnStatusSuccess,
+		PaymentTxnStatusFailure,
+		PaymentTxnStatusError:
 		return true
 	}
 	return false
@@ -1415,6 +1877,61 @@ func (e PurchaseOrderStatus) Valid() bool {
 	return false
 }
 
+type ShippingRateType string
+
+const (
+	ShippingRateTypeFlat        ShippingRateType = "flat"
+	ShippingRateTypePriceBased  ShippingRateType = "price_based"
+	ShippingRateTypeWeightBased ShippingRateType = "weight_based"
+	ShippingRateTypeCarrier     ShippingRateType = "carrier"
+)
+
+func (e *ShippingRateType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ShippingRateType(s)
+	case string:
+		*e = ShippingRateType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ShippingRateType: %T", src)
+	}
+	return nil
+}
+
+type NullShippingRateType struct {
+	ShippingRateType ShippingRateType `json:"shipping_rate_type"`
+	Valid            bool             `json:"valid"` // Valid is true if ShippingRateType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullShippingRateType) Scan(value interface{}) error {
+	if value == nil {
+		ns.ShippingRateType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ShippingRateType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullShippingRateType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ShippingRateType), nil
+}
+
+func (e ShippingRateType) Valid() bool {
+	switch e {
+	case ShippingRateTypeFlat,
+		ShippingRateTypePriceBased,
+		ShippingRateTypeWeightBased,
+		ShippingRateTypeCarrier:
+		return true
+	}
+	return false
+}
+
 type StockCountStatus string
 
 const (
@@ -1581,6 +2098,59 @@ func (e SubscriptionStatus) Valid() bool {
 		SubscriptionStatusFrozen,
 		SubscriptionStatusPaused,
 		SubscriptionStatusCancelled:
+		return true
+	}
+	return false
+}
+
+type ThemeRole string
+
+const (
+	ThemeRoleMain        ThemeRole = "main"
+	ThemeRoleUnpublished ThemeRole = "unpublished"
+	ThemeRoleDevelopment ThemeRole = "development"
+)
+
+func (e *ThemeRole) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = ThemeRole(s)
+	case string:
+		*e = ThemeRole(s)
+	default:
+		return fmt.Errorf("unsupported scan type for ThemeRole: %T", src)
+	}
+	return nil
+}
+
+type NullThemeRole struct {
+	ThemeRole ThemeRole `json:"theme_role"`
+	Valid     bool      `json:"valid"` // Valid is true if ThemeRole is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullThemeRole) Scan(value interface{}) error {
+	if value == nil {
+		ns.ThemeRole, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.ThemeRole.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullThemeRole) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.ThemeRole), nil
+}
+
+func (e ThemeRole) Valid() bool {
+	switch e {
+	case ThemeRoleMain,
+		ThemeRoleUnpublished,
+		ThemeRoleDevelopment:
 		return true
 	}
 	return false
@@ -1768,6 +2338,86 @@ type AdminNotificationRead struct {
 	ReadAt         time.Time `json:"read_at"`
 }
 
+type AnalyticsEvent struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	Ts           time.Time  `json:"ts"`
+	ID           uuid.UUID  `json:"id"`
+	SessionID    uuid.UUID  `json:"session_id"`
+	VisitorID    *uuid.UUID `json:"visitor_id"`
+	Type         string     `json:"type"`
+	Path         string     `json:"path"`
+	PageType     string     `json:"page_type"`
+	ProductID    *uuid.UUID `json:"product_id"`
+	VariantID    *uuid.UUID `json:"variant_id"`
+	CollectionID *uuid.UUID `json:"collection_id"`
+	SearchQuery  *string    `json:"search_query"`
+	Quantity     *int32     `json:"quantity"`
+	Value        *int64     `json:"value"`
+	Currency     *string    `json:"currency"`
+	Data         []byte     `json:"data"`
+}
+
+type AnalyticsSession struct {
+	StoreID         uuid.UUID   `json:"store_id"`
+	ID              uuid.UUID   `json:"id"`
+	VisitorID       *uuid.UUID  `json:"visitor_id"`
+	StartedAt       time.Time   `json:"started_at"`
+	LastSeenAt      time.Time   `json:"last_seen_at"`
+	Day             pgtype.Date `json:"day"`
+	LandingPath     string      `json:"landing_path"`
+	Referrer        string      `json:"referrer"`
+	ReferrerHost    string      `json:"referrer_host"`
+	UtmSource       string      `json:"utm_source"`
+	UtmMedium       string      `json:"utm_medium"`
+	UtmCampaign     string      `json:"utm_campaign"`
+	UtmTerm         string      `json:"utm_term"`
+	UtmContent      string      `json:"utm_content"`
+	Channel         string      `json:"channel"`
+	Device          string      `json:"device"`
+	Browser         string      `json:"browser"`
+	Os              string      `json:"os"`
+	Country         string      `json:"country"`
+	City            string      `json:"city"`
+	Locale          string      `json:"locale"`
+	IsReturning     bool        `json:"is_returning"`
+	Pageviews       int32       `json:"pageviews"`
+	Events          int32       `json:"events"`
+	AddedToCart     bool        `json:"added_to_cart"`
+	ReachedCheckout bool        `json:"reached_checkout"`
+	Converted       bool        `json:"converted"`
+	OrderID         *uuid.UUID  `json:"order_id"`
+}
+
+type AnalyticsSetting struct {
+	StoreID       uuid.UUID `json:"store_id"`
+	ConsentBanner string    `json:"consent_banner"`
+	RetentionDays int32     `json:"retention_days"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	Version       int32     `json:"version"`
+}
+
+type Article struct {
+	StoreID        uuid.UUID  `json:"store_id"`
+	ID             uuid.UUID  `json:"id"`
+	BlogID         uuid.UUID  `json:"blog_id"`
+	Title          string     `json:"title"`
+	Handle         string     `json:"handle"`
+	Author         string     `json:"author"`
+	BodyHtml       string     `json:"body_html"`
+	SummaryHtml    string     `json:"summary_html"`
+	ImageAssetID   *uuid.UUID `json:"image_asset_id"`
+	ImageAlt       string     `json:"image_alt"`
+	Tags           []string   `json:"tags"`
+	TemplateSuffix string     `json:"template_suffix"`
+	PublishedAt    *time.Time `json:"published_at"`
+	PublishAt      *time.Time `json:"publish_at"`
+	SeoTitle       string     `json:"seo_title"`
+	SeoDescription string     `json:"seo_description"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	Version        int32      `json:"version"`
+}
+
 type Asset struct {
 	StoreID         uuid.UUID   `json:"store_id"`
 	ID              uuid.UUID   `json:"id"`
@@ -1835,6 +2485,20 @@ type AuthToken struct {
 	CreatedAt time.Time        `json:"created_at"`
 }
 
+type Blog struct {
+	StoreID        uuid.UUID `json:"store_id"`
+	ID             uuid.UUID `json:"id"`
+	Title          string    `json:"title"`
+	Handle         string    `json:"handle"`
+	Comments       string    `json:"comments"`
+	TemplateSuffix string    `json:"template_suffix"`
+	SeoTitle       string    `json:"seo_title"`
+	SeoDescription string    `json:"seo_description"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	Version        int32     `json:"version"`
+}
+
 type BulkJob struct {
 	StoreID    uuid.UUID     `json:"store_id"`
 	ID         uuid.UUID     `json:"id"`
@@ -1848,6 +2512,142 @@ type BulkJob struct {
 	CreatedBy  *uuid.UUID    `json:"created_by"`
 	CreatedAt  time.Time     `json:"created_at"`
 	FinishedAt *time.Time    `json:"finished_at"`
+}
+
+type Campaign struct {
+	StoreID           uuid.UUID  `json:"store_id"`
+	ID                uuid.UUID  `json:"id"`
+	Name              string     `json:"name"`
+	Subject           string     `json:"subject"`
+	Preheader         string     `json:"preheader"`
+	Content           []byte     `json:"content"`
+	Locale            string     `json:"locale"`
+	SegmentID         *uuid.UUID `json:"segment_id"`
+	ExcludeRecentDays int32      `json:"exclude_recent_days"`
+	Status            string     `json:"status"`
+	ScheduledAt       *time.Time `json:"scheduled_at"`
+	SentAt            *time.Time `json:"sent_at"`
+	Stats             []byte     `json:"stats"`
+	CreatedBy         string     `json:"created_by"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	Version           int32      `json:"version"`
+}
+
+type CarrierAccount struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	Carrier         string    `json:"carrier"`
+	Enabled         bool      `json:"enabled"`
+	TestMode        bool      `json:"test_mode"`
+	CredentialsEnc  []byte    `json:"credentials_enc"`
+	CredentialsHint []byte    `json:"credentials_hint"`
+	Settings        []byte    `json:"settings"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+	Version         int32     `json:"version"`
+}
+
+type Cart struct {
+	StoreID       uuid.UUID  `json:"store_id"`
+	ID            uuid.UUID  `json:"id"`
+	Token         string     `json:"token"`
+	CustomerID    *uuid.UUID `json:"customer_id"`
+	Currency      string     `json:"currency"`
+	Locale        string     `json:"locale"`
+	Note          string     `json:"note"`
+	Attributes    []byte     `json:"attributes"`
+	DiscountCodes []string   `json:"discount_codes"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	ExpiresAt     time.Time  `json:"expires_at"`
+}
+
+type CartLine struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	ID         uuid.UUID `json:"id"`
+	CartID     uuid.UUID `json:"cart_id"`
+	LineKey    string    `json:"line_key"`
+	VariantID  uuid.UUID `json:"variant_id"`
+	Quantity   int32     `json:"quantity"`
+	Properties []byte    `json:"properties"`
+	Position   int32     `json:"position"`
+	AddedAt    time.Time `json:"added_at"`
+}
+
+type Checkout struct {
+	StoreID           uuid.UUID      `json:"store_id"`
+	ID                uuid.UUID      `json:"id"`
+	Token             string         `json:"token"`
+	CartID            *uuid.UUID     `json:"cart_id"`
+	CustomerID        *uuid.UUID     `json:"customer_id"`
+	Status            CheckoutStatus `json:"status"`
+	Currency          string         `json:"currency"`
+	Locale            string         `json:"locale"`
+	Email             *string        `json:"email"`
+	Phone             *string        `json:"phone"`
+	MarketingEmail    bool           `json:"marketing_email"`
+	MarketingSms      bool           `json:"marketing_sms"`
+	DeliveryMethod    string         `json:"delivery_method"`
+	ShippingAddress   []byte         `json:"shipping_address"`
+	BillingSame       bool           `json:"billing_same"`
+	BillingAddress    []byte         `json:"billing_address"`
+	ShippingHandle    *string        `json:"shipping_handle"`
+	ShippingLine      []byte         `json:"shipping_line"`
+	DeliverySlot      []byte         `json:"delivery_slot"`
+	PickupLocationID  *uuid.UUID     `json:"pickup_location_id"`
+	DiscountCodes     []string       `json:"discount_codes"`
+	LineItems         []byte         `json:"line_items"`
+	Pricing           []byte         `json:"pricing"`
+	Subtotal          int64          `json:"subtotal"`
+	DiscountTotal     int64          `json:"discount_total"`
+	ShippingTotal     int64          `json:"shipping_total"`
+	TaxTotal          int64          `json:"tax_total"`
+	Tip               int64          `json:"tip"`
+	Total             int64          `json:"total"`
+	Note              string         `json:"note"`
+	Attributes        []byte         `json:"attributes"`
+	PaymentMethod     *string        `json:"payment_method"`
+	Ip                *netip.Addr    `json:"ip"`
+	UserAgent         string         `json:"user_agent"`
+	LastActivityAt    time.Time      `json:"last_activity_at"`
+	AbandonedAt       *time.Time     `json:"abandoned_at"`
+	RecoveredAt       *time.Time     `json:"recovered_at"`
+	CompletedAt       *time.Time     `json:"completed_at"`
+	CompletedOrderID  *uuid.UUID     `json:"completed_order_id"`
+	Version           int32          `json:"version"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
+	ExpiresAt         time.Time      `json:"expires_at"`
+	Gift              bool           `json:"gift"`
+	GiftMessage       string         `json:"gift_message"`
+	AnalyticsSession  *uuid.UUID     `json:"analytics_session"`
+	RecoveryStep      int32          `json:"recovery_step"`
+	RecoverySentAt    *time.Time     `json:"recovery_sent_at"`
+	RecoveryClickedAt *time.Time     `json:"recovery_clicked_at"`
+	RecoveryCode      *string        `json:"recovery_code"`
+	AppliedGiftCards  []byte         `json:"applied_gift_cards"`
+}
+
+type CheckoutSetting struct {
+	StoreID            uuid.UUID  `json:"store_id"`
+	ContactMethod      string     `json:"contact_method"`
+	RequireLogin       bool       `json:"require_login"`
+	CompanyField       string     `json:"company_field"`
+	Address2Field      string     `json:"address2_field"`
+	ShippingPhoneField string     `json:"shipping_phone_field"`
+	FirstNameField     string     `json:"first_name_field"`
+	EmailMarketing     string     `json:"email_marketing"`
+	SmsMarketing       string     `json:"sms_marketing"`
+	TippingEnabled     bool       `json:"tipping_enabled"`
+	TipPresets         []int32    `json:"tip_presets"`
+	TermsCheckbox      bool       `json:"terms_checkbox"`
+	BillingSameDefault bool       `json:"billing_same_default"`
+	OrderNotes         bool       `json:"order_notes"`
+	LogoAssetID        *uuid.UUID `json:"logo_asset_id"`
+	AccentColor        string     `json:"accent_color"`
+	ButtonRadius       int32      `json:"button_radius"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	Version            int32      `json:"version"`
 }
 
 type CollaboratorRequest struct {
@@ -1890,6 +2690,60 @@ type CollectionProduct struct {
 	CollectionID uuid.UUID `json:"collection_id"`
 	ProductID    uuid.UUID `json:"product_id"`
 	Position     int32     `json:"position"`
+}
+
+type Comment struct {
+	StoreID   uuid.UUID   `json:"store_id"`
+	ID        uuid.UUID   `json:"id"`
+	ArticleID uuid.UUID   `json:"article_id"`
+	Author    string      `json:"author"`
+	Email     string      `json:"email"`
+	Body      string      `json:"body"`
+	Status    string      `json:"status"`
+	SpamScore int32       `json:"spam_score"`
+	Ip        *netip.Addr `json:"ip"`
+	UserAgent string      `json:"user_agent"`
+	CreatedAt time.Time   `json:"created_at"`
+}
+
+type ContactSubmission struct {
+	StoreID   uuid.UUID   `json:"store_id"`
+	ID        uuid.UUID   `json:"id"`
+	FormType  string      `json:"form_type"`
+	Name      string      `json:"name"`
+	Email     string      `json:"email"`
+	Phone     string      `json:"phone"`
+	Body      string      `json:"body"`
+	Fields    []byte      `json:"fields"`
+	PageUrl   string      `json:"page_url"`
+	SpamScore int32       `json:"spam_score"`
+	Ip        *netip.Addr `json:"ip"`
+	CreatedAt time.Time   `json:"created_at"`
+	ReadAt    *time.Time  `json:"read_at"`
+}
+
+type ConversionEvent struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	Provider  string     `json:"provider"`
+	EventID   string     `json:"event_id"`
+	OrderID   *uuid.UUID `json:"order_id"`
+	Status    string     `json:"status"`
+	Error     string     `json:"error"`
+	CreatedAt time.Time  `json:"created_at"`
+	SentAt    *time.Time `json:"sent_at"`
+}
+
+type CustomPixel struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Code      string    `json:"code"`
+	Enabled   bool      `json:"enabled"`
+	Analytics bool      `json:"analytics"`
+	Marketing bool      `json:"marketing"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int32     `json:"version"`
 }
 
 type Customer struct {
@@ -1968,6 +2822,17 @@ type CustomerEvent struct {
 	EditedAt   *time.Time `json:"edited_at"`
 }
 
+type CustomerEventIntegration struct {
+	StoreID     uuid.UUID `json:"store_id"`
+	Provider    string    `json:"provider"`
+	Enabled     bool      `json:"enabled"`
+	Config      []byte    `json:"config"`
+	Credentials []byte    `json:"credentials"`
+	LastError   string    `json:"last_error"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Version     int32     `json:"version"`
+}
+
 type CustomerIdentity struct {
 	StoreID         uuid.UUID `json:"store_id"`
 	ID              uuid.UUID `json:"id"`
@@ -2039,6 +2904,26 @@ type CustomerToken struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
+type DeliverySlotCapacity struct {
+	StoreID    uuid.UUID   `json:"store_id"`
+	LocationID uuid.UUID   `json:"location_id"`
+	Day        pgtype.Date `json:"day"`
+	SlotKey    string      `json:"slot_key"`
+	Capacity   int32       `json:"capacity"`
+	Booked     int32       `json:"booked"`
+}
+
+type DeliverySlotHold struct {
+	StoreID    uuid.UUID   `json:"store_id"`
+	ID         uuid.UUID   `json:"id"`
+	LocationID uuid.UUID   `json:"location_id"`
+	Day        pgtype.Date `json:"day"`
+	SlotKey    string      `json:"slot_key"`
+	Ref        string      `json:"ref"`
+	ExpiresAt  *time.Time  `json:"expires_at"`
+	CreatedAt  time.Time   `json:"created_at"`
+}
+
 type Discount struct {
 	StoreID             uuid.UUID      `json:"store_id"`
 	ID                  uuid.UUID      `json:"id"`
@@ -2062,15 +2947,18 @@ type Discount struct {
 	CreatedAt           time.Time      `json:"created_at"`
 	UpdatedAt           time.Time      `json:"updated_at"`
 	Version             int32          `json:"version"`
+	SystemKey           *string        `json:"system_key"`
 }
 
 type DiscountCode struct {
-	StoreID    uuid.UUID `json:"store_id"`
-	ID         uuid.UUID `json:"id"`
-	DiscountID uuid.UUID `json:"discount_id"`
-	Code       string    `json:"code"`
-	UsageCount int32     `json:"usage_count"`
-	CreatedAt  time.Time `json:"created_at"`
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	DiscountID uuid.UUID  `json:"discount_id"`
+	Code       string     `json:"code"`
+	UsageCount int32      `json:"usage_count"`
+	CreatedAt  time.Time  `json:"created_at"`
+	ExpiresAt  *time.Time `json:"expires_at"`
+	MaxUses    *int32     `json:"max_uses"`
 }
 
 type DiscountRedemption struct {
@@ -2087,12 +2975,269 @@ type DiscountRedemption struct {
 	CreatedAt  time.Time  `json:"created_at"`
 }
 
-type DomainsIndex struct {
-	Hostname  string    `json:"hostname"`
+type Domain struct {
+	StoreID            uuid.UUID  `json:"store_id"`
+	ID                 uuid.UUID  `json:"id"`
+	Hostname           string     `json:"hostname"`
+	Kind               string     `json:"kind"`
+	IsPrimary          bool       `json:"is_primary"`
+	RedirectToPrimary  bool       `json:"redirect_to_primary"`
+	MarketID           *uuid.UUID `json:"market_id"`
+	VerificationToken  string     `json:"verification_token"`
+	NeedsTxt           bool       `json:"needs_txt"`
+	VerifiedAt         *time.Time `json:"verified_at"`
+	DnsStatus          string     `json:"dns_status"`
+	SslStatus          string     `json:"ssl_status"`
+	SslExpiresAt       *time.Time `json:"ssl_expires_at"`
+	LastCheckedAt      *time.Time `json:"last_checked_at"`
+	LastError          string     `json:"last_error"`
+	DnsFound           []byte     `json:"dns_found"`
+	MisconfiguredSince *time.Time `json:"misconfigured_since"`
+	ReservedUntil      *time.Time `json:"reserved_until"`
+	CreatedBy          *uuid.UUID `json:"created_by"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	Version            int32      `json:"version"`
+}
+
+type DomainCheckLog struct {
 	StoreID   uuid.UUID `json:"store_id"`
-	IsPrimary bool      `json:"is_primary"`
+	ID        uuid.UUID `json:"id"`
+	DomainID  uuid.UUID `json:"domain_id"`
+	CheckedAt time.Time `json:"checked_at"`
+	Result    []byte    `json:"result"`
+}
+
+type DomainsIndex struct {
+	Hostname  string     `json:"hostname"`
+	StoreID   uuid.UUID  `json:"store_id"`
+	IsPrimary bool       `json:"is_primary"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+	Redirect  bool       `json:"redirect"`
+	ExpiresAt *time.Time `json:"expires_at"`
+}
+
+type DraftOrder struct {
+	StoreID         uuid.UUID  `json:"store_id"`
+	ID              uuid.UUID  `json:"id"`
+	Number          int32      `json:"number"`
+	Status          string     `json:"status"`
+	CustomerID      *uuid.UUID `json:"customer_id"`
+	Email           *string    `json:"email"`
+	Phone           *string    `json:"phone"`
+	Currency        string     `json:"currency"`
+	Lines           []byte     `json:"lines"`
+	Discount        []byte     `json:"discount"`
+	Shipping        []byte     `json:"shipping"`
+	ShippingAddress []byte     `json:"shipping_address"`
+	BillingAddress  []byte     `json:"billing_address"`
+	TaxExempt       bool       `json:"tax_exempt"`
+	Note            string     `json:"note"`
+	Tags            []string   `json:"tags"`
+	OrderID         *uuid.UUID `json:"order_id"`
+	CompletedAt     *time.Time `json:"completed_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	Version         int32      `json:"version"`
+}
+
+type EinvoiceSubmission struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	InvoiceID uuid.UUID `json:"invoice_id"`
+	Provider  string    `json:"provider"`
+	Status    string    `json:"status"`
+	Request   []byte    `json:"request"`
+	Response  []byte    `json:"response"`
+	Errors    []byte    `json:"errors"`
+	Attempts  int32     `json:"attempts"`
 	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type FactOrder struct {
+	StoreID         uuid.UUID   `json:"store_id"`
+	OrderID         uuid.UUID   `json:"order_id"`
+	ProcessedAt     time.Time   `json:"processed_at"`
+	Day             pgtype.Date `json:"day"`
+	Name            string      `json:"name"`
+	Source          string      `json:"source"`
+	CustomerID      *uuid.UUID  `json:"customer_id"`
+	FirstOrder      bool        `json:"first_order"`
+	Currency        string      `json:"currency"`
+	Gross           int64       `json:"gross"`
+	Discounts       int64       `json:"discounts"`
+	Returns         int64       `json:"returns"`
+	Net             int64       `json:"net"`
+	Shipping        int64       `json:"shipping"`
+	Tax             int64       `json:"tax"`
+	Total           int64       `json:"total"`
+	Refunded        int64       `json:"refunded"`
+	Units           int32       `json:"units"`
+	PaymentMethod   string      `json:"payment_method"`
+	FinancialStatus string      `json:"financial_status"`
+	FulfilledAt     *time.Time  `json:"fulfilled_at"`
+	DeliveredAt     *time.Time  `json:"delivered_at"`
+	Cancelled       bool        `json:"cancelled"`
+	Country         string      `json:"country"`
+	City            string      `json:"city"`
+	SessionID       *uuid.UUID  `json:"session_id"`
+	Channel         string      `json:"channel"`
+	UtmSource       string      `json:"utm_source"`
+	UtmMedium       string      `json:"utm_medium"`
+	UtmCampaign     string      `json:"utm_campaign"`
+	DiscountCodes   []string    `json:"discount_codes"`
+	Staff           string      `json:"staff"`
+	Courier         string      `json:"courier"`
+	UpdatedAt       time.Time   `json:"updated_at"`
+}
+
+type FactOrderLine struct {
+	StoreID     uuid.UUID   `json:"store_id"`
+	OrderID     uuid.UUID   `json:"order_id"`
+	LineID      uuid.UUID   `json:"line_id"`
+	Day         pgtype.Date `json:"day"`
+	ProductID   *uuid.UUID  `json:"product_id"`
+	VariantID   *uuid.UUID  `json:"variant_id"`
+	Title       string      `json:"title"`
+	Variant     string      `json:"variant"`
+	Sku         string      `json:"sku"`
+	Vendor      string      `json:"vendor"`
+	ProductType string      `json:"product_type"`
+	Quantity    int32       `json:"quantity"`
+	Refunded    int32       `json:"refunded"`
+	Gross       int64       `json:"gross"`
+	Discount    int64       `json:"discount"`
+	Returns     int64       `json:"returns"`
+	Net         int64       `json:"net"`
+	Tax         int64       `json:"tax"`
+	Cost        *int64      `json:"cost"`
+	Cancelled   bool        `json:"cancelled"`
+}
+
+type FactRefund struct {
+	StoreID  uuid.UUID   `json:"store_id"`
+	RefundID uuid.UUID   `json:"refund_id"`
+	OrderID  uuid.UUID   `json:"order_id"`
+	Day      pgtype.Date `json:"day"`
+	Amount   int64       `json:"amount"`
+	Lines    int64       `json:"lines"`
+	Shipping int64       `json:"shipping"`
+	Units    int32       `json:"units"`
+}
+
+type Feed struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	ID          uuid.UUID  `json:"id"`
+	Channel     string     `json:"channel"`
+	Name        string     `json:"name"`
+	Locale      string     `json:"locale"`
+	Country     string     `json:"country"`
+	Token       string     `json:"token"`
+	Settings    []byte     `json:"settings"`
+	LastBuiltAt *time.Time `json:"last_built_at"`
+	LastItems   int32      `json:"last_items"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
+type Fulfillment struct {
+	StoreID            uuid.UUID  `json:"store_id"`
+	ID                 uuid.UUID  `json:"id"`
+	OrderID            uuid.UUID  `json:"order_id"`
+	FulfillmentOrderID uuid.UUID  `json:"fulfillment_order_id"`
+	Name               string     `json:"name"`
+	LocationID         *uuid.UUID `json:"location_id"`
+	Status             string     `json:"status"`
+	ShipmentStatus     string     `json:"shipment_status"`
+	TrackingCompany    string     `json:"tracking_company"`
+	TrackingNumber     string     `json:"tracking_number"`
+	TrackingUrl        string     `json:"tracking_url"`
+	NotifyCustomer     bool       `json:"notify_customer"`
+	CreatedBy          string     `json:"created_by"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
+type FulfillmentLine struct {
+	StoreID       uuid.UUID `json:"store_id"`
+	FulfillmentID uuid.UUID `json:"fulfillment_id"`
+	OrderLineID   uuid.UUID `json:"order_line_id"`
+	Quantity      int32     `json:"quantity"`
+}
+
+type FulfillmentOrder struct {
+	StoreID        uuid.UUID              `json:"store_id"`
+	ID             uuid.UUID              `json:"id"`
+	OrderID        uuid.UUID              `json:"order_id"`
+	LocationID     *uuid.UUID             `json:"location_id"`
+	DeliveryMethod string                 `json:"delivery_method"`
+	Status         FulfillmentOrderStatus `json:"status"`
+	HoldReason     *string                `json:"hold_reason"`
+	CreatedAt      time.Time              `json:"created_at"`
+	UpdatedAt      time.Time              `json:"updated_at"`
+}
+
+type FulfillmentOrderLine struct {
+	StoreID            uuid.UUID `json:"store_id"`
+	FulfillmentOrderID uuid.UUID `json:"fulfillment_order_id"`
+	OrderLineID        uuid.UUID `json:"order_line_id"`
+	Quantity           int32     `json:"quantity"`
+	Remaining          int32     `json:"remaining"`
+}
+
+type GatewayWebhookEvent struct {
+	ID          uuid.UUID  `json:"id"`
+	StoreID     uuid.UUID  `json:"store_id"`
+	Provider    string     `json:"provider"`
+	EventID     string     `json:"event_id"`
+	SignatureOk bool       `json:"signature_ok"`
+	Payload     []byte     `json:"payload"`
+	ProcessedAt *time.Time `json:"processed_at"`
+	Error       *string    `json:"error"`
+	CreatedAt   time.Time  `json:"created_at"`
+}
+
+type GiftCard struct {
+	StoreID        uuid.UUID   `json:"store_id"`
+	ID             uuid.UUID   `json:"id"`
+	CodeHash       []byte      `json:"code_hash"`
+	Last4          string      `json:"last4"`
+	CodeEnc        []byte      `json:"code_enc"`
+	InitialValue   int64       `json:"initial_value"`
+	Balance        int64       `json:"balance"`
+	Currency       string      `json:"currency"`
+	DisabledAt     *time.Time  `json:"disabled_at"`
+	ExpiresOn      pgtype.Date `json:"expires_on"`
+	CustomerID     *uuid.UUID  `json:"customer_id"`
+	RecipientEmail *string     `json:"recipient_email"`
+	RecipientName  string      `json:"recipient_name"`
+	Message        string      `json:"message"`
+	SendAt         *time.Time  `json:"send_at"`
+	SentAt         *time.Time  `json:"sent_at"`
+	Source         string      `json:"source"`
+	OrderID        *uuid.UUID  `json:"order_id"`
+	OrderLineID    *uuid.UUID  `json:"order_line_id"`
+	LineUnit       *int32      `json:"line_unit"`
+	Note           string      `json:"note"`
+	CreatedBy      string      `json:"created_by"`
+	CreatedAt      time.Time   `json:"created_at"`
+	UpdatedAt      time.Time   `json:"updated_at"`
+	Version        int32       `json:"version"`
+}
+
+type GiftCardTransaction struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	ID           uuid.UUID  `json:"id"`
+	GiftCardID   uuid.UUID  `json:"gift_card_id"`
+	Kind         string     `json:"kind"`
+	Amount       int64      `json:"amount"`
+	BalanceAfter int64      `json:"balance_after"`
+	CheckoutID   *uuid.UUID `json:"checkout_id"`
+	OrderID      *uuid.UUID `json:"order_id"`
+	Note         string     `json:"note"`
+	Actor        string     `json:"actor"`
+	CreatedAt    time.Time  `json:"created_at"`
 }
 
 type IdempotencyKey struct {
@@ -2195,6 +3340,98 @@ type InventoryTransferLine struct {
 	Position        int32     `json:"position"`
 }
 
+type Invoice struct {
+	StoreID        uuid.UUID   `json:"store_id"`
+	ID             uuid.UUID   `json:"id"`
+	Kind           string      `json:"kind"`
+	Number         string      `json:"number"`
+	Sequence       int64       `json:"sequence"`
+	OrderID        uuid.UUID   `json:"order_id"`
+	RefundID       *uuid.UUID  `json:"refund_id"`
+	OriginalID     *uuid.UUID  `json:"original_id"`
+	InvoiceType    string      `json:"invoice_type"`
+	IssuedAt       time.Time   `json:"issued_at"`
+	SupplyDate     pgtype.Date `json:"supply_date"`
+	Currency       string      `json:"currency"`
+	Seller         []byte      `json:"seller"`
+	Buyer          []byte      `json:"buyer"`
+	Lines          []byte      `json:"lines"`
+	Totals         []byte      `json:"totals"`
+	Notes          string      `json:"notes"`
+	Hash           string      `json:"hash"`
+	PreviousHash   string      `json:"previous_hash"`
+	EinvoiceStatus string      `json:"einvoice_status"`
+	EinvoiceRef    string      `json:"einvoice_ref"`
+	CreatedBy      string      `json:"created_by"`
+}
+
+type InvoiceSeries struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	Kind       string    `json:"kind"`
+	Prefix     string    `json:"prefix"`
+	NextNumber int64     `json:"next_number"`
+}
+
+type InvoiceSetting struct {
+	StoreID       uuid.UUID `json:"store_id"`
+	IssueOn       string    `json:"issue_on"`
+	EmailCustomer bool      `json:"email_customer"`
+	Template      *string   `json:"template"`
+	Notes         string    `json:"notes"`
+	Bilingual     bool      `json:"bilingual"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	Version       int32     `json:"version"`
+}
+
+type LibraryBlob struct {
+	Sha  string `json:"sha"`
+	Size int32  `json:"size"`
+	Data []byte `json:"data"`
+}
+
+type LibraryTheme struct {
+	Key       string    `json:"key"`
+	Version   string    `json:"version"`
+	Name      string    `json:"name"`
+	Manifest  []byte    `json:"manifest"`
+	IsDefault bool      `json:"is_default"`
+	Latest    bool      `json:"latest"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type LibraryThemeFile struct {
+	Key     string `json:"key"`
+	Version string `json:"version"`
+	Path    string `json:"path"`
+	Sha     string `json:"sha"`
+	Size    int32  `json:"size"`
+}
+
+type LocalDeliveryArea struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	ID         uuid.UUID `json:"id"`
+	LocationID uuid.UUID `json:"location_id"`
+	Name       string    `json:"name"`
+	Kind       string    `json:"kind"`
+	RadiusM    *int32    `json:"radius_m"`
+	Polygon    []byte    `json:"polygon"`
+	Codes      []string  `json:"codes"`
+	Price      int64     `json:"price"`
+	MinOrder   int64     `json:"min_order"`
+	FreeOver   *int64    `json:"free_over"`
+	Position   int32     `json:"position"`
+}
+
+type LocalDeliverySetting struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	LocationID   uuid.UUID `json:"location_id"`
+	Enabled      bool      `json:"enabled"`
+	Instructions string    `json:"instructions"`
+	Schedule     []byte    `json:"schedule"`
+	UpdatedAt    time.Time `json:"updated_at"`
+	Version      int32     `json:"version"`
+}
+
 type Location struct {
 	StoreID             uuid.UUID `json:"store_id"`
 	ID                  uuid.UUID `json:"id"`
@@ -2220,6 +3457,69 @@ type LoginAttempt struct {
 	Success   bool        `json:"success"`
 	Reason    string      `json:"reason"`
 	CreatedAt time.Time   `json:"created_at"`
+}
+
+type MarketingFlow struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Recipe    string    `json:"recipe"`
+	Status    string    `json:"status"`
+	Trigger   []byte    `json:"trigger"`
+	Steps     []byte    `json:"steps"`
+	Stats     []byte    `json:"stats"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int32     `json:"version"`
+}
+
+type MarketingFlowRun struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	ID         uuid.UUID `json:"id"`
+	FlowID     uuid.UUID `json:"flow_id"`
+	CustomerID uuid.UUID `json:"customer_id"`
+	TriggerRef string    `json:"trigger_ref"`
+	StepIndex  int32     `json:"step_index"`
+	Status     string    `json:"status"`
+	NextRunAt  time.Time `json:"next_run_at"`
+	Context    []byte    `json:"context"`
+	Error      string    `json:"error"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
+type MarketingMessage struct {
+	StoreID           uuid.UUID  `json:"store_id"`
+	ID                uuid.UUID  `json:"id"`
+	CampaignID        *uuid.UUID `json:"campaign_id"`
+	FlowID            *uuid.UUID `json:"flow_id"`
+	FlowStep          *int32     `json:"flow_step"`
+	CustomerID        uuid.UUID  `json:"customer_id"`
+	Email             string     `json:"email"`
+	Locale            string     `json:"locale"`
+	Token             string     `json:"token"`
+	Vars              []byte     `json:"vars"`
+	Status            string     `json:"status"`
+	ProviderID        *string    `json:"provider_id"`
+	Error             string     `json:"error"`
+	CreatedAt         time.Time  `json:"created_at"`
+	SentAt            *time.Time `json:"sent_at"`
+	OpenedAt          *time.Time `json:"opened_at"`
+	ClickedAt         *time.Time `json:"clicked_at"`
+	UnsubscribedAt    *time.Time `json:"unsubscribed_at"`
+	AttributedOrderID *uuid.UUID `json:"attributed_order_id"`
+	AttributedTotal   int64      `json:"attributed_total"`
+}
+
+type Menu struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Handle    string    `json:"handle"`
+	Title     string    `json:"title"`
+	Items     []byte    `json:"items"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int32     `json:"version"`
 }
 
 type MerchantProfile struct {
@@ -2407,6 +3707,123 @@ type OauthSigningKey struct {
 	RetiredAt           *time.Time `json:"retired_at"`
 }
 
+type OnlineStorePref struct {
+	StoreID           uuid.UUID  `json:"store_id"`
+	HomeTitle         string     `json:"home_title"`
+	HomeDescription   string     `json:"home_description"`
+	ShareImageAssetID *uuid.UUID `json:"share_image_asset_id"`
+	PasswordMessage   string     `json:"password_message"`
+	SpamProtection    bool       `json:"spam_protection"`
+	BlockedCountries  []string   `json:"blocked_countries"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	Version           int32      `json:"version"`
+	VerificationTags  []byte     `json:"verification_tags"`
+}
+
+type Order struct {
+	StoreID              uuid.UUID              `json:"store_id"`
+	ID                   uuid.UUID              `json:"id"`
+	Number               int64                  `json:"number"`
+	Name                 string                 `json:"name"`
+	Token                string                 `json:"token"`
+	CheckoutID           *uuid.UUID             `json:"checkout_id"`
+	DraftOrderID         *uuid.UUID             `json:"draft_order_id"`
+	CustomerID           *uuid.UUID             `json:"customer_id"`
+	Email                *string                `json:"email"`
+	Phone                *string                `json:"phone"`
+	Currency             string                 `json:"currency"`
+	Locale               string                 `json:"locale"`
+	Source               string                 `json:"source"`
+	FinancialStatus      OrderFinancialStatus   `json:"financial_status"`
+	FulfillmentStatus    OrderFulfillmentStatus `json:"fulfillment_status"`
+	State                OrderState             `json:"state"`
+	DeliveryMethod       string                 `json:"delivery_method"`
+	PaymentMethod        string                 `json:"payment_method"`
+	Subtotal             int64                  `json:"subtotal"`
+	OrderDiscount        int64                  `json:"order_discount"`
+	TotalDiscounts       int64                  `json:"total_discounts"`
+	TotalShipping        int64                  `json:"total_shipping"`
+	TotalTax             int64                  `json:"total_tax"`
+	TaxesIncluded        bool                   `json:"taxes_included"`
+	Tip                  int64                  `json:"tip"`
+	PaymentFee           int64                  `json:"payment_fee"`
+	Total                int64                  `json:"total"`
+	TotalReceived        int64                  `json:"total_received"`
+	TotalRefunded        int64                  `json:"total_refunded"`
+	ShippingAddress      []byte                 `json:"shipping_address"`
+	BillingAddress       []byte                 `json:"billing_address"`
+	ShippingLine         []byte                 `json:"shipping_line"`
+	DiscountApplications []byte                 `json:"discount_applications"`
+	DiscountCodes        []string               `json:"discount_codes"`
+	TaxLines             []byte                 `json:"tax_lines"`
+	Note                 string                 `json:"note"`
+	Attributes           []byte                 `json:"attributes"`
+	MarketingEmail       bool                   `json:"marketing_email"`
+	ClientDetails        []byte                 `json:"client_details"`
+	CancelledAt          *time.Time             `json:"cancelled_at"`
+	CancelReason         *string                `json:"cancel_reason"`
+	ClosedAt             *time.Time             `json:"closed_at"`
+	ProcessedAt          time.Time              `json:"processed_at"`
+	CreatedAt            time.Time              `json:"created_at"`
+	UpdatedAt            time.Time              `json:"updated_at"`
+	Version              int32                  `json:"version"`
+	CodStatus            *string                `json:"cod_status"`
+	CodConfirmedAt       *time.Time             `json:"cod_confirmed_at"`
+	CodConfirmedBy       string                 `json:"cod_confirmed_by"`
+	CodRemindedAt        *time.Time             `json:"cod_reminded_at"`
+	Gift                 bool                   `json:"gift"`
+	GiftMessage          string                 `json:"gift_message"`
+}
+
+type OrderEvent struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	ID         uuid.UUID `json:"id"`
+	OrderID    uuid.UUID `json:"order_id"`
+	Kind       string    `json:"kind"`
+	Message    string    `json:"message"`
+	Data       []byte    `json:"data"`
+	AuthorType string    `json:"author_type"`
+	AuthorID   string    `json:"author_id"`
+	AuthorName string    `json:"author_name"`
+	CreatedAt  time.Time `json:"created_at"`
+}
+
+type OrderLine struct {
+	StoreID             uuid.UUID  `json:"store_id"`
+	ID                  uuid.UUID  `json:"id"`
+	OrderID             uuid.UUID  `json:"order_id"`
+	Position            int32      `json:"position"`
+	VariantID           *uuid.UUID `json:"variant_id"`
+	ProductID           *uuid.UUID `json:"product_id"`
+	InventoryItemID     *uuid.UUID `json:"inventory_item_id"`
+	LocationID          *uuid.UUID `json:"location_id"`
+	Title               string     `json:"title"`
+	VariantTitle        string     `json:"variant_title"`
+	Sku                 string     `json:"sku"`
+	Vendor              string     `json:"vendor"`
+	Image               string     `json:"image"`
+	Quantity            int32      `json:"quantity"`
+	Price               int64      `json:"price"`
+	OriginalPrice       int64      `json:"original_price"`
+	TotalDiscount       int64      `json:"total_discount"`
+	DiscountAllocations []byte     `json:"discount_allocations"`
+	Tax                 int64      `json:"tax"`
+	TaxLines            []byte     `json:"tax_lines"`
+	Properties          []byte     `json:"properties"`
+	RequiresShipping    bool       `json:"requires_shipping"`
+	Taxable             bool       `json:"taxable"`
+	GiftCard            bool       `json:"gift_card"`
+	WeightGrams         int32      `json:"weight_grams"`
+	FulfilledQuantity   int32      `json:"fulfilled_quantity"`
+	RefundedQuantity    int32      `json:"refunded_quantity"`
+}
+
+type OrderTag struct {
+	StoreID uuid.UUID `json:"store_id"`
+	OrderID uuid.UUID `json:"order_id"`
+	Tag     string    `json:"tag"`
+}
+
 type Organization struct {
 	ID            uuid.UUID      `json:"id"`
 	Type          OrgType        `json:"type"`
@@ -2452,6 +3869,25 @@ type OwnershipTransfer struct {
 	CancelledAt  *time.Time `json:"cancelled_at"`
 	CoolingUntil *time.Time `json:"cooling_until"`
 	CreatedAt    time.Time  `json:"created_at"`
+}
+
+type Page struct {
+	StoreID        uuid.UUID  `json:"store_id"`
+	ID             uuid.UUID  `json:"id"`
+	Title          string     `json:"title"`
+	Handle         string     `json:"handle"`
+	BodyHtml       string     `json:"body_html"`
+	TemplateSuffix string     `json:"template_suffix"`
+	CustomPageName string     `json:"custom_page_name"`
+	PublishedAt    *time.Time `json:"published_at"`
+	PublishAt      *time.Time `json:"publish_at"`
+	SeoTitle       string     `json:"seo_title"`
+	SeoDescription string     `json:"seo_description"`
+	Author         string     `json:"author"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	DeletedAt      *time.Time `json:"deleted_at"`
+	Version        int32      `json:"version"`
 }
 
 type PartnerEarning struct {
@@ -2502,6 +3938,62 @@ type PartnerReferral struct {
 	EndsAt       time.Time      `json:"ends_at"`
 }
 
+type PaymentAttempt struct {
+	StoreID        uuid.UUID            `json:"store_id"`
+	ID             uuid.UUID            `json:"id"`
+	CheckoutID     uuid.UUID            `json:"checkout_id"`
+	CheckoutToken  string               `json:"checkout_token"`
+	Provider       string               `json:"provider"`
+	Method         string               `json:"method"`
+	Amount         int64                `json:"amount"`
+	Currency       string               `json:"currency"`
+	Status         PaymentAttemptStatus `json:"status"`
+	Test           bool                 `json:"test"`
+	GatewayRef     *string              `json:"gateway_ref"`
+	GatewaySession []byte               `json:"gateway_session"`
+	FailureCode    *string              `json:"failure_code"`
+	FailureMessage *string              `json:"failure_message"`
+	IdempotencyKey string               `json:"idempotency_key"`
+	OrderID        *uuid.UUID           `json:"order_id"`
+	CreatedAt      time.Time            `json:"created_at"`
+	UpdatedAt      time.Time            `json:"updated_at"`
+}
+
+type PaymentProvider struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	Provider        string    `json:"provider"`
+	Enabled         bool      `json:"enabled"`
+	TestMode        bool      `json:"test_mode"`
+	CredentialsEnc  []byte    `json:"credentials_enc"`
+	CredentialsHint []byte    `json:"credentials_hint"`
+	Settings        []byte    `json:"settings"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+	Version         int32     `json:"version"`
+}
+
+type PaymentTransaction struct {
+	StoreID        uuid.UUID        `json:"store_id"`
+	ID             uuid.UUID        `json:"id"`
+	OrderID        uuid.UUID        `json:"order_id"`
+	ParentID       *uuid.UUID       `json:"parent_id"`
+	AttemptID      *uuid.UUID       `json:"attempt_id"`
+	Kind           PaymentTxnKind   `json:"kind"`
+	Status         PaymentTxnStatus `json:"status"`
+	Provider       string           `json:"provider"`
+	Method         string           `json:"method"`
+	Amount         int64            `json:"amount"`
+	Currency       string           `json:"currency"`
+	GatewayRef     *string          `json:"gateway_ref"`
+	ErrorCode      *string          `json:"error_code"`
+	Receipt        []byte           `json:"receipt"`
+	Test           bool             `json:"test"`
+	Actor          string           `json:"actor"`
+	IdempotencyKey *string          `json:"idempotency_key"`
+	ProcessedAt    time.Time        `json:"processed_at"`
+	CreatedAt      time.Time        `json:"created_at"`
+}
+
 type Plan struct {
 	ID            uuid.UUID `json:"id"`
 	Key           string    `json:"key"`
@@ -2532,6 +4024,16 @@ type PlatformAuditEvent struct {
 	Security     bool        `json:"security"`
 }
 
+type Policy struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	Kind      string    `json:"kind"`
+	Title     string    `json:"title"`
+	BodyHtml  string    `json:"body_html"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int32     `json:"version"`
+}
+
 type PrivacyRequest struct {
 	StoreID     uuid.UUID  `json:"store_id"`
 	ID          uuid.UUID  `json:"id"`
@@ -2545,26 +4047,28 @@ type PrivacyRequest struct {
 }
 
 type Product struct {
-	StoreID        uuid.UUID     `json:"store_id"`
-	ID             uuid.UUID     `json:"id"`
-	Title          string        `json:"title"`
-	Handle         string        `json:"handle"`
-	BodyHtml       string        `json:"body_html"`
-	Status         ProductStatus `json:"status"`
-	ProductType    string        `json:"product_type"`
-	Vendor         string        `json:"vendor"`
-	CategoryID     *string       `json:"category_id"`
-	TemplateSuffix string        `json:"template_suffix"`
-	SeoTitle       string        `json:"seo_title"`
-	SeoDescription string        `json:"seo_description"`
-	PublishedAt    *time.Time    `json:"published_at"`
-	PublishAt      *time.Time    `json:"publish_at"`
-	GiftCard       bool          `json:"gift_card"`
-	Options        []byte        `json:"options"`
-	CreatedAt      time.Time     `json:"created_at"`
-	UpdatedAt      time.Time     `json:"updated_at"`
-	DeletedAt      *time.Time    `json:"deleted_at"`
-	Version        int32         `json:"version"`
+	StoreID        uuid.UUID      `json:"store_id"`
+	ID             uuid.UUID      `json:"id"`
+	Title          string         `json:"title"`
+	Handle         string         `json:"handle"`
+	BodyHtml       string         `json:"body_html"`
+	Status         ProductStatus  `json:"status"`
+	ProductType    string         `json:"product_type"`
+	Vendor         string         `json:"vendor"`
+	CategoryID     *string        `json:"category_id"`
+	TemplateSuffix string         `json:"template_suffix"`
+	SeoTitle       string         `json:"seo_title"`
+	SeoDescription string         `json:"seo_description"`
+	PublishedAt    *time.Time     `json:"published_at"`
+	PublishAt      *time.Time     `json:"publish_at"`
+	GiftCard       bool           `json:"gift_card"`
+	Options        []byte         `json:"options"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
+	DeletedAt      *time.Time     `json:"deleted_at"`
+	Version        int32          `json:"version"`
+	Rating         pgtype.Numeric `json:"rating"`
+	RatingCount    int32          `json:"rating_count"`
 }
 
 type ProductMedium struct {
@@ -2594,6 +4098,40 @@ type ProductOptionValue struct {
 	Value         string     `json:"value"`
 	SwatchColor   *string    `json:"swatch_color"`
 	SwatchAssetID *uuid.UUID `json:"swatch_asset_id"`
+}
+
+type ProductReview struct {
+	StoreID        uuid.UUID   `json:"store_id"`
+	ID             uuid.UUID   `json:"id"`
+	ProductID      uuid.UUID   `json:"product_id"`
+	CustomerID     *uuid.UUID  `json:"customer_id"`
+	OrderID        *uuid.UUID  `json:"order_id"`
+	AuthorName     string      `json:"author_name"`
+	AuthorEmail    *string     `json:"author_email"`
+	Rating         int16       `json:"rating"`
+	Title          string      `json:"title"`
+	Body           string      `json:"body"`
+	Locale         string      `json:"locale"`
+	VerifiedBuyer  bool        `json:"verified_buyer"`
+	Status         string      `json:"status"`
+	Reply          string      `json:"reply"`
+	RepliedAt      *time.Time  `json:"replied_at"`
+	HelpfulCount   int32       `json:"helpful_count"`
+	UnhelpfulCount int32       `json:"unhelpful_count"`
+	Source         string      `json:"source"`
+	Ip             *netip.Addr `json:"ip"`
+	ModeratedBy    string      `json:"moderated_by"`
+	ModeratedAt    *time.Time  `json:"moderated_at"`
+	CreatedAt      time.Time   `json:"created_at"`
+	UpdatedAt      time.Time   `json:"updated_at"`
+}
+
+type ProductSalesRank struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ProductID uuid.UUID `json:"product_id"`
+	Units     int32     `json:"units"`
+	Rank      int32     `json:"rank"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type ProductTag struct {
@@ -2642,6 +4180,98 @@ type PurchaseOrderLine struct {
 	Position        int32     `json:"position"`
 }
 
+type Redirect struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Path      string    `json:"path"`
+	Target    string    `json:"target"`
+	Kind      int16     `json:"kind"`
+	Force     bool      `json:"force"`
+	Automatic bool      `json:"automatic"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type Refund struct {
+	StoreID        uuid.UUID `json:"store_id"`
+	ID             uuid.UUID `json:"id"`
+	OrderID        uuid.UUID `json:"order_id"`
+	Note           string    `json:"note"`
+	Amount         int64     `json:"amount"`
+	ShippingAmount int64     `json:"shipping_amount"`
+	Restock        bool      `json:"restock"`
+	CreatedBy      string    `json:"created_by"`
+	IdempotencyKey *string   `json:"idempotency_key"`
+	CreatedAt      time.Time `json:"created_at"`
+}
+
+type RefundLine struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	RefundID    uuid.UUID  `json:"refund_id"`
+	OrderLineID uuid.UUID  `json:"order_line_id"`
+	Quantity    int32      `json:"quantity"`
+	RestockType string     `json:"restock_type"`
+	LocationID  *uuid.UUID `json:"location_id"`
+	Subtotal    int64      `json:"subtotal"`
+	Tax         int64      `json:"tax"`
+}
+
+type ReportSchedule struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	Report     string     `json:"report"`
+	Params     []byte     `json:"params"`
+	Frequency  string     `json:"frequency"`
+	Recipients []string   `json:"recipients"`
+	Locale     string     `json:"locale"`
+	NextRunAt  time.Time  `json:"next_run_at"`
+	LastRunAt  *time.Time `json:"last_run_at"`
+	CreatedBy  string     `json:"created_by"`
+	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type ReturnRequest struct {
+	StoreID       uuid.UUID  `json:"store_id"`
+	ID            uuid.UUID  `json:"id"`
+	OrderID       uuid.UUID  `json:"order_id"`
+	CustomerID    *uuid.UUID `json:"customer_id"`
+	Name          string     `json:"name"`
+	Status        string     `json:"status"`
+	Kind          string     `json:"kind"`
+	Lines         []byte     `json:"lines"`
+	CustomerNote  string     `json:"customer_note"`
+	DeclineReason string     `json:"decline_reason"`
+	Instructions  string     `json:"instructions"`
+	StaffNote     string     `json:"staff_note"`
+	RefundID      *uuid.UUID `json:"refund_id"`
+	ApprovedAt    *time.Time `json:"approved_at"`
+	ReceivedAt    *time.Time `json:"received_at"`
+	ClosedAt      *time.Time `json:"closed_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	Version       int32      `json:"version"`
+}
+
+type ReviewRequest struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	ID        uuid.UUID  `json:"id"`
+	OrderID   uuid.UUID  `json:"order_id"`
+	Email     string     `json:"email"`
+	TokenHash []byte     `json:"token_hash"`
+	SendAt    time.Time  `json:"send_at"`
+	SentAt    *time.Time `json:"sent_at"`
+	UsedAt    *time.Time `json:"used_at"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+type ReviewVote struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ReviewID  uuid.UUID `json:"review_id"`
+	Voter     string    `json:"voter"`
+	Helpful   bool      `json:"helpful"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type Role struct {
 	StoreID     uuid.UUID `json:"store_id"`
 	ID          uuid.UUID `json:"id"`
@@ -2650,6 +4280,45 @@ type Role struct {
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 	Version     int32     `json:"version"`
+}
+
+type RollupDailySale struct {
+	StoreID      uuid.UUID   `json:"store_id"`
+	Day          pgtype.Date `json:"day"`
+	Orders       int32       `json:"orders"`
+	Gross        int64       `json:"gross"`
+	Discounts    int64       `json:"discounts"`
+	Returns      int64       `json:"returns"`
+	Net          int64       `json:"net"`
+	Shipping     int64       `json:"shipping"`
+	Tax          int64       `json:"tax"`
+	Total        int64       `json:"total"`
+	Units        int32       `json:"units"`
+	Customers    int32       `json:"customers"`
+	NewCustomers int32       `json:"new_customers"`
+}
+
+type RollupDailyTraffic struct {
+	StoreID           uuid.UUID   `json:"store_id"`
+	Day               pgtype.Date `json:"day"`
+	Sessions          int32       `json:"sessions"`
+	Visitors          int32       `json:"visitors"`
+	Pageviews         int32       `json:"pageviews"`
+	AddedToCart       int32       `json:"added_to_cart"`
+	ReachedCheckout   int32       `json:"reached_checkout"`
+	Converted         int32       `json:"converted"`
+	ReturningSessions int32       `json:"returning_sessions"`
+}
+
+type RollupProductDaily struct {
+	StoreID   uuid.UUID   `json:"store_id"`
+	Day       pgtype.Date `json:"day"`
+	ProductID uuid.UUID   `json:"product_id"`
+	Views     int32       `json:"views"`
+	Added     int32       `json:"added"`
+	Orders    int32       `json:"orders"`
+	Units     int32       `json:"units"`
+	Sales     int64       `json:"sales"`
 }
 
 type SavedView struct {
@@ -2666,6 +4335,39 @@ type SavedView struct {
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 	Version     int32     `json:"version"`
+}
+
+type SearchFilter struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Kind      string    `json:"kind"`
+	Key       string    `json:"key"`
+	Label     string    `json:"label"`
+	Position  int32     `json:"position"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type SearchSetting struct {
+	StoreID           uuid.UUID `json:"store_id"`
+	FiltersConfigured bool      `json:"filters_configured"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
+type SearchSynonym struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Terms     []string  `json:"terms"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type SearchTerm struct {
+	StoreID  uuid.UUID   `json:"store_id"`
+	Day      pgtype.Date `json:"day"`
+	Term     string      `json:"term"`
+	Searches int32       `json:"searches"`
+	Results  int32       `json:"results"`
+	Clicks   int32       `json:"clicks"`
 }
 
 type Segment struct {
@@ -2687,6 +4389,98 @@ type SegmentMember struct {
 	StoreID    uuid.UUID `json:"store_id"`
 	SegmentID  uuid.UUID `json:"segment_id"`
 	CustomerID uuid.UUID `json:"customer_id"`
+}
+
+type Shipment struct {
+	StoreID        uuid.UUID  `json:"store_id"`
+	ID             uuid.UUID  `json:"id"`
+	OrderID        uuid.UUID  `json:"order_id"`
+	FulfillmentID  uuid.UUID  `json:"fulfillment_id"`
+	Carrier        string     `json:"carrier"`
+	Service        string     `json:"service"`
+	ExternalRef    string     `json:"external_ref"`
+	TrackingNumber string     `json:"tracking_number"`
+	TrackingUrl    string     `json:"tracking_url"`
+	Status         string     `json:"status"`
+	ShipmentStatus string     `json:"shipment_status"`
+	Label          []byte     `json:"label"`
+	Test           bool       `json:"test"`
+	CodAmount      int64      `json:"cod_amount"`
+	Currency       string     `json:"currency"`
+	WeightGrams    int64      `json:"weight_grams"`
+	Events         []byte     `json:"events"`
+	PolledAt       *time.Time `json:"polled_at"`
+	FinishedAt     *time.Time `json:"finished_at"`
+	CreatedBy      string     `json:"created_by"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+type ShippingLocationGroup struct {
+	StoreID     uuid.UUID   `json:"store_id"`
+	ID          uuid.UUID   `json:"id"`
+	ProfileID   uuid.UUID   `json:"profile_id"`
+	LocationIds []uuid.UUID `json:"location_ids"`
+	Position    int32       `json:"position"`
+}
+
+type ShippingPackage struct {
+	StoreID     uuid.UUID      `json:"store_id"`
+	ID          uuid.UUID      `json:"id"`
+	Name        string         `json:"name"`
+	Type        string         `json:"type"`
+	Length      pgtype.Numeric `json:"length"`
+	Width       pgtype.Numeric `json:"width"`
+	Height      pgtype.Numeric `json:"height"`
+	Unit        string         `json:"unit"`
+	WeightGrams int32          `json:"weight_grams"`
+	IsDefault   bool           `json:"is_default"`
+	CreatedAt   time.Time      `json:"created_at"`
+}
+
+type ShippingProfile struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	IsDefault bool      `json:"is_default"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int32     `json:"version"`
+}
+
+type ShippingProfileVariant struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ProfileID uuid.UUID `json:"profile_id"`
+	VariantID uuid.UUID `json:"variant_id"`
+}
+
+type ShippingRate struct {
+	StoreID         uuid.UUID        `json:"store_id"`
+	ID              uuid.UUID        `json:"id"`
+	ZoneID          uuid.UUID        `json:"zone_id"`
+	Name            string           `json:"name"`
+	Type            ShippingRateType `json:"type"`
+	Price           int64            `json:"price"`
+	MinValue        *int64           `json:"min_value"`
+	MaxValue        *int64           `json:"max_value"`
+	FreeOver        *int64           `json:"free_over"`
+	Transit         string           `json:"transit"`
+	Description     string           `json:"description"`
+	Position        int32            `json:"position"`
+	Carrier         *string          `json:"carrier"`
+	CarrierService  string           `json:"carrier_service"`
+	MarkupPercent   int32            `json:"markup_percent"`
+	MarkupFixed     int64            `json:"markup_fixed"`
+	CarrierFallback *int64           `json:"carrier_fallback"`
+}
+
+type ShippingZone struct {
+	StoreID         uuid.UUID `json:"store_id"`
+	ID              uuid.UUID `json:"id"`
+	LocationGroupID uuid.UUID `json:"location_group_id"`
+	Name            string    `json:"name"`
+	Countries       []byte    `json:"countries"`
+	Position        int32     `json:"position"`
 }
 
 type SignupAttribution struct {
@@ -2720,6 +4514,20 @@ type StockCountLine struct {
 	CountedAt       *time.Time `json:"counted_at"`
 }
 
+type StockNotification struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	ID           uuid.UUID  `json:"id"`
+	ProductID    uuid.UUID  `json:"product_id"`
+	VariantID    uuid.UUID  `json:"variant_id"`
+	ContactType  string     `json:"contact_type"`
+	ContactValue string     `json:"contact_value"`
+	Locale       string     `json:"locale"`
+	CustomerID   *uuid.UUID `json:"customer_id"`
+	Marketing    bool       `json:"marketing"`
+	CreatedAt    time.Time  `json:"created_at"`
+	NotifiedAt   *time.Time `json:"notified_at"`
+}
+
 type StorageUsage struct {
 	StoreID   uuid.UUID `json:"store_id"`
 	BytesUsed int64     `json:"bytes_used"`
@@ -2748,6 +4556,7 @@ type Store struct {
 	WeightUnit       string      `json:"weight_unit"`
 	UnitSystem       string      `json:"unit_system"`
 	LaunchedAt       *time.Time  `json:"launched_at"`
+	HandleChangedAt  *time.Time  `json:"handle_changed_at"`
 }
 
 type StoreCell struct {
@@ -2760,6 +4569,19 @@ type StoreCounter struct {
 	StoreID uuid.UUID `json:"store_id"`
 	Kind    string    `json:"kind"`
 	Value   int64     `json:"value"`
+}
+
+type StoreFeature struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	Key          string     `json:"key"`
+	Enabled      bool       `json:"enabled"`
+	Settings     []byte     `json:"settings"`
+	Locked       bool       `json:"locked"`
+	LockedReason string     `json:"locked_reason"`
+	UpdatedBy    string     `json:"updated_by"`
+	EnabledAt    *time.Time `json:"enabled_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	Version      int32      `json:"version"`
 }
 
 type StoreInvitation struct {
@@ -2776,6 +4598,13 @@ type StoreInvitation struct {
 	AcceptedAt  *time.Time  `json:"accepted_at"`
 	RevokedAt   *time.Time  `json:"revoked_at"`
 	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type StoreLocale struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	Locale    string    `json:"locale"`
+	Published bool      `json:"published"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type StoreMember struct {
@@ -2826,6 +4655,7 @@ type StoreSetting struct {
 	CreatedAt              time.Time `json:"created_at"`
 	UpdatedAt              time.Time `json:"updated_at"`
 	Version                int32     `json:"version"`
+	Localization           []byte    `json:"localization"`
 }
 
 type StoreTaxOverride struct {
@@ -2935,6 +4765,85 @@ type TaxonomyCategory struct {
 	NameAr     string  `json:"name_ar"`
 	FullNameEn string  `json:"full_name_en"`
 	FullNameAr string  `json:"full_name_ar"`
+}
+
+type Theme struct {
+	StoreID        uuid.UUID `json:"store_id"`
+	ID             uuid.UUID `json:"id"`
+	Name           string    `json:"name"`
+	Role           ThemeRole `json:"role"`
+	Source         string    `json:"source"`
+	LibraryKey     *string   `json:"library_key"`
+	LibraryVersion *string   `json:"library_version"`
+	Version        int32     `json:"version"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+type ThemeBlob struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	Sha       string    `json:"sha"`
+	Size      int32     `json:"size"`
+	Data      []byte    `json:"data"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type ThemeEditorDraft struct {
+	StoreID     uuid.UUID `json:"store_id"`
+	ThemeID     uuid.UUID `json:"theme_id"`
+	Files       []byte    `json:"files"`
+	BaseVersion int32     `json:"base_version"`
+	Version     int32     `json:"version"`
+	UpdatedBy   string    `json:"updated_by"`
+	UpdatedByID string    `json:"updated_by_id"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+type ThemeFile struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ThemeID   uuid.UUID `json:"theme_id"`
+	Path      string    `json:"path"`
+	Sha       string    `json:"sha"`
+	Size      int32     `json:"size"`
+	Library   bool      `json:"library"`
+	UpdatedAt time.Time `json:"updated_at"`
+	UpdatedBy string    `json:"updated_by"`
+	Problems  []byte    `json:"problems"`
+}
+
+type ThemeFileVersion struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	ThemeID   uuid.UUID `json:"theme_id"`
+	Path      string    `json:"path"`
+	Sha       *string   `json:"sha"`
+	Library   bool      `json:"library"`
+	Author    string    `json:"author"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type ThemeSnapshot struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	ID           uuid.UUID `json:"id"`
+	ThemeID      uuid.UUID `json:"theme_id"`
+	Name         string    `json:"name"`
+	Automatic    bool      `json:"automatic"`
+	ThemeVersion int32     `json:"theme_version"`
+	Files        []byte    `json:"files"`
+	Author       string    `json:"author"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type Translation struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	ResourceType string    `json:"resource_type"`
+	ResourceID   string    `json:"resource_id"`
+	Locale       string    `json:"locale"`
+	Key          string    `json:"key"`
+	Value        string    `json:"value"`
+	Digest       string    `json:"digest"`
+	UpdatedBy    string    `json:"updated_by"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 type Upload struct {
@@ -3073,4 +4982,30 @@ type Variant struct {
 	CreatedAt        time.Time       `json:"created_at"`
 	UpdatedAt        time.Time       `json:"updated_at"`
 	Version          int32           `json:"version"`
+}
+
+type WhatsappSetting struct {
+	StoreID       uuid.UUID  `json:"store_id"`
+	Enabled       bool       `json:"enabled"`
+	PhoneNumberID string     `json:"phone_number_id"`
+	WabaID        string     `json:"waba_id"`
+	DisplayPhone  string     `json:"display_phone"`
+	VerifiedName  string     `json:"verified_name"`
+	Credentials   []byte     `json:"credentials"`
+	VerifyToken   string     `json:"verify_token"`
+	Templates     []byte     `json:"templates"`
+	Status        string     `json:"status"`
+	LastError     string     `json:"last_error"`
+	ConnectedAt   *time.Time `json:"connected_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	Version       int32      `json:"version"`
+}
+
+type WishlistItem struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	CustomerID uuid.UUID  `json:"customer_id"`
+	ProductID  uuid.UUID  `json:"product_id"`
+	VariantID  *uuid.UUID `json:"variant_id"`
+	CreatedAt  time.Time  `json:"created_at"`
 }

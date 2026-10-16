@@ -19,6 +19,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/platform/address"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
@@ -402,7 +403,8 @@ func (s *Service) httpCartForm(w http.ResponseWriter, r *http.Request) {
 // httpStart: GET /checkout -> a checkout for the cart.
 func (s *Service) httpStart(w http.ResponseWriter, r *http.Request) {
 	req := s.cartRequest(r)
-	token, err := s.Start(r.Context(), StartInput{Cart: req, IP: httpx.ClientIP(r, s.cfg.ClientIPSource).String(), UserAgent: r.UserAgent()})
+	token, err := s.Start(r.Context(), StartInput{Cart: req, IP: httpx.ClientIP(r, s.cfg.ClientIPSource).String(), UserAgent: r.UserAgent(),
+		AnalyticsSession: analytics.SessionOf(r)})
 	if errors.Is(err, ErrEmptyCart) {
 		http.Redirect(w, r, "/cart", http.StatusSeeOther)
 		return
@@ -411,6 +413,7 @@ func (s *Service) httpStart(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	s.track(w, r, analytics.Event{Type: "checkout_started", Path: "/checkout", PageType: "checkout"})
 	http.Redirect(w, r, "/checkouts/"+token, http.StatusSeeOther)
 }
 
@@ -437,6 +440,20 @@ func (s *Service) checkoutPage(r *http.Request, token string) (page, error) {
 
 func (s *Service) httpCheckoutPage(w http.ResponseWriter, r *http.Request) {
 	token := chi.URLParam(r, "token")
+	// From a reminder (?recover=) and with a code (?discount=, as Shopify).
+	if q := r.URL.Query(); q.Get("recover") != "" || q.Get("discount") != "" {
+		ctx := r.Context()
+		if q.Get("recover") != "" {
+			_ = s.inStore(ctx, func(tx db.TenantTx) error {
+				_, err := tx.Exec(ctx, `UPDATE checkouts SET recovery_clicked_at = coalesce(recovery_clicked_at, now()), last_activity_at = now()
+					WHERE token = $1 AND status = 'open'`, token)
+				return err
+			})
+		}
+		if code := strings.TrimSpace(q.Get("discount")); code != "" && len(code) <= 255 {
+			_, _ = s.Update(ctx, token, UpdateCheckout{AddCode: &code}) // a code that doesn't apply is just not added
+		}
+	}
 	p, err := s.checkoutPage(r, token)
 	if errors.Is(err, ErrNotFound) {
 		w.WriteHeader(http.StatusNotFound)
@@ -488,6 +505,14 @@ func (s *Service) httpThankYou(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
+	// The purchase, once per checkout (a reload of this page isn't another).
+	if p.View.OrderID != nil {
+		if c, err := r.Cookie("_sooquna_done"); err != nil || c.Value != token {
+			http.SetCookie(w, &http.Cookie{Name: "_sooquna_done", Value: token, Path: "/", MaxAge: 86400, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
+			s.track(w, r, analytics.Event{Type: "checkout_completed", PageType: "thank_you", Value: p.View.Pricing.Total, Currency: p.View.Currency,
+				Data: map[string]any{"order_id": p.View.OrderID.String()}})
+		}
+	}
 	render(w, "thanks.html", p)
 }
 
@@ -556,6 +581,14 @@ func (s *Service) httpAPIUpdate(w http.ResponseWriter, r *http.Request) {
 	if _, err := s.Update(r.Context(), token, in); err != nil {
 		httpx.WriteError(w, r, err)
 		return
+	}
+	switch {
+	case in.PaymentMethod != nil:
+		s.track(w, r, analytics.Event{Type: "payment_info_submitted", PageType: "checkout"})
+	case in.ShippingHandle != nil:
+		s.track(w, r, analytics.Event{Type: "checkout_shipping_info_submitted", PageType: "checkout"})
+	case in.Email != nil || in.Phone != nil:
+		s.track(w, r, analytics.Event{Type: "checkout_contact_info_submitted", PageType: "checkout"})
 	}
 	s.respondView(w, r, token)
 }

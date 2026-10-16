@@ -267,12 +267,16 @@ func oneOf(list []string, v string) bool {
 // scopeCondition limits staff without orders.view_all to orders their
 // locations ship (specs 03: "vs only assigned location").
 func scopeCondition(ctx context.Context, arg func(any) string) string {
-	scope := authz.LocationScope(ctx)
-	if scope == nil || authz.Require(ctx, authz.OrdersViewAll) == nil {
-		return ""
+	var conds []string
+	// API apps without read_all_orders see the last 60 days (30 §2).
+	if e, ok := authz.FromContext(ctx); ok && e.OrdersSince != nil {
+		conds = append(conds, "o.created_at >= "+arg(*e.OrdersSince))
 	}
-	return "EXISTS (SELECT 1 FROM fulfillment_orders f WHERE f.store_id = o.store_id AND f.order_id = o.id AND f.location_id = ANY(" +
-		arg(scope) + "::uuid[]))"
+	if scope := authz.LocationScope(ctx); scope != nil && authz.Require(ctx, authz.OrdersViewAll) != nil {
+		conds = append(conds, "EXISTS (SELECT 1 FROM fulfillment_orders f WHERE f.store_id = o.store_id AND f.order_id = o.id AND f.location_id = ANY("+
+			arg(scope)+"::uuid[]))")
+	}
+	return strings.Join(conds, " AND ")
 }
 
 func where(ctx context.Context, f Filter, args []any) ([]string, []any, error) {

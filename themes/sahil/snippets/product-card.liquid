@@ -9,8 +9,14 @@
   if eager
     assign loading = 'eager'
   endif
+  assign wish = false
+  if features.wishlist and settings.wishlist_on_cards
+    assign wish = true
+  endif
+  assign wish_pos = settings.wishlist_card_position | default: 'top_end'
 -%}
-<div class="card{% if second and settings.card_secondary_image %} card--hover{% endif %}">
+<div class="card{% if second and settings.card_secondary_image %} card--hover{% endif %}{% if wish %} card--wish-{{ wish_pos | replace: '_', '-' }}{% if settings.wishlist_card_hover %} card--wish-hover{% endif %}{% endif %}">
+  <div class="card__media-wrap">
   <a href="{{ product.url }}" class="card__media" aria-label="{{ product.title }}">
     {%- if img -%}
       {%- assign image_alt = img.alt | default: product.title -%}{{ img | image_url: width: 720 | image_tag: sizes: sizes, loading: loading, class: 'card__img', alt: image_alt }}
@@ -22,10 +28,18 @@
     {%- endif -%}
     {% render 'badges', product: product %}
   </a>
-  {%- if settings.wishlist_on_cards -%}{% render 'wishlist-button', product: product, class: 'card__wish' %}{%- endif -%}
+  {%- if wish and wish_pos != 'title' -%}{% render 'wishlist-button', product: product, class: 'card__wish' %}{%- endif -%}
+  </div>
   <div class="card__info">
     {%- if settings.card_show_vendor and product.vendor != blank -%}<p class="card__vendor">{{ product.vendor }}</p>{%- endif -%}
-    <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+    {%- if wish and wish_pos == 'title' -%}
+      <div class="card__title-row">
+        <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+        {% render 'wishlist-button', product: product, class: 'card__wish card__wish--inline' %}
+      </div>
+    {%- else -%}
+      <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+    {%- endif -%}
     {%- if product.rating and settings.card_show_rating -%}{% render 'stars', rating: product.rating, count: product.rating_count %}{%- endif -%}
     {% render 'price', product: product, show_from: true %}
     {%- if features.stock_status and settings.card_stock_status -%}

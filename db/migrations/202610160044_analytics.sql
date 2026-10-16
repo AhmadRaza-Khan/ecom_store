@@ -58,7 +58,7 @@ CREATE TABLE analytics_sessions (
   country        text NOT NULL DEFAULT '',
   city           text NOT NULL DEFAULT '',
   locale         text NOT NULL DEFAULT '',
-  returning      boolean NOT NULL DEFAULT false,
+  is_returning   boolean NOT NULL DEFAULT false,
   pageviews      integer NOT NULL DEFAULT 0,
   events         integer NOT NULL DEFAULT 0,
   added_to_cart  boolean NOT NULL DEFAULT false,
@@ -180,7 +180,7 @@ CREATE TABLE rollup_daily_traffic (
   added_to_cart    integer NOT NULL,
   reached_checkout integer NOT NULL,
   converted        integer NOT NULL,
-  returning        integer NOT NULL,
+  returning_sessions integer NOT NULL,
   PRIMARY KEY (store_id, day)
 );
 

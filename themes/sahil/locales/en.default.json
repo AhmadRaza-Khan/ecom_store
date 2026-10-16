@@ -146,6 +146,14 @@
       "remove": "Remove {{ label }}",
       "in_stock": "In stock",
       "out_of_stock": "Out of stock"
+    },
+    "gift_card": {
+      "send_to_someone": "Send as a gift to someone",
+      "recipient_email": "Recipient email",
+      "recipient_name": "Recipient name (optional)",
+      "message": "Message (optional)",
+      "send_on": "Send on (optional)",
+      "hint": "We'll email the gift card to them. Leave the date empty to send it right after your order."
     }
   },
   "sections": {

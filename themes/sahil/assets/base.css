@@ -550,8 +550,21 @@ body:has(.sticky-cart:not([hidden])) .whatsapp-float { inset-block-end: 5.5rem; 
 .wish-button .icon { width: 1.25rem; height: 1.25rem; transition: transform .15s ease, fill .15s ease; }
 .wish-button.is-active .icon { fill: var(--sale); stroke: var(--sale); }
 .wish-button:active .icon { transform: scale(.85); }
+.card__media-wrap { position: relative; }
 .card__wish { position: absolute; inset-block-start: .55rem; inset-inline-end: .55rem; z-index: 3; width: 2.2rem; height: 2.2rem; justify-content: center;
   border-radius: 50%; background: color-mix(in srgb, var(--bg) 88%, transparent); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+/* Heart position (Theme settings › Wishlist) */
+.card--wish-top-start .card__wish { inset-inline-end: auto; inset-inline-start: .55rem; }
+.card--wish-top-start .badges { inset-inline-start: auto; inset-inline-end: .6rem; justify-content: flex-end; }
+.card--wish-bottom-end .card__wish { inset-block-start: auto; inset-block-end: .55rem; }
+.card--wish-bottom-start .card__wish { inset-block-start: auto; inset-block-end: .55rem; inset-inline-end: auto; inset-inline-start: .55rem; }
+.card__title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.card__title-row .card__title { flex: 1; min-width: 0; }
+.card__wish--inline { position: relative; inset: auto; flex: none; width: 1.9rem; height: 1.9rem; margin-block-start: -.2rem; background: none; box-shadow: none; }
+@media (hover: hover) {
+  .card--wish-hover .card__wish:not(.is-active) { opacity: 0; transition: opacity .15s ease; }
+  .card--wish-hover:hover .card__wish, .card--wish-hover .card__wish:focus-visible { opacity: 1; }
+}
 .wish-button--large { border: 1px solid var(--line); border-radius: var(--radius); padding: .65rem 1rem; width: 100%; justify-content: center; }
 .product__wish { margin-block: .25rem; }
 .header__wishlist { position: relative; }
@@ -635,3 +648,10 @@ body:has(.sticky-cart:not([hidden])) .whatsapp-float { inset-block-end: 5.5rem; 
   .popup:has(.popup__media)[open] { grid-template-columns: 1fr; }
   .popup__media { max-height: 12rem; overflow: hidden; }
 }
+
+/* Gift card recipient form */
+.gift-recipient { border: 1px solid var(--line); border-radius: var(--radius); padding: .75rem 1rem; margin-block-end: .75rem; }
+.gift-recipient summary { cursor: pointer; font-weight: 600; }
+.gift-recipient__fields { display: grid; gap: .75rem; margin-block-start: .75rem; }
+.gift-recipient__fields input, .gift-recipient__fields textarea { width: 100%; }
+.gift-recipient__hint { font-size: .85em; color: var(--muted); margin: 0; }

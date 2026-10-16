@@ -66,6 +66,20 @@ const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders
 const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
 const SearchDiscoveryPage = lazyRouteComponent(() => import("./routes/online-store/SearchDiscovery"), "SearchDiscoveryPage");
 const FeaturesPage = lazyRouteComponent(() => import("./routes/online-store/Features"), "FeaturesPage");
+const AnalyticsDashboard = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "AnalyticsDashboard");
+const ReportsLibrary = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "ReportsLibrary");
+const ReportView = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "ReportView");
+const LiveView = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "LiveView");
+const MarketingOverview = lazyRouteComponent(() => import("./routes/marketing/Marketing"), "MarketingOverview");
+const CampaignList = lazyRouteComponent(() => import("./routes/marketing/Campaigns"), "CampaignList");
+const CampaignEditor = lazyRouteComponent(() => import("./routes/marketing/Campaigns"), "CampaignEditor");
+const AutomationList = lazyRouteComponent(() => import("./routes/marketing/Automations"), "AutomationList");
+const AutomationEditor = lazyRouteComponent(() => import("./routes/marketing/Automations"), "AutomationEditor");
+const FeedsPage = lazyRouteComponent(() => import("./routes/marketing/Feeds"), "FeedsPage");
+const GiftCardList = lazyRouteComponent(() => import("./routes/products/GiftCards"), "GiftCardList");
+const GiftCardDetail = lazyRouteComponent(() => import("./routes/products/GiftCards"), "GiftCardDetail");
+const SEOPage = lazyRouteComponent(() => import("./routes/online-store/SEO"), "SEOPage");
+const CustomerEventsSettings = lazyRouteComponent(() => import("./routes/settings/CustomerEvents"), "CustomerEventsSettings");
 const ReviewsPage = lazyRouteComponent(() => import("./routes/engage/Reviews"), "ReviewsPage");
 const ReturnsPage = lazyRouteComponent(() => import("./routes/engage/Returns"), "ReturnsPage");
 const WishlistInsightsPage = lazyRouteComponent(() => import("./routes/engage/Insights"), "WishlistInsightsPage");
@@ -186,6 +200,7 @@ const routeTree = root.addChildren([
       r("/notifications", NotificationSettings, settings),
       r("/custom-fields", CustomDataSettings, settings),
       r("/customer-privacy", PrivacyRequests, settings),
+      r("/customer-events", CustomerEventsSettings, settings),
       r("/activity", ActivitySettings, settings),
       r("/store-status", StoreStatus, settings),
       r("/languages", LanguagesSettings, settings),
@@ -217,6 +232,20 @@ const routeTree = root.addChildren([
     r("/storefront/features/wishlist", WishlistInsightsPage, store),
     r("/storefront/features/back_in_stock", StockInsightsPage, store),
     r("/reviews", ReviewsPage, store),
+    r("/gift_cards", GiftCardList, store),
+    r("/gift_cards/$giftCardId", GiftCardDetail, store),
+    r("/marketing", MarketingOverview, store),
+    r("/marketing/campaigns", CampaignList, store),
+    r("/marketing/campaigns/new", CampaignEditor, store),
+    r("/marketing/campaigns/$campaignId", CampaignEditor, store),
+    r("/marketing/automations", AutomationList, store),
+    r("/marketing/automations/$flowId", AutomationEditor, store),
+    r("/marketing/feeds", FeedsPage, store),
+    r("/storefront/seo", SEOPage, store),
+    r("/analytics", AnalyticsDashboard, store),
+    r("/analytics/reports", ReportsLibrary, store),
+    r("/analytics/reports/$reportKey", ReportView, store),
+    r("/analytics/live", LiveView, store),
     r("/orders/returns", ReturnsPage, store),
     r("/storefront/translate", TranslatePage, store),
     r("/orders", OrderList, store),

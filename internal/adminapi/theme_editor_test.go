@@ -9,8 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/sooquna/sooquna/internal/render"
 )
 
 // Visual editor (specs 20): state, draft ops with server-side value checks,
@@ -19,7 +17,7 @@ import (
 func TestThemeVisualEditor(t *testing.T) {
 	e := newEnv(t)
 	e.openStore()
-	render.Subscribe(e.bus, e.rc)
+
 	owner := plain(e.ownerID)
 	status, th := e.do(owner, http.MethodPost, e.store("/themes"), map[string]any{"library_key": "sahil"})
 	require.Equal(t, http.StatusCreated, status, "%v", th)

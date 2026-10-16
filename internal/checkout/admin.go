@@ -76,6 +76,10 @@ type AbandonedSummary struct {
 	// RecoveryURL takes the buyer back to their checkout (Shopify's link to
 	// send or copy; the recovery email comes with marketing, 27).
 	RecoveryURL string `json:"recovery_url"`
+	// Reminders (marketing, 27): how many went out, the last, a click.
+	RecoverySteps   int        `json:"recovery_steps"`
+	RecoverySentAt  *time.Time `json:"recovery_sent_at"`
+	RecoveryClicked *time.Time `json:"recovery_clicked_at"`
 }
 
 type AbandonedDetail struct {
@@ -88,7 +92,7 @@ type AbandonedDetail struct {
 }
 
 const abandonedCols = `id, token, created_at, abandoned_at, coalesce(email, ''), coalesce(phone, ''), customer_id, shipping_address,
-	total, currency, recovered_at IS NOT NULL, pricing, marketing_email, locale, last_activity_at`
+	total, currency, recovered_at IS NOT NULL, pricing, marketing_email, locale, last_activity_at, recovery_step, recovery_sent_at, recovery_clicked_at`
 
 func (s *Service) storefrontURL(ctx context.Context) string {
 	if s.cfg.StorefrontURL != nil {
@@ -102,7 +106,7 @@ func (s *Service) scanAbandoned(ctx context.Context, r pgx.CollectableRow) (Aban
 	var ship, pricing []byte
 	var total int64
 	err := r.Scan(&d.ID, &d.Token, &d.CreatedAt, &d.AbandonedAt, &d.Email, &d.Phone, &d.CustomerID, &ship, &total, &d.Currency,
-		&d.Recovered, &pricing, &d.MarketingEmail, &d.Locale, &d.LastActivityAt)
+		&d.Recovered, &pricing, &d.MarketingEmail, &d.Locale, &d.LastActivityAt, &d.RecoverySteps, &d.RecoverySentAt, &d.RecoveryClicked)
 	if err != nil {
 		return d, err
 	}

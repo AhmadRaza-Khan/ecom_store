@@ -13,7 +13,7 @@ import (
 )
 
 const activeAutomatic = `-- name: ActiveAutomatic :many
-SELECT store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version FROM discounts
+SELECT store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version, system_key FROM discounts
 WHERE method = 'automatic' AND starts_at <= $1 AND (ends_at IS NULL OR ends_at > $1)
 `
 
@@ -49,6 +49,7 @@ func (q *Queries) ActiveAutomatic(ctx context.Context, at time.Time) ([]Discount
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Version,
+			&i.SystemKey,
 		); err != nil {
 			return nil, err
 		}
@@ -189,7 +190,7 @@ func (q *Queries) DeleteDiscount(ctx context.Context, id uuid.UUID) (int64, erro
 }
 
 const getCode = `-- name: GetCode :one
-SELECT store_id, id, discount_id, code, usage_count, created_at FROM discount_codes WHERE code = $1
+SELECT store_id, id, discount_id, code, usage_count, created_at, expires_at, max_uses FROM discount_codes WHERE code = $1
 `
 
 func (q *Queries) GetCode(ctx context.Context, code string) (DiscountCode, error) {
@@ -202,12 +203,14 @@ func (q *Queries) GetCode(ctx context.Context, code string) (DiscountCode, error
 		&i.Code,
 		&i.UsageCount,
 		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.MaxUses,
 	)
 	return i, err
 }
 
 const getDiscount = `-- name: GetDiscount :one
-SELECT store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version FROM discounts WHERE id = $1
+SELECT store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version, system_key FROM discounts WHERE id = $1
 `
 
 func (q *Queries) GetDiscount(ctx context.Context, id uuid.UUID) (Discount, error) {
@@ -236,12 +239,13 @@ func (q *Queries) GetDiscount(ctx context.Context, id uuid.UUID) (Discount, erro
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.SystemKey,
 	)
 	return i, err
 }
 
 const getDiscountForUpdate = `-- name: GetDiscountForUpdate :one
-SELECT store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version FROM discounts WHERE id = $1 FOR UPDATE
+SELECT store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version, system_key FROM discounts WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetDiscountForUpdate(ctx context.Context, id uuid.UUID) (Discount, error) {
@@ -270,6 +274,7 @@ func (q *Queries) GetDiscountForUpdate(ctx context.Context, id uuid.UUID) (Disco
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.SystemKey,
 	)
 	return i, err
 }
@@ -277,7 +282,7 @@ func (q *Queries) GetDiscountForUpdate(ctx context.Context, id uuid.UUID) (Disco
 const insertCode = `-- name: InsertCode :one
 
 INSERT INTO discount_codes (store_id, id, discount_id, code) VALUES ($1, $2, $3, $4)
-RETURNING store_id, id, discount_id, code, usage_count, created_at
+RETURNING store_id, id, discount_id, code, usage_count, created_at, expires_at, max_uses
 `
 
 type InsertCodeParams struct {
@@ -303,6 +308,8 @@ func (q *Queries) InsertCode(ctx context.Context, arg InsertCodeParams) (Discoun
 		&i.Code,
 		&i.UsageCount,
 		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.MaxUses,
 	)
 	return i, err
 }
@@ -332,7 +339,7 @@ INSERT INTO discounts (store_id, id, title, method, type, value_type, value, app
   min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
   $12, $13, $14, $15, $16, $17, $18)
-RETURNING store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version
+RETURNING store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version, system_key
 `
 
 type InsertDiscountParams struct {
@@ -401,6 +408,7 @@ func (q *Queries) InsertDiscount(ctx context.Context, arg InsertDiscountParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.SystemKey,
 	)
 	return i, err
 }
@@ -440,7 +448,7 @@ func (q *Queries) InsertRedemption(ctx context.Context, arg InsertRedemptionPara
 }
 
 const listCodes = `-- name: ListCodes :many
-SELECT store_id, id, discount_id, code, usage_count, created_at FROM discount_codes
+SELECT store_id, id, discount_id, code, usage_count, created_at, expires_at, max_uses FROM discount_codes
 WHERE discount_id = $1 AND ($2::text = '' OR code ILIKE '%' || $2 || '%')
 ORDER BY created_at, code LIMIT $4 OFFSET $3
 `
@@ -473,6 +481,8 @@ func (q *Queries) ListCodes(ctx context.Context, arg ListCodesParams) ([]Discoun
 			&i.Code,
 			&i.UsageCount,
 			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.MaxUses,
 		); err != nil {
 			return nil, err
 		}
@@ -521,7 +531,7 @@ func (q *Queries) ListRedemptions(ctx context.Context, discountID uuid.UUID) ([]
 }
 
 const setDiscountDates = `-- name: SetDiscountDates :one
-UPDATE discounts SET starts_at = $1, ends_at = $2, version = version + 1 WHERE id = $3 RETURNING store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version
+UPDATE discounts SET starts_at = $1, ends_at = $2, version = version + 1 WHERE id = $3 RETURNING store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version, system_key
 `
 
 type SetDiscountDatesParams struct {
@@ -556,12 +566,13 @@ func (q *Queries) SetDiscountDates(ctx context.Context, arg SetDiscountDatesPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.SystemKey,
 	)
 	return i, err
 }
 
 const updateCode = `-- name: UpdateCode :one
-UPDATE discount_codes SET code = $1 WHERE id = $2 AND discount_id = $3 RETURNING store_id, id, discount_id, code, usage_count, created_at
+UPDATE discount_codes SET code = $1 WHERE id = $2 AND discount_id = $3 RETURNING store_id, id, discount_id, code, usage_count, created_at, expires_at, max_uses
 `
 
 type UpdateCodeParams struct {
@@ -580,6 +591,8 @@ func (q *Queries) UpdateCode(ctx context.Context, arg UpdateCodeParams) (Discoun
 		&i.Code,
 		&i.UsageCount,
 		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.MaxUses,
 	)
 	return i, err
 }
@@ -589,7 +602,7 @@ UPDATE discounts SET title = $1, value_type = $2, value = $3, applies_to = $4, p
   shipping = $6, customer_eligibility = $7, min_requirement = $8, combines_with = $9,
   usage_limit = $10, once_per_customer = $11, starts_at = $12, ends_at = $13, version = version + 1
 WHERE id = $14 AND version = $15
-RETURNING store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version
+RETURNING store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping, customer_eligibility, min_requirement, combines_with, usage_limit, once_per_customer, starts_at, ends_at, usage_count, created_by, created_at, updated_at, version, system_key
 `
 
 type UpdateDiscountParams struct {
@@ -652,6 +665,7 @@ func (q *Queries) UpdateDiscount(ctx context.Context, arg UpdateDiscountParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.SystemKey,
 	)
 	return i, err
 }

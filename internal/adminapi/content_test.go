@@ -17,7 +17,6 @@ import (
 
 	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/platform/cache"
-	"github.com/sooquna/sooquna/internal/render"
 )
 
 // form posts a urlencoded storefront form.
@@ -42,8 +41,7 @@ func (e *env) raw(method, path, ctype string, body []byte) (int, []byte) {
 // contentStore: an open store whose cached pages follow admin edits.
 func (e *env) contentStore() *shopper {
 	e.t.Helper()
-	e.openStore()
-	render.Subscribe(e.bus, e.rc)
+	e.openStore() // the env already purges cached pages on events
 	return e.storefront()
 }
 
