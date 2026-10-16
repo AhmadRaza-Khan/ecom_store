@@ -18,6 +18,7 @@ import ordersAr from "./orders.ar";
 import paymentsAr from "./payments.ar";
 import couriersAr from "./couriers.ar";
 import invoicesAr from "./invoices.ar";
+import featuresAr from "./features.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
@@ -30,6 +31,7 @@ const ar: Record<Key, string> = {
   ...paymentsAr,
   ...couriersAr,
   ...invoicesAr,
+  ...featuresAr,
   ...ordersAr,
   ...themesAr,
   ...contentAr,

@@ -18,7 +18,7 @@ import { MenuButton } from "../../../components/FilterPill";
 import type { Key } from "../../../locales/en";
 import { editorApi, type EditorState, type Op, type Schema, type SectionData, type SettingsData } from "./api";
 import {
-  allowedIn, applyOps, asTemplate, blockAt, blockFromPreset, blocksPtr, domSectionId, findBlockPath, newId, ptr, sectionFromPreset, templateSuffix,
+  allowedIn, applyOps, asTemplate, capOn, blockAt, blockFromPreset, blocksPtr, domSectionId, findBlockPath, newId, ptr, sectionFromPreset, templateSuffix,
   templateType, themeValues, type Docs, type Place,
 } from "./model";
 import { SettingField, type FieldCtx } from "./inputs";
@@ -198,7 +198,12 @@ export function CustomizePage() {
 
   // ---- selection ----
   const [sel, setSel] = useState<Sel>(null);
+  // ?feature=wishlist (Store features → Customise) opens that feature's settings.
+  const [featureParam] = useState(() => new URLSearchParams(location.search).get("feature"));
   const [tab, setTab] = useState<"sections" | "settings">("sections");
+  useEffect(() => {
+    if (featureParam && s?.settings_schema?.some((g) => g.capability === featureParam)) setTab("settings");
+  }, [featureParam, s?.settings_schema]);
   const select = (next: Sel, scroll = true) => {
     setSel(next);
     if (next) toFrame({ type: "select", sectionId: domSectionId(next.file, next.key), blockId: next.blocks.at(-1) ?? null, scroll });
@@ -513,7 +518,7 @@ export function CustomizePage() {
                   {after.map((x) => <Container key={x.file} {...containerProps} file={x.file} title={x.doc.name ?? x.g} place={{ kind: "group", type: x.doc.type ?? x.g.replace(/-group$/, "") }} />)}
                 </div>
               ) : (
-                <ThemeSettings s={s} docs={docs} ctx={fieldCtx} onChange={setThemeSetting} />
+                <ThemeSettings s={s} docs={docs} ctx={fieldCtx} onChange={setThemeSetting} feature={featureParam} />
               )}
             </div>
           </aside>
@@ -660,11 +665,11 @@ function CreateTemplate({ s, eapi, onClose, onCreated }: { s: EditorState; eapi:
 
 // ---------- theme settings ----------
 
-function ThemeSettings({ s, docs, ctx, onChange }: { s: EditorState; docs: Docs; ctx: FieldCtx; onChange: (id: string, v: unknown) => void }) {
+function ThemeSettings({ s, docs, ctx, onChange, feature }: { s: EditorState; docs: Docs; ctx: FieldCtx; onChange: (id: string, v: unknown) => void; feature?: string | null }) {
   const { t } = useI18n();
-  const groups = s.settings_schema ?? [];
+  const groups = (s.settings_schema ?? []).filter((g) => capOn(s, g.capability));
   const values = themeValues(docs["config/settings_data.json"] as SettingsData, groups);
-  const [open, setOpen] = useState<string | null>(groups.find((g) => g.settings?.length)?.name ?? null);
+  const [open, setOpen] = useState<string | null>((feature && groups.find((g) => g.capability === feature)?.name) || groups.find((g) => g.settings?.length)?.name || null);
   return (
     <div className="divide-y divide-line">
       {groups.filter((g) => g.settings?.length).map((g) => (
@@ -776,6 +781,7 @@ function RowActions({ disabled, onToggle, onDuplicate, onRemove }: { disabled?: 
 }
 
 function SectionRow(p: ContainerProps & { k: string; data: SectionData }) {
+  const { t } = useI18n();
   const schema = p.s.sections[p.data.type];
   const [open, setOpen] = useState(false);
   const isSel = p.sel?.file === p.file && p.sel.key === p.k;
@@ -783,7 +789,7 @@ function SectionRow(p: ContainerProps & { k: string; data: SectionData }) {
   const canBlocks = (schema?.blocks?.length ?? 0) > 0;
   return (
     <li>
-      <Row id={p.k} depth={0} sortable selected={isSel && !p.sel?.blocks.length} label={schema?.name ?? p.data.type} disabled={p.data.disabled}
+      <Row id={p.k} depth={0} sortable selected={isSel && !p.sel?.blocks.length} label={offLabel(p.s, schema?.capability, schema?.name ?? p.data.type, t("ve.feature_off"))} disabled={p.data.disabled || !capOn(p.s, schema?.capability)}
         expandable={canBlocks || Object.keys(p.data.blocks ?? {}).length > 0} expanded={open} onToggleExpand={() => setOpen(!open)}
         onSelect={() => p.select({ file: p.file, key: p.k, blocks: [] })} onHover={() => p.onHover(p.file, p.k)}
         actions={<RowActions disabled={p.data.disabled} onToggle={() => p.toggleSection(p.file, p.k)} onDuplicate={() => p.duplicateSection(p.file, p.k)} onRemove={() => void p.removeSection(p.file, p.k)} />} />
@@ -838,6 +844,7 @@ function blockLabel(settings?: Record<string, unknown>) {
 }
 
 function BlockRow(p: ContainerProps & { sectionKey: string; path: string[]; parent: { blocks?: Record<string, import("./api").BlockData> }; parentSchema?: Schema; depth: number; id: string }) {
+  const { t } = useI18n();
   const b = p.parent.blocks![p.id];
   const path = [...p.path, p.id];
   const local = p.parentSchema?.blocks?.find((x) => x.type === b.type);
@@ -849,7 +856,7 @@ function BlockRow(p: ContainerProps & { sectionKey: string; path: string[]; pare
   const nested = !local?.settings?.length && (themeSchema?.blocks?.length ?? 0) > 0;
   return (
     <li>
-      <Row id={p.id} depth={p.depth} sortable selected={isSel} label={stripTags(name)} disabled={b.disabled} expandable={nested} expanded={open} onToggleExpand={() => setOpen(!open)}
+      <Row id={p.id} depth={p.depth} sortable selected={isSel} label={offLabel(p.s, local?.capability ?? themeSchema?.capability, stripTags(name), t("ve.feature_off"))} disabled={b.disabled || !capOn(p.s, local?.capability ?? themeSchema?.capability)} expandable={nested} expanded={open} onToggleExpand={() => setOpen(!open)}
         onSelect={() => p.select({ file: p.file, key: p.sectionKey, blocks: path })} onHover={() => p.onHover(p.file, p.sectionKey, path)}
         actions={<RowActions disabled={b.disabled} onToggle={() => p.toggleBlock(p.file, p.sectionKey, path)} onDuplicate={() => p.duplicateBlock(p.file, p.sectionKey, path)} onRemove={() => p.removeBlock(p.file, p.sectionKey, path)} />} />
       {open && nested && <BlockList {...p} path={path} parent={b} parentSchema={themeSchema} depth={p.depth + 1} />}
@@ -857,6 +864,12 @@ function BlockRow(p: ContainerProps & { sectionKey: string; path: string[]; pare
   );
 }
 const stripTags = (s: string) => s.replace(/<[^>]*>/g, "").slice(0, 60);
+
+// A section or block whose store feature is off still sits in the template
+// but renders nothing; its row says so.
+function offLabel(s: EditorState, capability: string | undefined, name: string, off: string) {
+  return capOn(s, capability) ? name : `${name} · ${off}`;
+}
 
 // ---------- add section / block ----------
 
@@ -867,7 +880,7 @@ function AddSection({ s, place, doc, onClose, onAdd }: { s: EditorState; place: 
   for (const k of doc.order) { const ty = doc.sections[k]?.type; if (ty) counts[ty] = (counts[ty] ?? 0) + 1; }
   const options = Object.entries(s.sections).flatMap(([type, sc]) =>
     (sc.presets ?? []).map((pr, i) => ({ type, preset: i, name: pr.name, schema: sc })))
-    .filter((o) => allowedIn(o.schema, place) && !(o.schema.limit && (counts[o.type] ?? 0) >= o.schema.limit))
+    .filter((o) => allowedIn(o.schema, place) && capOn(s, o.schema.capability) && !(o.schema.limit && (counts[o.type] ?? 0) >= o.schema.limit))
     .filter((o) => !q || o.name.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
   return (
@@ -901,11 +914,11 @@ function SectionThumb({ blocks }: { blocks: number }) {
 // blocks (one entry per preset) when it accepts @theme, minus those at their limit.
 function blockOptions(s: EditorState, parentSchema: Schema | undefined, existing: string[]) {
   const defs = parentSchema?.blocks ?? [];
-  const local = defs.filter((d) => d.type !== "@theme" && d.type !== "@app").map((d) => ({ type: d.type, name: d.name ?? s.blocks[d.type]?.name ?? d.type, limit: d.limit,
+  const local = defs.filter((d) => d.type !== "@theme" && d.type !== "@app" && capOn(s, d.capability ?? s.blocks[d.type]?.capability)).map((d) => ({ type: d.type, name: d.name ?? s.blocks[d.type]?.name ?? d.type, limit: d.limit,
     // A theme block named by the section starts from its first preset; a section-local definition has none.
     preset: !d.settings && s.blocks[d.type]?.presets?.length ? 0 : undefined as number | undefined }));
   const themeBlocks = defs.some((d) => d.type === "@theme")
-    ? Object.entries(s.blocks).filter(([type]) => !type.startsWith("_")).flatMap(([type, sc]) => (sc.presets?.length ? sc.presets : [{ name: sc.name ?? type }]).map((pr, i) => ({ type, name: pr.name, limit: undefined as number | undefined, preset: sc.presets?.length ? i : undefined })))
+    ? Object.entries(s.blocks).filter(([type, sc]) => !type.startsWith("_") && capOn(s, sc.capability)).flatMap(([type, sc]) => (sc.presets?.length ? sc.presets : [{ name: sc.name ?? type }]).map((pr, i) => ({ type, name: pr.name, limit: undefined as number | undefined, preset: sc.presets?.length ? i : undefined })))
     : [];
   return [...local, ...themeBlocks.filter((tb) => !local.some((l) => l.type === tb.type))]
     .filter((o) => !(o.limit && existing.filter((x) => x === o.type).length >= o.limit));

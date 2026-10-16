@@ -122,6 +122,7 @@ func run() error {
 
 	renderer.SetContent(svc.Content)
 	renderer.SetSearch(svc.Search)
+	renderer.SetFeatures(svc.Features)
 
 	shop := chi.NewRouter()
 	shop.Use(render.LocaleMiddleware)

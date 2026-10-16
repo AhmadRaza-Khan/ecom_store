@@ -275,6 +275,33 @@
   });
   quick?.addEventListener('click', (e) => { if (e.target === quick || e.target.closest('[data-close]')) quick.close(); });
 
+  // Image zoom (store feature): the full image in a dialog; a click zooms
+  // to 2.5× at the pointer, moving the pointer pans, a second click resets.
+  const zoom = document.getElementById('ImageZoom');
+  if (zoom?.showModal) {
+    const stage = zoom.querySelector('[data-stage]');
+    const img = zoom.querySelector('[data-image]');
+    const reset = () => { stage.classList.remove('is-zoomed'); img.style.transformOrigin = ''; };
+    const pan = (e) => {
+      if (!stage.classList.contains('is-zoomed')) return;
+      const r = stage.getBoundingClientRect();
+      img.style.transformOrigin = `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`;
+    };
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-zoom]');
+      if (!link) return;
+      e.preventDefault();
+      reset();
+      img.src = link.href;
+      img.alt = link.querySelector('img')?.alt || '';
+      zoom.showModal();
+    });
+    stage.addEventListener('click', (e) => { stage.classList.toggle('is-zoomed'); pan(e); });
+    stage.addEventListener('pointermove', pan);
+    zoom.addEventListener('click', (e) => { if (e.target === zoom || e.target.closest('[data-close]')) zoom.close(); });
+    zoom.addEventListener('close', reset);
+  }
+
   // ---------- header: search, menu ----------
   const modal = document.querySelector('[data-search-modal]');
   document.addEventListener('click', (e) => {

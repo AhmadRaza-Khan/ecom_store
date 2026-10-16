@@ -1,5 +1,8 @@
 {%- liquid
-  assign threshold = settings.free_shipping_threshold | default: 0
+  assign threshold = 0
+  if features.discounts_storefront and settings.show_free_shipping_bar
+    assign threshold = cart.free_shipping_threshold
+  endif
 -%}
 {%- if threshold > 0 -%}
   {%- assign remaining = threshold | minus: cart.total_price -%}

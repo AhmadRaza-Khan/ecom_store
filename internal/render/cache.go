@@ -122,7 +122,7 @@ func cacheHeaders(h http.Header, shared bool, storeID string) {
 
 // invalidating lists the events that can change what the storefront shows.
 var invalidating = []string{"product.*", "collection.*", "inventory_level.*", "location.*", "metaobject.*", "store.*", "theme.*",
-	"page.*", "menu.*", "blog.*", "article.*", "redirect.*", "domain.*", "policy.*"}
+	"page.*", "menu.*", "blog.*", "article.*", "redirect.*", "domain.*", "policy.*", "store_feature.*"}
 
 // Subscribe purges a store's pages when its catalog, theme or settings
 // change (worker side). The epoch bump orphans every cached page at once.

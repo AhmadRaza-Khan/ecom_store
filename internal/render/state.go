@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/search"
@@ -56,6 +57,8 @@ type state struct {
 	themeContent map[string]map[string]string
 	themeStrings map[string]string
 	trPrefix     string // the section/block being rendered, for theme content translations
+
+	feat    *features.Set // the store's features (specs 39), loaded on first use
 
 	depth       int
 	sections    int
@@ -213,7 +216,7 @@ func (st *state) blockObjs(parent *themepkg.Schema, blocks map[string]themepkg.B
 	out := []any{}
 	for _, id := range order {
 		bd, ok := blocks[id]
-		if !ok || bd.Disabled || bd.Static {
+		if !ok || bd.Disabled || bd.Static || !st.blockAllowed(parent, bd.Type) {
 			continue
 		}
 		out = append(out, st.blockObj(parent, id, bd, section))
@@ -278,6 +281,9 @@ func (st *state) renderSection(id string, sd themepkg.SectionData, groupClass st
 		return st.errorHTML(path, fmt.Errorf("section type %q doesn't exist", sd.Type))
 	}
 	schema := st.c.schema(path)
+	if !st.featureOn(schema.Capability) {
+		return "" // the feature is off: no markup, no script
+	}
 	sec := newObj("section", id, map[string]any{"id": id, "index": st.sections, "location": groupClass})
 	outerPrefix := st.trPrefix
 	st.trPrefix = st.sectionTrPrefix(id)

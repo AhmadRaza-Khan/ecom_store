@@ -1,4 +1,4 @@
 <div class="block-newsletter" {{ block.shopify_attributes }}>{% render 'newsletter-form', id: block.id %}</div>
 {% schema %}
-{ "name": "Email signup", "settings": [{ "type": "paragraph", "content": "Subscribers are added to Customers with email marketing on." }], "presets": [{ "name": "Email signup" }] }
+{ "capability": "newsletter_capture", "name": "Email signup", "settings": [{ "type": "paragraph", "content": "Subscribers are added to Customers with email marketing on." }], "presets": [{ "name": "Email signup" }] }
 {% endschema %}

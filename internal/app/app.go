@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -19,6 +20,7 @@ import (
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
@@ -101,6 +103,7 @@ type Services struct {
 	Orders    *orders.Service
 	Couriers  *couriers.Service
 	Invoices  *invoices.Service
+	Features  *features.Service
 	Themes    *theme.Service
 	Content   *content.Service
 	Domains   *domains.Service
@@ -157,6 +160,11 @@ func Build(c Config, d Deps) *Services {
 	sh.SetQuoter(cour)
 	invs := invoices.NewService(invoices.Config{GotenbergURL: c.GotenbergURL, StorefrontURL: st.StorefrontURL}, d.Tenant, ord, n, d.Resolver, d.Log)
 	co.SetInvoiceLinks(invs.CheckoutLinks)
+	feat := features.NewService(d.Tenant, d.Cache, d.Jobs, bill, d.Log)
+	themes.SetFeatures(func(ctx context.Context, tx db.TenantTx) (map[string]bool, error) {
+		set, err := feat.Enabled(ctx, tx)
+		return set.Keys(), err
+	})
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
 		mt = dl
@@ -165,5 +173,5 @@ func Build(c Config, d Deps) *Services {
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

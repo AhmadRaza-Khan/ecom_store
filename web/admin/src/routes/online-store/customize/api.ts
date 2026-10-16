@@ -6,14 +6,15 @@ export type Setting = {
   type: string; id?: string; label?: string; default?: unknown; info?: string; content?: string;
   options?: SettingOption[]; min?: number; max?: number; step?: number; unit?: string; placeholder?: string;
 };
-export type BlockDef = { type: string; name?: string; limit?: number; settings?: Setting[] };
+export type BlockDef = { type: string; name?: string; limit?: number; settings?: Setting[]; capability?: string };
 export type Preset = { name: string; settings?: Record<string, unknown>; blocks?: PresetBlock[] };
 export type PresetBlock = { type: string; settings?: Record<string, unknown>; blocks?: PresetBlock[]; static?: boolean; id?: string };
 export type Schema = {
   name?: string; tag?: string; class?: string; limit?: number; settings?: Setting[]; blocks?: BlockDef[]; max_blocks?: number;
   presets?: Preset[]; enabled_on?: { templates?: string[]; groups?: string[] }; disabled_on?: { templates?: string[]; groups?: string[] };
+  capability?: string; // store feature (specs 39): hidden while it is off
 };
-export type SettingsGroup = { name: string; settings: Setting[] };
+export type SettingsGroup = { name: string; settings: Setting[]; capability?: string };
 
 export type BlockData = { type: string; settings?: Record<string, unknown>; disabled?: boolean; blocks?: Record<string, BlockData>; block_order?: string[]; static?: boolean };
 export type SectionData = { type: string; settings?: Record<string, unknown>; disabled?: boolean; blocks?: Record<string, BlockData>; block_order?: string[] };
@@ -34,6 +35,7 @@ export type EditorState = {
   design_token: string;
   can_edit_code: boolean;
   locales: string[];
+  features: Record<string, boolean>;
 };
 export type Op = { op: "set" | "add" | "remove" | "move"; file: string; path: string; from?: string; value?: unknown };
 export type DraftResult = { version: number; files: Record<string, unknown>; notice?: string };

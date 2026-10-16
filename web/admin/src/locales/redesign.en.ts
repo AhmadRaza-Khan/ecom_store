@@ -10,6 +10,7 @@ const redesignEn = {
   "nav.stock_levels": "Stock levels",
   "nav.stock_counts": "Stock counts",
   "nav.themes": "Themes",
+  "nav.features": "Features",
   "nav.help": "Help",
   "nav.collapse": "Collapse sidebar",
   "nav.expand": "Expand sidebar",

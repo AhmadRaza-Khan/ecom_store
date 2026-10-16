@@ -1,0 +1,87 @@
+{{define "login.html"}}{{template "head" .}}
+<body class="acct-auth">
+{{template "top" .}}
+<main class="acct-wrap acct-main">
+  <section class="auth-card card" data-auth data-mode="{{.Data.Mode}}" data-method="{{.Data.LoginMethod}}" data-return="{{.ReturnTo}}">
+    {{if .Data.Disabled}}
+      <h1>{{.T "login.disabled_title"}}</h1>
+      <p class="muted">{{.T "login.disabled_body"}}</p>
+      <p><a class="secondary" href="{{.Href "/orders/lookup"}}">{{.T "login.track_order"}}</a></p>
+    {{else if eq .Data.Mode "recover"}}
+      <h1>{{.T "login.title_recover"}}</h1>
+      <p class="muted">{{.T "login.recover_body"}}</p>
+      <form data-step="recover" novalidate>
+        <div class="error banner" data-error hidden role="alert"></div>
+        <div class="field"><input id="email" name="email" type="email" autocomplete="email" required placeholder=" "><label for="email">{{.T "field.email"}}</label></div>
+        <button class="primary" type="submit">{{.T "login.send_link"}}</button>
+      </form>
+      <div class="notice" data-sent hidden>{{.T "login.recover_sent"}}</div>
+      <p class="auth-alt"><a href="{{.Href "/account/login"}}">{{.T "login.back_to_sign_in"}}</a></p>
+    {{else if eq .Data.Mode "register"}}
+      <h1>{{.T "login.title_register"}}</h1>
+      <form data-step="register" novalidate>
+        <div class="error banner" data-error hidden role="alert"></div>
+        <div class="row">
+          <div class="field"><input id="first_name" name="first_name" autocomplete="given-name" placeholder=" "><label for="first_name">{{.T "field.first_name"}}</label></div>
+          <div class="field"><input id="last_name" name="last_name" autocomplete="family-name" placeholder=" "><label for="last_name">{{.T "field.last_name"}}</label></div>
+        </div>
+        <div class="field"><input id="email" name="email" type="email" autocomplete="email" required placeholder=" "><label for="email">{{.T "field.email"}}</label></div>
+        <div class="field"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder=" "><label for="password">{{.T "field.password"}}</label></div>
+        <label class="check"><input type="checkbox" name="accepts_marketing"> {{.T "login.marketing"}}</label>
+        <button class="primary" type="submit">{{.T "login.create"}}</button>
+      </form>
+      <div class="notice" data-sent hidden>{{.T "login.activation_sent"}}</div>
+      <p class="auth-alt">{{.T "login.have_account"}} <a href="{{.Href "/account/login"}}">{{.T "login.sign_in"}}</a></p>
+    {{else}}
+      <h1>{{.T "login.title_login"}}</h1>
+      {{if eq .Data.LoginMethod "passwordless"}}
+        <p class="muted" data-hint-email>{{.T "login.code_intro"}}</p>
+        <form data-step="email" novalidate>
+          <div class="error banner" data-error hidden role="alert"></div>
+          <div class="field"><input id="email" name="email" type="email" autocomplete="email" required placeholder=" "><label for="email">{{.T "field.email"}}</label></div>
+          <button class="primary" type="submit">{{.T "login.continue"}}</button>
+        </form>
+        <form data-step="code" hidden novalidate>
+          <p class="muted" data-code-sent></p>
+          <div class="error banner" data-error hidden role="alert"></div>
+          <div class="field"><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required placeholder=" " dir="ltr"><label for="code">{{.T "field.code"}}</label></div>
+          <button class="primary" type="submit">{{.T "login.sign_in"}}</button>
+          <p class="auth-alt"><button type="button" class="link" data-resend>{{.T "login.resend"}}</button> · <button type="button" class="link" data-change-email>{{.T "login.change_email"}}</button></p>
+        </form>
+        <template data-sent-text>{{.T "login.code_sent"}}</template>
+      {{else}}
+        <form data-step="password" novalidate>
+          <div class="error banner" data-error hidden role="alert"></div>
+          <div class="field"><input id="email" name="email" type="email" autocomplete="email" required placeholder=" "><label for="email">{{.T "field.email"}}</label></div>
+          <div class="field"><input id="password" name="password" type="password" autocomplete="current-password" required placeholder=" "><label for="password">{{.T "field.password"}}</label></div>
+          <p class="auth-forgot"><a href="{{.Href "/account/recover"}}">{{.T "login.forgot"}}</a></p>
+          <button class="primary" type="submit">{{.T "login.sign_in"}}</button>
+        </form>
+        <p class="auth-alt">{{.T "login.new_customer"}} <a href="{{.Href "/account/register"}}">{{.T "login.create"}}</a></p>
+      {{end}}
+      <p class="auth-alt small muted"><a href="{{.Href "/orders/lookup"}}">{{.T "login.track_order"}}</a></p>
+    {{end}}
+  </section>
+</main>
+{{template "foot" .}}
+</body></html>{{end}}
+
+{{define "token.html"}}{{template "head" .}}
+<body class="acct-auth">
+{{template "top" .}}
+<main class="acct-wrap acct-main">
+  <section class="auth-card card" data-auth data-mode="{{.Data.Kind}}" data-token="{{.Data.Token}}" data-return="{{.ReturnTo}}">
+    <h1>{{.T (printf "token.title_%s" .Data.Kind)}}</h1>
+    <p class="muted">{{.T (printf "token.body_%s" .Data.Kind)}}</p>
+    <form data-step="{{.Data.Kind}}" novalidate>
+      <div class="error banner" data-error hidden role="alert"></div>
+      {{if or (eq .Data.Kind "reset") (eq .Data.LoginMethod "classic")}}
+      <div class="field"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" placeholder=" "><label for="password">{{.T "field.new_password"}}</label></div>
+      {{end}}
+      <button class="primary" type="submit">{{.T (printf "token.submit_%s" .Data.Kind)}}</button>
+    </form>
+    {{if eq .Data.Kind "activate"}}<p class="auth-alt"><button type="button" class="link" data-decline>{{.T "token.decline"}}</button></p>{{end}}
+  </section>
+</main>
+{{template "foot" .}}
+</body></html>{{end}}

@@ -153,3 +153,9 @@ export function findBlockPath(sec: SectionData | undefined, id: string): string[
 export const blocksPtr = (key: string, path: string[]) => ptr("sections", key, ...path.flatMap((id) => ["blocks", id]));
 
 export const asTemplate = (v: unknown) => (v ?? { sections: {}, order: [] }) as TemplateDoc;
+
+// capOn: a section, block or settings group tagged with a store feature
+// (specs 39) is offered only while that feature is on.
+export function capOn(s: { features?: Record<string, boolean> }, capability?: string): boolean {
+  return !capability || !!s.features?.[capability];
+}

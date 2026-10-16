@@ -67,6 +67,9 @@ type EditorState struct {
 	DesignToken    string                      `json:"design_token"`
 	CanEditCode    bool                        `json:"can_edit_code"`
 	Locales        []string                    `json:"locales"` // storefront languages the theme has
+	// Features: store features on/off (specs 39); sections, blocks and
+	// settings groups tagged with a capability that's off are hidden.
+	Features map[string]bool `json:"features"`
 }
 
 type draftRow struct {
@@ -207,6 +210,14 @@ func (s *Service) State(ctx context.Context, id uuid.UUID, template string) (Edi
 			}
 		}
 		out.CanEditCode = authz.Require(ctx, authz.ThemesEditCode) == nil
+		out.Features = map[string]bool{}
+		if s.features != nil {
+			f, err := s.features(ctx, tx)
+			if err != nil {
+				return err
+			}
+			out.Features = f
+		}
 		return nil
 	})
 	if err != nil {

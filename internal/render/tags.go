@@ -228,6 +228,9 @@ func addTags(e *liquid.Engine) {
 				bd = themepkg.BlockData{Type: typ}
 			}
 			bd.Type = typ
+			if !st.blockAllowed(nil, typ) {
+				return "", nil
+			}
 			var schema *themepkg.Schema
 			if parent.kind == "section" {
 				schema = nil

@@ -5,5 +5,5 @@
   <a class="link link--muted" href="https://wa.me/?text={{ product.title | append: ' ' | append: link | url_param_escape }}" target="_blank" rel="noopener">{% render 'icon', name: 'whatsapp' %} WhatsApp</a>
 </div>
 {% schema %}
-{ "name": "Share", "settings": [], "presets": [{ "name": "Share" }] }
+{ "capability": "whatsapp_share", "name": "Share", "settings": [], "presets": [{ "name": "Share" }] }
 {% endschema %}

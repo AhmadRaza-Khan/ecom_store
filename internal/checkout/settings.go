@@ -61,6 +61,12 @@ func (s *Service) settingsIn(ctx context.Context, tx db.TenantTx) (Settings, err
 	return st, nil
 }
 
+// Branding is the checkout look (logo, accent colour, corner radius) that
+// the platform's other buyer pages share (customer accounts).
+func (s *Service) Branding(ctx context.Context, tx db.TenantTx) (Settings, error) {
+	return s.settingsIn(ctx, tx)
+}
+
 func (s *Service) Settings(ctx context.Context) (Settings, error) {
 	if err := authz.Require(ctx, authz.SettingsCheckout); err != nil {
 		return Settings{}, err

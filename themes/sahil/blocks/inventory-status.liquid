@@ -10,5 +10,5 @@
   {%- endif -%}
 </p>
 {% schema %}
-{ "name": "Inventory status", "settings": [{ "type": "range", "id": "threshold", "label": "Low stock below", "min": 1, "max": 20, "step": 1, "default": 5 }], "presets": [{ "name": "Inventory status" }] }
+{ "capability": "stock_status", "name": "Inventory status", "settings": [{ "type": "range", "id": "threshold", "label": "Low stock below", "min": 1, "max": 20, "step": 1, "default": 5 }], "presets": [{ "name": "Inventory status" }] }
 {% endschema %}

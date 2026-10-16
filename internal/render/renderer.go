@@ -64,6 +64,7 @@ type Renderer struct {
 	search    *search.Service
 	rc        redis.Cmdable
 	gates     gates
+	features  FeatureSource
 	cache     themeCache
 	log       *slog.Logger
 }
@@ -642,6 +643,7 @@ func (st *state) finishGlobals() {
 		}
 	}
 	g["cart"] = st.cartObj()
+	g["features"] = st.featuresObj()
 	g["customer"] = st.customerObj()
 	g["theme"] = map[string]any{"id": st.c.id.String(), "name": st.c.name, "role": st.role}
 	g["template"] = newObj("template", st.templateName, map[string]any{"name": st.templateName, "suffix": nilIfEmpty(st.templateSuffix),
@@ -723,6 +725,9 @@ func (st *state) cartObj() *Obj {
 		return data
 	}
 	return &Obj{kind: "cart", fields: map[string]any{}, str: "", lazy: func(k string) (any, bool) {
+		if k == "free_shipping_threshold" {
+			return st.freeShippingThreshold(), true
+		}
 		v, ok := load()[k]
 		return v, ok
 	}}

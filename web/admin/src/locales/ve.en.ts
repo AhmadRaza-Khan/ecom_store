@@ -32,6 +32,7 @@ const veEn = {
   "ve.liquid_template_note": "This template is a Liquid file, so it has no sections to arrange. Preview it here or change it in the code editor.",
   "ve.settings_panel": "Settings",
   "ve.no_settings": "No settings here.",
+  "ve.feature_off": "feature off",
   "ve.duplicate": "Duplicate",
   "ve.remove": "Remove",
   "ve.remove_static_title": "Remove this section?",

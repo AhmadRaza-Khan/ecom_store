@@ -61,6 +61,14 @@ type Service struct {
 	events outbox.Emitter
 	log    *slog.Logger
 	spec   func() any // Liquid reference for the code editor (internal/render)
+	// features: which store features are on (specs 39); the editor hides
+	// sections, blocks and settings of features that are off.
+	features func(ctx context.Context, tx db.TenantTx) (map[string]bool, error)
+}
+
+// SetFeatures connects store features to the editor.
+func (s *Service) SetFeatures(fn func(ctx context.Context, tx db.TenantTx) (map[string]bool, error)) {
+	s.features = fn
 }
 
 // SetLiquidSpec installs the code editor's Liquid reference (render imports

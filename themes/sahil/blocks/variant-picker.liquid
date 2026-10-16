@@ -6,7 +6,7 @@
     {%- assign is_color = false -%}
     {%- assign is_size = false -%}
     {%- assign oname = option.name | downcase -%}
-    {%- if oname contains 'color' or oname contains 'colour' or oname contains 'لون' -%}{%- assign is_color = true -%}{%- endif -%}
+    {%- if features.variants_display -%}{%- if oname contains 'color' or oname contains 'colour' or oname contains 'لون' -%}{%- assign is_color = true -%}{%- endif -%}{%- endif -%}
     {%- if oname contains 'size' or oname contains 'مقاس' -%}{%- assign is_size = true -%}{%- endif -%}
     <fieldset class="variant-picker__option">
       <legend><span>{{ option.name }}: <span class="variant-picker__value" data-selected-value>{{ option.selected_value }}</span></span>
@@ -27,8 +27,12 @@
             <input type="radio" id="{{ vid }}" name="options[{{ option.name }}]-{{ section.id }}" value="{{ value }}" data-option="{{ oi }}"{% if value.selected %} checked{% endif %}>
             <label for="{{ vid }}" class="pill{% unless value.available %} is-unavailable{% endunless %}" {% if is_color %}title="{{ value }}"{% endif %}>
               {%- if is_color -%}
-                {%- if value.swatch.color -%}{%- assign swatch = value.swatch.color -%}{%- else -%}{%- assign swatch = value | handle -%}{%- endif -%}
-                <span class="swatch" style="--swatch: {{ swatch }}"></span><span class="visually-hidden">{{ value }}</span>
+                {%- if value.swatch.image -%}
+                  <span class="swatch swatch--image">{{ value.swatch.image | image_url: width: 72 | image_tag: loading: 'lazy', alt: '' }}</span>
+                {%- else -%}
+                  {%- if value.swatch.color -%}{%- assign swatch = value.swatch.color -%}{%- else -%}{%- assign swatch = value | handle -%}{%- endif -%}
+                  <span class="swatch" style="--swatch: {{ swatch }}"></span>
+                {%- endif -%}<span class="visually-hidden">{{ value }}</span>
               {%- else -%}{{ value }}{%- endif -%}
             </label>
           {%- endfor -%}

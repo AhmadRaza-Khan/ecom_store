@@ -33,7 +33,7 @@
           <input type="hidden" name="quantity" value="1">
           <button type="submit" class="button button--secondary button--small">{{ 'products.product.add_to_cart' | t }}</button>
         </form>
-      {%- else -%}
+      {%- elsif features.quick_view -%}
         <button type="button" class="button button--secondary button--small card__quick" data-quick-view="{{ product.url }}">{{ 'products.product.choose_options' | t }}</button>
       {%- endif -%}
     {%- endif -%}

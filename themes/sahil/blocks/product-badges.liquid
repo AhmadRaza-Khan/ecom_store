@@ -1,5 +1,5 @@
 {%- assign product = closest.product | default: product -%}
 <div {{ block.shopify_attributes }}>{% render 'badges', product: product, show_cod: block.settings.cod %}</div>
 {% schema %}
-{ "name": "Badges", "settings": [{ "type": "checkbox", "id": "cod", "label": "Cash on delivery badge", "default": true }], "presets": [{ "name": "Badges" }] }
+{ "capability": "product_badges", "name": "Badges", "settings": [{ "type": "checkbox", "id": "cod", "label": "Cash on delivery badge", "default": true }], "presets": [{ "name": "Badges" }] }
 {% endschema %}

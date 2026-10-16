@@ -1,0 +1,57 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{.Title}} · {{.Store.Name}}</title>
+<link rel="preload" href="/checkout-assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/checkout-assets/checkout.css">
+<link rel="stylesheet" href="/account-assets/account.css?v={{.AssetVersion}}">
+<link rel="stylesheet" href="/account/brand.css">
+<script src="/account-assets/account.js?v={{.AssetVersion}}" defer></script>
+</head>
+{{end}}
+
+{{define "top"}}
+<header class="acct-top">
+  <div class="acct-wrap acct-top__row">
+    <a class="brand" href="{{.Href "/"}}">{{if .LogoURL}}<img src="{{.LogoURL}}" alt="{{.Store.Name}}">{{else}}<span>{{.Store.Name}}</span>{{end}}</a>
+    {{if .SignedIn}}
+    <nav class="acct-nav" aria-label="{{.T "nav.label"}}">
+      <a href="{{.Href "/account"}}"{{if eq .Active "orders"}} aria-current="page"{{end}}>{{.T "nav.orders"}}</a>
+      {{range .Nav}}<a href="{{$.Href .Href}}"{{if eq $.Active .Href}} aria-current="page"{{end}}>{{$.T .Label}}</a>{{end}}
+      <a href="{{.Href "/account/profile"}}"{{if eq .Active "profile"}} aria-current="page"{{end}}>{{.T "nav.profile"}}</a>
+      <a href="{{.Href "/account/addresses"}}"{{if eq .Active "addresses"}} aria-current="page"{{end}}>{{.T "nav.addresses"}}</a>
+      <a href="{{.Href "/account/logout"}}" class="acct-nav__out">{{.T "nav.sign_out"}}</a>
+    </nav>
+    {{else}}
+    <nav class="acct-nav"><a href="{{.Href "/"}}">{{.T "nav.shop"}}</a></nav>
+    {{end}}
+  </div>
+</header>
+{{end}}
+
+{{define "foot"}}
+<footer class="acct-foot acct-wrap">
+  <a href="{{.Href "/"}}">{{.T "nav.continue_shopping"}}</a>
+  {{if .Store.Name}}<span class="muted">© {{.Store.Name}}</span>{{end}}
+</footer>
+{{end}}
+
+{{define "notfound.html"}}{{template "head" .}}
+<body>{{template "top" .}}
+<main class="acct-wrap acct-main narrow-col">
+  <h1>{{.T "order.not_found"}}</h1>
+  <p class="muted">{{.T "order.not_found_body"}}</p>
+  <a class="secondary" href="{{.Href "/account"}}">{{.T "nav.orders"}}</a>
+</main>
+{{template "foot" .}}</body></html>{{end}}
+
+{{define "error.html"}}{{template "head" .}}
+<body>{{template "top" .}}
+<main class="acct-wrap acct-main narrow-col">
+  <h1>{{.T "error.title"}}</h1>
+  <p class="muted">{{.T "error.body"}}</p>
+</main>
+{{template "foot" .}}</body></html>{{end}}

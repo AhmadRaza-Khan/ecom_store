@@ -126,6 +126,9 @@ type BlockDef struct {
 	Name     string    `json:"name"`
 	Limit    int       `json:"limit"`
 	Settings []Setting `json:"settings"`
+	// Capability: the store feature this block belongs to (specs 39); it
+	// renders only while that feature is on.
+	Capability string `json:"capability,omitempty"`
 }
 
 type Preset struct {
@@ -148,6 +151,9 @@ type Schema struct {
 	DisabledOn map[string]any    `json:"disabled_on"`
 	Layout     *string           `json:"layout"` // custom pages: "theme" or false/none
 	SEO        map[string]string `json:"seo"`
+	// Capability: the store feature this section/block belongs to (specs
+	// 39); it renders only while that feature is on.
+	Capability string `json:"capability,omitempty"`
 }
 
 var settingTypes = map[string]bool{

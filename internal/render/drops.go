@@ -162,8 +162,17 @@ func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, option
 		for j, val := range op.Values {
 			vo := newObj("product_option_value", val, map[string]any{"name": val, "id": fmt.Sprintf("%s-%d-%d", p.ID, i, j),
 				"selected": val == selectedValue, "available": optionAvailable(variants, i+1, val)})
+			swatch := map[string]any{}
 			if j < len(op.Swatches) && op.Swatches[j] != nil {
-				vo.Set("swatch", map[string]any{"color": *op.Swatches[j]})
+				swatch["color"] = *op.Swatches[j]
+			}
+			if j < len(op.SwatchImages) && op.SwatchImages[j] != nil {
+				if img := l.imageObj(*op.SwatchImages[j], val, 0); img != nil {
+					swatch["image"] = img
+				}
+			}
+			if len(swatch) > 0 {
+				vo.Set("swatch", swatch)
 			}
 			vals = append(vals, vo)
 		}

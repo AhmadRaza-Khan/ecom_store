@@ -60,8 +60,14 @@
   },
   {
     "name": "Badges",
+    "capability": "product_badges",
     "settings": [
       { "type": "checkbox", "id": "show_sale_badge", "label": "Sale badge", "default": true },
+      { "type": "checkbox", "id": "show_new_badge", "label": "New badge", "default": true },
+      { "type": "range", "id": "new_badge_days", "label": "New for", "min": 3, "max": 90, "step": 1, "unit": "d", "default": 30 },
+      { "type": "checkbox", "id": "show_bestseller_badge", "label": "Bestseller badge", "default": true },
+      { "type": "checkbox", "id": "show_low_stock_badge", "label": "Low stock badge", "default": true },
+      { "type": "range", "id": "low_stock_threshold", "label": "Low stock at", "min": 1, "max": 20, "step": 1, "default": 5 },
       { "type": "checkbox", "id": "show_cod_badge", "label": "Cash on delivery badge", "default": true },
       { "type": "checkbox", "id": "show_sold_out_badge", "label": "Sold out badge", "default": true }
     ]
@@ -72,7 +78,8 @@
       { "type": "select", "id": "cart_type", "label": "Cart type", "default": "drawer",
         "options": [ { "value": "drawer", "label": "Drawer" }, { "value": "page", "label": "Page" } ] },
       { "type": "checkbox", "id": "cart_note", "label": "Order note", "default": true },
-      { "type": "number", "id": "free_shipping_threshold", "label": "Free shipping from (minor units, 0 = off)", "default": 0 }
+      { "type": "checkbox", "id": "show_free_shipping_bar", "label": "Free shipping progress bar", "default": true,
+        "info": "Shows how much more to spend for free shipping. The amount comes from Features > Discounts on the storefront, or your free shipping rate." }
     ]
   },
   {

@@ -329,3 +329,6 @@ func (s *Service) sfDataRequest(w http.ResponseWriter, r *http.Request) {
 	p, err := s.RequestMyData(r.Context(), sessionOf(r), in.Kind)
 	respond(w, r, http.StatusAccepted, p, err)
 }
+
+// ClearSessionCookie signs the browser out (hosted account pages).
+func ClearSessionCookie(w http.ResponseWriter) { clearCookie(w) }

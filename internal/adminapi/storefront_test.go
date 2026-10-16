@@ -37,6 +37,7 @@ func (e *env) storefront() *shopper {
 		slog.New(slog.NewTextHandler(&e.renderLog, nil)))
 	rd.SetContent(e.svc.Content)
 	rd.SetSearch(e.svc.Search)
+	rd.SetFeatures(e.svc.Features)
 	r := chi.NewRouter()
 	r.Use(render.LocaleMiddleware)
 	r.Group(func(r chi.Router) {

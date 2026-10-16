@@ -183,9 +183,10 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 		Position  int
 		Values    []string
 		Swatches  []*string
+		Images    []*uuid.UUID
 	}
 	rows, err = l.tx.Query(l.ctx, `SELECT o.product_id, o.name, o.position,
-		array_agg(ov.value ORDER BY ov.position), array_agg(ov.swatch_color ORDER BY ov.position)
+		array_agg(ov.value ORDER BY ov.position), array_agg(ov.swatch_color ORDER BY ov.position), array_agg(ov.swatch_asset_id ORDER BY ov.position)
 		FROM product_options o JOIN product_option_values ov ON ov.store_id = o.store_id AND ov.option_id = o.id
 		WHERE o.product_id = ANY($1) GROUP BY o.product_id, o.name, o.position ORDER BY o.position`, ids)
 	if err != nil {
@@ -193,7 +194,7 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 	}
 	opts, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (optRow, error) {
 		var o optRow
-		return o, r.Scan(&o.ProductID, &o.Name, &o.Position, &o.Values, &o.Swatches)
+		return o, r.Scan(&o.ProductID, &o.Name, &o.Position, &o.Values, &o.Swatches, &o.Images)
 	})
 	if err != nil {
 		return nil, err
@@ -238,7 +239,7 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 		vs, ms, os := byProduct(p.ID)
 		var options []productOption
 		for _, o := range os {
-			options = append(options, productOption{Name: o.Name, Position: o.Position, Values: slices.Clone(o.Values), Swatches: o.Swatches})
+			options = append(options, productOption{Name: o.Name, Position: o.Position, Values: slices.Clone(o.Values), Swatches: o.Swatches, SwatchImages: o.Images})
 		}
 		l.translateProduct(&p, options, vs, trs[p.ID.String()])
 		obj := l.productObj(p, vs, ms, options)
@@ -253,6 +254,8 @@ type productOption struct {
 	Position int
 	Values   []string
 	Swatches []*string
+	// SwatchImages: an image per value (fabric, pattern) for swatches.
+	SwatchImages []*uuid.UUID
 }
 
 func (l *loader) loadAssets(ids []uuid.UUID) error {

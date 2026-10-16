@@ -17,6 +17,7 @@ import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
 import couriersEn from "./couriers.en";
 import invoicesEn from "./invoices.en";
+import featuresEn from "./features.en";
 
 const en = {
   ...catalogEn,
@@ -29,6 +30,7 @@ const en = {
   ...paymentsEn,
   ...couriersEn,
   ...invoicesEn,
+  ...featuresEn,
   ...ordersEn,
   ...themesEn,
   ...contentEn,

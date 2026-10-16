@@ -84,7 +84,7 @@
     <form action="{{ routes.search_url }}" method="get" role="search" class="page-width search-modal__form">
       <label class="visually-hidden" for="HeaderSearch">{{ 'general.search.search' | t }}</label>
       {% render 'icon', name: 'search' %}
-      <input id="HeaderSearch" type="search" name="q" placeholder="{{ 'general.search.placeholder' | t }}" autocomplete="off" {% if settings.predictive_search %}data-predictive{% endif %}>
+      <input id="HeaderSearch" type="search" name="q" placeholder="{{ 'general.search.placeholder' | t }}" autocomplete="off" {% if settings.predictive_search and features.product_search %}data-predictive{% endif %}>
       <button type="button" class="icon-button" data-close-search aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
     </form>
     <div class="page-width" data-predictive-results></div>

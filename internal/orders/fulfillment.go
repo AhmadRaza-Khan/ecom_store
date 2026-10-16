@@ -339,10 +339,10 @@ func (s *Service) CourierUpdate(ctx context.Context, orderID, fulfillmentID uuid
 	})
 }
 
-// LoadSystem reads a whole order inside tx for platform jobs (invoices,
-// 15): every location, no staff member.
+// LoadSystem reads a whole order inside tx for the platform (invoices, the
+// buyer's order page): every location, no staff member.
 func (s *Service) LoadSystem(ctx context.Context, tx db.TenantTx, id uuid.UUID) (Order, error) {
-	ctx = authz.WithEffective(ctx, authz.Effective{StoreID: tx.StoreID(), Kind: "system", ActorName: "Invoices"})
+	ctx = authz.WithEffective(ctx, authz.Effective{StoreID: tx.StoreID(), Kind: "system", ActorName: "Sooquna"})
 	return s.load(ctx, tx, id, false)
 }
 

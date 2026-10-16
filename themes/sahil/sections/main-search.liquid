@@ -9,7 +9,7 @@
     </form>
     {%- if search.performed -%}
       {%- capture clear_url -%}{{ routes.search_url }}?q={{ search.terms | url_param_escape }}{%- endcapture -%}
-      {% render 'facets', results: search, clear_url: clear_url %}
+      {% if features.product_search %}{% render 'facets', results: search, clear_url: clear_url %}{% endif %}
       <div class="toolbar">
         <p class="toolbar__count">{{ 'general.search.results_with_count' | t: terms: search.terms, count: paginate.items }}</p>
         {%- if search.results_count > 0 -%}

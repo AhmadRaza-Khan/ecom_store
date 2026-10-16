@@ -34,6 +34,7 @@ const veAr: Record<keyof typeof veEn, string> = {
   "ve.liquid_template_note": "هذا القالب ملف Liquid، فلا أقسام فيه لترتيبها. عاينه هنا أو عدّله في محرّر الشيفرة.",
   "ve.settings_panel": "الإعدادات",
   "ve.no_settings": "لا توجد إعدادات هنا.",
+  "ve.feature_off": "الميزة متوقفة",
   "ve.duplicate": "نسخ",
   "ve.remove": "إزالة",
   "ve.remove_static_title": "إزالة هذا القسم؟",
