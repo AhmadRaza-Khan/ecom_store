@@ -1,0 +1,30 @@
+{%- comment -%}
+  Recently viewed (store feature "related_products"): the shopper's last
+  products, kept in their browser; the section re-renders itself with them.
+{%- endcomment -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <recently-viewed class="page-width" data-section="{{ section.id }}" data-limit="{{ section.settings.limit }}"{% if product %} data-current="{{ product.id }}"{% endif %}>
+    {%- if recently_viewed.size > 0 -%}
+      <div class="section__head"><h2 class="h2">{{ section.settings.heading }}</h2></div>
+      <ul class="grid grid--4 grid--scroll" role="list">
+        {%- for p in recently_viewed.products limit: section.settings.limit -%}
+          {%- unless product and p.id == product.id -%}<li>{% render 'product-card', product: p, sizes: '(min-width: 990px) 25vw, 50vw' %}</li>{%- endunless -%}
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </recently-viewed>
+</div>
+<script src="{{ 'recently-viewed.js' | asset_url }}" defer></script>
+{% schema %}
+{
+  "capability": "related_products",
+  "name": "Recently viewed",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Recently viewed" },
+    { "type": "range", "id": "limit", "label": "Products to show", "min": 2, "max": 12, "step": 1, "default": 4 },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Recently viewed" }]
+}
+{% endschema %}

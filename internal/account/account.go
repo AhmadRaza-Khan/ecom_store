@@ -251,7 +251,19 @@ func (p page) Href(path string) string { return p.Root + path }
 func (p page) Feature(key string) bool { return p.Features[key] }
 
 var funcs = template.FuncMap{
-	"date": func(t time.Time, lang string) string {
+	"date": func(v any, lang string) string {
+		var t time.Time
+		switch x := v.(type) {
+		case time.Time:
+			t = x
+		case *time.Time:
+			if x == nil {
+				return ""
+			}
+			t = *x
+		default:
+			return ""
+		}
 		if lang == "ar" {
 			return fmt.Sprintf("%d/%d/%d", t.Day(), int(t.Month()), t.Year())
 		}
@@ -361,3 +373,31 @@ func formatMoney(amount int64, currency string) string {
 	}
 	return sign + currency + " " + m.Decimal()
 }
+
+// Shell renders another module's page body inside the account frame
+// (header, navigation, branding, language). body must be trusted HTML the
+// caller rendered from an escaping template.
+func (s *Service) Shell(w http.ResponseWriter, r *http.Request, status int, title string, body template.HTML) {
+	p := s.basePage(r, "")
+	p.Title = title
+	p.Data = body
+	if status != 0 {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(status)
+	}
+	render(w, "shell.html", p)
+}
+
+// Lang is the buyer page language for r (path prefix, else the store's).
+func (s *Service) Lang(r *http.Request) string {
+	if l := i18n.PathLocale(r.Context()); l != "" {
+		return l
+	}
+	return i18n.Negotiate(strings.ToLower(current(r.Context()).PrimaryLocale), "")
+}
+
+// Session is the signed-in customer for r, if any.
+func (s *Service) Session(r *http.Request) (customers.Session, bool) { return s.session(r) }
+
+// PageHeaders wraps a feature's buyer pages with the account's headers.
+func PageHeaders(next http.Handler) http.Handler { return pageHeaders(next) }

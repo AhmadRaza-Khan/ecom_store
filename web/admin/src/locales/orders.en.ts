@@ -85,6 +85,7 @@ const ordersEn = {
   "ord.hold_released": "Fulfillment hold released",
   "ord.held": "Fulfillment put on hold",
   "ord.hold.awaiting_payment": "Awaiting payment",
+  "ord.hold.awaiting_confirmation": "Awaiting customer confirmation",
   "ord.hold.high_risk": "High risk of fraud",
   "ord.hold.incorrect_address": "Incorrect address",
   "ord.hold.inventory_out_of_stock": "Inventory out of stock",

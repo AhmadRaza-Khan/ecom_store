@@ -2,11 +2,13 @@ package render
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
 	"github.com/google/uuid"
 
+	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
@@ -191,7 +193,32 @@ func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, option
 			}
 			return nonNil(c), true
 		case "metafields":
-			return l.metafields("product", p.ID), true
+			mf := l.metafields("product", p.ID)
+			// Built-in reviews answer as review apps do on Shopify
+			// (reviews.rating / reviews.rating_count), so themes work as is.
+			if p.RatingCount > 0 && p.Rating != nil && l.st.featureOn(features.Reviews) {
+				mf["reviews"] = map[string]any{
+					"rating": newObj("metafield", fmt.Sprintf("%.1f", *p.Rating), map[string]any{"type": "rating", "key": "rating", "namespace": "reviews",
+						"value": map[string]any{"rating": *p.Rating, "scale_min": 1, "scale_max": 5}}),
+					"rating_count": newObj("metafield", strconv.Itoa(p.RatingCount), map[string]any{"type": "number_integer", "key": "rating_count",
+						"namespace": "reviews", "value": p.RatingCount}),
+				}
+			}
+			return mf, true
+		case "rating":
+			if p.Rating == nil || p.RatingCount == 0 || !l.st.featureOn(features.Reviews) {
+				return nil, true
+			}
+			return math.Round(*p.Rating*10) / 10, true
+		case "rating_count":
+			if !l.st.featureOn(features.Reviews) {
+				return 0, true
+			}
+			return p.RatingCount, true
+		case "bestseller":
+			return p.SalesRank != nil && l.st.featureOn(features.ProductBadges), true
+		case "reviews":
+			return l.st.reviewsObj(p.ID, p.RatingCount), true
 		}
 		return nil, false
 	}

@@ -4,10 +4,11 @@ import { useI18n } from "../../lib/i18n";
 import { useStore, useStoreQuery } from "../../lib/store";
 import { Badge, Card, Page, SettingCheck, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
+import { WhatsAppCard } from "./WhatsApp";
 import type { Key } from "../../locales/en";
 
-type Message = { id: string; type: string; recipient: string; subject: string; status: string; error?: string; created_at: string; sent_at?: string };
-const tone = (s: string) => (["sent", "delivered"].includes(s) ? "success" : ["bounced", "complained", "failed"].includes(s) ? "critical" : s === "suppressed" ? "warning" : "neutral") as "success";
+type Message = { id: string; type: string; channel: string; recipient: string; subject: string; status: string; error?: string; created_at: string; sent_at?: string };
+const tone = (s: string) => (["sent", "delivered", "read"].includes(s) ? "success" : ["bounced", "complained", "failed"].includes(s) ? "critical" : s === "suppressed" ? "warning" : "neutral") as "success";
 
 export function NotificationSettings() {
   const { t, date } = useI18n();
@@ -39,6 +40,7 @@ export function NotificationSettings() {
           </SettingRows>
         )}
       </Card>
+      <WhatsAppCard />
       <Card title={t("notif.log")}>
         {log.isPending ? <Skeleton /> : log.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("common.none")}</p> : (
           <div className="-mx-4 overflow-x-auto">
@@ -46,7 +48,7 @@ export function NotificationSettings() {
               <tbody className="divide-y divide-stone-100">
                 {log.data?.data.map((m) => (
                   <tr key={m.id}>
-                    <td className="px-4 py-2"><div className="font-medium">{m.subject}</div><div className="text-xs text-stone-500" dir="ltr">{m.recipient}</div></td>
+                    <td className="px-4 py-2"><div className="font-medium">{m.subject || t(`wa.type.${m.type}` as Key)}</div><div className="text-xs text-stone-500" dir="ltr">{m.channel === "whatsapp" ? "WhatsApp · " : ""}{m.recipient}</div></td>
                     <td className="px-4 py-2"><Badge tone={tone(m.status)}>{t(`notif.status.${m.status}` as Key)}</Badge></td>
                     <td className="whitespace-nowrap px-4 py-2 text-xs text-stone-500">{date(m.created_at, { dateStyle: "medium", timeStyle: "short" })}</td>
                   </tr>

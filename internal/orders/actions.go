@@ -183,9 +183,9 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, in CancelInput) (Ord
 			Metadata: map[string]any{"reason": in.Reason, "refund": in.Refund, "restock": in.Restock}}); err != nil {
 			return err
 		}
-		if in.NotifyCustomer && o.Email != "" {
-			if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_cancelled", To: o.Email, Name: buyerName(o), Locale: o.Locale,
-				EventID: "order_cancelled:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: o.StatusURL,
+		if in.NotifyCustomer {
+			if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_cancelled", To: o.Email, Phone: buyerPhone(o), Name: buyerName(o), Locale: o.Locale,
+				EventID: "order_cancelled:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: o.StatusURL, ButtonPath: "orders/" + o.Token,
 				Vars: map[string]string{"order": o.Name}}); err != nil {
 				return err
 			}
@@ -269,6 +269,21 @@ func liveItems(ctx context.Context, tx db.TenantTx, lines []inventory.Line) ([]i
 		}
 	}
 	return out, rows.Err()
+}
+
+// buyerPhone is where WhatsApp updates go: the order's phone, else the
+// shipping or billing phone.
+func buyerPhone(o *Order) string {
+	if o.Phone != "" {
+		return o.Phone
+	}
+	for _, raw := range []json.RawMessage{o.ShippingAddress, o.BillingAddress} {
+		var a address.Address
+		if len(raw) > 0 && json.Unmarshal(raw, &a) == nil && a.Phone != "" {
+			return a.Phone
+		}
+	}
+	return ""
 }
 
 func buyerName(o *Order) string {

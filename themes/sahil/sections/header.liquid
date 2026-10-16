@@ -73,6 +73,11 @@
       {% render 'language-links', class: 'header__lang' %}
       <button type="button" class="icon-button" data-open-search aria-label="{{ 'general.search.search' | t }}">{% render 'icon', name: 'search' %}</button>
       <a href="{{ routes.account_url }}" class="icon-button header__account" aria-label="{{ 'customer.account.title' | t }}">{% render 'icon', name: 'account' %}</a>
+      {%- if features.wishlist and settings.wishlist_in_header -%}
+        <a href="{{ routes.root_url }}wishlist" class="icon-button header__wishlist" aria-label="{{ 'wishlist.title' | t }}">
+          {% render 'icon', name: 'heart' %}<span class="cart-count is-empty" data-wishlist-count></span>
+        </a>
+      {%- endif -%}
       <a href="{{ routes.cart_url }}" class="icon-button header__cart" data-cart-toggle aria-label="{{ 'sections.cart.title' | t }}">
         {% render 'icon', name: 'cart' %}
         <span class="cart-count{% if cart.item_count == 0 %} is-empty{% endif %}" data-cart-count>{{ cart.item_count }}</span>

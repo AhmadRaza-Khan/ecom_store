@@ -1,0 +1,18 @@
+{{define "lookup.html"}}{{template "head" .}}
+<body class="acct-auth">
+{{template "top" .}}
+<main class="acct-wrap acct-main">
+  <section class="auth-card card">
+    <h1>{{.T "lookup.title"}}</h1>
+    <p class="muted">{{.T "lookup.body"}}</p>
+    <form method="post" action="{{.Href "/orders/lookup"}}">
+      {{with .Data.Error}}<div class="error banner" role="alert">{{$.T .}}</div>{{end}}
+      <div class="field"><input id="order" name="order" value="{{.Data.Order}}" required placeholder=" " dir="ltr"><label for="order">{{.T "lookup.order"}}</label></div>
+      <div class="field"><input id="contact" name="contact" value="{{.Data.Contact}}" required placeholder=" " dir="ltr" autocomplete="email"><label for="contact">{{.T "lookup.contact"}}</label></div>
+      <button class="primary" type="submit">{{.T "lookup.submit"}}</button>
+    </form>
+    {{if not .SignedIn}}<p class="auth-alt small">{{.T "lookup.have_account"}} <a href="{{.Href "/account/login"}}">{{.T "login.sign_in"}}</a></p>{{end}}
+  </section>
+</main>
+{{template "foot" .}}
+</body></html>{{end}}

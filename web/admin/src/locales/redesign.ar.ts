@@ -12,6 +12,8 @@ const redesignAr: Record<keyof typeof redesignEn, string> = {
   "nav.stock_counts": "جرد المخزون",
   "nav.themes": "السمات",
   "nav.features": "الميزات",
+  "nav.returns": "المرتجعات",
+  "nav.reviews": "التقييمات",
   "nav.help": "المساعدة",
   "nav.collapse": "طي الشريط الجانبي",
   "nav.expand": "توسيع الشريط الجانبي",

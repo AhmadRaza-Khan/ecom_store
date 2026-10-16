@@ -25,6 +25,9 @@
   "customer": {
     "account": {
       "title": "Account"
+    },
+    "order": {
+      "track": "Track your order"
     }
   },
   "general": {
@@ -89,7 +92,8 @@
   "newsletter": {
     "button": "Subscribe",
     "label": "Email",
-    "success": "Thanks for subscribing!"
+    "success": "Thanks for subscribing!",
+    "your_code": "Your discount code:"
   },
   "products": {
     "product": {
@@ -217,6 +221,9 @@
     "404": {
       "title": "Page not found",
       "subtext": "The page you were looking for doesn’t exist or has moved."
+    },
+    "wishlist": {
+      "title": "Wishlist"
     }
   },
   "contact": {
@@ -260,5 +267,47 @@
     "vendor": "Brand",
     "tag": "Tags",
     "category": "Category"
+  },
+  "wishlist": {
+    "title": "Wishlist",
+    "add": "Save {{ title }} to your wishlist",
+    "remove": "Remove {{ title }} from your wishlist",
+    "save": "Save",
+    "empty": "Nothing saved yet. Tap the heart on any product to keep it here.",
+    "sign_in_hint_html": "<a href=\"{{ url }}\">Sign in</a> to keep your wishlist on all your devices."
+  },
+  "reviews": {
+    "stars_label": "Rated {{ rating }} out of 5",
+    "be_first": "Be the first to review",
+    "based_on": "Based on {{ count }} reviews",
+    "none": "No reviews yet.",
+    "write": "Write a review",
+    "sort": "Sort by",
+    "sort_newest": "Newest",
+    "sort_highest": "Highest rated",
+    "sort_lowest": "Lowest rated",
+    "sort_helpful": "Most helpful",
+    "verified": "Verified buyer",
+    "reply_from": "Reply from {{ store }}",
+    "helpful": "Helpful?",
+    "yes": "Yes",
+    "pages": "Review pages",
+    "your_rating": "Your rating",
+    "name": "Name",
+    "email": "Email",
+    "email_hint": "Not shown with your review.",
+    "title": "Title (optional)",
+    "body": "Review",
+    "submit": "Submit review",
+    "thanks": "Thank you! Your review is live.",
+    "thanks_pending": "Thank you! Your review will appear once it's approved."
+  },
+  "restock": {
+    "email": "Email",
+    "whatsapp": "WhatsApp",
+    "email_placeholder": "Your email",
+    "phone_placeholder": "WhatsApp number with country code",
+    "marketing": "Also send me news and offers",
+    "done": "Done! We'll let you know as soon as it's back."
   }
 }

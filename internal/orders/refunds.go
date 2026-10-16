@@ -350,14 +350,14 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 		Metadata: map[string]any{"refund_id": id, "amount": decimal(amount, o.Currency), "units": units, "restock": in.Restock}}); err != nil {
 		return err
 	}
-	if in.NotifyCustomer && amount > 0 && o.Email != "" {
+	if in.NotifyCustomer && amount > 0 {
 		sum := &notify.Summary{}
 		for _, cl := range c.lines {
 			sum.Lines = append(sum.Lines, notify.SummaryLine{Title: cl.line.Title, Detail: cl.line.VariantTitle, Quantity: int(cl.qty),
 				Amount: display(cl.subtotal, o.Currency), Image: cl.line.Image})
 		}
 		sum.Totals = append(sum.Totals, notify.SummaryTotal{Label: "Refund", Amount: display(amount, o.Currency), Strong: true})
-		if err := s.notify.Send(ctx, tx, notify.Email{Type: "refund_notification", To: o.Email, Name: buyerName(o), Locale: o.Locale,
+		if err := s.notify.Send(ctx, tx, notify.Email{Type: "refund_notification", To: o.Email, Phone: buyerPhone(o), ButtonPath: "orders/" + o.Token, Name: buyerName(o), Locale: o.Locale,
 			EventID: "refund_notification:" + id.String(), RelatedType: "order", RelatedID: o.ID.String(), Link: o.StatusURL, Summary: sum,
 			Vars: map[string]string{"order": o.Name, "amount": display(amount, o.Currency)}}); err != nil {
 			return err

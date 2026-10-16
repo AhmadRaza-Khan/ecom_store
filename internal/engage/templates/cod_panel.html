@@ -1,0 +1,16 @@
+{{define "cod_panel.html"}}{{$d := .Data}}
+{{if eq $d.Status "pending"}}
+<p>{{.T "cod.pending_body" "total" $d.Total}}</p>
+<div class="actions">
+  <form method="post" action="/apps/cod/{{$d.Token}}/confirm" data-panel-form>
+    <div class="error banner" data-error hidden role="alert"></div>
+    <button type="submit" class="primary">{{.T "cod.confirm"}}</button>
+  </form>
+  <form method="post" action="/apps/cod/{{$d.Token}}/decline" data-panel-form data-confirm="{{.T "cod.decline_confirm"}}">
+    <button type="submit" class="secondary">{{.T "cod.decline"}}</button>
+  </form>
+</div>
+{{else}}
+<p class="muted">{{.T "cod.confirmed_body"}}</p>
+{{end}}
+{{end}}

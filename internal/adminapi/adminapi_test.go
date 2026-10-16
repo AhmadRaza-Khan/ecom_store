@@ -35,6 +35,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/render"
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/testutil/pgtest"
@@ -121,13 +122,15 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()
 	svc.Catalog.Subscribe(bus, resolver)
 	svc.Customers.Subscribe(bus)
 	svc.Invoices.Subscribe(bus)
+	svc.Engage.Subscribe(bus)
+	render.Subscribe(bus, rc) // storefront page cache purge
 
 	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app), plat: plat}
 	// Every mutating route must write an audit row (or declare NoAudit).

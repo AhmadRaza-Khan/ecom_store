@@ -14,6 +14,7 @@ export const modules: NavModule[] = [
     { to: "/orders", label: "nav.orders", icon: "orders", perm: "orders.view", children: [
       { to: "/orders/manual", label: "nav.drafts", icon: "manualOrders", perm: "orders.view" },
       { to: "/orders/recovered", label: "nav.abandoned", icon: "recoveredCarts", perm: "orders.view" },
+      { to: "/orders/returns", label: "nav.returns", icon: "returns", perm: "orders.view" },
     ] },
     { to: "/products", label: "nav.catalog", icon: "catalog", perm: "products.view", children: [
       { to: "/products", label: "nav.products", icon: "catalog", perm: "products.view" },
@@ -36,6 +37,7 @@ export const modules: NavModule[] = [
   { id: "growth", label: "nav.module.growth", icon: "growth", items: [
     { to: "/marketing", label: "nav.marketing", icon: "campaigns", perm: "marketing.view", soon: true },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },
+    { to: "/reviews", label: "nav.reviews", icon: "reviews", perm: "products.view" },
   ] },
   { id: "storefront", label: "nav.module.storefront", icon: "storefront", items: [
     { to: "/storefront/themes", label: "nav.themes", icon: "themes", perm: "online_store.themes.view" },

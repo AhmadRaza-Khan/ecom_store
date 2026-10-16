@@ -47,7 +47,11 @@ func (e *env) storefront() *shopper {
 			})
 		})
 		r.Use(rd.PrimaryDomain)
+		e.svc.Customers.StorefrontRoutes(r, nil)
 		e.svc.Checkout.StorefrontRoutes(r)
+		e.svc.Invoices.StorefrontRoutes(r)
+		e.svc.Account.Routes(r)
+		e.svc.Engage.StorefrontRoutes(r)
 		rd.Routes(r)
 	})
 	// Mounted like cmd/storefront: chi then routes on its own path copy.

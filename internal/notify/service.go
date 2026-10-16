@@ -23,6 +23,7 @@ import (
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/notify/notifydb"
+	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/events"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
@@ -60,6 +61,13 @@ type Service struct {
 	authz    *authz.Service
 	stores   StoreDirectory
 	log      *slog.Logger
+
+	// WhatsApp (whatsapp.go)
+	keyring       crypto.Keyring
+	waGate        WhatsAppGate
+	storefrontURL func(handle string) string
+	apiURL        string
+	graph         string
 }
 
 func NewService(tdb *db.TenantDB, platform *pgxpool.Pool, jc *jobs.Client, rc redis.Cmdable, ids *identity.Service, az *authz.Service, log *slog.Logger) *Service {
@@ -81,6 +89,11 @@ type Email struct {
 	Vars        map[string]string // template placeholders
 	Link        string            // action button
 	Summary     *Summary          // order emails: items and totals
+	// Phone also sends the message on WhatsApp (when the store has its
+	// number connected and the template is approved). To may then be empty.
+	Phone string
+	// ButtonPath is the WhatsApp button's link on the store ("orders/<token>").
+	ButtonPath string
 }
 
 // Summary is the order table in buyer emails (confirmation, shipping, refund).
@@ -123,6 +136,12 @@ func (SendArgs) InsertOpts() river.InsertOpts {
 // Send logs and queues an email inside tx. It is idempotent per
 // (event, type, recipient) and respects the store's per-type switch.
 func (s *Service) Send(ctx context.Context, tx db.TenantTx, e Email) error {
+	if err := s.queueWhatsApp(ctx, tx, e); err != nil {
+		return err
+	}
+	if e.To == "" {
+		return nil
+	}
 	q := notifydb.New(tx)
 	enabled, err := q.NotificationEnabled(ctx, e.Type)
 	if err != nil {

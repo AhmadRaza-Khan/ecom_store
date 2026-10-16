@@ -203,9 +203,11 @@
       const idInput = this.info.querySelector('[data-variant-id]');
       if (!v) {
         add.forEach((b) => { b.disabled = true; b.textContent = strings.unavailable; });
+        document.dispatchEvent(new CustomEvent('variant:change', { detail: { variant: null } }));
         return;
       }
       if (idInput) idInput.value = v.id;
+      document.dispatchEvent(new CustomEvent('variant:change', { detail: { variant: v, productId: this.json.id } }));
       add.forEach((b) => { b.disabled = !v.available; b.textContent = v.available ? strings.addToCart : strings.soldOut; });
       this.info.querySelector('[data-buy-now]')?.toggleAttribute('hidden', !v.available);
       scope.querySelectorAll('[data-price]').forEach((el) => {
@@ -366,10 +368,27 @@
   customElements.define('slide-show', SlideShow);
 
   // Rotating announcements. In the theme editor the chosen announcement
-  // stays on screen until another one is chosen.
+  // stays on screen until another one is chosen. Outside it, each one shows
+  // only within its dates and countries; a closed bar stays closed.
+  let country = null;
+  const countryNeeded = () => document.querySelector('[data-rotate] [data-countries]:not([data-countries=""])');
+  const countryReady = countryNeeded()
+    ? fetch('/browsing_context_suggestions.json').then((r) => r.json()).then((d) => { country = d?.detected_values?.country?.handle || ''; }).catch(() => { country = ''; })
+    : Promise.resolve();
+  const inWindow = (el) => {
+    const now = Date.now();
+    const start = el.dataset.start ? Date.parse(el.dataset.start.replace(' ', 'T')) : NaN;
+    const end = el.dataset.end ? Date.parse(el.dataset.end.replace(' ', 'T')) : NaN;
+    if (!Number.isNaN(start) && now < start) return false;
+    if (!Number.isNaN(end) && now > end) return false;
+    const list = (el.dataset.countries || '').toUpperCase().split(/[\s,]+/).filter(Boolean);
+    return !list.length || (!!country && list.includes(country));
+  };
   const rotate = (track) => {
     if (track.rotator) return;
-    const items = [...track.children];
+    const design = track.dataset.design === 'true';
+    const all = [...track.children];
+    let items = all;
     let i = 0, timer = null;
     const show = (n) => {
       items[i]?.classList.remove('is-active');
@@ -380,9 +399,30 @@
       clearInterval(timer);
       if (items.length > 1) timer = setInterval(() => show(i + 1), Number(track.dataset.rotate || 5) * 1000);
     };
+    const filter = () => {
+      if (design) return;
+      all.forEach((el) => el.classList.remove('is-active'));
+      items = all.filter(inWindow);
+      i = 0;
+      items[0]?.classList.add('is-active');
+      const bar = track.closest('.announcement');
+      if (bar) bar.hidden = items.length === 0 || bar.dataset.dismissed === 'true';
+      play();
+    };
     track.rotator = { show: (el) => { clearInterval(timer); show(items.indexOf(el)); }, play };
-    play();
+    filter();
+    countryReady.then(filter);
   };
+  // Closing the bar: remembered for this set of messages.
+  document.querySelectorAll('.announcement[data-dismiss-key]').forEach((bar) => {
+    const key = 'sooquna:announcement:' + bar.dataset.dismissKey;
+    try { if (localStorage.getItem(key)) { bar.dataset.dismissed = 'true'; bar.hidden = true; } } catch { /* storage off */ }
+    bar.querySelector('[data-announcement-close]')?.addEventListener('click', () => {
+      bar.hidden = true;
+      try { localStorage.setItem(key, '1'); } catch { /* storage off */ }
+      setHeaderHeight?.();
+    });
+  });
   const rotateIn = (root) => root.querySelectorAll('[data-rotate]').forEach(rotate);
   rotateIn(document);
   document.addEventListener('shopify:section:load', (e) => rotateIn(e.target === document ? document : e.target));

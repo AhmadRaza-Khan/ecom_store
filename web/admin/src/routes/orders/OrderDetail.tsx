@@ -8,6 +8,7 @@ import { useStore } from "../../lib/store";
 import { addressBody, addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
 import { LabelModal, ShipmentPanel, useShipments, type Shipment } from "./ShippingLabel";
 import { OrderInvoicesCard } from "../settings/Invoices";
+import { CODBanner, GiftCard, ReturnsCard } from "./OrderFeatures";
 import { GATEWAYS, lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
@@ -98,6 +99,7 @@ export function OrderDetail() {
       </span>}>
       <p className="-mt-3 text-sm text-stone-600">{date(o.processed_at, { dateStyle: "long", timeStyle: "short" })} · {t(`ord.source.${o.source}` as Key)}</p>
       {cancelled && <Banner tone="warning">{t("ord.cancelled_banner", { reason: t(`ord.reason.${o.cancel_reason || "other"}` as Key) })}</Banner>}
+      <CODBanner o={o} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
           {open.map((f) => <OpenFulfillmentCard key={f.id} o={o} f={f} />)}
@@ -111,6 +113,7 @@ export function OrderDetail() {
             <Card title={t("ord.items_title")}><LineList o={o} rows={o.lines.map((l) => ({ line: l, qty: l.quantity }))} /></Card>
           )}
           <PaymentCard o={o} />
+          <ReturnsCard o={o} />
           <OrderInvoicesCard orderId={orderId} />
           <Timeline orderId={orderId} />
         </div>
@@ -118,6 +121,7 @@ export function OrderDetail() {
           <Card title={t("ord.notes")} actions={can("orders.edit") && <Button variant="plain" aria-label={t("common.edit")} onClick={() => setModal("note")}><Pencil className="size-4" /></Button>}>
             <p className={cx("whitespace-pre-wrap text-sm", !o.note && "text-stone-500")}>{o.note || t("ord.no_notes")}</p>
           </Card>
+          <GiftCard o={o} />
           <CustomerCard o={o} onEdit={(m) => setModal(m)} />
           <TagsCard o={o} />
           {Object.keys(o.attributes).length > 0 && (
@@ -638,6 +642,7 @@ th,td{text-align:start;padding:8px 0;border-bottom:1px solid #ddd;vertical-align
 <div class="g"><div><strong>${esc(t("ord.ship_to"))}</strong><br>${addr || esc(o.shipping_line?.title ?? "")}</div></div>
 <table><thead><tr><th>${esc(t("ord.col.items"))}</th><th class="q">${esc(t("ord.qty"))}</th></tr></thead><tbody>${rows}</tbody></table>
 ${o.note ? `<div class="n"><strong>${esc(t("ord.notes"))}</strong><br>${esc(o.note)}</div>` : ""}
+${o.gift ? `<div class="n"><strong>${esc(t("gift.title"))}</strong><br>${esc(o.gift_message || t("gift.no_message"))}</div>` : ""}
 </body></html>`);
   w.document.close();
   w.focus();

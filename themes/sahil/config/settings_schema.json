@@ -73,6 +73,31 @@
     ]
   },
   {
+    "name": "Wishlist",
+    "capability": "wishlist",
+    "settings": [
+      { "type": "checkbox", "id": "wishlist_on_cards", "label": "Heart on product cards", "default": true },
+      { "type": "checkbox", "id": "wishlist_in_header", "label": "Wishlist link in the header", "default": true },
+      { "type": "paragraph", "content": "Add the Wishlist button block to product pages in the Product information section." }
+    ]
+  },
+  {
+    "name": "Reviews",
+    "capability": "reviews",
+    "settings": [
+      { "type": "checkbox", "id": "card_show_rating", "label": "Star rating on product cards", "default": true },
+      { "type": "color", "id": "star_color", "label": "Star color", "default": "#F5A623" }
+    ]
+  },
+  {
+    "name": "Stock status",
+    "capability": "stock_status",
+    "settings": [
+      { "type": "checkbox", "id": "card_stock_status", "label": "Low stock and sold out on product cards", "default": false },
+      { "type": "paragraph", "content": "Product pages use the Inventory status block. Low stock starts at the number set under Badges." }
+    ]
+  },
+  {
     "name": "Cart",
     "settings": [
       { "type": "select", "id": "cart_type", "label": "Cart type", "default": "drawer",

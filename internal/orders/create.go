@@ -52,6 +52,8 @@ type newOrder struct {
 	Codes          []string
 	TaxLines       []tax.TaxLine
 	Note           string
+	Gift           bool
+	GiftMessage    string
 	Attributes     map[string]string
 	Tags           []string
 	MarketingEmail bool
@@ -90,7 +92,7 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 	o := newOrder{Token: co.Token, CheckoutID: &co.ID, Email: co.Email, Phone: co.Phone, Currency: co.Currency, Locale: co.Locale, Source: "web",
 		PaymentMethod: co.PaymentMethod, Subtotal: b.Subtotal, OrderDiscount: b.OrderDiscount, TotalDiscounts: b.DiscountTotal,
 		Shipping: b.ShippingTotal, Tax: b.Tax, TaxesIncluded: b.PricesIncludeTax, Tip: b.Tip, Fee: b.PaymentFee, Total: b.Total,
-		ShippingAddr: co.ShippingAddress, DiscountApps: b.Discounts, Codes: co.DiscountCodes, TaxLines: b.Taxes, Note: co.Note,
+		ShippingAddr: co.ShippingAddress, DiscountApps: b.Discounts, Codes: co.DiscountCodes, TaxLines: b.Taxes, Note: co.Note, Gift: co.Gift, GiftMessage: co.GiftMessage,
 		MarketingEmail: co.MarketingEmail, DeliveryMethod: "none"}
 	o.BillingAddr = co.BillingAddress
 	if co.BillingSame && co.DeliveryMethod == "shipping" {
@@ -375,6 +377,11 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 			return uuid.Nil, err
 		}
 	}
+	if o.Gift {
+		if _, err := tx.Exec(ctx, `UPDATE orders SET gift = true, gift_message = $2 WHERE id = $1`, id, o.GiftMessage); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	if err := audit.Write(ctx, tx, audit.Entry{Action: "order.created", ResourceType: "order", ResourceID: id.String(),
 		Metadata: map[string]any{"name": name, "source": o.Source, "total": decimal(o.Total, o.Currency)}}); err != nil {
 		return uuid.Nil, err
@@ -420,13 +427,19 @@ func summaryOf(o newOrder) *notify.Summary {
 }
 
 func (s *Service) notifyPlaced(ctx context.Context, tx db.TenantTx, id uuid.UUID, name string, o newOrder) error {
-	if o.Email != "" {
-		first := o.Buyer.FirstName
-		if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_confirmation", To: o.Email, Name: first, Locale: o.Locale,
-			EventID: "order_confirmation:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: s.statusURL(ctx, o.Token),
-			Vars: map[string]string{"order": name}, Summary: summaryOf(o)}); err != nil {
-			return err
-		}
+	phone := o.Phone
+	if phone == "" && o.ShippingAddr != nil {
+		phone = o.ShippingAddr.Phone
+	}
+	// Cash on delivery orders the customer must confirm get the
+	// confirmation request on WhatsApp instead (store feature, 39).
+	if o.PaymentMethod == "cod" && s.codConfirm != nil && s.codConfirm(ctx, tx) {
+		phone = ""
+	}
+	if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_confirmation", To: o.Email, Phone: phone, Name: o.Buyer.FirstName, Locale: o.Locale,
+		EventID: "order_confirmation:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: s.statusURL(ctx, o.Token),
+		ButtonPath: "orders/" + o.Token, Vars: map[string]string{"order": name, "total": display(o.Total, o.Currency)}, Summary: summaryOf(o)}); err != nil {
+		return err
 	}
 	return s.notify.Notify(ctx, tx, notify.AdminNotification{Type: "new_order", Title: "New order " + name,
 		Body: display(o.Total, o.Currency), Link: s.adminURL(ctx, "/orders/"+id.String()), Permission: "orders.view",

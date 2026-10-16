@@ -1,0 +1,31 @@
+{{define "review_page.html"}}{{$d := .Data}}
+<div class="acct-head"><div><h1>{{.T "review_page.title"}}</h1><p class="muted">{{.T "review_page.intro"}}</p></div></div>
+<ul class="review-list" role="list">
+{{range $i, $it := $d.Items}}
+  <li class="card review-item">
+    <div class="review-item__head">
+      <span class="thumb">{{if $it.Image}}<img src="{{$it.Image}}" alt="" loading="lazy">{{end}}</span>
+      <h2>{{$it.Title}}</h2>
+    </div>
+    {{if $it.Done}}<p class="notice">{{$.T "review_page.done"}}</p>{{else}}
+    <form method="post" action="/apps/reviews" data-panel-form data-numbers="rating" data-done="{{$.T "review_page.thanks"}}">
+      <div class="error banner" data-error hidden role="alert"></div>
+      <input type="hidden" name="product_id" value="{{$it.ProductID}}">
+      <input type="hidden" name="token" value="{{$d.Token}}">
+      <fieldset class="stars" aria-label="{{$.T "review.rating"}}">
+        {{range $s := seq 5}}<input type="radio" id="s{{$i}}-{{$s}}" name="rating" value="{{$s}}" required{{if eq $s 5}} checked{{end}}><label for="s{{$i}}-{{$s}}" title="{{$s}}">★</label>{{end}}
+      </fieldset>
+      <div class="field"><input name="name" id="n{{$i}}" required maxlength="80" placeholder=" "><label for="n{{$i}}">{{$.T "review.name"}}</label></div>
+      <div class="field"><input name="title" id="t{{$i}}" maxlength="150" placeholder=" "><label for="t{{$i}}">{{$.T "review.title"}}</label></div>
+      <div class="field"><textarea name="body" id="b{{$i}}" rows="4" maxlength="5000" placeholder=" "></textarea><label for="b{{$i}}">{{$.T "review.body"}}</label></div>
+      <button type="submit" class="primary">{{$.T "review.submit"}}</button>
+    </form>
+    {{end}}
+  </li>
+{{end}}
+</ul>
+{{end}}
+
+{{define "review_gone.html"}}
+<div class="narrow-col"><h1>{{.T "review_page.gone"}}</h1><p class="muted">{{.T "review_page.gone_body"}}</p></div>
+{{end}}

@@ -161,6 +161,12 @@
       queue({ payment_method: t.value });
     } else if (t.name === "note") {
       queue({ note: t.value }, 300);
+    } else if (t.name === "gift") {
+      const fields = $("[data-gift-fields]");
+      if (fields) fields.hidden = !t.checked;
+      queue({ gift: t.checked });
+    } else if (t.name === "gift_message") {
+      queue({ gift_message: t.value }, 300);
     }
   });
   document.addEventListener("click", (ev) => {

@@ -1,0 +1,34 @@
+{{define "orders.html"}}{{template "head" .}}
+<body>
+{{template "top" .}}
+<main class="acct-wrap acct-main">
+  <div class="acct-head">
+    <h1>{{.T "orders.title"}}</h1>
+    {{with .Customer}}<p class="muted">{{if .FirstName}}{{$.T "orders.hello" "name" .FirstName}}{{else}}{{with .Email}}{{.}}{{end}}{{end}}</p>{{end}}
+  </div>
+  {{if .Data}}
+  <ul class="order-list" role="list">
+    {{range .Data}}
+    <li>
+      <a class="order-row card" href="{{$.Href "/account/orders/"}}{{.ID}}">
+        <span class="thumb">{{if .Image}}<img src="{{.Image}}" alt="" loading="lazy">{{end}}</span>
+        <span class="order-row__main">
+          <span class="order-row__name">{{.Name}}</span>
+          <span class="muted small">{{date .Date $.Lang}} · {{$.T "orders.items" "count" .Items}}</span>
+        </span>
+        <span class="status status--{{.Status}}">{{$.T (printf "status.%s" .Status)}}</span>
+        <span class="order-row__total">{{.Total}}</span>
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <div class="empty card">
+    <h2>{{.T "orders.empty"}}</h2>
+    <p class="muted">{{.T "orders.empty_body"}}</p>
+    <a class="secondary" href="{{.Href "/collections/all"}}">{{.T "nav.continue_shopping"}}</a>
+  </div>
+  {{end}}
+</main>
+{{template "foot" .}}
+</body></html>{{end}}

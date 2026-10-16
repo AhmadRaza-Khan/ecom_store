@@ -103,6 +103,8 @@ func (r *Renderer) Routes(rt chi.Router) {
 	rt.Get("/search/suggest.json", r.limited(r.httpSuggest))
 	rt.Get("/search/suggest", r.limited(r.page("search", r.prepSuggest)))
 	rt.Get("/cart", r.page("cart", r.prepCart))
+	rt.Get("/wishlist", r.page("wishlist", r.prepWishlist))
+	rt.Get("/browsing_context_suggestions.json", r.httpBrowsingContext)
 	rt.Get("/custom/{name}", r.page("custom_page", r.prepCustomPage))
 	rt.Get("/recommendations/products", r.page("product", r.prepRecommendations))
 	rt.Get("/recommendations/products.json", r.httpRecommendationsJSON)
@@ -257,7 +259,7 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 }
 
 // noindexPages are never in search results (specs 17 §6).
-var noindexPages = map[string]bool{"search": true, "cart": true, "password": true, "404": true}
+var noindexPages = map[string]bool{"search": true, "cart": true, "password": true, "404": true, "wishlist": true}
 
 // write sends a page with the storefront's security and caching headers.
 func (r *Renderer) write(w http.ResponseWriter, sc tenancy.StoreContext, pageType string, status int, ctype string, body []byte, shared bool, cacheState string) {
@@ -644,6 +646,7 @@ func (st *state) finishGlobals() {
 	}
 	g["cart"] = st.cartObj()
 	g["features"] = st.featuresObj()
+	g["recently_viewed"] = st.recentlyViewedObj()
 	g["customer"] = st.customerObj()
 	g["theme"] = map[string]any{"id": st.c.id.String(), "name": st.c.name, "role": st.role}
 	g["template"] = newObj("template", st.templateName, map[string]any{"name": st.templateName, "suffix": nilIfEmpty(st.templateSuffix),

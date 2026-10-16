@@ -240,7 +240,7 @@ func (s *Service) Fulfil(ctx context.Context, orderID uuid.UUID, in FulfilInput)
 			Metadata: map[string]any{"fulfillment": name, "units": units}}); err != nil {
 			return err
 		}
-		if in.NotifyCustomer && o.Email != "" && f.DeliveryMethod != "pickup" {
+		if in.NotifyCustomer && f.DeliveryMethod != "pickup" {
 			typ := "shipping_confirmation"
 			if f.DeliveryMethod == "local_delivery" {
 				typ = "out_for_delivery"
@@ -249,9 +249,10 @@ func (s *Service) Fulfil(ctx context.Context, orderID uuid.UUID, in FulfilInput)
 			if link != "" {
 				linkTo = link
 			}
-			if err := s.notify.Send(ctx, tx, notify.Email{Type: typ, To: o.Email, Name: buyerName(o), Locale: o.Locale,
+			if err := s.notify.Send(ctx, tx, notify.Email{Type: typ, To: o.Email, Phone: buyerPhone(o), Name: buyerName(o), Locale: o.Locale,
 				EventID: typ + ":" + fid.String(), RelatedType: "order", RelatedID: orderID.String(), Link: linkTo, Summary: summary,
-				Vars: map[string]string{"order": o.Name, "carrier": company, "tracking": number}}); err != nil {
+				ButtonPath: "orders/" + o.Token,
+				Vars:       map[string]string{"order": o.Name, "carrier": company, "tracking": number}}); err != nil {
 				return err
 			}
 		}
@@ -289,9 +290,9 @@ func (s *Service) ReadyForPickup(ctx context.Context, orderID, foID uuid.UUID, n
 		if err := audit.Write(ctx, tx, audit.Entry{Action: "order.ready_for_pickup", ResourceType: "order", ResourceID: orderID.String()}); err != nil {
 			return err
 		}
-		if notifyCustomer && o.Email != "" {
-			if err := s.notify.Send(ctx, tx, notify.Email{Type: "ready_for_pickup", To: o.Email, Name: buyerName(o), Locale: o.Locale,
-				EventID: "ready_for_pickup:" + f.ID.String(), RelatedType: "order", RelatedID: orderID.String(), Link: o.StatusURL,
+		if notifyCustomer {
+			if err := s.notify.Send(ctx, tx, notify.Email{Type: "ready_for_pickup", To: o.Email, Phone: buyerPhone(o), Name: buyerName(o), Locale: o.Locale,
+				EventID: "ready_for_pickup:" + f.ID.String(), RelatedType: "order", RelatedID: orderID.String(), Link: o.StatusURL, ButtonPath: "orders/" + o.Token,
 				Vars: map[string]string{"order": o.Name, "location": where}}); err != nil {
 				return err
 			}
@@ -414,12 +415,12 @@ func (s *Service) updateFulfillment(ctx context.Context, tx db.TenantTx, o *Orde
 			Metadata: map[string]any{"fulfillment": f.Name, "shipment_status": status}}); err != nil {
 			return err
 		}
-		if email != "" && in.NotifyCustomer && o.Email != "" {
+		if email != "" && in.NotifyCustomer {
 			linkTo := o.StatusURL
 			if link != "" && email == "shipping_update" {
 				linkTo = link
 			}
-			if err := s.notify.Send(ctx, tx, notify.Email{Type: email, To: o.Email, Name: buyerName(o), Locale: o.Locale,
+			if err := s.notify.Send(ctx, tx, notify.Email{Type: email, To: o.Email, Phone: buyerPhone(o), ButtonPath: "orders/" + o.Token, Name: buyerName(o), Locale: o.Locale,
 				EventID: email + ":" + f.ID.String() + ":" + status + ":" + number, RelatedType: "order", RelatedID: orderID.String(), Link: linkTo,
 				Vars: map[string]string{"order": o.Name, "carrier": company, "tracking": number}}); err != nil {
 				return err
@@ -519,6 +520,53 @@ func (s *Service) CancelFulfillment(ctx context.Context, orderID, fulfillmentID 
 }
 
 var holdReasons = []string{"awaiting_payment", "high_risk", "incorrect_address", "inventory_out_of_stock", "other"}
+
+// HoldReasonAwaitingConfirmation: cash on delivery orders the customer
+// hasn't confirmed yet (store feature "cod_confirmation"). Set by the
+// platform, not offered to staff.
+const HoldReasonAwaitingConfirmation = "awaiting_confirmation"
+
+// HoldOpenIn puts every open fulfillment order on hold inside tx (store
+// features acting for the platform). It returns how many it held.
+func (s *Service) HoldOpenIn(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, reason, message string) (int, error) {
+	tag, err := tx.Exec(ctx, `UPDATE fulfillment_orders SET status = 'on_hold', hold_reason = $2 WHERE order_id = $1 AND status IN ('open', 'in_progress')`,
+		orderID, reason)
+	if err != nil || tag.RowsAffected() == 0 {
+		return 0, err
+	}
+	if err := refreshStatuses(ctx, tx, orderID); err != nil {
+		return 0, err
+	}
+	if err := event(ctx, tx, orderID, "hold", message, map[string]any{"reason": reason}); err != nil {
+		return 0, err
+	}
+	return int(tag.RowsAffected()), s.emit(ctx, tx, "order.updated", orderID)
+}
+
+// ReleaseHoldsIn lets fulfilment continue where the platform held it for
+// reason.
+func (s *Service) ReleaseHoldsIn(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, reason, message string) error {
+	tag, err := tx.Exec(ctx, `UPDATE fulfillment_orders f SET hold_reason = NULL, status = CASE
+		WHEN EXISTS (SELECT 1 FROM fulfillments x WHERE x.fulfillment_order_id = f.id AND x.status = 'success') THEN 'in_progress' ELSE 'open' END::fulfillment_order_status
+		WHERE f.order_id = $1 AND f.status = 'on_hold' AND f.hold_reason = $2`, orderID, reason)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() > 0 {
+		if err := refreshStatuses(ctx, tx, orderID); err != nil {
+			return err
+		}
+	}
+	if err := event(ctx, tx, orderID, "hold_released", message, map[string]any{"reason": reason}); err != nil {
+		return err
+	}
+	return s.emit(ctx, tx, "order.updated", orderID)
+}
+
+// TimelineIn adds an entry to the order's timeline inside tx.
+func (s *Service) TimelineIn(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, kind, message string, data map[string]any) error {
+	return event(ctx, tx, orderID, kind, message, data)
+}
 
 // Hold pauses fulfilment at a location (Shopify "Hold fulfillment").
 func (s *Service) Hold(ctx context.Context, orderID, foID uuid.UUID, reason, note string) (Order, error) {

@@ -97,6 +97,9 @@ first | First item of an array.
 floor | Rounds down.
 join | Joins array items with a separator. | tags | join: ', '
 json | Outputs a value as JSON.
+md5 | MD5 hash of a string (hex). | 'text'
+sha1 | SHA-1 hash of a string (hex). | 'text'
+sha256 | SHA-256 hash of a string (hex). | 'text'
 last | Last item of an array.
 lstrip | Removes leading whitespace.
 map | Takes one property from every item. | products | map: 'title'
@@ -231,7 +234,11 @@ collections | Collections it's in.
 metafields | Custom fields.
 published_at | Publish date.
 created_at | Created date.
-template_suffix | Alternate template.`)},
+template_suffix | Alternate template.
+rating | Average published review rating, 1 decimal (store feature "reviews"; nil without reviews).
+rating_count | Published reviews.
+reviews | Reviews: summary {average, count, histogram}, items, page, pages, sort (?reviews_page, ?reviews_sort).
+bestseller | True for the store's top sellers (store feature "product_badges").`)},
 		{Name: "variant", Summary: "A product variant.", Properties: props(`
 id | ID.
 title | Title.
@@ -389,6 +396,24 @@ filters | Filters.
 sort_by | Sort order.
 types | Resource types searched.`)},
 		{Name: "settings", Summary: "Theme settings (config/settings_schema.json)."},
+		{Name: "features", Summary: "Store features that are on: features.wishlist, features.reviews… (Features in admin). Sections, blocks and settings groups with \"capability\" in their schema render only while theirs is on.", Properties: props(`
+wishlist | Wishlist.
+reviews | Product reviews.
+back_in_stock | Back-in-stock alerts.
+back_in_stock_whatsapp | Back-in-stock alerts can go to WhatsApp.
+quick_view | Quick view.
+image_zoom | Image zoom.
+product_badges | Product badges.
+stock_status | Stock status.
+order_tracking | Order lookup (/orders/lookup).`)},
+		{Name: "wishlist", Summary: "The wishlist page (/wishlist).", Properties: props(`
+products | Saved products.
+count | How many.
+signed_in | The list is the customer's account list.
+api_url | JSON endpoint for the list.`)},
+		{Name: "recently_viewed", Summary: "Products the shopper viewed (from ?recent_ids=, sent by the recently-viewed section).", Properties: props(`
+products | Products.
+size | How many.`)},
 		{Name: "section", Summary: "The current section.", Properties: props(`
 id | Section ID.
 settings | Section settings (schema).

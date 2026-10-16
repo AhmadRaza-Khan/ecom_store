@@ -2,6 +2,13 @@ package render
 
 import (
 	"context"
+	"net/http"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/sooquna/sooquna/internal/customers"
 
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/platform/db"
@@ -64,12 +71,78 @@ func (st *state) blockAllowed(parent *themepkg.Schema, typ string) bool {
 func (st *state) featuresObj() *Obj {
 	o := newObj("features", "", map[string]any{})
 	o.lazy = func(k string) (any, bool) {
+		if k == "back_in_stock_whatsapp" {
+			// Alerts can go to WhatsApp: the feature allows it and the
+			// store has its number connected.
+			if !st.featureOn(features.BackInStock) || !st.features().Bool(features.BackInStock, "whatsapp") {
+				return false, true
+			}
+			var on bool
+			_ = st.tx.QueryRow(st.ctx, `SELECT EXISTS (SELECT 1 FROM whatsapp_settings WHERE enabled AND status = 'connected')`).Scan(&on)
+			return on, true
+		}
 		if _, ok := features.Lookup(k); !ok {
 			return nil, false
 		}
 		return st.featureOn(k), true
 	}
 	return o
+}
+
+// recentlyViewedObj is the recently_viewed global: the products a shopper
+// looked at, from ?recent_ids= (their browser keeps the list; the
+// recently-viewed section asks for itself with it).
+func (st *state) recentlyViewedObj() *Obj {
+	o := newObj("recently_viewed", "", map[string]any{})
+	o.lazy = func(k string) (any, bool) {
+		if k != "products" && k != "size" {
+			return nil, false
+		}
+		var ids []uuid.UUID
+		if st.featureOn(features.RelatedProducts) && st.features().Bool(features.RelatedProducts, "recently_viewed") {
+			for _, raw := range strings.Split(st.query("recent_ids"), ",") {
+				if id, err := uuid.Parse(strings.TrimSpace(raw)); err == nil && len(ids) < 12 {
+					ids = append(ids, id)
+				}
+			}
+		}
+		products := []any{}
+		if len(ids) > 0 {
+			ps, err := st.l.productsByIDs(ids)
+			if err != nil {
+				st.logErr("recently viewed", err)
+			}
+			byID := map[string]any{}
+			for _, p := range ps {
+				byID[p.Str("id")] = p
+			}
+			for _, id := range ids {
+				if p, ok := byID[id.String()]; ok {
+					products = append(products, p)
+				}
+			}
+		}
+		o.Set("products", products)
+		o.Set("size", len(products))
+		return o.fields[k], true
+	}
+	return o
+}
+
+// httpBrowsingContext answers /browsing_context_suggestions.json (as
+// Shopify): the visitor's country, for themes that target by country.
+func (r *Renderer) httpBrowsingContext(w http.ResponseWriter, req *http.Request) {
+	c := strings.ToUpper(req.Header.Get("CF-IPCountry"))
+	if len(c) != 2 || c == "XX" || c == "T1" {
+		c = ""
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Content-Type", "application/json")
+	if c == "" {
+		_, _ = w.Write([]byte(`{"detected_values":{}}`))
+		return
+	}
+	_, _ = w.Write([]byte(`{"detected_values":{"country":{"handle":"` + c + `","name":"` + c + `"}}}`))
 }
 
 // freeShippingThreshold is the cart total that ships free (minor units, 0:
@@ -94,4 +167,56 @@ func (st *state) freeShippingThreshold() int64 {
 		return 0
 	}
 	return *n
+}
+
+// prepWishlist is /wishlist (store feature "wishlist"): the signed-in
+// customer's saved products, or a guest's from ?ids= (the theme's script
+// asks for its browser list that way).
+func (r *Renderer) prepWishlist(st *state, w http.ResponseWriter) (int, error) {
+	if !st.featureOn(features.Wishlist) {
+		return r.prep404(st, w)
+	}
+	var ids []uuid.UUID
+	signedIn := false
+	if c, err := st.req.Cookie(customers.SessionCookie); err == nil && r.customers != nil {
+		if sess, err := r.customers.SessionFor(st.ctx, c.Value); err == nil {
+			signedIn = true
+			rows, err := st.tx.Query(st.ctx, `SELECT product_id FROM wishlist_items WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 500`, sess.CustomerID)
+			if err != nil {
+				return 0, err
+			}
+			ids, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			if err != nil {
+				return 0, err
+			}
+		}
+	}
+	if !signedIn {
+		for _, raw := range strings.Split(st.query("ids"), ",") {
+			if id, err := uuid.Parse(strings.TrimSpace(raw)); err == nil && len(ids) < 100 {
+				ids = append(ids, id)
+			}
+		}
+	}
+	products := []any{}
+	if len(ids) > 0 {
+		ps, err := st.l.productsByIDs(ids)
+		if err != nil {
+			return 0, err
+		}
+		// productsByIDs keeps only published ones; keep the saved order.
+		byID := map[string]any{}
+		for _, p := range ps {
+			byID[p.Str("id")] = p
+		}
+		for _, id := range ids {
+			if p, ok := byID[id.String()]; ok {
+				products = append(products, p)
+			}
+		}
+	}
+	st.globals["wishlist"] = map[string]any{"products": products, "count": len(products), "signed_in": signedIn,
+		"guest": st.features().Bool(features.Wishlist, "guest_wishlist"), "api_url": "/apps/wishlist"}
+	st.globals["page_title"] = st.translate("templates.wishlist.title", "Wishlist")
+	return 0, nil
 }

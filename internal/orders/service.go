@@ -58,6 +58,14 @@ type Service struct {
 	notify    *notify.Service
 	events    outbox.Emitter
 	log       *slog.Logger
+	// codConfirm: cash on delivery orders wait for the customer's
+	// confirmation (store feature "cod_confirmation", 39).
+	codConfirm func(ctx context.Context, tx db.TenantTx) bool
+}
+
+// SetCODConfirmation connects the COD confirmation feature.
+func (s *Service) SetCODConfirmation(fn func(ctx context.Context, tx db.TenantTx) bool) {
+	s.codConfirm = fn
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, jc *jobs.Client, cat *catalog.Service, inv *inventory.Service, cust *customers.Service,
@@ -105,12 +113,12 @@ func parseAmount(field, v, currency string) (int64, error) {
 	return m.Amount, nil
 }
 
-// statusURL is the buyer's order page (the checkout's thank-you page).
+// statusURL is the buyer's order status page (internal/account).
 func (s *Service) statusURL(ctx context.Context, token string) string {
 	if s.cfg.StorefrontURL == nil || token == "" {
 		return ""
 	}
-	return s.cfg.StorefrontURL(current(ctx).Handle) + "/checkouts/" + token + "/thank-you"
+	return s.cfg.StorefrontURL(current(ctx).Handle) + "/orders/" + token
 }
 
 // event adds a timeline entry by the request's actor (or the system).

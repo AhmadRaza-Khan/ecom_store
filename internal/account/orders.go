@@ -103,10 +103,10 @@ func (s *Service) httpOrders(w http.ResponseWriter, r *http.Request) {
 
 type lineView struct {
 	Title, Variant, Image, Total, URL string
-	Quantity, Refunded               int64
-	VariantID                        string
-	Discounted                       bool
-	OriginalTotal                    string
+	Quantity, Refunded                int64
+	VariantID                         string
+	Discounted                        bool
+	OriginalTotal                     string
 }
 
 type step struct {

@@ -1,6 +1,7 @@
 package notify
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -31,6 +32,17 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Get("/notifications/settings", authz.Decl{Permission: authz.SettingsNotifications}, s.httpSettings)
 	rt.Patch("/notifications/settings", authz.Decl{Permission: authz.SettingsNotifications}, s.httpUpdateSettings)
 	rt.Get("/messages", authz.Decl{Permission: authz.SettingsNotifications}, s.httpMessages)
+	s.whatsAppRoutes(rt)
+}
+
+func storeOf(ctx context.Context) uuid.UUID {
+	sc, _ := tenancy.FromContext(ctx)
+	return sc.ID
+}
+
+func currentHandle(ctx context.Context) string {
+	sc, _ := tenancy.FromContext(ctx)
+	return sc.Handle
 }
 
 func caller(r *http.Request) (authz.Effective, uuid.UUID) {
@@ -179,6 +191,7 @@ func (s *Service) httpUpdateSettings(w http.ResponseWriter, r *http.Request) {
 type messageView struct {
 	ID          uuid.UUID  `json:"id"`
 	Type        string     `json:"type"`
+	Channel     string     `json:"channel"`
 	Recipient   string     `json:"recipient"`
 	Subject     string     `json:"subject"`
 	Status      string     `json:"status"`
@@ -217,9 +230,13 @@ func (s *Service) httpMessages(w http.ResponseWriter, r *http.Request) {
 	for i, m := range rows {
 		rcpt := m.Recipient
 		if !pii {
-			rcpt = authz.MaskEmail(rcpt)
+			if m.Channel == "email" {
+				rcpt = authz.MaskEmail(rcpt)
+			} else {
+				rcpt = authz.MaskPhone(rcpt)
+			}
 		}
-		out[i] = messageView{ID: m.ID, Type: m.Type, Recipient: rcpt, Subject: m.Subject, Status: string(m.Status), Error: m.Error,
+		out[i] = messageView{ID: m.ID, Type: m.Type, Channel: m.Channel, Recipient: rcpt, Subject: m.Subject, Status: string(m.Status), Error: m.Error,
 			RelatedType: m.RelatedType, RelatedID: m.RelatedID, CreatedAt: m.CreatedAt, SentAt: m.SentAt}
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out})

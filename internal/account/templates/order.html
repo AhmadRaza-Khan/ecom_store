@@ -1,0 +1,92 @@
+{{define "order.html"}}{{template "head" .}}
+<body>
+{{template "top" .}}
+{{$o := .Data}}
+<main class="acct-wrap acct-main">
+  {{if $o.Owner}}<p class="crumb"><a href="{{.Href "/account"}}">← {{.T "nav.orders"}}</a></p>{{end}}
+  <div class="acct-head">
+    <div>
+      <h1>{{.T "order.title_name" "name" $o.Name}}</h1>
+      <p class="muted">{{.T "order.placed" "date" (date $o.Date .Lang)}}</p>
+    </div>
+    {{if $o.CanReorder}}<button type="button" class="secondary" data-reorder="{{$o.ReorderItemsJSON}}" data-cart="{{.Href "/cart"}}">{{.T "order.buy_again"}}</button>{{end}}
+  </div>
+
+  <div class="order-grid">
+    <div class="order-main">
+      <section class="card status-card status-card--{{$o.Status}}">
+        <h2>{{.T (printf "status.%s" $o.Status)}}</h2>
+        <p class="muted">{{.T (printf "status.%s_body" $o.Status)}}</p>
+        {{if $o.CancelReason}}<p class="muted small">{{.T "order.cancel_reason"}}: {{.T (printf "cancel.%s" $o.CancelReason)}}</p>{{end}}
+        <ol class="steps" role="list">
+          {{range $o.Steps}}<li class="{{if .Done}}done{{end}}"><span class="dot" aria-hidden="true"></span><span>{{$.T (printf "step.%s" .Key)}}</span>{{with .At}}<span class="muted small">{{date . $.Lang}}</span>{{end}}</li>{{end}}
+        </ol>
+      </section>
+
+      {{range $o.Panels}}
+      <section class="card panel{{if .Tone}} panel--{{.Tone}}{{end}}" data-panel="{{.Key}}">
+        <h2>{{.Title}}</h2>
+        {{.Body}}
+      </section>
+      {{end}}
+
+      {{range $o.Shipments}}
+      <section class="card">
+        <div class="block-head">
+          <h2>{{$.T "order.shipment" "name" .Name}}</h2>
+          <span class="status status--{{.Status}}">{{$.T (printf "shipment.%s" .Status)}}</span>
+        </div>
+        {{if .Number}}
+        <p class="tracking">{{if .Company}}{{.Company}} · {{end}}<span dir="ltr">{{.Number}}</span>
+          {{if .URL}}<a class="secondary small-btn" href="{{.URL}}" target="_blank" rel="noopener noreferrer">{{$.T "order.track"}}</a>{{end}}</p>
+        {{end}}
+        <ul class="lines" role="list">
+          {{range .Items}}<li class="line"><span class="thumb">{{if .Image}}<img src="{{.Image}}" alt="" loading="lazy">{{end}}<span class="qty">{{.Quantity}}</span></span>
+            <span class="info"><span class="name">{{.Title}}</span>{{if .Variant}}<span class="meta">{{.Variant}}</span>{{end}}</span></li>{{end}}
+        </ul>
+      </section>
+      {{end}}
+
+      <section class="card">
+        <h2>{{.T "order.details"}}</h2>
+        <div class="details">
+          <div><h3>{{.T "order.contact"}}</h3><p dir="ltr">{{if $o.Email}}{{$o.Email}}{{else}}{{$o.Phone}}{{end}}</p></div>
+          <div><h3>{{.T "order.payment"}}</h3><p>{{.T (printf "payment.%s" $o.FinancialStatus)}}{{if $o.Outstanding}}<br>{{.T "order.to_pay" "amount" $o.Outstanding}}{{end}}</p></div>
+          {{if $o.Shipping}}<div><h3>{{if eq $o.DeliveryMethod "pickup"}}{{.T "order.pickup"}}{{else}}{{.T "order.shipping_address"}}{{end}}</h3><p>{{range $o.Shipping}}{{.}}<br>{{end}}</p></div>{{end}}
+          {{if $o.Billing}}<div><h3>{{.T "order.billing_address"}}</h3><p>{{range $o.Billing}}{{.}}<br>{{end}}</p></div>{{end}}
+          {{if $o.DeliveryTitle}}<div><h3>{{.T "order.delivery"}}</h3><p>{{$o.DeliveryTitle}}</p></div>{{end}}
+        </div>
+      </section>
+
+      {{if $o.Invoices}}
+      <section class="card">
+        <h2>{{.T "order.invoices"}}</h2>
+        <ul class="invoice-links" role="list">
+          {{range $o.Invoices}}<li><a href="/checkouts/{{$o.Token}}/invoices/{{.ID}}" target="_blank" rel="noopener">{{if .CreditNote}}{{$.T "order.credit_note" "number" .Number}}{{else}}{{$.T "order.invoice" "number" .Number}}{{end}}</a></li>{{end}}
+        </ul>
+      </section>
+      {{end}}
+    </div>
+
+    <aside class="order-side card">
+      <h2>{{.T "order.summary"}}</h2>
+      <ul class="lines" role="list">
+        {{range $o.Lines}}
+        <li class="line">
+          <span class="thumb">{{if .Image}}<img src="{{.Image}}" alt="" loading="lazy">{{end}}<span class="qty">{{.Quantity}}</span></span>
+          <span class="info"><span class="name">{{.Title}}</span>{{if .Variant}}<span class="meta">{{.Variant}}</span>{{end}}
+            {{if .Refunded}}<span class="meta">{{$.T "order.refunded_qty" "count" .Refunded}}</span>{{end}}</span>
+          <span class="price">{{if .Discounted}}<s>{{.OriginalTotal}}</s>{{end}}{{.Total}}</span>
+        </li>
+        {{end}}
+      </ul>
+      <dl class="totals">
+        {{range $o.Totals}}<div{{if .Strong}} class="total"{{end}}><dt>{{$.T .Key}}</dt><dd>{{.Value}}</dd></div>{{end}}
+      </dl>
+    </aside>
+  </div>
+
+  <p class="muted small help">{{.T "order.help"}}</p>
+</main>
+{{template "foot" .}}
+</body></html>{{end}}

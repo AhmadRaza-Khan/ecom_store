@@ -58,7 +58,7 @@ type state struct {
 	themeStrings map[string]string
 	trPrefix     string // the section/block being rendered, for theme content translations
 
-	feat    *features.Set // the store's features (specs 39), loaded on first use
+	feat *features.Set // the store's features (specs 39), loaded on first use
 
 	depth       int
 	sections    int

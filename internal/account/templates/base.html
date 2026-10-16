@@ -55,3 +55,8 @@
   <p class="muted">{{.T "error.body"}}</p>
 </main>
 {{template "foot" .}}</body></html>{{end}}
+
+{{define "shell.html"}}{{template "head" .}}
+<body>{{template "top" .}}
+<main class="acct-wrap acct-main">{{.Data}}</main>
+{{template "foot" .}}</body></html>{{end}}

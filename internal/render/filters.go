@@ -1,6 +1,10 @@
 package render
 
 import (
+	"crypto/md5"
+	"crypto/sha1"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -591,6 +595,11 @@ func addFilters(e *liquid.Engine) {
 			if img := o.Get("featured_image"); img != nil {
 				data["image"] = st.imageURL(img, map[string]any{"width": 1200})
 			}
+			// Review stars in search results (store feature "reviews").
+			if r, ok := o.Get("rating").(float64); ok && r > 0 {
+				data["aggregateRating"] = map[string]any{"@type": "AggregateRating", "ratingValue": r, "reviewCount": o.Get("rating_count"),
+					"bestRating": 5, "worstRating": 1}
+			}
 		case "article":
 			data = map[string]any{"@context": "https://schema.org", "@type": "Article", "headline": o.Str("title")}
 		default:
@@ -601,6 +610,11 @@ func addFilters(e *liquid.Engine) {
 	})
 
 	// --- colors (hex in, hex/rgb out) ---
+	// --- hashes (Shopify's string filters) ---
+	reg("md5", func(v any) string { h := md5.Sum([]byte(str(v))); return hex.EncodeToString(h[:]) })   //nolint:gosec // not for security
+	reg("sha1", func(v any) string { h := sha1.Sum([]byte(str(v))); return hex.EncodeToString(h[:]) }) //nolint:gosec // not for security
+	reg("sha256", func(v any) string { h := sha256.Sum256([]byte(str(v))); return hex.EncodeToString(h[:]) })
+
 	reg("color_to_rgb", func(v any) string {
 		r, g, b, ok := parseColor(str(v))
 		if !ok {

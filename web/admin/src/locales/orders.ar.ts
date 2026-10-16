@@ -87,6 +87,7 @@ const ordersAr: Record<keyof typeof ordersEn, string> = {
   "ord.hold_released": "تم رفع تعليق التنفيذ",
   "ord.held": "تم تعليق التنفيذ",
   "ord.hold.awaiting_payment": "بانتظار الدفع",
+  "ord.hold.awaiting_confirmation": "بانتظار تأكيد العميل",
   "ord.hold.high_risk": "خطر احتيال مرتفع",
   "ord.hold.incorrect_address": "عنوان غير صحيح",
   "ord.hold.inventory_out_of_stock": "المخزون نافد",

@@ -3,6 +3,7 @@ package customers
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -11,6 +12,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/address"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/money"
 )
 
 // Self-service for a signed-in buyer (storefront /account). Every query is
@@ -192,11 +194,45 @@ func (s *Service) SetMyDefaultAddress(ctx context.Context, sess Session, address
 	})
 }
 
-// MyOrders lists the buyer's orders. Orders arrive with module 13; the
-// endpoint exists so themes can be built against it.
-func (s *Service) MyOrders(ctx context.Context, sess Session) ([]any, error) {
-	err := s.withSelf(ctx, sess, func(db.TenantTx, *customersdb.Queries, customersdb.Customer) error { return nil })
-	return []any{}, err
+// MyOrder is one of the buyer's orders (the account page renders more).
+type MyOrder struct {
+	ID                uuid.UUID `json:"id"`
+	Name              string    `json:"name"`
+	ProcessedAt       time.Time `json:"processed_at"`
+	Currency          string    `json:"currency"`
+	Total             string    `json:"total"`
+	FinancialStatus   string    `json:"financial_status"`
+	FulfillmentStatus string    `json:"fulfillment_status"`
+	Cancelled         bool      `json:"cancelled"`
+	StatusURL         string    `json:"status_url"`
+}
+
+// MyOrders lists the buyer's latest orders.
+func (s *Service) MyOrders(ctx context.Context, sess Session) ([]MyOrder, error) {
+	out := []MyOrder{}
+	err := s.withSelf(ctx, sess, func(tx db.TenantTx, _ *customersdb.Queries, c customersdb.Customer) error {
+		rows, err := tx.Query(ctx, `SELECT id, name, processed_at, currency, total, financial_status::text, fulfillment_status::text,
+			cancelled_at IS NOT NULL, token FROM orders WHERE customer_id = $1 ORDER BY processed_at DESC LIMIT 100`, c.ID)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var o MyOrder
+			var total int64
+			var token string
+			if err := rows.Scan(&o.ID, &o.Name, &o.ProcessedAt, &o.Currency, &total, &o.FinancialStatus, &o.FulfillmentStatus, &o.Cancelled, &token); err != nil {
+				return err
+			}
+			if m, err := money.New(total, o.Currency); err == nil {
+				o.Total = m.Decimal()
+			}
+			o.StatusURL = "/orders/" + token
+			out = append(out, o)
+		}
+		return rows.Err()
+	})
+	return out, err
 }
 
 // RequestMyData records a data export or erasure request for the store to

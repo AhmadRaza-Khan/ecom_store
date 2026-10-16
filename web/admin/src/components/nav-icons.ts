@@ -4,7 +4,7 @@
 import {
   Activity, ArrowLeftRight, Languages, SpellCheck, BadgePercent, Bell, Blocks, Boxes, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, CreditCard,
   FileText, Gift, Globe, HandCoins, Images, Landmark, LayoutDashboard, LayoutGrid, LifeBuoy, ListTree, MessageSquareText, Newspaper,
-  Package, PanelsTopLeft, Power, ReceiptText, Rocket, ScanSearch, ScrollText, Send, Settings2, Shapes, ShieldCheck, ShoppingBag, ShoppingCart, ToggleRight,
+  Package, PanelsTopLeft, Power, ReceiptText, Rocket, ScanSearch, ScrollText, Send, Settings2, Shapes, ShieldCheck, ShoppingBag, ShoppingCart, Star, ToggleRight, Undo2,
   SlidersHorizontal, Sparkles, Store, TicketPercent, Truck, UserCog, UserRound, UsersRound, Wallet, Warehouse, type LucideIcon,
 } from "lucide-react";
 
@@ -37,6 +37,8 @@ export const navIcons = {
   discounts: TicketPercent,
   themes: Store,
   features: ToggleRight,
+  reviews: Star,
+  returns: Undo2,
   pages: FileText,
   menus: ListTree,
   blog: Newspaper,

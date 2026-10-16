@@ -48,16 +48,22 @@ type productRow struct {
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
 	Tags        []string
+	// Store features (39): published review average and count; the
+	// bestseller rank (nil: not in the top sellers).
+	Rating      *float64
+	RatingCount int
+	SalesRank   *int
 }
 
 const productCols = `p.id, p.title, p.handle, p.body_html, p.product_type, p.vendor, p.template_suffix, p.seo_title, p.seo_description,
 	p.gift_card, p.published_at, p.created_at, p.updated_at,
-	coalesce((SELECT array_agg(t.tag ORDER BY t.tag) FROM product_tags t WHERE t.store_id = p.store_id AND t.product_id = p.id), '{}')`
+	coalesce((SELECT array_agg(t.tag ORDER BY t.tag) FROM product_tags t WHERE t.store_id = p.store_id AND t.product_id = p.id), '{}'),
+	p.rating::float8, p.rating_count, (SELECT r.rank FROM product_sales_ranks r WHERE r.store_id = p.store_id AND r.product_id = p.id)`
 
 func scanProduct(r pgx.Row) (productRow, error) {
 	var p productRow
 	err := r.Scan(&p.ID, &p.Title, &p.Handle, &p.Body, &p.Type, &p.Vendor, &p.Suffix, &p.SEOTitle, &p.SEODesc, &p.GiftCard,
-		&p.PublishedAt, &p.CreatedAt, &p.UpdatedAt, &p.Tags)
+		&p.PublishedAt, &p.CreatedAt, &p.UpdatedAt, &p.Tags, &p.Rating, &p.RatingCount, &p.SalesRank)
 	return p, err
 }
 

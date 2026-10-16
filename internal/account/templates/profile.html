@@ -1,0 +1,36 @@
+{{define "profile.html"}}{{template "head" .}}
+<body>
+{{template "top" .}}
+{{$c := .Customer}}
+<main class="acct-wrap acct-main">
+  <div class="acct-head"><h1>{{.T "profile.title"}}</h1></div>
+  <div class="two-col">
+    <section class="card">
+      <h2>{{.T "profile.details"}}</h2>
+      <form data-profile novalidate>
+        <div class="error banner" data-error hidden role="alert"></div>
+        <div class="notice" data-saved hidden>{{.T "profile.saved"}}</div>
+        <div class="row">
+          <div class="field"><input id="first_name" name="first_name" value="{{$c.FirstName}}" autocomplete="given-name" placeholder=" "><label for="first_name">{{.T "field.first_name"}}</label></div>
+          <div class="field"><input id="last_name" name="last_name" value="{{$c.LastName}}" autocomplete="family-name" placeholder=" "><label for="last_name">{{.T "field.last_name"}}</label></div>
+        </div>
+        <div class="field"><input id="email" value="{{with $c.Email}}{{.}}{{end}}" disabled placeholder=" " dir="ltr"><label for="email">{{.T "field.email"}}</label></div>
+        <div class="field"><input id="phone" name="phone" type="tel" value="{{with $c.Phone}}{{.}}{{end}}" autocomplete="tel" placeholder=" " dir="ltr"><label for="phone">{{.T "field.phone"}}</label></div>
+        <label class="check"><input type="checkbox" name="accepts_email_marketing"{{if $c.AcceptsEmailMarketing}} checked{{end}}> {{.T "profile.email_marketing"}}</label>
+        <label class="check"><input type="checkbox" name="accepts_sms_marketing"{{if $c.AcceptsSMSMarketing}} checked{{end}}> {{.T "profile.sms_marketing"}}</label>
+        <button class="primary" type="submit">{{.T "profile.save"}}</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>{{.T "profile.privacy"}}</h2>
+      <p class="muted">{{.T "profile.privacy_body"}}</p>
+      <div class="notice" data-requested hidden>{{.T "profile.requested"}}</div>
+      <div class="stack">
+        <button type="button" class="secondary" data-data-request="export">{{.T "profile.export"}}</button>
+        <button type="button" class="secondary danger" data-data-request="erase" data-confirm="{{.T "profile.erase_confirm"}}">{{.T "profile.erase"}}</button>
+      </div>
+    </section>
+  </div>
+</main>
+{{template "foot" .}}
+</body></html>{{end}}

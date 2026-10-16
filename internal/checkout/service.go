@@ -55,6 +55,21 @@ type Service struct {
 	payments Payments
 	orders   Orders
 	invoices func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
+	// gift: whether the store takes gift messages, and the longest one
+	// (store feature "gift_message", 39).
+	gift func(ctx context.Context, tx db.TenantTx) (bool, int)
+}
+
+// SetGiftMessages connects the gift message feature.
+func (s *Service) SetGiftMessages(fn func(ctx context.Context, tx db.TenantTx) (bool, int)) {
+	s.gift = fn
+}
+
+func (s *Service) giftMessages(ctx context.Context, tx db.TenantTx) (bool, int) {
+	if s.gift == nil {
+		return false, 0
+	}
+	return s.gift(ctx, tx)
 }
 
 // InvoiceLink is an order's invoice or credit note on the thank-you page (15).

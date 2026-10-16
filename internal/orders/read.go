@@ -157,41 +157,46 @@ type Transaction struct {
 
 type Order struct {
 	Summary
-	Token                string             `json:"token"`
-	StatusURL            string             `json:"status_url"`
-	Locale               string             `json:"locale"`
-	Subtotal             string             `json:"subtotal"`
-	OrderDiscount        string             `json:"order_discount"`
-	TotalDiscounts       string             `json:"total_discounts"`
-	TotalShipping        string             `json:"total_shipping"`
-	TotalTax             string             `json:"total_tax"`
-	TaxesIncluded        bool               `json:"taxes_included"`
-	Tip                  string             `json:"tip"`
-	PaymentFee           string             `json:"payment_fee"`
-	TotalReceived        string             `json:"total_received"`
-	TotalRefunded        string             `json:"total_refunded"`
-	NetPayment           string             `json:"net_payment"`
-	ShippingAddress      json.RawMessage    `json:"shipping_address"`
-	BillingAddress       json.RawMessage    `json:"billing_address"`
-	ShippingLine         json.RawMessage    `json:"shipping_line"`
-	DiscountApplications json.RawMessage    `json:"discount_applications"`
-	DiscountCodes        []string           `json:"discount_codes"`
-	TaxLines             json.RawMessage    `json:"tax_lines"`
-	Note                 string             `json:"note"`
-	Attributes           map[string]string  `json:"attributes"`
-	MarketingEmail       bool               `json:"buyer_accepts_marketing"`
-	CancelReason         string             `json:"cancel_reason"`
-	ClosedAt             *time.Time         `json:"closed_at"`
-	CheckoutID           *uuid.UUID         `json:"checkout_id"`
-	DraftOrderID         *uuid.UUID         `json:"draft_order_id"`
-	Lines                []Line             `json:"lines"`
-	FulfillmentOrders    []FulfillmentOrder `json:"fulfillment_orders"`
-	Fulfillments         []Fulfillment      `json:"fulfillments"`
-	Refunds              []Refund           `json:"refunds"`
-	Transactions         []Transaction      `json:"transactions"`
-	Version              int                `json:"version"`
-	CreatedAt            time.Time          `json:"created_at"`
-	UpdatedAt            time.Time          `json:"updated_at"`
+	Token                string          `json:"token"`
+	StatusURL            string          `json:"status_url"`
+	Locale               string          `json:"locale"`
+	Subtotal             string          `json:"subtotal"`
+	OrderDiscount        string          `json:"order_discount"`
+	TotalDiscounts       string          `json:"total_discounts"`
+	TotalShipping        string          `json:"total_shipping"`
+	TotalTax             string          `json:"total_tax"`
+	TaxesIncluded        bool            `json:"taxes_included"`
+	Tip                  string          `json:"tip"`
+	PaymentFee           string          `json:"payment_fee"`
+	TotalReceived        string          `json:"total_received"`
+	TotalRefunded        string          `json:"total_refunded"`
+	NetPayment           string          `json:"net_payment"`
+	ShippingAddress      json.RawMessage `json:"shipping_address"`
+	BillingAddress       json.RawMessage `json:"billing_address"`
+	ShippingLine         json.RawMessage `json:"shipping_line"`
+	DiscountApplications json.RawMessage `json:"discount_applications"`
+	DiscountCodes        []string        `json:"discount_codes"`
+	TaxLines             json.RawMessage `json:"tax_lines"`
+	Note                 string          `json:"note"`
+	Gift                 bool            `json:"gift"`
+	GiftMessage          string          `json:"gift_message"`
+	// CODStatus: pending | confirmed | declined while the store asks
+	// customers to confirm cash on delivery orders (39); "" otherwise.
+	CODStatus         string             `json:"cod_status"`
+	Attributes        map[string]string  `json:"attributes"`
+	MarketingEmail    bool               `json:"buyer_accepts_marketing"`
+	CancelReason      string             `json:"cancel_reason"`
+	ClosedAt          *time.Time         `json:"closed_at"`
+	CheckoutID        *uuid.UUID         `json:"checkout_id"`
+	DraftOrderID      *uuid.UUID         `json:"draft_order_id"`
+	Lines             []Line             `json:"lines"`
+	FulfillmentOrders []FulfillmentOrder `json:"fulfillment_orders"`
+	Fulfillments      []Fulfillment      `json:"fulfillments"`
+	Refunds           []Refund           `json:"refunds"`
+	Transactions      []Transaction      `json:"transactions"`
+	Version           int                `json:"version"`
+	CreatedAt         time.Time          `json:"created_at"`
+	UpdatedAt         time.Time          `json:"updated_at"`
 
 	// raw amounts for the service
 	total, received, refunded, shippingAmt, subtotal, tax int64
@@ -576,7 +581,8 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, id uuid.UUID, lock b
 	}
 	o.Summary, o.customerID = sm, cust
 	cur := o.Currency
-	if err := tx.QueryRow(ctx, `SELECT total, total_received FROM orders WHERE id = $1`, id).Scan(&o.total, &o.received); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT total, total_received, gift, gift_message, coalesce(cod_status, '') FROM orders WHERE id = $1`, id).
+		Scan(&o.total, &o.received, &o.Gift, &o.GiftMessage, &o.CODStatus); err != nil {
 		return o, err
 	}
 	o.shippingAmt, o.subtotal, o.tax = ship, subtotal, taxAmt

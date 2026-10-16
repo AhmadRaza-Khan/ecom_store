@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -60,6 +62,8 @@ type Checkout struct {
 	Lines            []LineInput
 	Tip              int64
 	Note             string
+	Gift             bool
+	GiftMessage      string
 	PaymentMethod    string
 	CompletedOrderID *uuid.UUID
 	AbandonedAt      *time.Time
@@ -70,14 +74,14 @@ type Checkout struct {
 const checkoutCols = `id, token, cart_id, customer_id, status, currency, locale, coalesce(email, ''), coalesce(phone, ''), marketing_email,
 	marketing_sms, delivery_method, shipping_address, billing_same, billing_address, coalesce(shipping_handle, ''), shipping_line,
 	delivery_slot, pickup_location_id, discount_codes, line_items, tip, note, coalesce(payment_method, ''), completed_order_id,
-	abandoned_at, created_at, version`
+	abandoned_at, created_at, version, gift, gift_message`
 
 func scanCheckout(row pgx.Row) (*Checkout, error) {
 	var c Checkout
 	var ship, bill, line, slot, items []byte
 	err := row.Scan(&c.ID, &c.Token, &c.CartID, &c.CustomerID, &c.Status, &c.Currency, &c.Locale, &c.Email, &c.Phone, &c.MarketingEmail,
 		&c.MarketingSMS, &c.DeliveryMethod, &ship, &c.BillingSame, &bill, &c.ShippingHandle, &line, &slot, &c.PickupLocationID,
-		&c.DiscountCodes, &items, &c.Tip, &c.Note, &c.PaymentMethod, &c.CompletedOrderID, &c.AbandonedAt, &c.CreatedAt, &c.Version)
+		&c.DiscountCodes, &items, &c.Tip, &c.Note, &c.PaymentMethod, &c.CompletedOrderID, &c.AbandonedAt, &c.CreatedAt, &c.Version, &c.Gift, &c.GiftMessage)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -138,11 +142,11 @@ func saveCheckout(ctx context.Context, tx db.TenantTx, c *Checkout, b *Breakdown
 		delivery_method = $7, shipping_address = $8, billing_same = $9, billing_address = $10, shipping_handle = nullif($11, ''),
 		shipping_line = $12, delivery_slot = $13, pickup_location_id = $14, discount_codes = $15, line_items = $16, tip = $17, note = $18,
 		payment_method = nullif($19, ''), pricing = coalesce($20, pricing), subtotal = $21, discount_total = $22, shipping_total = $23,
-		tax_total = $24, total = $25, last_activity_at = now(), version = version + 1
+		tax_total = $24, total = $25, gift = $26, gift_message = $27, last_activity_at = now(), version = version + 1
 		WHERE id = $1`,
 		c.ID, c.CustomerID, email, ph, c.MarketingEmail, c.MarketingSMS, c.DeliveryMethod, jsonOrNil(c.ShippingAddress), c.BillingSame,
 		jsonOrNil(c.BillingAddress), c.ShippingHandle, jsonOrNil(c.ShippingLine), jsonOrNil(c.DeliverySlot), c.PickupLocationID,
-		c.DiscountCodes, items, c.Tip, c.Note, c.PaymentMethod, pricingJSON, sub, disc, ship, taxT, total)
+		c.DiscountCodes, items, c.Tip, c.Note, c.PaymentMethod, pricingJSON, sub, disc, ship, taxT, total, c.Gift, c.GiftMessage)
 	if err == nil {
 		c.Version++
 	}
@@ -280,9 +284,15 @@ type View struct {
 	PaymentMethod   string                     `json:"payment_method"`
 	TipPercent      []TipOption                `json:"tip_options"`
 	Note            string                     `json:"note"`
-	Settings        Settings                   `json:"settings"`
-	OrderID         *uuid.UUID                 `json:"order_id,omitempty"`
-	Blockers        []string                   `json:"blockers"` // what still stops "Pay now"
+	Gift            bool                       `json:"gift"`
+	GiftMessage     string                     `json:"gift_message"`
+	// GiftMessages: the store offers gift messages (store feature); the
+	// longest message it takes.
+	GiftMessages   bool       `json:"gift_messages"`
+	GiftMessageMax int        `json:"gift_message_max"`
+	Settings       Settings   `json:"settings"`
+	OrderID        *uuid.UUID `json:"order_id,omitempty"`
+	Blockers       []string   `json:"blockers"` // what still stops "Pay now"
 }
 
 type TipOption struct {
@@ -301,10 +311,11 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 		MarketingEmail: c.MarketingEmail, MarketingSMS: c.MarketingSMS, SignedIn: c.CustomerID != nil, DeliveryMethod: c.DeliveryMethod,
 		ShippingAddress: c.ShippingAddress, BillingSame: c.BillingSame, BillingAddress: c.BillingAddress, ShippingOptions: []OptionView{},
 		PickupOptions: []OptionView{}, Slots: []shipping.DayAvailability{}, DeliverySlot: c.DeliverySlot, DiscountCodes: c.DiscountCodes,
-		PaymentMethod: c.PaymentMethod, Note: c.Note, Settings: st, OrderID: c.CompletedOrderID, Blockers: []string{}, PaymentMethods: []PaymentMethod{}}
+		PaymentMethod: c.PaymentMethod, Note: c.Note, Gift: c.Gift, GiftMessage: c.GiftMessage, Settings: st, OrderID: c.CompletedOrderID, Blockers: []string{}, PaymentMethods: []PaymentMethod{}}
 	if v.DiscountCodes == nil {
 		v.DiscountCodes = []string{}
 	}
+	v.GiftMessages, v.GiftMessageMax = s.giftMessages(ctx, tx)
 	taxExempt := false
 	if c.CustomerID != nil {
 		if cust, err := s.customers.CheckoutCustomerIn(ctx, tx, *c.CustomerID); err == nil && cust != nil {
@@ -490,6 +501,8 @@ type UpdateCheckout struct {
 	TipPercent      *int32           `json:"tip_percent"`
 	Tip             *string          `json:"tip"` // custom amount
 	Note            *string          `json:"note"`
+	Gift            *bool            `json:"gift"`
+	GiftMessage     *string          `json:"gift_message"`
 	PaymentMethod   *string          `json:"payment_method"`
 }
 
@@ -565,6 +578,24 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 		}
 		if in.Note != nil {
 			c.Note = truncate(*in.Note, 5000)
+		}
+		if in.Gift != nil || in.GiftMessage != nil {
+			on, limit := s.giftMessages(ctx, tx)
+			if !on {
+				return fieldErr("gift_message", "unavailable", "This store doesn't take gift messages.")
+			}
+			if in.Gift != nil {
+				c.Gift = *in.Gift
+			}
+			if in.GiftMessage != nil {
+				if utf8.RuneCountInString(strings.TrimSpace(*in.GiftMessage)) > limit {
+					return fieldErr("gift_message", "too_long", fmt.Sprintf("Keep the gift message under %d characters.", limit))
+				}
+				c.GiftMessage = strings.TrimSpace(*in.GiftMessage)
+			}
+			if !c.Gift {
+				c.GiftMessage = ""
+			}
 		}
 		if in.PaymentMethod != nil {
 			c.PaymentMethod = *in.PaymentMethod

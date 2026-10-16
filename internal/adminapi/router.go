@@ -18,9 +18,10 @@ import (
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/engage"
+	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
-	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
@@ -65,6 +66,7 @@ type Deps struct {
 	Couriers     *couriers.Service
 	Invoices     *invoices.Service
 	Features     *features.Service
+	Engage       *engage.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -140,6 +142,9 @@ func authenticated(r chi.Router, d Deps) {
 		d.Localize.StoreRoutes(store)
 		if d.Features != nil {
 			d.Features.StoreRoutes(store)
+		}
+		if d.Engage != nil {
+			d.Engage.StoreRoutes(store)
 		}
 		// Later modules mount their store routes here.
 	})

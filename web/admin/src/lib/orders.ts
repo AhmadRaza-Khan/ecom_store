@@ -52,6 +52,7 @@ export type Order = OrderSummary & {
   shipping_address: Address | null; billing_address: Address | null; shipping_line: ShippingLine;
   discount_applications: { title: string; code?: string; amount: number; class: string }[]; discount_codes: string[];
   tax_lines: { title: string; rate_percent: string; amount: number }[]; note: string; attributes: Record<string, string>;
+  gift: boolean; gift_message: string; cod_status: "" | "pending" | "confirmed" | "declined";
   buyer_accepts_marketing: boolean; cancel_reason: string; closed_at: string | null; draft_order_id: string | null;
   lines: OrderLine[]; fulfillment_orders: FulfillmentOrder[]; fulfillments: Fulfillment[]; refunds: Refund[]; transactions: Transaction[];
   version: number; created_at: string; updated_at: string;

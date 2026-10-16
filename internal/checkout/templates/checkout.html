@@ -94,6 +94,17 @@
         </section>
         {{end}}
 
+        {{if .View.GiftMessages}}
+        <section class="block">
+          <label class="check"><input type="checkbox" name="gift" data-gift{{if .View.Gift}} checked{{end}}> {{.T "gift.toggle"}}</label>
+          <div data-gift-fields{{if not .View.Gift}} hidden{{end}}>
+            <div class="field"><textarea name="gift_message" id="gift_message" rows="3" placeholder=" " maxlength="{{.View.GiftMessageMax}}">{{.View.GiftMessage}}</textarea><label for="gift_message">{{.T "gift.message"}}</label></div>
+            <p class="hint">{{.T "gift.hint"}}</p>
+            <p class="error" data-error-for="gift_message" hidden></p>
+          </div>
+        </section>
+        {{end}}
+
         {{if .View.Settings.OrderNotes}}
         <section class="block">
           <div class="field"><textarea name="note" id="note" rows="2" placeholder=" " maxlength="5000">{{.View.Note}}</textarea><label for="note">{{.T "note.label"}}</label></div>

@@ -14,6 +14,7 @@
     {% render 'css-variables' %}
     {{ 'base.css' | asset_url | stylesheet_tag }}
     <script src="{{ 'theme.js' | asset_url }}" defer></script>
+    {%- if features.wishlist -%}<script src="{{ 'wishlist.js' | asset_url }}" defer data-signed-in="{% if customer %}true{% else %}false{% endif %}" data-login-url="{{ routes.account_login_url }}" id="WishlistScript"></script>{%- endif -%}
     <script>document.documentElement.classList.replace('no-js', 'js');</script>
     {{ content_for_header }}
   </head>
@@ -45,6 +46,9 @@
         "soldOut": {{ 'products.product.sold_out' | t | json }},
         "unavailable": {{ 'products.product.unavailable' | t | json }},
         "added": {{ 'products.product.added' | t | json }},
+        "restockDone": {{ 'restock.done' | t | json }},
+        "reviewThanks": {{ 'reviews.thanks' | t | json }},
+        "reviewPending": {{ 'reviews.thanks_pending' | t | json }},
         "error": {{ 'general.error' | t | json }},
         "currency": {{ shop.currency | json }},
         "rootUrl": {{ routes.root_url | json }}

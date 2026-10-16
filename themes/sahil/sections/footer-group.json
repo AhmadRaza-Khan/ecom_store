@@ -13,7 +13,8 @@
       "block_order": ["shop", "help", "contact", "news"],
       "settings": { "color_scheme": "2", "show_payment_icons": true, "show_powered_by": true }
     },
-    "whatsapp": { "type": "whatsapp-button", "settings": { "label": "Chat with us", "message": "Hello! I have a question", "position": "end" } }
+    "whatsapp": { "type": "whatsapp-button", "settings": { "label": "Chat with us", "message": "Hello! I have a question", "position": "end" } },
+    "popup": { "type": "newsletter-popup", "disabled": true, "settings": { "heading": "Get 10% off your first order", "delay": 8, "days": 14 } }
   },
-  "order": ["footer", "whatsapp"]
+  "order": ["footer", "whatsapp", "popup"]
 }

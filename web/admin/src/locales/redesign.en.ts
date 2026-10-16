@@ -11,6 +11,8 @@ const redesignEn = {
   "nav.stock_counts": "Stock counts",
   "nav.themes": "Themes",
   "nav.features": "Features",
+  "nav.returns": "Returns",
+  "nav.reviews": "Reviews",
   "nav.help": "Help",
   "nav.collapse": "Collapse sidebar",
   "nav.expand": "Expand sidebar",

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/sooquna/sooquna/internal/account"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
@@ -18,9 +19,10 @@ import (
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/engage"
+	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
-	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
@@ -32,6 +34,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/render"
 	"github.com/sooquna/sooquna/internal/search"
@@ -104,6 +107,8 @@ type Services struct {
 	Couriers  *couriers.Service
 	Invoices  *invoices.Service
 	Features  *features.Service
+	Account   *account.Service
+	Engage    *engage.Service
 	Themes    *theme.Service
 	Content   *content.Service
 	Domains   *domains.Service
@@ -165,6 +170,26 @@ func Build(c Config, d Deps) *Services {
 		set, err := feat.Enabled(ctx, tx)
 		return set.Keys(), err
 	})
+	n.SetWhatsApp(d.Keyring, func(ctx context.Context, tx db.TenantTx, typ string) bool {
+		set, err := feat.Enabled(ctx, tx)
+		if err != nil {
+			return false
+		}
+		switch typ {
+		case "cod_confirmation":
+			return set.On(features.CODConfirmation) && set.Bool(features.CODConfirmation, "whatsapp")
+		case "back_in_stock":
+			return set.On(features.BackInStock) && set.Bool(features.BackInStock, "whatsapp")
+		case "abandoned_checkout":
+			return set.On(features.AbandonedCart) && set.Bool(features.AbandonedCart, "whatsapp")
+		}
+		return set.On(features.OrderNotifications)
+	}, st.StorefrontURL, c.APIURL)
+	acct := account.NewService(account.Config{ClientIPSource: d.IPSource}, d.Tenant, cust, ord, co, feat, ratelimit.New(d.Cache), d.Log)
+	acct.SetInvoiceLinks(invs.CheckoutLinks)
+	eng := engage.NewService(engage.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, feat, n, ord, cust, acct,
+		d.Resolver, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	co.SetGiftMessages(eng.GiftMessages)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
 		mt = dl
@@ -173,5 +198,5 @@ func Build(c Config, d Deps) *Services {
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

@@ -22,10 +22,18 @@
     {%- endif -%}
     {% render 'badges', product: product %}
   </a>
+  {%- if settings.wishlist_on_cards -%}{% render 'wishlist-button', product: product, class: 'card__wish' %}{%- endif -%}
   <div class="card__info">
     {%- if settings.card_show_vendor and product.vendor != blank -%}<p class="card__vendor">{{ product.vendor }}</p>{%- endif -%}
     <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+    {%- if product.rating and settings.card_show_rating -%}{% render 'stars', rating: product.rating, count: product.rating_count %}{%- endif -%}
     {% render 'price', product: product, show_from: true %}
+    {%- if features.stock_status and settings.card_stock_status -%}
+      {%- if product.available == false -%}<p class="card__stock card__stock--out">{{ 'products.product.sold_out' | t }}</p>
+      {%- elsif variant.inventory_management and variant.inventory_policy != 'continue' and variant.inventory_quantity > 0 and variant.inventory_quantity <= settings.low_stock_threshold -%}
+        <p class="card__stock card__stock--low">{{ 'products.product.low_stock' | t: count: variant.inventory_quantity }}</p>
+      {%- endif -%}
+    {%- endif -%}
     {%- if settings.card_quick_add and product.available -%}
       {%- if product.has_only_default_variant -%}
         <form method="post" action="{{ routes.cart_add_url }}" class="card__quick" data-product-form>

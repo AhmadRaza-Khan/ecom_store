@@ -1,0 +1,51 @@
+{{define "addresses.html"}}{{template "head" .}}
+<body>
+{{template "top" .}}
+<main class="acct-wrap acct-main">
+  <div class="acct-head">
+    <h1>{{.T "addresses.title"}}</h1>
+    <button type="button" class="secondary" data-address-new>{{.T "addresses.add"}}</button>
+  </div>
+  {{if .Data.Addresses}}
+  <ul class="address-grid" role="list">
+    {{range .Data.Addresses}}
+    <li class="card address-card">
+      {{if .IsDefault}}<span class="status status--confirmed">{{$.T "addresses.default"}}</span>{{end}}
+      <p>{{range .Lines}}{{.}}<br>{{end}}{{if .Phone}}<span dir="ltr">{{.Phone}}</span>{{end}}</p>
+      <div class="address-card__actions">
+        <button type="button" class="link" data-address-edit="{{.JSON}}">{{$.T "addresses.edit"}}</button>
+        {{if not .IsDefault}}<button type="button" class="link" data-address-default="{{.ID}}">{{$.T "addresses.make_default"}}</button>{{end}}
+        <button type="button" class="link danger" data-address-delete="{{.ID}}" data-confirm="{{$.T "addresses.delete_confirm"}}">{{$.T "addresses.delete"}}</button>
+      </div>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <div class="empty card"><p class="muted">{{.T "addresses.empty"}}</p></div>
+  {{end}}
+
+  <dialog class="acct-dialog" data-address-dialog aria-labelledby="addr-title">
+    <form method="dialog" data-address-form novalidate data-default-country="{{.Data.Default}}" data-lang="{{.Lang}}">
+      <h2 id="addr-title" data-title-new="{{.T "addresses.add"}}" data-title-edit="{{.T "addresses.edit"}}">{{.T "addresses.add"}}</h2>
+      <div class="error banner" data-error hidden role="alert"></div>
+      <div class="field select"><select id="country_code" name="country_code" autocomplete="country">
+        {{range .Data.Countries}}<option value="{{.Code}}">{{.Name}}</option>{{end}}
+      </select><label for="country_code">{{.T "field.country"}}</label></div>
+      <div class="row">
+        <div class="field"><input id="first_name_a" name="first_name" autocomplete="given-name" placeholder=" "><label for="first_name_a">{{.T "field.first_name"}}</label></div>
+        <div class="field"><input id="last_name_a" name="last_name" autocomplete="family-name" placeholder=" "><label for="last_name_a">{{.T "field.last_name"}}</label></div>
+      </div>
+      <div class="field"><input id="company" name="company" autocomplete="organization" placeholder=" "><label for="company">{{.T "field.company"}}</label></div>
+      <div data-schema-fields></div>
+      <div class="field"><input id="phone_a" name="phone" type="tel" autocomplete="tel" placeholder=" " dir="ltr"><label for="phone_a">{{.T "field.phone"}}</label></div>
+      <label class="check"><input type="checkbox" name="default"> {{.T "addresses.set_default"}}</label>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" data-close>{{.T "common.cancel"}}</button>
+        <button type="submit" class="primary">{{.T "common.save"}}</button>
+      </div>
+      <template data-optional>{{.T "field.optional"}}</template>
+    </form>
+  </dialog>
+</main>
+{{template "foot" .}}
+</body></html>{{end}}

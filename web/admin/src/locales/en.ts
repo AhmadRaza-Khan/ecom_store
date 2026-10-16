@@ -18,6 +18,8 @@ import paymentsEn from "./payments.en";
 import couriersEn from "./couriers.en";
 import invoicesEn from "./invoices.en";
 import featuresEn from "./features.en";
+import whatsappEn from "./whatsapp.en";
+import engageEn from "./engage.en";
 
 const en = {
   ...catalogEn,
@@ -31,6 +33,8 @@ const en = {
   ...couriersEn,
   ...invoicesEn,
   ...featuresEn,
+  ...whatsappEn,
+  ...engageEn,
   ...ordersEn,
   ...themesEn,
   ...contentEn,
@@ -283,7 +287,7 @@ const en = {
   "users.remove_body": "They lose access to this store immediately.",
 
   "notif.store_emails": "Emails to you",
-  "notif.log": "Email log",
+  "notif.log": "Message log",
   "notif.type.trial_ending": "Trial ending reminders",
   "notif.type.trial_ended": "Trial ended",
   "notif.type.collaborator_request": "Collaborator requests",

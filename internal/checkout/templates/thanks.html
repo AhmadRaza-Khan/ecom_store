@@ -35,6 +35,7 @@
         </ul>
       </section>{{end}}
       <a class="button primary continue" href="/">{{.T "thanks.continue"}}</a>
+      <p class="center"><a class="small-link" href="/orders/{{.Token}}">{{.T "thanks.order_status"}}</a></p>
     </div>
   </main>
   <aside class="summary-col">{{template "summary" .}}</aside>

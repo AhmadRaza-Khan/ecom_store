@@ -29,6 +29,9 @@
     {%- endif -%}
     <div class="footer__bottom">
       <p class="footer__copy">© {{ 'now' | date: '%Y' }} {{ shop.name }}{% if section.settings.show_powered_by %} · {{ powered_by_link }}{% endif %}</p>
+      {%- if features.order_tracking and section.settings.show_track_order -%}
+        <a class="footer__track" href="{{ routes.root_url }}orders/lookup">{% render 'icon', name: 'truck' %} {{ 'customer.order.track' | t }}</a>
+      {%- endif -%}
       {% render 'language-links' %}
       {%- if section.settings.show_payment_icons -%}{% render 'payment-icons' %}{%- endif -%}
     </div>
@@ -42,7 +45,8 @@
   "settings": [
     { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "2", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] },
     { "type": "checkbox", "id": "show_payment_icons", "label": "Show payment icons", "default": true },
-    { "type": "checkbox", "id": "show_powered_by", "label": "Show “Powered by”", "default": true }
+    { "type": "checkbox", "id": "show_powered_by", "label": "Show “Powered by”", "default": true },
+    { "type": "checkbox", "id": "show_track_order", "label": "Show “Track your order” link", "default": true, "info": "Needs Order tracking on in Features." }
   ],
   "blocks": [
     { "type": "menu", "name": "Menu", "settings": [

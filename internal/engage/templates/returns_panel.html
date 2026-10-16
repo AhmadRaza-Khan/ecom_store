@@ -1,0 +1,42 @@
+{{define "returns_panel.html"}}{{$d := .Data}}
+{{range $d.Requests}}
+<div class="return-req">
+  <p><strong>{{.Name}}</strong> · <span class="status status--{{.Status}}">{{$.T (printf "returns.status.%s" .Status)}}</span></p>
+  <ul class="small muted">{{range .Lines}}<li>{{.Title}}{{if .Variant}} · {{.Variant}}{{end}} × {{.Quantity}}{{if .ExchangeFor}} → {{.ExchangeFor}}{{end}}</li>{{end}}</ul>
+  {{if eq .Status "approved"}}{{if .Instructions}}<p class="preline">{{.Instructions}}</p>{{end}}{{end}}
+  {{if eq .Status "declined"}}{{if .DeclineReason}}<p class="preline">{{.DeclineReason}}</p>{{end}}{{end}}
+</div>
+{{end}}
+{{if and $d.Open $d.Lines}}
+<details class="return-form"{{if not $d.Requests}} open{{end}}>
+  <summary class="link">{{.T "returns.start"}}</summary>
+  <p class="muted small">{{.T "returns.window" "date" ($d.Until.Format "2006-01-02")}}</p>
+  <form method="post" action="/apps/returns/{{$d.Token}}" data-panel-form data-numbers="quantity">
+    <div class="error banner" data-error hidden role="alert"></div>
+    {{range $i, $l := $d.Lines}}
+    <fieldset class="return-line">
+      <legend>{{$l.Line.Title}}{{if $l.Line.VariantTitle}} · {{$l.Line.VariantTitle}}{{end}}</legend>
+      <input type="hidden" name="lines.{{$i}}.line_id" value="{{$l.Line.ID}}">
+      <div class="row">
+        <div class="field select"><select name="lines.{{$i}}.quantity" id="rq{{$i}}">
+          <option value="0">0</option>{{range seq $l.Remaining}}<option value="{{.}}">{{.}}</option>{{end}}
+        </select><label for="rq{{$i}}">{{$.T "returns.quantity"}}</label></div>
+        <div class="field select"><select name="lines.{{$i}}.reason" id="rr{{$i}}">
+          {{range $d.Reasons}}<option value="{{.}}">{{$.Reason .}}</option>{{end}}
+        </select><label for="rr{{$i}}">{{$.T "returns.reason"}}</label></div>
+      </div>
+      {{if $d.Exchanges}}<div class="field"><input name="lines.{{$i}}.exchange_for" id="rx{{$i}}" placeholder=" " maxlength="120"><label for="rx{{$i}}">{{$.T "returns.exchange_for"}}</label></div>{{end}}
+    </fieldset>
+    {{end}}
+    {{if $d.Exchanges}}
+    <div class="choices">
+      <label class="choice"><input type="radio" name="kind" value="refund" checked> <span class="body"><span class="title">{{.T "returns.kind.refund"}}</span></span></label>
+      <label class="choice"><input type="radio" name="kind" value="exchange"> <span class="body"><span class="title">{{.T "returns.kind.exchange"}}</span></span></label>
+    </div>
+    {{end}}
+    <div class="field"><textarea name="note" id="rnote" rows="2" placeholder=" " maxlength="1000"></textarea><label for="rnote">{{.T "returns.note"}}</label></div>
+    <button type="submit" class="primary">{{.T "returns.submit"}}</button>
+  </form>
+</details>
+{{end}}
+{{end}}

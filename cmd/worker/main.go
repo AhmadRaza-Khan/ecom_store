@@ -23,6 +23,7 @@ import (
 	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/engage"
 	"github.com/sooquna/sooquna/internal/idempotency"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
@@ -135,6 +136,7 @@ func run() error {
 	svc := app.Build(c.App, app.Deps{Platform: b.Platform.Pool(), Tenant: b.Tenant, Cache: b.Cache, Jobs: inserter,
 		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, Keyring: keyring, Log: b.Log})
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
+	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &partner.ExpireTransfersWorker{Pool: b.Platform.Pool()})
@@ -148,6 +150,7 @@ func run() error {
 	render.Subscribe(bus, b.Cache) // storefront page cache purge
 	svc.Search.Indexer().Subscribe(bus)
 	svc.Invoices.Subscribe(bus) // tax invoices and credit notes
+	svc.Engage.Subscribe(bus)   // store features: COD confirmation, review requests, back in stock
 	svc.Search.Workers(workers, b.Platform.Pool())
 	if err := svc.Search.Indexer().Setup(ctx); err != nil {
 		// Not fatal: storefront search falls back to the database until
@@ -175,6 +178,7 @@ func run() error {
 	river.AddWorker(workers, &content.PublishWorker{Content: svc.Content, Pool: b.Platform.Pool(), Log: b.Log})
 	svc.Domains.Workers(workers)
 	river.AddWorker(workers, &theme.SnapshotWorker{Themes: svc.Themes, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &engage.SweepWorker{Engage: svc.Engage, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
 	client, err = jobs.NewWorkerClient(b.DB, b.Log, jobs.WorkerOptions{
@@ -204,6 +208,7 @@ func run() error {
 			domains.MonitorJob(),
 			search.DriftJob(),
 			theme.SnapshotJob(),
+			engage.SweepJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
 		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},

@@ -133,6 +133,8 @@ func run() error {
 		svc.Checkout.StorefrontRoutes(r)
 		svc.Payments.StorefrontRoutes(r)
 		svc.Invoices.StorefrontRoutes(r)
+		svc.Account.Routes(r)
+		svc.Engage.StorefrontRoutes(r)
 		// The theme renders everything else (module 18): mounted last.
 		renderer.Routes(r)
 	})
