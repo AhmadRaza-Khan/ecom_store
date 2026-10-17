@@ -1,7 +1,7 @@
 // Webhook subscriptions (specs 30 §3): an app's (Settings › Apps) or the
 // store's own (Settings › Notifications), the signing key under the list,
 // the delivery log, resend and test sends.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Copy, Eye, EyeOff, KeyRound, MoreHorizontal, RefreshCw, Webhook } from "lucide-react";
 import { api, ApiError, isAuthPrompt, storePath } from "../../lib/api";
@@ -50,7 +50,11 @@ function useGroupLabel() {
 
 type SigningKey = { key: string; created_at: string; rotated_at: string | null };
 
-export function WebhooksCard({ appId, disabled, onShowCredentials }: { appId?: string; disabled?: boolean; onShowCredentials?: () => void }) {
+// WebhookApp: the app whose webhooks the card manages (none: the store's own).
+export type WebhookApp = { id: string; name: string; kind: "custom" | "partner" };
+
+export function WebhooksCard({ app, disabled, onShowCredentials }: { app?: WebhookApp; disabled?: boolean; onShowCredentials?: () => void }) {
+  const appId = app?.id;
   const { t, relative } = useI18n();
   const { id, can } = useStore();
   const qc = useQueryClient();
@@ -144,7 +148,8 @@ export function WebhooksCard({ appId, disabled, onShowCredentials }: { appId?: s
           </table>
         </div>
       )}
-      {appId ? <AppSigning onShowCredentials={onShowCredentials} /> : can("settings.notifications") && <StoreSigningKey docsURL={catalog.data?.docs_url} />}
+      {app ? <AppSigning app={app} onShowCredentials={onShowCredentials} docsURL={catalog.data?.docs_url} />
+        : can("settings.notifications") && <StoreSigningKey docsURL={catalog.data?.docs_url} />}
       {editing && catalog.data && <SubscriptionSheet catalog={catalog.data} appId={appId} sub={editing === "new" ? undefined : editing}
         onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast(t("wh.saved")); refresh(); }} />}
       {logOf && <DeliveriesSheet sub={logOf} canResend={edit} onClose={() => setLogOf(null)} />}
@@ -152,7 +157,28 @@ export function WebhooksCard({ appId, disabled, onShowCredentials }: { appId?: s
   );
 }
 
-// StoreSigningKey: "Your webhooks will be signed with …" (Shopify), with rotation.
+// SigningPanel: the one key that signs the webhooks listed above, named
+// as such, so it's never mistaken for an API token or the client ID.
+function SigningPanel({ body, children, footer }: { body: ReactNode; children?: ReactNode; footer?: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <section aria-label={t("wh.key_title")} className="mt-5 rounded-lg border border-line bg-subtle/60 p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-ink-muted ring-1 ring-line"><KeyRound className="size-4" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">{t("wh.key_title")}
+            <span dir="ltr" className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-normal text-ink-muted ring-1 ring-line">X-Sooquna-Hmac-Sha256</span></p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">{body}</p>
+        </div>
+      </div>
+      {children && <div className="mt-3 sm:ps-11">{children}</div>}
+      {footer && <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted sm:ps-11">{footer}</p>}
+    </section>
+  );
+}
+
+// StoreSigningKey: the store's own webhooks ("Your webhooks will be signed
+// with …", like Shopify), with rotation.
 function StoreSigningKey({ docsURL }: { docsURL?: string }) {
   const { t, date } = useI18n();
   const { id } = useStore();
@@ -166,46 +192,49 @@ function StoreSigningKey({ docsURL }: { docsURL?: string }) {
     onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
   });
   return (
-    <div className="mt-5 rounded-lg border border-line bg-subtle/60 p-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-ink-muted ring-1 ring-line"><KeyRound className="size-4" /></span>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-ink">{t("wh.signed_with")}</p>
-          <p className="mt-0.5 text-[13px] text-ink-muted">{t("wh.signing_hint")}</p>
+    <SigningPanel body={t("wh.key_store_body")}
+      footer={<>
+        {q.data && <span>{q.data.rotated_at ? t("wh.key_rotated_on", { date: date(q.data.rotated_at) }) : t("wh.key_created_on", { date: date(q.data.created_at) })}</span>}
+        {docsURL && <a href={docsURL} target="_blank" rel="noreferrer" className="text-brand hover:underline">{t("wh.verify_docs")}</a>}
+      </>}>
+      {q.isPending ? <Skeleton lines={1} /> : q.isError ? <Banner tone="critical">{q.error.message}</Banner> : (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 basis-64"><CopyValue value={q.data.key} secret /></div>
+          <Button onClick={async () => {
+            if (await confirmDialog({ title: t("wh.rotate_title"), body: t("wh.rotate_body"), confirmLabel: t("wh.rotate"), tone: "critical" })) rotate.mutate();
+          }} loading={rotate.isPending}><RefreshCw className="size-3.5" />{t("wh.rotate")}</Button>
         </div>
-      </div>
-      <div className="mt-3 sm:ps-11">
-        {q.isPending ? <Skeleton lines={1} /> : q.isError ? <Banner tone="critical">{q.error.message}</Banner> : (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1 basis-64"><CopyValue value={q.data.key} secret /></div>
-            <Button onClick={async () => {
-              if (await confirmDialog({ title: t("wh.rotate_title"), body: t("wh.rotate_body"), confirmLabel: t("wh.rotate"), tone: "critical" })) rotate.mutate();
-            }} loading={rotate.isPending}><RefreshCw className="size-3.5" />{t("wh.rotate")}</Button>
-          </div>
-        )}
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-muted">
-          {q.data && <span>{q.data.rotated_at ? t("wh.key_rotated_on", { date: date(q.data.rotated_at) }) : t("wh.key_created_on", { date: date(q.data.created_at) })}</span>}
-          <span dir="ltr" className="font-mono">X-Sooquna-Hmac-Sha256</span>
-          {docsURL && <a href={docsURL} target="_blank" rel="noreferrer" className="text-brand hover:underline">{t("wh.verify_docs")}</a>}
-        </p>
-      </div>
-    </div>
+      )}
+    </SigningPanel>
   );
 }
 
-function AppSigning({ onShowCredentials }: { onShowCredentials?: () => void }) {
+// AppSigning: an app's webhooks are signed with its client secret. A
+// custom app's is revealed right here; a connected app's stays with its
+// developer, who verifies the webhooks.
+function AppSigning({ app, onShowCredentials, docsURL }: { app: WebhookApp; onShowCredentials?: () => void; docsURL?: string }) {
   const { t } = useI18n();
+  const { id } = useStore();
+  const toast = useToast();
+  const reveal = useMutation({
+    mutationFn: () => api<{ client_secret: string }>(storePath(id!, `/apps/${app.id}/credentials`), { body: { rotate: false } }),
+    onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
+  });
+  if (app.kind === "partner") return <SigningPanel body={t("wh.key_partner_body", { app: app.name })} />;
   return (
-    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-subtle/60 p-4">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-white text-ink-muted ring-1 ring-line"><KeyRound className="size-4" /></span>
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-ink">{t("wh.app_signed")}</p>
-          <p className="mt-0.5 text-[13px] text-ink-muted">{t("wh.signing_hint")}</p>
+    <SigningPanel body={t("wh.key_app_body")}
+      footer={<>
+        {onShowCredentials && <button type="button" className="text-brand hover:underline" onClick={onShowCredentials}>{t("wh.key_rotate_in_credentials")}</button>}
+        {docsURL && <a href={docsURL} target="_blank" rel="noreferrer" className="text-brand hover:underline">{t("wh.verify_docs")}</a>}
+      </>}>
+      {reveal.data ? <CopyValue value={reveal.data.client_secret} secret /> : (
+        <div className="flex h-[38px] items-center justify-between rounded-md border border-line-strong bg-white ps-3">
+          <span className="font-mono text-[13px] text-ink-subtle" dir="ltr">••••••••••••••••••••••••</span>
+          <button type="button" className="h-full rounded-e-md border-s border-line-strong px-3 text-[13px] font-medium text-ink hover:bg-subtle disabled:opacity-50"
+            disabled={reveal.isPending} onClick={() => reveal.mutate()}>{t("apps.reveal")}</button>
         </div>
-      </div>
-      {onShowCredentials && <Button size="sm" onClick={onShowCredentials}>{t("wh.view_secret")}</Button>}
-    </div>
+      )}
+    </SigningPanel>
   );
 }
 

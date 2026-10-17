@@ -292,7 +292,7 @@ export function AppDetail() {
       {tab === "overview" && <Overview app={a} onTab={setTab} />}
       {tab === "configuration" && <Configuration app={a} onSaved={(x) => { qc.setQueryData(key, x); void qc.invalidateQueries({ queryKey: ["store", id, "/apps"], exact: true }); }} />}
       {tab === "credentials" && <Credentials app={a} onFresh={setFresh} />}
-      {tab === "webhooks" && <WebhooksCard appId={a.id} disabled={!active} onShowCredentials={a.kind === "custom" ? () => setTab("credentials") : undefined} />}
+      {tab === "webhooks" && <WebhooksCard app={a} disabled={!active} onShowCredentials={a.kind === "custom" ? () => setTab("credentials") : undefined} />}
       {fresh?.value && <TokenModal token={fresh} onClose={() => setFresh(null)} />}
     </Page>
   );
@@ -487,7 +487,10 @@ function Credentials({ app, onFresh }: { app: App; onFresh: (t: Token) => void }
               <CopyValue value={app.client_id} />
             </div>
             <div className="grid gap-x-8 gap-y-2 py-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start">
-              <div><p className="text-sm font-medium text-ink">{t("apps.client_secret")}</p><p className="text-[13px] text-ink-muted">{t("apps.client_secret_hint")}</p></div>
+              <div>
+                <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-ink">{t("apps.client_secret")}<Badge tone="info">{t("wh.key_title")}</Badge></p>
+                <p className="text-[13px] text-ink-muted">{t("apps.client_secret_hint")}</p>
+              </div>
               <div className="space-y-2">
                 {secret ? <CopyValue value={secret} secret /> : (
                   <div className="flex h-[38px] items-center justify-between rounded-md border border-line-strong bg-subtle ps-3">

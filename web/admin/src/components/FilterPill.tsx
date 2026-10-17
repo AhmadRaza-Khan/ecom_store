@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cx, Input } from "./ui";
 
 function usePopover() {
@@ -54,15 +55,73 @@ export function FilterPill({ label, value, options, onChange, searchPlaceholder,
   );
 }
 
-// MenuButton: a button with a popover of choices (used for Sort).
-// placement "top" opens upward (inside the floating bulk-action bar).
+// MenuButton: a button with a popover of choices (row actions, Sort).
+// The menu is portaled to <body> with fixed positioning, so a table's
+// scroll container or a card's overflow never clips it or grows a
+// scrollbar. It lines up with the button's end edge, opens upward when
+// there's no room below (placement "top" prefers upward, as in the
+// floating bulk-action bar), and follows the button on scroll.
+const MENU_W = 224, GAP = 6, MARGIN = 8;
+
 export function MenuButton({ label, children, placement = "bottom" }: { label: ReactNode; children: (close: () => void) => ReactNode; placement?: "bottom" | "top" }) {
-  const { open, setOpen, ref } = usePopover();
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; maxHeight: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+
+  const place = useCallback(() => {
+    const b = button.current?.getBoundingClientRect();
+    if (!b) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    // Gone from view (scrolled away): close rather than float detached.
+    if (b.bottom < 0 || b.top > vh) { setOpen(false); return; }
+    const rtl = getComputedStyle(button.current!).direction === "rtl";
+    const width = Math.min(MENU_W, vw - 2 * MARGIN);
+    const left = Math.min(Math.max(rtl ? b.left : b.right - width, MARGIN), vw - width - MARGIN);
+    const h = menu.current?.offsetHeight ?? 0;
+    const below = vh - b.bottom - GAP - MARGIN, above = b.top - GAP - MARGIN;
+    const up = placement === "top" ? above >= Math.min(h, 160) || above > below : h > below && above > below;
+    setPos(up ? { bottom: vh - b.top + GAP, left, maxHeight: above } : { top: b.bottom + GAP, left, maxHeight: below });
+  }, [placement]);
+
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    place();
+    // Measured once rendered: place again with the menu's real height.
+    const raf = requestAnimationFrame(place);
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!button.current?.contains(t) && !menu.current?.contains(t)) setOpen(false);
+    };
+    // Escape closes the menu only, not a dialog it sits in.
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); button.current?.focus(); } };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", place, true); // capture: any scrolling ancestor
+    window.addEventListener("resize", place);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open, place]);
+
   return (
-    <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
+    <>
+      <button ref={button} type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}
         className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line-strong bg-white px-3 text-sm text-ink hover:bg-subtle">{label}</button>
-      {open && <div role="menu" className={cx("anim-pop absolute end-0 z-30 w-56 rounded-xl border border-line bg-white p-2 text-ink shadow-pop", placement === "top" ? "bottom-full mb-1.5" : "mt-1.5")}>{children(() => setOpen(false))}</div>}
-    </div>
+      {open && createPortal(
+        <div ref={menu} role="menu" dir={button.current ? getComputedStyle(button.current).direction : undefined}
+          style={{ position: "fixed", top: pos?.top, bottom: pos?.bottom, left: pos?.left ?? -9999, width: Math.min(MENU_W, window.innerWidth - 2 * MARGIN),
+            maxHeight: pos?.maxHeight, visibility: pos ? "visible" : "hidden" }}
+          className="anim-pop z-[60] overflow-y-auto rounded-xl border border-line bg-white p-2 text-ink shadow-pop">
+          {children(close)}
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }
