@@ -1,0 +1,52 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Icon from "../../../components/Icon.astro";
+import SectionHead from "../../../components/SectionHead.astro";
+import CtaPanel from "../../../components/CtaPanel.astro";
+import type { IconName } from "../../../lib/icons";
+import { fill, href, localePaths, t, type Locale } from "../../../lib/i18n";
+import { partnerProgram } from "../../../content/partners";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const p = d.partners;
+const vars = { percent: partnerProgram.sharePercent, months: partnerProgram.shareMonths };
+---
+<Layout locale={locale} path="/partners" title={d.footer.partners} description={p.text}>
+  <PageHero locale={locale} eyebrow={p.eyebrow} title={p.title} em={p.titleEm} text={p.text} accent="partners" picture="retail" caption={d.common.origin}
+    cta={{ label: p.join, href: href(locale, "/partners/join") }} secondary={{ label: d.common.talk, href: href(locale, "/contact") }} />
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={p.eyebrow} title={p.benefitsTitle} />
+      <div class="gulf-grid">
+        {p.benefits.map((b) => (
+          <article class="gulf-card"><span class="icon-chip"><Icon name={b.icon as IconName} size={20} /></span><h3>{b.title}</h3><p>{fill(b.text, vars)}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-tint">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={p.eyebrow} title={p.whoTitle} />
+      <div class="home-link-grid">
+        {p.who.map((w) => <div class="home-link-card"><strong>{w.title}</strong><p>{w.text}</p></div>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={p.eyebrow} title={p.stepsTitle} />
+      <div class="workflow-steps four">
+        {p.steps.map((s, i) => <div class="workflow-step"><span>{String(i + 1).padStart(2, "0")}</span><strong>{s.title}</strong><p>{s.text}</p></div>)}
+      </div>
+      <p class="status-note after-list">{p.note}</p>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} type="partner" button={p.join} />
+</Layout>

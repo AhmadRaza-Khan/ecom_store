@@ -88,6 +88,20 @@ func (s *Service) PublicPlans(ctx context.Context) ([]Plan, error) {
 	return out, nil
 }
 
+// ErrPlanUnavailable: a plan that isn't on sale (unknown, retired, internal).
+var ErrPlanUnavailable = errs.Invalid("invalid_plan", "This plan isn't available. Choose another plan.",
+	errs.FieldError{Field: "plan", Code: "unavailable"})
+
+// CheckPlan reports whether a new store can start on planKey (store creation
+// checks before it queues provisioning).
+func (s *Service) CheckPlan(ctx context.Context, planKey string) error {
+	p, err := billingdb.New(s.pool).GetPlanByKey(ctx, planKey)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (!p.Active || !p.VisiblePublic)) {
+		return ErrPlanUnavailable
+	}
+	return err
+}
+
 // Subscription is a store's plan and trial state.
 type Subscription struct {
 	Status        string     `json:"status"`
@@ -134,6 +148,11 @@ func (s *Service) StartSubscription(ctx context.Context, tx pgx.Tx, storeID uuid
 	}
 	if err != nil {
 		return err
+	}
+	// The plan comes from the signup link (the website's pricing page): only
+	// plans on sale can start a trial, never e.g. the development plan.
+	if !development && (!plan.Active || !plan.VisiblePublic) {
+		return ErrPlanUnavailable
 	}
 	now := s.clock.Now()
 	status := billingdb.SubscriptionStatusTrialing

@@ -23,6 +23,7 @@ import (
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/oauth/oauthdb"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 const parPrefix = "urn:ietf:params:oauth:request_uri:"
@@ -181,10 +182,10 @@ func (s *Server) authorize(w http.ResponseWriter, r *http.Request) {
 		// prompt=create (OIDC Prompt Create): start at sign-up; the request
 		// continues without the prompt once the account exists.
 		if slices.Contains(prompts, "create") {
-			http.Redirect(w, r, s.accounts.SignupURL(withoutParam(requestURL(r), "prompt", "create")), http.StatusFound) //nolint:gosec // G710: relative signup URL on this host
+			http.Redirect(w, r, withUILocale(s.accounts.SignupURL(withoutParam(requestURL(r), "prompt", "create")), form), http.StatusFound) //nolint:gosec // G710: relative signup URL on this host
 			return
 		}
-		http.Redirect(w, r, s.accounts.LoginURL(requestURL(r)), http.StatusFound) //nolint:gosec // G710: relative login URL on this host
+		http.Redirect(w, r, withUILocale(s.accounts.LoginURL(requestURL(r)), form), http.StatusFound) //nolint:gosec // G710: relative login URL on this host
 		return
 	}
 	if needsReauth(r, form, sess.AuthTime) {
@@ -273,6 +274,21 @@ func reauthReturnURL(r *http.Request) string {
 // requestURL is the path+query of r (relative: the login page only follows
 // same-origin return URLs).
 func requestURL(r *http.Request) string { return r.URL.RequestURI() }
+
+// withUILocale shows the sign-in pages in the first ui_locales language
+// Sooquna speaks (OIDC Core §3.1.2.1), through the accounts site's ?lang=.
+func withUILocale(page string, form url.Values) string {
+	for _, l := range strings.Fields(form.Get("ui_locales")) {
+		if i18n.Known(l) {
+			sep := "?"
+			if strings.Contains(page, "?") {
+				sep = "&"
+			}
+			return page + sep + url.Values{"lang": {i18n.Negotiate(l, "")}}.Encode()
+		}
+	}
+	return page
+}
 
 // withoutParam removes value v from the space-separated param p.
 func withoutParam(raw, p, v string) string {

@@ -1,0 +1,25 @@
+---
+// /partners/join (specs 04 §3): straight to sign-up as a partner. A static
+// page, so it forwards in the browser (keeping UTM tags) with a link as the
+// fallback; it stays out of the sitemap.
+import Layout from "../../../layouts/Layout.astro";
+import { localePaths, t, type Locale } from "../../../lib/i18n";
+import { signupUrl } from "../../../lib/links";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const to = signupUrl({ lang: locale, type: "partner" });
+---
+<Layout locale={locale} path="/partners/join" title={d.partners.join} noindex>
+  <section class="notfound">
+    <div>
+      <h1 class="section-title">{d.partners.join}</h1>
+      <p><a class="btn" href={to} data-signup data-forward>{d.partners.join}</a></p>
+    </div>
+  </section>
+  <script>
+    const a = document.querySelector<HTMLAnchorElement>("a[data-forward]");
+    if (a) setTimeout(() => location.replace(a.href), 0);
+  </script>
+</Layout>

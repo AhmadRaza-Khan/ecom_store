@@ -1,0 +1,32 @@
+---
+// The illustration on a feature page: a mockup of the part of the product
+// the page describes.
+import Dashboard from "./mock/Dashboard.astro";
+import OrderMock from "./mock/OrderMock.astro";
+import InventoryMock from "./mock/InventoryMock.astro";
+import CustomerMock from "./mock/CustomerMock.astro";
+import EditorPreview from "../islands/EditorPreview";
+import CheckoutPreview from "../islands/CheckoutPreview";
+import { Storefront } from "../islands/Storefront";
+import { t, type Locale } from "../lib/i18n";
+import { thumb } from "../lib/pictures";
+import { storefronts } from "../i18n/storefront";
+import type { Mock } from "../content/pages";
+
+interface Props { locale: Locale; mock: Mock }
+const { locale, mock } = Astro.props;
+const d = t(locale);
+const img = { fashion: await thumb("fashion"), beauty: await thumb("beauty"), home: await thumb("home"), editorial: await thumb("editorial"), retail: await thumb("retail") };
+---
+{mock === "editor" && <EditorPreview client:visible labels={d.mock.editor} copy={{ en: storefronts.en.sand, ar: storefronts.ar.sand }} images={{ hero: img.fashion, products: [img.editorial, img.fashion, img.home] }} startAr={locale === "ar"} />}
+{mock === "checkout" && <CheckoutPreview client:visible l={d.mock.checkout} eyebrow={d.mock.store} thumbs={[img.beauty, img.fashion]} locale={locale} />}
+{mock === "orders" && <OrderMock locale={locale} />}
+{mock === "inventory" && <InventoryMock locale={locale} />}
+{mock === "customers" && <CustomerMock locale={locale} />}
+{mock === "dashboard" && <Dashboard locale={locale} />}
+{mock === "arabic" && (
+  <div class="arabic-pair">
+    <Storefront copy={storefronts.en.night} ar={false} style="night" images={{ hero: img.beauty, products: [img.beauty, img.home, img.retail] }} />
+    <Storefront copy={storefronts.ar.night} ar={true} style="night" images={{ hero: img.beauty, products: [img.beauty, img.home, img.retail] }} />
+  </div>
+)}

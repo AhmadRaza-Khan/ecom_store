@@ -1,0 +1,28 @@
+---
+import AdminFrame from "./AdminFrame.astro";
+import { t, type Locale } from "../../lib/i18n";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const m = t(locale).mock;
+const inv = m.inventory;
+---
+<AdminFrame locale={locale} active="inventory">
+  <h4>{inv.title}<span class="range">{inv.location}</span></h4>
+  <table class="stock-table">
+    <thead><tr><th>{inv.product}</th><th>{inv.doha}</th><th>{inv.warehouse}</th><th>{inv.available}</th></tr></thead>
+    <tbody>
+      {inv.rows.map((r) => {
+        const total = r.doha + r.warehouse;
+        return (
+          <tr>
+            <td><b>{r.name}</b><small class="mono">{r.sku}</small></td>
+            <td class:list={{ "stock-low": r.doha < 5 }}>{r.doha}</td>
+            <td class:list={{ "stock-low": r.warehouse < 5 }}>{r.warehouse}</td>
+            <td class:list={{ "stock-low": total < 5 }}>{total}</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+  <p class="status-note"><span class="chip chip-warn">{inv.lowNote}</span></p>
+</AdminFrame>

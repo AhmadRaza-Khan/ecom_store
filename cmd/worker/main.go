@@ -33,6 +33,7 @@ import (
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
+	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
@@ -117,6 +118,7 @@ func run() error {
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &jobs.HeartbeatWorker{})
 	river.AddWorker(workers, &identity.SendEmailWorker{Mailer: mail})
+	river.AddWorker(workers, &leads.NotifyWorker{Mailer: mail})
 	river.AddWorker(workers, &identity.LoginAttemptPartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &oauth.CleanupWorker{Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &audit.PartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})

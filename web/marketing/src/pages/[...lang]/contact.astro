@@ -1,0 +1,42 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHero from "../../components/PageHero.astro";
+import Icon from "../../components/Icon.astro";
+import ContactForm from "../../islands/ContactForm";
+import { href, localePaths, t, type Locale } from "../../lib/i18n";
+import { API_URL, TURNSTILE_SITE_KEY } from "../../lib/env";
+import { site } from "../../content/site";
+import { isTodo } from "../../content/todo";
+import { accents } from "../../i18n/accents";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const c = d.contact;
+const email = isTodo(site.contact.email) ? "" : site.contact.email;
+const labels = {
+  formTitle: c.formTitle, name: c.name, email: c.email, phone: c.phone, phoneHint: c.phoneHint, company: c.company, companyHint: c.companyHint,
+  business: c.business, businessPlaceholder: c.businessPlaceholder, topic: c.topic, message: c.message, messagePlaceholder: c.messagePlaceholder,
+  send: c.send, sending: c.sending, successTitle: c.successTitle, successText: c.successText, errorGeneric: c.errorGeneric, errorRate: c.errorRate,
+  errorNetwork: c.errorNetwork, required: c.required, invalidEmail: c.invalidEmail, tooShort: c.tooShort, privacy: c.privacy,
+  topics: c.topics, businesses: c.businesses,
+};
+---
+<Layout locale={locale} path="/contact" title={d.footer.contact} description={c.text}>
+  <PageHero locale={locale} eyebrow={c.eyebrow} title={c.title} em={c.titleEm} text={c.text} cta="none" solo />
+  <section class="section">
+    <div class="wrap form-layout">
+      <div>
+        <h2 class="section-title">{c.asideTitle}</h2>
+        <div class="form-reassurance">
+          <a href={href(locale, "/help")}><Icon name="search" size={16} />{c.helpLink}</a>
+          {email && <a href={`mailto:${email}`}><Icon name="mail" size={16} />{email}</a>}
+          {site.contact.whatsapp && <a href={`https://wa.me/${site.contact.whatsapp.replace(/\D/g, "")}`} rel="noopener"><Icon name="phone" size={16} /><span dir="ltr">{site.contact.whatsapp}</span></a>}
+          <a href={href(locale, "/partners")}><Icon name="handshake" size={16} />{d.footer.partners}</a>
+          <span><Icon name="pin" size={16} />{c.origin}{locale === "en" && <> · <span lang="ar" dir="rtl" class="ar-accent">{accents.origin}</span></>}</span>
+        </div>
+      </div>
+      <ContactForm client:load l={labels} endpoint={`${API_URL}/public/v1/leads`} turnstileKey={TURNSTILE_SITE_KEY} locale={locale} privacyHref={href(locale, "/legal/privacy")} />
+    </div>
+  </section>
+</Layout>

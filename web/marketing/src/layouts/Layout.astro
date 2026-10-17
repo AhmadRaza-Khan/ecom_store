@@ -1,0 +1,111 @@
+---
+import "../styles/fonts";
+import "../styles/tokens.css";
+import "../styles/site.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Consent from "../components/Consent.astro";
+import { dir, href, t, type Locale } from "../lib/i18n";
+import { ARABIC_PUBLIC, CF_ANALYTICS_TOKEN, SITE_URL } from "../lib/env";
+import { ogPath } from "../lib/routes";
+import { colors } from "../styles/tokens";
+
+interface Props {
+  locale: Locale;
+  /** The page's path without the language prefix ("/pricing"). */
+  path: string;
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  /** JSON-LD objects for this page. */
+  schema?: object[];
+  /** Share image path (defaults to this page's generated image). */
+  og?: string;
+}
+
+const { locale, path, title, description, noindex = false, schema = [], og } = Astro.props;
+const d = t(locale);
+const fullTitle = title ? `${title} | Sooquna` : d.meta.title;
+const desc = description ?? d.meta.description;
+const canonical = SITE_URL + href(locale, path);
+// Arabic stays out of search until the native review (PUBLIC_ENABLE_AR).
+const robots = noindex || (locale === "ar" && !ARABIC_PUBLIC) ? "noindex, follow" : "index, follow";
+const image = SITE_URL + (og ?? ogPath(locale, path));
+---
+<!doctype html>
+<html lang={locale} dir={dir(locale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    {ARABIC_PUBLIC && (
+      <>
+        <link rel="alternate" hreflang="en" href={SITE_URL + href("en", path)} />
+        <link rel="alternate" hreflang="ar" href={SITE_URL + href("ar", path)} />
+        <link rel="alternate" hreflang="x-default" href={SITE_URL + href("en", path)} />
+      </>
+    )}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sooquna" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={d.meta.ogAlt} />
+    <meta property="og:locale" content={locale === "ar" ? "ar_QA" : "en_US"} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content={colors.brandDeep} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    {schema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{d.common.skip}</a>
+    <Header locale={locale} path={path} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer locale={locale} path={path} />
+    <Consent locale={locale} />
+    {CF_ANALYTICS_TOKEN && (
+      <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: CF_ANALYTICS_TOKEN })}></script>
+    )}
+    <script>
+      // Attribution: keep the first landing's utm_* tags (and a partner's
+      // ?ref) for the session and add them to every sign-up link, so the
+      // admin stores them with the new account (signup_attribution).
+      const KEY = "sq.attribution";
+      const keep = (q: URLSearchParams) => [...q].filter(([k]) => k.startsWith("utm_") || k === "ref");
+      let tags: [string, string][] = [];
+      try {
+        const now = keep(new URLSearchParams(location.search));
+        if (now.length) sessionStorage.setItem(KEY, JSON.stringify(now));
+        tags = JSON.parse(sessionStorage.getItem(KEY) || "[]");
+      } catch {
+        tags = keep(new URLSearchParams(location.search));
+      }
+      const tag = (a: HTMLAnchorElement) => {
+        const u = new URL(a.href);
+        const back = new URL(u.searchParams.get("return_to") || "/", "https://x");
+        for (const [k, v] of tags) back.searchParams.set(k, v.slice(0, 200));
+        u.searchParams.set("return_to", back.pathname + back.search);
+        a.href = u.toString();
+      };
+      if (tags.length) {
+        document.querySelectorAll<HTMLAnchorElement>("a[data-signup]").forEach(tag);
+        // Links an island re-rendered get tagged when used.
+        document.addEventListener("click", (e) => {
+          const a = (e.target as Element).closest("a[data-signup]") as HTMLAnchorElement | null;
+          if (a) tag(a);
+        }, true);
+      }
+    </script>
+  </body>
+</html>

@@ -4,6 +4,7 @@
 package adminapi
 
 import (
+	"github.com/sooquna/sooquna/internal/leads"
 	"log/slog"
 	"net/http"
 
@@ -56,6 +57,7 @@ const (
 )
 
 type Deps struct {
+	Leads *leads.Service // the marketing site's contact form (04); nil: not mounted
 	// Authenticate validates the bearer token and puts the oauth.Principal in
 	// the context (oauth.Verifier.Authenticate in production).
 	Authenticate func(scopes ...string) func(http.Handler) http.Handler
@@ -103,6 +105,10 @@ func NewRouter(d Deps) chi.Router {
 	r.Route(PublicPrefix, func(r chi.Router) {
 		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
 		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
+		if d.Leads != nil {
+			public.Post("/leads", authz.Decl{Public: true, NoAudit: true,
+				Why: "marketing contact form: emails sales, changes no account or store"}, d.Leads.Handler)
+		}
 	})
 	if d.Apps != nil {
 		mountPublicAPI(r, d)

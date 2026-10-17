@@ -1,0 +1,17 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { href, t, type Locale } from "../lib/i18n";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const d = t(locale);
+---
+<Layout locale={locale} path="/404" title={d.notFound.title} noindex>
+  <section class="notfound">
+    <div>
+      <div class="glyph" aria-hidden="true">س</div>
+      <h1 class="section-title">{d.notFound.title}</h1>
+      <p class="section-intro center">{d.notFound.text}</p>
+      <p class="after-list"><a class="btn" href={href(locale, "/")}>{d.notFound.home}</a></p>
+    </div>
+  </section>
+</Layout>

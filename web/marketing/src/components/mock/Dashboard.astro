@@ -1,0 +1,30 @@
+---
+import AdminFrame from "./AdminFrame.astro";
+import { t, type Locale } from "../../lib/i18n";
+interface Props { locale: Locale; class?: string }
+const { locale, class: cls } = Astro.props;
+const m = t(locale).mock;
+const bars = [42, 60, 49, 75, 65, 88, 72, 95, 58, 79, 68, 100, 73, 84, 57, 91];
+const tone = { ok: "chip-ok", warn: "chip-warn", quiet: "chip-quiet" } as const;
+---
+<AdminFrame locale={locale} active="overview" class={cls}>
+  <h4>{m.nav.overview}<span class="range">{m.range}</span></h4>
+  <div class="metric-grid">
+    <div class="metric"><small>{m.metrics.sales}</small><strong>{m.metrics.salesValue}</strong><em>{m.metrics.salesDelta}</em></div>
+    <div class="metric"><small>{m.metrics.orders}</small><strong>{m.metrics.ordersValue}</strong></div>
+    <div class="metric"><small>{m.metrics.returning}</small><strong>{m.metrics.returningValue}</strong></div>
+  </div>
+  <div class="chart">{bars.map((n) => <i style={`height:${n}%`} />)}</div>
+  <div class="adm-split">
+    <div class="adm-table">
+      <strong>{m.recentOrders}</strong>
+      {m.orders.slice(0, 2).map((o) => (
+        <div class="adm-row"><span><b class="mono">{o.id}</b> · {o.total}</span><span class:list={["chip", tone[o.tone as keyof typeof tone]]}>{o.status}</span></div>
+      ))}
+    </div>
+    <div class="adm-table">
+      <strong>{m.lowStock}</strong>
+      {m.stock.map((s) => <div class="adm-row"><span>{s.item}</span><b>{s.left}</b></div>)}
+    </div>
+  </div>
+</AdminFrame>

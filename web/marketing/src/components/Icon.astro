@@ -1,0 +1,13 @@
+---
+import { directional, icons, type IconName } from "../lib/icons";
+
+interface Props { name: IconName; size?: number; class?: string; label?: string }
+const { name, size = 16, class: cls, label } = Astro.props;
+const node = icons[name] as unknown as [string, Record<string, string>][];
+const classes = [cls, directional.has(name) ? "flip" : ""].filter(Boolean).join(" ") || undefined;
+---
+<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+  stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class={classes}
+  aria-hidden={label ? undefined : "true"} role={label ? "img" : undefined} aria-label={label}>
+  {node.map(([tag, attrs]) => { const Tag = tag; return <Tag {...attrs} />; })}
+</svg>

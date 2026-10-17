@@ -1,0 +1,33 @@
+---
+import { t, type Locale } from "../../lib/i18n";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const m = t(locale).mock;
+const c = m.customer;
+---
+<div class="mock-grid" aria-hidden="true">
+  <div class="mock-main">
+    <div class="mock-head"><h3>{m.nav.customers}</h3></div>
+    <div class="mock-list">
+      {c.list.map((p, i) => (
+        <div class:list={["mock-row", "person", { on: i === 0 }]}>
+          <span class="avatar">{p.initials}</span>
+          <span><b>{p.name}</b><small>{p.meta}</small></span>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="mock-aside">
+    <span class="avatar lg">{c.initials}</span>
+    <h4>{c.name}</h4>
+    <span class="status-note">{c.since}</span>
+    <div class="stat-trio">
+      <div><small>{c.orders}</small><strong>{c.ordersValue}</strong></div>
+      <div><small>{c.spent}</small><strong>{c.spentValue}</strong></div>
+      <div><small>{c.last}</small><strong>{c.lastValue}</strong></div>
+    </div>
+    <p class="status-note">{c.segments}</p>
+    <p class="chip-row">{c.segmentList.map((s) => <span class="chip chip-brand">{s}</span>)}</p>
+    <div class="wa-bubble">{c.whatsapp}<span class="btn-wa">{c.whatsappButton}</span></div>
+  </div>
+</div>

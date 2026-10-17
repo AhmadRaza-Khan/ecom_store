@@ -1,0 +1,36 @@
+---
+// The merchant admin's frame (web/admin: sidebar modules, store switcher,
+// search), drawn for illustrations.
+import Icon from "../Icon.astro";
+import type { IconName } from "../../lib/icons";
+import { t, type Locale } from "../../lib/i18n";
+interface Props { locale: Locale; active: "overview" | "orders" | "products" | "customers" | "campaigns" | "analytics" | "inventory"; class?: string }
+const { locale, active, class: cls } = Astro.props;
+const m = t(locale).mock;
+const items: { id: Props["active"]; icon: IconName; label: string }[] = [
+  { id: "overview", icon: "dashboard", label: m.nav.overview },
+  { id: "orders", icon: "package", label: m.nav.orders },
+  { id: "products", icon: "bag", label: m.nav.products },
+  { id: "inventory", icon: "boxes", label: m.nav.inventory },
+  { id: "customers", icon: "users", label: m.nav.customers },
+  { id: "campaigns", icon: "megaphone", label: m.nav.campaigns },
+  { id: "analytics", icon: "chart", label: m.nav.analytics },
+];
+---
+<div class:list={["adm", cls]} aria-hidden="true">
+  <div class="adm-top">
+    <span class="adm-store"><span class="mark">س</span>{m.store}</span>
+    <span class="adm-search"><Icon name="search" size={13} />{m.search}</span>
+    <Icon name="settings" size={15} />
+  </div>
+  <div class="adm-body">
+    <div class="adm-side">
+      {items.slice(0, 1).map((i) => <span class:list={{ on: i.id === active }}><Icon name={i.icon} size={14} />{i.label}</span>)}
+      <small>{m.nav.commerce}</small>
+      {items.slice(1, 4).map((i) => <span class:list={{ on: i.id === active }}><Icon name={i.icon} size={14} />{i.label}</span>)}
+      <small>{m.nav.growth}</small>
+      {items.slice(4).map((i) => <span class:list={{ on: i.id === active }}><Icon name={i.icon} size={14} />{i.label}</span>)}
+    </div>
+    <div class="adm-main"><slot /></div>
+  </div>
+</div>

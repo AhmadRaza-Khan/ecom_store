@@ -21,6 +21,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 // Cookie names. __Host- cookies are Secure, Path=/ and host-only (specs 01 §7).
@@ -77,7 +78,9 @@ type bffTx struct {
 var bffTxAAD = []byte("bff_tx")
 
 // login starts authorization. ?return_to=/path (same-origin only);
-// ?step_up=1 forces re-authentication for sensitive actions.
+// ?step_up=1 forces re-authentication for sensitive actions; ?signup=1 starts
+// at sign-up and ?lang=ar picks the sign-in pages' language (the website's
+// "Create your store" links).
 func (b *BFF) login(w http.ResponseWriter, r *http.Request) {
 	tx := bffTx{
 		State: crypto.NewToken(), Verifier: crypto.NewToken(), Nonce: crypto.NewToken(),
@@ -103,6 +106,9 @@ func (b *BFF) login(w http.ResponseWriter, r *http.Request) {
 		q.Set("prompt", "login")
 	} else if r.URL.Query().Get("signup") == "1" {
 		q.Set("prompt", "create")
+	}
+	if l := r.URL.Query().Get("lang"); i18n.Known(l) {
+		q.Set("ui_locales", l)
 	}
 	http.Redirect(w, r, b.Issuer+"/oauth/authorize?"+q.Encode(), http.StatusFound)
 }

@@ -20,6 +20,13 @@ try {
   const utm = Object.fromEntries([...p].filter(([k]) => k.startsWith("utm_")));
   if (Object.keys(utm).length || p.get("ref"))
     sessionStorage.setItem("sooquna.attribution", JSON.stringify({ utm, ref: p.get("ref") ?? "", landing_url: location.href }));
+  // The website's signup links (web/marketing src/lib/links.ts): plan and
+  // type preselect onboarding and the first store; lang the admin language
+  // unless one was already chosen.
+  if (p.get("plan") || p.get("type"))
+    sessionStorage.setItem("sooquna.signup", JSON.stringify({ plan: p.get("plan") ?? "", type: p.get("type") ?? "" }));
+  const lang = p.get("lang");
+  if (lang && !localStorage.getItem("sooquna.locale")) localStorage.setItem("sooquna.locale", lang);
 } catch { /* storage unavailable */ }
 
 const queryClient = new QueryClient({

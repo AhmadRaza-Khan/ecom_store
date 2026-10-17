@@ -5,6 +5,7 @@ import { api, ApiError } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { countries, countryName } from "../lib/countries";
 import { meQuery } from "../lib/store";
+import { signupIntent } from "../lib/signup";
 import { TopBar } from "../components/Shell";
 import { Banner, Button, Card, cx, Field, fieldError, Input, Select } from "../components/ui";
 
@@ -24,7 +25,7 @@ export function Onboarding() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const me = useQuery(meQuery);
-  const [type, setType] = useState<"merchant" | "partner">("merchant");
+  const [type, setType] = useState<"merchant" | "partner">(() => (signupIntent().type === "partner" ? "partner" : "merchant"));
   const [name, setName] = useState("");
   const [country, setCountry] = useState("QA");
   const [phone, setPhone] = useState("");

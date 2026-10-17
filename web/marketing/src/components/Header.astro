@@ -1,0 +1,175 @@
+---
+import Brand from "./Brand.astro";
+import Icon from "./Icon.astro";
+import { href, t, type Locale } from "../lib/i18n";
+import { ARABIC_PUBLIC } from "../lib/env";
+import { loginUrl, signupUrl } from "../lib/links";
+import { audienceSlugs, audiences, features, featureSlugs } from "../content/pages";
+import { site } from "../content/site";
+
+interface Props { locale: Locale; path: string }
+const { locale, path } = Astro.props;
+const d = t(locale);
+const groups = (["sell", "run", "grow"] as const).map((g) => ({ g, slugs: featureSlugs.filter((s) => features[s].group === g) }));
+const other: Locale = locale === "en" ? "ar" : "en";
+const showLang = ARABIC_PUBLIC || locale === "ar";
+const otherLabel = locale === "en" ? d.nav.switchLang : "English";
+const active = (p: string) => path === p || path.startsWith(p + "/");
+---
+<header class="site-header" data-header>
+  {site.announcement && (
+    <div class="announcement" data-announcement>
+      <span>{d.announcement.text}</span>
+      <button type="button" class="announcement-close" aria-label={d.announcement.close} data-announcement-close><Icon name="x" size={15} /></button>
+    </div>
+  )}
+  <script is:inline>
+    // Hide a dismissed announcement before the first paint (no layout shift).
+    try {
+      var bar = document.currentScript.previousElementSibling;
+      if (bar && localStorage.getItem("sq.announcement") === bar.textContent.trim()) bar.hidden = true;
+    } catch (e) {}
+  </script>
+  <div class="wrap navrow">
+    <Brand locale={locale} label={d.common.home} />
+    <nav class="navlinks" aria-label={d.nav.main}>
+      <div class="nav-item">
+        <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="menu-product" data-menu aria-current={active("/features") ? "page" : undefined}>{d.nav.product}<Icon name="chevron-down" size={14} /></button>
+        <div class="menu-panel" id="menu-product" hidden>
+          <div class="wrap menu-grid">
+            {groups.map(({ g, slugs }) => (
+              <div class="menu-col">
+                <h3>{d.nav.groups[g]}</h3>
+                {slugs.map((s) => (
+                  <a href={href(locale, `/features/${s}`)}><strong>{d.features.pages[s].short}</strong><span>{d.features.pages[s].summary}</span></a>
+                ))}
+              </div>
+            ))}
+            <div class="menu-feature">
+              <span class="eyebrow">{d.nav.productCard.eyebrow}</span>
+              <strong>{d.nav.productCard.title}</strong>
+              <p>{d.nav.productCard.text}</p>
+              <a class="text-link" href={href(locale, "/features")}>{d.nav.productCard.link}<Icon name="arrow-right" size={14} /></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav-item">
+        <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="menu-who" data-menu aria-current={active("/for") || active("/partners") ? "page" : undefined}>{d.nav.who}<Icon name="chevron-down" size={14} /></button>
+        <div class="menu-panel" id="menu-who" hidden>
+          <div class="wrap menu-grid">
+            <div class="menu-col">
+              <h3>{d.nav.groups.audiences}</h3>
+              {audienceSlugs.slice(0, 2).map((s) => (
+                <a href={href(locale, `/for/${s}`)}><strong>{d.audiences.pages[s].short}</strong><span>{d.audiences.pages[s].summary}</span></a>
+              ))}
+            </div>
+            <div class="menu-col">
+              <h3 aria-hidden="true">&nbsp;</h3>
+              {audienceSlugs.slice(2).map((s) => (
+                <a href={href(locale, `/for/${s}`)}><strong>{d.audiences.pages[s].short}</strong><span>{d.audiences.pages[s].summary}</span></a>
+              ))}
+            </div>
+            <div class="menu-col">
+              <h3>{d.nav.groups.partners}</h3>
+              <a href={href(locale, "/partners")}><strong>{d.nav.partnersLink}</strong><span>{d.nav.partnersHint}</span></a>
+            </div>
+            <div class="menu-feature">
+              <span class="eyebrow">{d.nav.whoCard.eyebrow}</span>
+              <strong>{d.nav.whoCard.title}</strong>
+              <p>{d.nav.whoCard.text}</p>
+              <a class="text-link" href={href(locale, "/partners")}>{d.nav.whoCard.link}<Icon name="arrow-right" size={14} /></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="nav-trigger" href={href(locale, "/pricing")} aria-current={active("/pricing") ? "page" : undefined}>{d.nav.pricing}</a>
+      <a class="nav-trigger" href={href(locale, "/help")} aria-current={active("/help") ? "page" : undefined}>{d.nav.help}</a>
+    </nav>
+    <div class="nav-actions">
+      {showLang && <a class="lang-switch" href={href(other, path)} hreflang={other} lang={other} aria-label={locale === "en" ? d.nav.switchLangLabel : undefined}><Icon name="globe" size={15} />{otherLabel}</a>}
+      <a class="login" href={loginUrl({ lang: locale })}>{d.common.login}</a>
+      <a class="btn btn-sm" href={signupUrl({ lang: locale })} data-signup>{d.common.create}</a>
+      <button type="button" class="mobile-toggle" aria-expanded="false" aria-controls="mobile-drawer" aria-label={d.nav.openMenu} data-open-label={d.nav.openMenu} data-close-label={d.nav.closeMenu} data-drawer-toggle>
+        <span data-icon-open><Icon name="menu" size={24} /></span><span data-icon-close hidden><Icon name="x" size={24} /></span>
+      </button>
+    </div>
+  </div>
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label={d.nav.main} hidden data-drawer>
+    <details>
+      <summary>{d.nav.product}<Icon name="chevron-down" size={16} /></summary>
+      <a href={href(locale, "/features")}>{d.common.allFeatures}</a>
+      {featureSlugs.map((s) => <a href={href(locale, `/features/${s}`)}>{d.features.pages[s].short}</a>)}
+    </details>
+    <details>
+      <summary>{d.nav.who}<Icon name="chevron-down" size={16} /></summary>
+      {audienceSlugs.map((s) => <a href={href(locale, `/for/${s}`)}>{d.audiences.pages[s].short}</a>)}
+      <a href={href(locale, "/partners")}>{d.nav.partnersLink}</a>
+    </details>
+    <a href={href(locale, "/pricing")}>{d.nav.pricing}</a>
+    <a href={href(locale, "/help")}>{d.nav.help}</a>
+    {showLang && <a href={href(other, path)} hreflang={other} lang={other}>{otherLabel}</a>}
+    <div class="drawer-actions">
+      <a class="btn" href={signupUrl({ lang: locale })} data-signup>{d.common.create}</a>
+      <a class="btn btn-light" href={loginUrl({ lang: locale })}>{d.common.login}</a>
+    </div>
+  </nav>
+</header>
+
+<script>
+  // Menus: click or Enter opens; Esc, a click outside or opening another
+  // closes and returns focus to the button. The drawer does the same on phones.
+  const header = document.querySelector<HTMLElement>("[data-header]")!;
+  const triggers = [...header.querySelectorAll<HTMLButtonElement>("[data-menu]")];
+  const panel = (b: HTMLButtonElement) => document.getElementById(b.getAttribute("aria-controls")!)!;
+  const close = (b: HTMLButtonElement, focus = false) => {
+    b.setAttribute("aria-expanded", "false");
+    panel(b).hidden = true;
+    if (focus) b.focus();
+  };
+  for (const b of triggers) {
+    b.addEventListener("click", () => {
+      const open = b.getAttribute("aria-expanded") === "true";
+      triggers.forEach((o) => close(o));
+      if (!open) {
+        b.setAttribute("aria-expanded", "true");
+        panel(b).hidden = false;
+      }
+    });
+  }
+  document.addEventListener("click", (e) => {
+    if (!header.contains(e.target as Node)) triggers.forEach((b) => close(b));
+  });
+
+  const toggle = header.querySelector<HTMLButtonElement>("[data-drawer-toggle]")!;
+  const drawer = header.querySelector<HTMLElement>("[data-drawer]")!;
+  const setDrawer = (open: boolean, focus = false) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", (open ? toggle.dataset.closeLabel : toggle.dataset.openLabel)!);
+    toggle.querySelector<HTMLElement>("[data-icon-open]")!.hidden = open;
+    toggle.querySelector<HTMLElement>("[data-icon-close]")!.hidden = !open;
+    if (open) document.documentElement.style.setProperty("--drawer-top", `${header.getBoundingClientRect().bottom}px`);
+    drawer.hidden = !open;
+    document.body.style.overflow = open ? "hidden" : "";
+    if (!open && focus) toggle.focus();
+  };
+  toggle.addEventListener("click", () => setDrawer(toggle.getAttribute("aria-expanded") !== "true"));
+  matchMedia("(min-width: 901px)").addEventListener("change", (e) => e.matches && setDrawer(false));
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const open = triggers.find((b) => b.getAttribute("aria-expanded") === "true");
+    if (open) close(open, true);
+    if (toggle.getAttribute("aria-expanded") === "true") setDrawer(false, true);
+  });
+
+  const bar = header.querySelector<HTMLElement>("[data-announcement]");
+  bar?.querySelector("[data-announcement-close]")?.addEventListener("click", () => {
+    try {
+      localStorage.setItem("sq.announcement", bar.textContent!.trim());
+    } catch {
+      /* storage unavailable: hidden for this page only */
+    }
+    bar.hidden = true;
+  });
+</script>

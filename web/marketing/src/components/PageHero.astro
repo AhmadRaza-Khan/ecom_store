@@ -1,0 +1,58 @@
+---
+import { Image } from "astro:assets";
+import Accent from "./Accent.astro";
+import Icon from "./Icon.astro";
+import type { Accent as AccentName } from "../i18n/accents";
+import { pictures } from "../lib/pictures";
+import { t, href, type Locale } from "../lib/i18n";
+import { signupUrl, type SignupType } from "../lib/links";
+import type { Picture } from "../content/pages";
+
+interface Props {
+  locale: Locale;
+  eyebrow: string;
+  title: string;
+  em?: string;
+  text: string;
+  picture?: Picture;
+  /** Shown over the picture, or as the abstract art's caption. */
+  caption?: string;
+  accent?: AccentName;
+  /** "signup" (default), "none", or a custom primary button. */
+  cta?: "signup" | "none" | { label: string; href: string; signup?: boolean };
+  signupType?: SignupType;
+  secondary?: { label: string; href: string } | null;
+  solo?: boolean;
+}
+const { locale, eyebrow, title, em, text, picture, caption, accent, cta = "signup", signupType = "merchant", secondary, solo = false } = Astro.props;
+const d = t(locale);
+const second = secondary === undefined ? { label: d.common.pricing, href: href(locale, "/pricing") } : secondary;
+---
+<section class:list={["page-hero", { plain: solo }]}>
+  <div class:list={["wrap", "page-hero-grid", { solo }]}>
+    <div>
+      <span class="eyebrow">{eyebrow}</span>
+      {accent && <Accent locale={locale} name={accent} class="ar-kicker" />}
+      <h1>{title}{em && <> <em>{em}</em></>}</h1>
+      <p class="lede">{text}</p>
+      {cta !== "none" && (
+        <div class="hero-ctas">
+          {cta === "signup"
+            ? <a class="btn" href={signupUrl({ lang: locale, type: signupType })} data-signup>{d.common.create}<Icon name="arrow-right" size={15} /></a>
+            : <a class="btn" href={cta.href} data-signup={cta.signup ? "" : undefined}>{cta.label}<Icon name="arrow-right" size={15} /></a>}
+          {second && <a class="btn btn-light" href={second.href}>{second.label}</a>}
+        </div>
+      )}
+    </div>
+    {!solo && (
+      <div class="page-hero-art">
+        {picture
+          ? <>
+              <Image src={pictures[picture]} alt="" widths={[400, 600, 800]} sizes="(max-width: 900px) 92vw, 42vw" loading="eager" />
+              {caption && <div class="art-overlay"><span>{caption}</span></div>}
+            </>
+          : <div class="page-art-abstract"><span class="glyph" aria-hidden="true">س</span>{caption && <span class="caption">{caption}</span>}</div>}
+      </div>
+    )}
+  </div>
+</section>

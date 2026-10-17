@@ -1,0 +1,60 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHero from "../../components/PageHero.astro";
+import Icon from "../../components/Icon.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import CtaPanel from "../../components/CtaPanel.astro";
+import { Storefront } from "../../islands/Storefront";
+import { href, localePaths, t, type Locale } from "../../lib/i18n";
+import { thumb } from "../../lib/pictures";
+import { previewLang, storefronts, type Style } from "../../i18n/storefront";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const th = d.themes;
+const img = { fashion: await thumb("fashion"), beauty: await thumb("beauty"), home: await thumb("home"), editorial: await thumb("editorial"), retail: await thumb("retail") };
+const images: Record<Style, { hero: string; products: string[] }> = {
+  sand: { hero: img.fashion, products: [img.editorial, img.fashion, img.home] },
+  night: { hero: img.beauty, products: [img.beauty, img.home, img.retail] },
+  bloom: { hero: img.beauty, products: [img.beauty, img.fashion, img.home] },
+};
+const styles = ["sand", "night", "bloom"] as const;
+---
+<Layout locale={locale} path="/themes" title={d.footer.themes} description={th.text}>
+  <PageHero locale={locale} eyebrow={th.eyebrow} title={th.title} em={th.titleEm} text={th.text} picture="fashion" caption="Sahil" />
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow="Sahil" title={th.stylesTitle} />
+      <div class="theme-styles">
+        {styles.map((s) => {
+          const lang = previewLang(s, locale);
+          return (
+            <article class="theme-style">
+              <Storefront copy={storefronts[lang][s]} ar={lang === "ar"} style={s} images={images[s]} />
+              <div class="theme-style-copy">
+                <h3>{th.styles[s].name}</h3>
+                <p>{th.styles[s].text}</p>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-tint">
+    <div class="wrap content-split">
+      <div>
+        <span class="eyebrow">Sahil</span>
+        <h2 class="section-title">{th.featuresTitle}</h2>
+        <p class="section-intro">{th.editorText}</p>
+        <p class="after-list"><a class="text-link" href={href(locale, "/features/online-store")}>{th.editorTitle}<Icon name="arrow-right" size={14} /></a></p>
+      </div>
+      <ul class="check-list">{th.features.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} />
+</Layout>

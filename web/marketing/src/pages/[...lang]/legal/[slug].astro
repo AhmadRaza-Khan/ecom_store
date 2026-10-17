@@ -1,0 +1,30 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Icon from "../../../components/Icon.astro";
+import { localeSlugPaths, t, type Locale } from "../../../lib/i18n";
+import { legalSlugs, type LegalSlug } from "../../../content/pages";
+import { todo } from "../../../content/todo";
+
+export const getStaticPaths = () => localeSlugPaths(legalSlugs);
+const { locale, slug } = Astro.props as { locale: Locale; slug: LegalSlug };
+const d = t(locale);
+const p = d.legal.pages[slug];
+// The cookie policy describes this site as built; the rest await the final
+// legal text (TODO(ahmad): production builds stop until it's in).
+const cookies = slug === "cookies" ? [d.legal.cookiesBody.site, d.legal.cookiesBody.analytics, d.legal.cookiesBody.choices] : null;
+---
+<Layout locale={locale} path={`/legal/${slug}`} title={p.title} description={p.summary}>
+  <PageHero locale={locale} eyebrow={d.legal.eyebrow} title={p.title} text={p.summary} cta="none" solo />
+  <section class="section">
+    <div class="wrap legal-copy">
+      {!cookies && <p class="draft-banner"><Icon name="alert" size={18} />{d.legal.draft}</p>}
+      {p.sections.map((title, i) => (
+        <section>
+          <h2>{title}</h2>
+          <p>{cookies ? cookies[i] : todo(`${p.title} — ${title}`)}</p>
+        </section>
+      ))}
+    </div>
+  </section>
+</Layout>

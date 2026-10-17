@@ -1,0 +1,19 @@
+---
+import { t, type Locale } from "../lib/i18n";
+import type { Integration } from "../content/integrations";
+
+interface Props { locale: Locale; item: Integration; countries?: boolean }
+const { locale, item, countries = false } = Astro.props;
+const d = t(locale);
+const names = d.common.countries as Record<string, string>;
+const where = item.countries.includes("*") ? d.common.worldwide : item.countries.map((c) => names[c] ?? c).join(", ");
+---
+<div class="integration-card">
+  <div class="top">
+    <span class="integration-symbol" aria-hidden="true">{item.symbol}</span>
+    <span class:list={["badge", item.status === "live" ? "badge-live" : "badge-soon"]}>{item.status === "live" ? d.common.live : d.common.soon}</span>
+  </div>
+  <strong>{(d.integrations.names as Record<string, string>)[item.id] ?? item.name}</strong>
+  <p>{(d.integrations as unknown as Record<string, string>)[item.id]}</p>
+  {countries && <small>{where}</small>}
+</div>

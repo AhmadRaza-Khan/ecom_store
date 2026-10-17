@@ -1,0 +1,32 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../../../layouts/Layout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Icon from "../../../components/Icon.astro";
+import { href, locales, t, type Locale } from "../../../lib/i18n";
+
+// Built only for languages that have published posts.
+export async function getStaticPaths() {
+  const posts = await getCollection("blog", (p) => !p.data.draft);
+  return locales.filter((l) => posts.some((p) => p.data.lang === l)).map((locale) => ({ params: { lang: locale === "en" ? undefined : locale }, props: { locale } }));
+}
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const posts = (await getCollection("blog", (p) => !p.data.draft && p.data.lang === locale)).sort((a, b) => +b.data.date - +a.data.date);
+const slugOf = (id: string) => id.split("/").pop()!;
+---
+<Layout locale={locale} path="/blog" title={d.blog.eyebrow} description={d.blog.text}>
+  <PageHero locale={locale} eyebrow={d.blog.eyebrow} title={d.blog.title} em={d.blog.titleEm} text={d.blog.text} cta="none" solo />
+  <section class="section">
+    <div class="wrap post-list">
+      {posts.map((p) => (
+        <a class="product-link-card" href={href(locale, `/blog/${slugOf(p.id)}`)}>
+          <span class="status-note">{p.data.date.toLocaleDateString(locale === "ar" ? "ar-QA" : "en-GB", { dateStyle: "long" })}</span>
+          <strong>{p.data.title}</strong>
+          <p>{p.data.description}</p>
+          <span class="text-link">{d.blog.read}<Icon name="arrow-right" size={13} /></span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Layout>

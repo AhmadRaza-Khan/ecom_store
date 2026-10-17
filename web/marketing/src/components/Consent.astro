@@ -1,0 +1,53 @@
+---
+// Google Analytics only loads after the visitor accepts (specs 04 §6). The
+// banner exists only when PUBLIC_GA4_ID is set; Cloudflare Web Analytics is
+// cookieless and needs no consent.
+import { GA4_ID } from "../lib/env";
+import { href, t, type Locale } from "../lib/i18n";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const d = t(locale);
+---
+{GA4_ID && (
+  <div class="consent" role="dialog" aria-live="polite" aria-label={d.consent.settings} hidden data-consent data-ga={GA4_ID}>
+    <p>{d.consent.text} <a href={href(locale, "/legal/cookies")}>{d.consent.policy}</a></p>
+    <div class="row">
+      <button type="button" class="btn btn-sm" data-consent-accept>{d.consent.accept}</button>
+      <button type="button" class="btn btn-sm btn-light" data-consent-reject>{d.consent.reject}</button>
+    </div>
+  </div>
+)}
+{GA4_ID && (
+  <script>
+    const box = document.querySelector<HTMLElement>("[data-consent]")!;
+    const KEY = "sq.consent";
+    const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+    const load = () => {
+      const id = box.dataset.ga!;
+      const s = document.createElement("script");
+      s.async = true;
+      s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`;
+      document.head.append(s);
+      const w = window as unknown as { dataLayer: unknown[] };
+      w.dataLayer = w.dataLayer || [];
+      const gtag = (...args: unknown[]) => w.dataLayer.push(args);
+      gtag("js", new Date());
+      gtag("config", id, { anonymize_ip: true });
+    };
+    const choose = (v: "granted" | "denied") => {
+      try { localStorage.setItem(KEY, v); } catch { /* not remembered */ }
+      box.hidden = true;
+      if (v === "granted") load();
+    };
+    const v = read();
+    if (v === "granted") load();
+    else if (v !== "denied") box.hidden = false;
+    box.querySelector("[data-consent-accept]")!.addEventListener("click", () => choose("granted"));
+    box.querySelector("[data-consent-reject]")!.addEventListener("click", () => choose("denied"));
+    document.querySelectorAll("[data-consent-open]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      box.hidden = false;
+      box.querySelector<HTMLElement>("[data-consent-accept]")!.focus();
+    }));
+  </script>
+)}

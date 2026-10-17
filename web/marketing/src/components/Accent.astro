@@ -1,0 +1,8 @@
+---
+// An Arabic accent on an English page (§10a). Arabic pages don't need one.
+import { accents, type Accent } from "../i18n/accents";
+import type { Locale } from "../lib/i18n";
+interface Props { locale: Locale; name: Accent; class?: string }
+const { locale, name, class: cls } = Astro.props;
+---
+{locale === "en" && <span lang="ar" dir="rtl" class:list={["ar-accent", cls]}>{accents[name]}</span>}

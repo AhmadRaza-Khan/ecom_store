@@ -1,0 +1,16 @@
+---
+import Icon from "./Icon.astro";
+import { fill } from "../lib/i18n";
+
+// FAQ as <details>: no script; answers stay in the HTML for search engines.
+interface Props { items: readonly { q: string; a: string }[]; vars?: Record<string, string | number>; left?: boolean }
+const { items, vars = {}, left = false } = Astro.props;
+---
+<div class:list={["faq-list", { left }]}>
+  {items.map((f) => (
+    <details class="faq-item">
+      <summary>{f.q}<span class="plus"><Icon name="plus" size={18} /></span></summary>
+      <div class="faq-answer"><p>{fill(f.a, vars)}</p></div>
+    </details>
+  ))}
+</div>

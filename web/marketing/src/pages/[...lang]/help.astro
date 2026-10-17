@@ -1,0 +1,62 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHero from "../../components/PageHero.astro";
+import Icon from "../../components/Icon.astro";
+import Faq from "../../components/Faq.astro";
+import { fill, href, localePaths, t, type Locale } from "../../lib/i18n";
+import { cheapest } from "../../lib/plans";
+import { convert, formatMoney } from "../../lib/currency";
+import { site } from "../../content/site";
+import { isTodo } from "../../content/todo";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const f = d.faqs;
+const low = await cheapest();
+const lowQ = low && convert(low.price_minor, low.currency, "QAR");
+const vars = { from: low ? formatMoney(lowQ ? lowQ.amount : low.price_minor / 100, lowQ ? "QAR" : low.currency, locale) : "", days: site.trialDays };
+const groups = [
+  { title: d.help.groups.start, items: [f.start, f.arabic, f.import, f.sample] },
+  { title: d.help.groups.payments, items: [f.fees, f.methods, f.payouts, f.skipcash, f.qnb, f.cod] },
+  { title: d.help.groups.shipping, items: [f.couriers, f.intl] },
+  { title: d.help.groups.store, items: [f.domain, f.staff] },
+  { title: d.help.groups.billing, items: [f.cost, f.trialEnd, f.changePlan, f.cancel] },
+  { title: d.help.groups.data, items: [f.location, f.security] },
+];
+// Answers still waiting for Sooquna's facts stay out of search results.
+const schema = [{
+  "@context": "https://schema.org", "@type": "FAQPage",
+  mainEntity: groups.flatMap((g) => g.items).filter((x) => !isTodo(x.a)).map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: fill(x.a, vars) } })),
+}];
+const email = isTodo(site.contact.email) ? "" : site.contact.email;
+---
+<Layout locale={locale} path="/help" title={d.nav.help} description={d.help.text} schema={schema}>
+  <PageHero locale={locale} eyebrow={d.help.eyebrow} title={d.help.title} em={d.help.titleEm} text={d.help.text} cta="none" solo />
+  <section class="section">
+    <div class="wrap content-split">
+      <aside class="help-aside">
+        <nav class="help-toc" aria-label={d.help.eyebrow}>
+          {groups.map((g, i) => <a href={`#help-${i}`}>{g.title}</a>)}
+        </nav>
+        <div class="gulf-card">
+          <h3>{d.help.contactTitle}</h3>
+          <p>{d.help.contactText}</p>
+          <div class="form-reassurance">
+            <a href={href(locale, "/contact")}><Icon name="message" size={16} />{d.help.contactForm}</a>
+            {email && <a href={`mailto:${email}`}><Icon name="mail" size={16} />{d.help.email}</a>}
+            {site.contact.whatsapp && <a href={`https://wa.me/${site.contact.whatsapp.replace(/\D/g, "")}`} rel="noopener"><Icon name="phone" size={16} />{d.help.whatsapp}</a>}
+          </div>
+        </div>
+      </aside>
+      <div>
+        {groups.map((g, i) => (
+          <div class="help-group anchor-section" id={`help-${i}`}>
+            <h2>{g.title}</h2>
+            <Faq items={g.items} vars={vars} left />
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</Layout>

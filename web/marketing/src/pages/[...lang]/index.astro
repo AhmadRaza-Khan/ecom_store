@@ -1,0 +1,186 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import Accent from "../../components/Accent.astro";
+import Icon from "../../components/Icon.astro";
+import HeroArt from "../../components/HeroArt.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import IntegrationCard from "../../components/IntegrationCard.astro";
+import Faq from "../../components/Faq.astro";
+import CtaPanel from "../../components/CtaPanel.astro";
+import Dashboard from "../../components/mock/Dashboard.astro";
+import StoreSwitcher from "../../islands/StoreSwitcher";
+import EditorPreview from "../../islands/EditorPreview";
+import CheckoutPreview from "../../islands/CheckoutPreview";
+import type { IconName } from "../../lib/icons";
+import { fill, href, localePaths, t, type Locale } from "../../lib/i18n";
+import { signupUrl } from "../../lib/links";
+import { thumb } from "../../lib/pictures";
+import { cheapest } from "../../lib/plans";
+import { formatMoney, convert } from "../../lib/currency";
+import { audiences, audienceSlugs } from "../../content/pages";
+import { integrations } from "../../content/integrations";
+import { site } from "../../content/site";
+import { previewLang, storefronts, type Style } from "../../i18n/storefront";
+import { SITE_URL } from "../../lib/env";
+import { accents } from "../../i18n/accents";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const h = d.home;
+
+const low = await cheapest();
+const from = low ? formatMoney(convert(low.price_minor, low.currency, "QAR")?.amount ?? low.price_minor / 100, convert(low.price_minor, low.currency, "QAR") ? "QAR" : low.currency, locale) : "";
+
+const img = {
+  fashion: await thumb("fashion"), beauty: await thumb("beauty"), home: await thumb("home"), editorial: await thumb("editorial"), retail: await thumb("retail"),
+};
+const styleImages: Record<Style, { hero: string; products: string[] }> = {
+  sand: { hero: img.fashion, products: [img.editorial, img.fashion, img.home] },
+  night: { hero: img.beauty, products: [img.beauty, img.home, img.retail] },
+  bloom: { hero: img.beauty, products: [img.beauty, img.fashion, img.home] },
+};
+const styles = (["sand", "night", "bloom"] as const).map((id) => {
+  const lang = previewLang(id, locale);
+  return { id, name: d.themes.styles[id].name, text: d.themes.styles[id].text, copy: storefronts[lang][id], ar: lang === "ar", images: styleImages[id] };
+});
+
+const payments = integrations.filter((i) => i.local && i.kind === "payment");
+const shipping = integrations.filter((i) => i.local && i.kind === "shipping");
+const strip = ["SkipCash", "Sadad", d.integrations.names.cod, "Aramex", "DHL", "NBOX"];
+const faqs = [d.faqs.cost, d.faqs.fees, d.faqs.methods, d.faqs.payouts, d.faqs.domain, d.faqs.arabic];
+
+const schema = [
+  { "@context": "https://schema.org", "@type": "Organization", name: "Sooquna", alternateName: "سوقنا", url: SITE_URL, logo: `${SITE_URL}/apple-touch-icon.png`, foundingLocation: { "@type": "Place", name: "Qatar" } },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Sooquna", url: SITE_URL, inLanguage: locale },
+  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Sooquna", applicationCategory: "BusinessApplication", operatingSystem: "Web", description: d.meta.description,
+    offers: low ? { "@type": "Offer", price: (low.price_minor / 100).toFixed(2), priceCurrency: low.currency } : undefined },
+];
+---
+<Layout locale={locale} path="/" description={d.meta.description} schema={schema}>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="reveal">
+        <div class="hero-badges">
+          <span class="pill"><span class="dot"></span>{h.hero.badge}{locale === "en" && <> · <span lang="ar" dir="rtl">{accents.origin}</span></>}</span>
+        </div>
+        <h1>
+          <Accent locale={locale} name="heroKicker" class="ar-kicker" />
+          {h.hero.title} <em>{h.hero.titleEm}</em>
+        </h1>
+        <p class="hero-copy">{h.hero.text}</p>
+        <div class="hero-ctas">
+          <a class="btn" href={signupUrl({ lang: locale })} data-signup>{d.common.create}<Icon name="arrow-right" size={15} /></a>
+          <a class="btn btn-light" href={href(locale, "/pricing")}>{d.common.pricing}</a>
+        </div>
+        <ul class="logo-strip" aria-label={h.hero.partnersLabel}>{strip.map((s) => <li>{s}</li>)}</ul>
+        <p class="micro-note">{fill(h.hero.note, { days: site.trialDays })} · {d.common.origin}</p>
+      </div>
+      <HeroArt locale={locale} />
+    </div>
+  </section>
+
+  <section class="section" id="themes">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={h.showcase.eyebrow} title={h.showcase.title} em={h.showcase.titleEm} text={h.showcase.text} center />
+      <StoreSwitcher client:visible styles={styles} tabsLabel={h.showcase.tabsLabel} styleLabel={h.showcase.styleLabel} />
+    </div>
+  </section>
+
+  <section class="section band-dark on-dark">
+    <div class="wrap">
+      <span class="eyebrow">{h.operations.eyebrow}</span>
+      <div class="eco-layout">
+        <div>
+          <h2 class="section-title">{h.operations.title} <em>{h.operations.titleEm}</em></h2>
+          <p class="section-intro">{h.operations.text}</p>
+          <div class="eco-list">
+            {h.operations.items.map((it, i) => (
+              <div class="eco-item"><span class="eco-icon"><Icon name={(["store", "boxes", "truck", "users", "chart"] as IconName[])[i]!} size={16} /></span><div><strong>{it.title}</strong><small>{it.text}</small></div></div>
+            ))}
+          </div>
+        </div>
+        <Dashboard locale={locale} class="dashboard-tilt" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section demo-band">
+    <div class="wrap">
+      <div class="directory-head">
+        <SectionHead locale={locale} eyebrow={h.editor.eyebrow} title={h.editor.title} em={h.editor.titleEm} />
+        <p class="section-intro">{h.editor.text}</p>
+      </div>
+      <EditorPreview client:visible labels={d.mock.editor} copy={{ en: storefronts.en.sand, ar: storefronts.ar.sand }} images={styleImages.sand} startAr={locale === "ar"} />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={h.checkout.eyebrow} title={h.checkout.title} em={h.checkout.titleEm} text={h.checkout.text} center />
+      <CheckoutPreview client:visible l={d.mock.checkout} eyebrow={d.mock.store} thumbs={[img.beauty, img.fashion]} locale={locale} />
+    </div>
+  </section>
+
+  <section class="section band-warm">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={h.gulf.eyebrow} title={h.gulf.title} em={h.gulf.titleEm} text={h.gulf.text} />
+      <div class="gulf-grid">
+        {h.gulf.cards.map((c) => (
+          <article class="gulf-card"><span class="icon-chip"><Icon name={c.icon as IconName} size={20} /></span><h3>{c.title}</h3><p>{c.text}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-tint" aria-labelledby="local-title">
+    <div class="wrap">
+      <div class="directory-head">
+        <div class="section-head">
+          <span class="eyebrow">{h.local.eyebrow}</span>
+          <Accent locale={locale} name="local" class="ar-kicker" />
+          <h2 class="section-title" id="local-title">{h.local.title} <em>{h.local.titleEm}</em></h2>
+        </div>
+        <p class="section-intro">{h.local.text}</p>
+      </div>
+      <div class="integration-group spaced">
+        <h3><Icon name="wallet" size={16} />{h.local.payments}</h3>
+        <div class="integration-grid">{payments.map((i) => <IntegrationCard locale={locale} item={i} />)}</div>
+      </div>
+      <div class="integration-group">
+        <h3><Icon name="truck" size={16} />{h.local.shipping}</h3>
+        <div class="integration-grid">{shipping.map((i) => <IntegrationCard locale={locale} item={i} />)}</div>
+      </div>
+      <p class="after-list"><a class="text-link" href={href(locale, "/features/checkout-payments")}>{h.local.link}<Icon name="arrow-right" size={14} /></a></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="directory-head">
+        <SectionHead locale={locale} eyebrow={h.who.eyebrow} title={h.who.title} em={h.who.titleEm} />
+        <p class="section-intro">{h.who.text}</p>
+      </div>
+      <div class="home-link-grid">
+        {audienceSlugs.map((s) => (
+          <a class="home-link-card" href={href(locale, `/for/${s}`)}>
+            <span class="icon-chip"><Icon name={audiences[s].icon} size={20} /></span>
+            <strong>{d.audiences.pages[s].short}</strong>
+            <p>{d.audiences.pages[s].summary}</p>
+            <span class="text-link">{d.common.explore}<Icon name="arrow-right" size={13} /></span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section flush-top">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={h.faq.eyebrow} title={h.faq.title} em={h.faq.titleEm} center />
+      <Faq items={faqs} vars={{ from, days: site.trialDays }} />
+      <p class="after-list center-text"><a class="text-link" href={href(locale, "/help")}>{h.faq.more}<Icon name="arrow-right" size={14} /></a></p>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} />
+</Layout>

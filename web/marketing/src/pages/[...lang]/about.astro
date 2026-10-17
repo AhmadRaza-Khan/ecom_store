@@ -1,0 +1,53 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHero from "../../components/PageHero.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import CtaPanel from "../../components/CtaPanel.astro";
+import { localePaths, t, type Locale } from "../../lib/i18n";
+import { site } from "../../content/site";
+import { accents } from "../../i18n/accents";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const a = d.about;
+---
+<Layout locale={locale} path="/about" title={d.footer.about} description={a.text}>
+  <PageHero locale={locale} eyebrow={a.eyebrow} title={a.title} em={a.titleEm} text={a.text} accent="origin" caption={d.common.origin} />
+
+  <section class="section">
+    <div class="wrap content-split">
+      <div><span class="eyebrow">{a.eyebrow}</span><h2 class="section-title">{a.storyTitle}</h2></div>
+      <div class="prose">{a.story.map((p) => <p>{p}</p>)}</div>
+    </div>
+  </section>
+
+  <section class="section flush-top">
+    <div class="wrap">
+      <div class="origin-panel">
+        <p class="big-ar" lang="ar" dir="rtl">{accents.origin}</p>
+        <div><h2 class="section-title">{a.originTitle}</h2><p class="section-intro">{a.originText}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={a.eyebrow} title={a.valuesTitle} />
+      <div class="values-grid">{a.values.map((v) => <article class="gulf-card"><h3>{v.title}</h3><p>{v.text}</p></article>)}</div>
+    </div>
+  </section>
+
+  <section class="section flush-top">
+    <div class="wrap">
+      <h2 class="section-title">{a.companyTitle}</h2>
+      <dl class="company-details">
+        <div><dt>{a.legalName}</dt><dd>{site.company.legalName}</dd></div>
+        <div><dt>{a.address}</dt><dd>{site.company.address}</dd></div>
+        <div><dt>{a.registration}</dt><dd>{site.company.registration}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} />
+</Layout>

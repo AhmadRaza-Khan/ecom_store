@@ -1,0 +1,103 @@
+/* Design tokens (marketing_site.md §4). The only file with raw colour
+   values: components use these custom properties. Light mode only. */
+:root {
+  /* Brand */
+  --brand: #8A1538;
+  --brand-deep: #4D0B22;
+  --brand-soft: #A13A5A;
+  --brand-on-dark: #E4B7C5;
+  --brand-line: #B67B8E; /* hovered card borders */
+
+  /* Surfaces */
+  --bg: #FAF7F5;
+  --bg-glass: rgb(250 247 245 / 94%);
+  --surface: #FFFFFF;
+  --surface-warm: #F7F1EF; /* order summaries, mockup insets */
+  --surface-quiet: #FCFAF9; /* mockup side panels */
+  --tint-1: #F1E3E7;
+  --tint-2: #F0E2E6;
+  --tint-3: #F4E9E9;
+  --tint-warm: #F3EBE7;
+  --tint-photo: #E7CBD4; /* behind photos while they load */
+  --footer: #24151B;
+  --code: #170E12;
+
+  /* Text. --ink-subtle was #887A7F in the reference: darkened to pass
+     WCAG AA (4.5:1) for small text on every tint above. */
+  --ink: #191719;
+  --ink-strong: #392B30;
+  --ink-muted: #66585E;
+  --ink-subtle: #6E6066;
+  --on-brand: #FFFFFF;
+  --on-dark: #F8F1F2;
+  --on-dark-muted: #DACBD0;
+  --on-dark-subtle: #C4B4BB;
+
+  /* Lines */
+  --line: #E8DFE0;
+  --line-strong: #DFD2D7;
+  --line-on-dark: rgb(255 255 255 / 17%);
+  --line-on-dark-strong: rgb(255 255 255 / 29%);
+
+  /* States */
+  --success: #2F6B3E;
+  --success-bg: #EDF4ED;
+  --success-line: #CCDFCE;
+  --warning: #866B32;
+  --warning-bg: #F6EFE2;
+  --danger: #A20E34;
+  --danger-bg: #FBEDF0;
+
+  /* Effects */
+  --chart: linear-gradient(#BC7189, #8A1538);
+  --hero-wash: linear-gradient(145deg, #E7CBD4 2%, #F2E5E7 43%, #D9B9C3 100%);
+  --photo-fade: linear-gradient(0deg, rgb(77 11 34 / 23%), transparent 50%);
+  --photo-caption: linear-gradient(transparent, rgb(41 16 23 / 73%));
+  --scrim: rgb(37 16 24 / 22%);
+  --shadow-card: 0 18px 44px rgb(77 11 34 / 6%);
+  --shadow-float: 0 12px 30px rgb(77 11 34 / 13%);
+  --shadow-menu: 0 20px 35px rgb(56 18 28 / 8%);
+  --shadow-deep: 0 25px 70px rgb(35 4 15 / 46%);
+  --ghost-on-dark: rgb(255 255 255 / 4%);
+  --focus-ring: 0 0 0 3px rgb(138 21 56 / 25%);
+  --focus-ring-on-dark: 0 0 0 3px rgb(228 183 197 / 55%);
+
+  /* Theme preset swatches (the Sahil theme's Sand, Night and Bloom styles,
+     themes/sahil/config/settings_data.json). */
+  --sand-bg: #FBF8F3;
+  --sand-ink: #1F1B16;
+  --sand-accent: #1F1B16;
+  --night-bg: #121212;
+  --night-ink: #F2EFEA;
+  --night-accent: #D9B88F;
+  --bloom-bg: #FCEEF2;
+  --bloom-ink: #26162B;
+  --bloom-accent: #C2416B;
+
+  /* Type */
+  --font-display: "Manrope", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-body: "DM Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-accent: "Playfair Display", Georgia, serif;
+  --font-arabic: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout */
+  --container: min(1220px, 100% - 64px);
+  --section: 112px;
+  --radius-button: 4px;
+  --radius-card: 6px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --container: min(1220px, 100% - 36px);
+    --section: 75px;
+  }
+}
+
+/* Arabic: one family for body and display (Playfair has no Arabic glyphs). */
+:root:lang(ar) {
+  --font-display: "IBM Plex Sans Arabic", "Manrope", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "DM Sans", system-ui, sans-serif;
+  --font-accent: "IBM Plex Sans Arabic", "Manrope", system-ui, sans-serif;
+}

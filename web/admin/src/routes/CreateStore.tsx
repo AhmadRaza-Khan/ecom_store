@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Shirt, ShoppingBasket, Smartphone, Sparkles } from "lucide-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { api, storePath } from "../lib/api";
+import { api, ApiError, storePath } from "../lib/api";
+import { forgetSignupPlan, signupIntent } from "../lib/signup";
 import { languages, useI18n } from "../lib/i18n";
 import { countries, countryName, currencies } from "../lib/countries";
 import { useStoreEvents } from "../lib/realtime";
@@ -38,9 +39,12 @@ export function CreateStore() {
   const create = useMutation({
     mutationFn: () => api<Created>(org ? `/admin/v1/partners/${org}/development-stores` : "/admin/v1/stores", {
       // The address comes from the name when it's free, else a random one (server side).
-      body: { name, country, currency, locales, color, industry, seed_demo: seedDemo },
+      // The plan picked on the website's pricing page starts the trial (merchant stores only).
+      body: { name, country, currency, locales, color, industry, seed_demo: seedDemo, plan: org ? undefined : signupIntent().plan || undefined },
     }),
-    onSuccess: setCreated,
+    onSuccess: (c) => { forgetSignupPlan(); setCreated(c); },
+    // A plan no longer on sale: the next try starts on the default plan.
+    onError: (e) => { if (e instanceof ApiError && e.code === "invalid_plan") forgetSignupPlan(); },
   });
 
   if (created) return <ProvisioningScreen created={created} name={name} />;

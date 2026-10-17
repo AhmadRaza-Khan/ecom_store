@@ -1,0 +1,16 @@
+---
+import Accent from "./Accent.astro";
+import type { Accent as AccentName } from "../i18n/accents";
+import type { Locale } from "../lib/i18n";
+
+// Eyebrow, a heading with at most one emphasised phrase, an intro line.
+interface Props { locale: Locale; eyebrow: string; title: string; em?: string; text?: string; center?: boolean; accent?: AccentName; level?: "h1" | "h2"; id?: string }
+const { locale, eyebrow, title, em, text, center = false, accent, level = "h2", id } = Astro.props;
+const H = level;
+---
+<div class:list={["section-head", { center }]}>
+  <span class="eyebrow">{eyebrow}</span>
+  {accent && <Accent locale={locale} name={accent} class="ar-kicker" />}
+  <H class="section-title" id={id}>{title}{em && <> <em>{em}</em></>}</H>
+  {text && <p class:list={["section-intro", { center }]}>{text}</p>}
+</div>

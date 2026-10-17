@@ -1,0 +1,62 @@
+---
+import Brand from "./Brand.astro";
+import Icon from "./Icon.astro";
+import { fill, href, t, type Locale } from "../lib/i18n";
+import { ARABIC_PUBLIC, GA4_ID, STATUS_URL } from "../lib/env";
+import { audienceSlugs, legalSlugs } from "../content/pages";
+import { accents } from "../i18n/accents";
+
+interface Props { locale: Locale; path: string }
+const { locale, path } = Astro.props;
+const d = t(locale);
+const other: Locale = locale === "en" ? "ar" : "en";
+const cols = [
+  { title: d.footer.product, links: [
+    { label: d.footer.features, to: "/features" },
+    { label: d.features.pages["online-store"].short, to: "/features/online-store" },
+    { label: d.features.pages["checkout-payments"].short, to: "/features/checkout-payments" },
+    { label: d.features.pages["orders-delivery"].short, to: "/features/orders-delivery" },
+    { label: d.footer.themes, to: "/themes" },
+    { label: d.nav.pricing, to: "/pricing" },
+  ] },
+  { title: d.footer.who, links: [
+    ...audienceSlugs.map((s) => ({ label: d.audiences.pages[s].short, to: `/for/${s}` })),
+    { label: d.footer.partners, to: "/partners" },
+  ] },
+  { title: d.footer.company, links: [
+    { label: d.footer.about, to: "/about" },
+    { label: d.footer.contact, to: "/contact" },
+    { label: d.footer.help, to: "/help" },
+  ] },
+  { title: d.footer.legal, links: legalSlugs.map((s) => ({ label: d.legal.pages[s].title, to: `/legal/${s}` })) },
+];
+---
+<footer class="footer on-dark">
+  <div class="wrap">
+    <div class="footer-top">
+      <div>
+        <Brand locale={locale} label={d.common.home} />
+        <p class="footer-intro">{d.footer.blurb}</p>
+        <p class="origin-line">
+          {locale === "en" && <span>{d.footer.origin}</span>}
+          {locale === "en" && <span aria-hidden="true">·</span>}
+          <span lang="ar" dir="rtl">{accents.origin}</span>
+        </p>
+      </div>
+      {cols.map((c) => (
+        <div class="footer-col">
+          <h2>{c.title}</h2>
+          {c.links.map((l) => <a href={href(locale, l.to)}>{l.label}</a>)}
+          {c.title === d.footer.company && STATUS_URL && <a href={STATUS_URL} rel="noopener">{d.footer.status}</a>}
+          {c.title === d.footer.legal && GA4_ID && <a href="#cookie-settings" data-consent-open>{d.consent.settings}</a>}
+        </div>
+      ))}
+    </div>
+    <div class="footer-bottom">
+      <span>{fill(d.footer.rights, { year: new Date().getFullYear() })}</span>
+      {(ARABIC_PUBLIC || locale === "ar") && (
+        <a class="lang-switch" href={href(other, path)} hreflang={other} lang={other}><Icon name="globe" size={14} />{locale === "en" ? d.nav.switchLang : "English"}</a>
+      )}
+    </div>
+  </div>
+</footer>

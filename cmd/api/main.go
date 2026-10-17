@@ -25,6 +25,7 @@ import (
 	"github.com/sooquna/sooquna/internal/auth"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/oauth"
 	"github.com/sooquna/sooquna/internal/platform/boot"
@@ -49,6 +50,12 @@ type cfg struct {
 	AccountsURL string `env:"ACCOUNTS_URL,required"` // https://accounts.sooquna.com (OAuth issuer)
 	APIURL      string `env:"API_URL,required"`      // https://api.sooquna.com (token audience)
 	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.sooquna.com
+	// MARKETING_URL: the public website (https://sooquna.com), allowed to call
+	// /public/v1 (plans, contact form) from the browser.
+	MarketingURL string `env:"MARKETING_URL"`
+	// CONTACT_INBOX: where the website's contact form is emailed; empty
+	// turns the form off (503).
+	ContactInbox string `env:"CONTACT_INBOX"`
 
 	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"` // kid:base64,... (first encrypts)
 	// OAUTH_HMAC_SECRETS: base64 secrets, comma separated; the first signs.
@@ -79,6 +86,9 @@ func (c cfg) Validate() error {
 	case httpx.IPFromRemoteAddr, httpx.IPFromXFF, httpx.IPFromCloudflare:
 	default:
 		return fmt.Errorf("CLIENT_IP_SOURCE: unknown %q", c.ClientIPSource)
+	}
+	if c.Env == config.EnvProduction && (c.MarketingURL == "" || c.ContactInbox == "") {
+		return errors.New("MARKETING_URL and CONTACT_INBOX: required in production (the website's contact form)")
 	}
 	return nil
 }
@@ -177,6 +187,12 @@ func run() error {
 	svc.Apps.SetFetcher(adminapi.PublicResources(adminapi.ServiceDeps(svc))) // webhook tests and resends read payloads here
 	ids.SetScreener(svc.Controls)                                            // blocklists at signup (31)
 	verifier := oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log)
+	var captcha leads.Captcha
+	if c.TurnstileSecret != "" {
+		captcha = auth.NewTurnstile(c.TurnstileSecret)
+	}
+	contact := leads.NewService(leads.Config{Inbox: c.ContactInbox, IPSource: c.ClientIPSource},
+		jobClient, ratelimit.New(b.Cache), captcha, b.Log)
 	api := chi.NewRouter()
 	api.Use(httpx.CORS(c.AdminURL))
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
@@ -186,7 +202,7 @@ func run() error {
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
 		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
-		Partner: svc.Partner, Sample: svc.Sample, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
+		Partner: svc.Partner, Sample: svc.Sample, Leads: contact, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))
 
@@ -194,12 +210,21 @@ func run() error {
 	// admin-only CORS above.
 	sfAPI := chi.NewRouter()
 	sfAPI.Route(storefrontapi.Prefix, svc.StorefrontAPI.Routes)
+	// The website reads plans and posts the contact form from the browser:
+	// only /public/v1 is open to its origin.
+	public := http.Handler(api)
+	if c.MarketingURL != "" {
+		public = httpx.CORS(c.MarketingURL)(api)
+	}
 	apiHost := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/api/storefront/") {
+		switch {
+		case strings.HasPrefix(r.URL.Path, "/api/storefront/"):
 			sfAPI.ServeHTTP(w, r)
-			return
+		case strings.HasPrefix(r.URL.Path, adminapi.PublicPrefix+"/"):
+			public.ServeHTTP(w, r)
+		default:
+			api.ServeHTTP(w, r)
 		}
-		api.ServeHTTP(w, r)
 	})
 
 	admin := chi.NewRouter()

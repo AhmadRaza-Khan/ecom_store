@@ -1,0 +1,27 @@
+---
+import { Image } from "astro:assets";
+import { pictures } from "../lib/pictures";
+import { t, type Locale } from "../lib/i18n";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const h = t(locale).home.hero;
+const itemAr = t(locale).mock.order.itemAr;
+---
+<div class="hero-art">
+  <div class="hero-photo">
+    <Image src={pictures.editorial} alt={h.imageAlt} widths={[360, 540, 720]} sizes="(max-width: 640px) 80vw, (max-width: 900px) 70vw, 36vw" loading="eager" fetchpriority="high" />
+  </div>
+  <div class="hero-card hero-order">
+    <span class="eyebrow">{h.order.eyebrow}</span>
+    <strong><span class="mono">{h.order.id}</span></strong>
+    {locale === "en" && <span class="ar" lang="ar" dir="rtl">{itemAr}</span>}
+    <span>{h.order.item}</span>
+    <span class="paid">{h.order.paid}</span>
+  </div>
+  <div class="hero-card hero-revenue">
+    <span class="eyebrow">{h.revenue.eyebrow}</span>
+    <div class="big">{h.revenue.amount}</div>
+    <span>{h.revenue.label}</span>
+  </div>
+  <div class="hero-orbit">{h.tag}</div>
+</div>

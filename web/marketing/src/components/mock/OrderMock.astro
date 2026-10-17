@@ -1,0 +1,40 @@
+---
+import { Image } from "astro:assets";
+import Icon from "../Icon.astro";
+import { pictures } from "../../lib/pictures";
+import { t, type Locale } from "../../lib/i18n";
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const m = t(locale).mock;
+const o = m.order;
+const tone = { ok: "chip-ok", warn: "chip-warn", quiet: "chip-quiet" } as const;
+---
+<div class="mock-grid" aria-hidden="true">
+  <div class="mock-main">
+    <div class="mock-head"><h3>{m.nav.orders}</h3><span class="chip chip-quiet">{m.range}</span></div>
+    <div class="mock-list">
+      {m.orders.map((r, i) => (
+        <div class:list={["mock-row", { on: i === 0 }]}>
+          <span><b class="mono">{r.id}</b><small>{r.buyer}</small></span>
+          <span><b>{r.item}</b><small>{r.method}</small></span>
+          <span><b>{r.total}</b><small><span class:list={["chip", tone[r.tone as keyof typeof tone]]}>{r.status}</span></small></span>
+        </div>
+      ))}
+    </div>
+  </div>
+  <div class="mock-aside">
+    <div class="mock-head"><span class="chip chip-ok">{o.paid}</span><span class="chip chip-warn">{o.unfulfilled}</span></div>
+    <h4>{o.title}</h4>
+    <span class="status-note">{o.placed}</span>
+    <div class="mock-line">
+      <span class="thumb"><Image src={pictures.beauty} alt="" width={72} height={80} /></span>
+      <span><b>{o.item}</b>{locale === "en" && <small lang="ar" dir="rtl">{o.itemAr}</small>}<small>{o.itemMeta}</small></span>
+      <b>{o.amount}</b>
+    </div>
+    <div class="kv"><span>{o.payment}</span><b>SkipCash</b></div>
+    <div class="kv"><span>{o.delivery}</span><b>{o.ship} · {o.service}</b></div>
+    <div class="kv"><span>{o.total}</span><b>{o.amount}</b></div>
+    <ul class="timeline">{o.timeline.map((x) => <li><i />{x}</li>)}</ul>
+    <p class="mock-cta"><span class="btn btn-sm"><Icon name="truck" size={14} />{o.ship}</span></p>
+  </div>
+</div>

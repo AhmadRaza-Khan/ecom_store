@@ -1,0 +1,40 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Icon from "../../../components/Icon.astro";
+import CtaPanel from "../../../components/CtaPanel.astro";
+import { href, localePaths, t, type Locale } from "../../../lib/i18n";
+import { features, featureSlugs } from "../../../content/pages";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const o = d.features.overview;
+const groups = (["sell", "run", "grow"] as const).map((g) => ({ g, slugs: featureSlugs.filter((s) => features[s].group === g) }));
+---
+<Layout locale={locale} path="/features" title={d.footer.features} description={o.text}>
+  <PageHero locale={locale} eyebrow={o.eyebrow} title={o.title} em={o.titleEm} text={o.text} caption={d.common.origin} />
+  <section class="section">
+    <div class="wrap">
+      {groups.map(({ g, slugs }) => (
+        <div>
+          {slugs.map((s) => {
+            const p = d.features.pages[s];
+            return (
+              <article class="overview-block anchor-section" id={s}>
+                <div>
+                  <span class="eyebrow"><Icon name={features[s].icon} size={14} />{o.groups[g]}</span>
+                  <h2>{p.short}</h2>
+                  <p>{p.text}</p>
+                  <a class="text-link" href={href(locale, `/features/${s}`)}>{d.common.learnMore}<Icon name="arrow-right" size={14} /></a>
+                </div>
+                <ul class="check-list">{p.rows.map((r) => <li><Icon name="check" size={16} /><span><strong>{r.title}.</strong> {r.text}</span></li>)}</ul>
+              </article>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  </section>
+  <CtaPanel locale={locale} />
+</Layout>

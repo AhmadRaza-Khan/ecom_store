@@ -1,0 +1,55 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Icon from "../../../components/Icon.astro";
+import CtaPanel from "../../../components/CtaPanel.astro";
+import { href, localeSlugPaths, t, type Locale } from "../../../lib/i18n";
+import { audiences, audienceSlugs, features, type AudienceSlug } from "../../../content/pages";
+
+export const getStaticPaths = () => localeSlugPaths(audienceSlugs);
+const { locale, slug } = Astro.props as { locale: Locale; slug: AudienceSlug };
+const d = t(locale);
+const a = audiences[slug];
+const p = d.audiences.pages[slug];
+---
+<Layout locale={locale} path={`/for/${slug}`} title={p.short} description={p.text}>
+  <PageHero locale={locale} eyebrow={d.nav.who} title={p.title} em={p.titleEm} text={p.text} picture={a.picture} caption={d.common.origin} />
+
+  <section class="section">
+    <div class="wrap">
+      <span class="eyebrow">{d.audiences.needsTitle}</span>
+      <div class="gulf-grid">
+        {p.needs.map((n, i) => (
+          <article class="gulf-card"><span class="icon-chip"><Icon name={i === 0 ? a.icon : i === 1 ? "cash" : "sparkles"} size={20} /></span><h3>{n.title}</h3><p>{n.text}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-tint">
+    <div class="wrap content-split">
+      <div>
+        <span class="eyebrow">{p.short}</span>
+        <h2 class="section-title">{d.audiences.featuresTitle}</h2>
+      </div>
+      <ul class="check-list">{p.points.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="related-grid">
+        {a.features.map((f) => (
+          <a class="product-link-card" href={href(locale, `/features/${f}`)}>
+            <span class="icon-chip"><Icon name={features[f].icon} size={20} /></span>
+            <strong>{d.features.pages[f].short}</strong>
+            <p>{d.features.pages[f].summary}</p>
+            <span class="text-link">{d.common.learnMore}<Icon name="arrow-right" size={13} /></span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} />
+</Layout>

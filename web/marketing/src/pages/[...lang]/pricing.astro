@@ -1,0 +1,138 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHero from "../../components/PageHero.astro";
+import Icon from "../../components/Icon.astro";
+import Faq from "../../components/Faq.astro";
+import CtaPanel from "../../components/CtaPanel.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import PricingPlans, { type PriceCard } from "../../islands/PricingPlans";
+import { fill, href, localePaths, t, type Locale } from "../../lib/i18n";
+import { signupUrl } from "../../lib/links";
+import { cheapest, planFamilies, type PlanFamily } from "../../lib/plans";
+import { convert, formatMoney } from "../../lib/currency";
+import { site } from "../../content/site";
+import { SITE_URL } from "../../lib/env";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const pr = d.pricing;
+const families = await planFamilies();
+const num = (n: number) => new Intl.NumberFormat(locale === "ar" ? "ar-QA-u-nu-latn" : "en").format(n);
+
+// Plan limits and flags in words (internal/billing plans.limits / features).
+const limitLines: [keyof typeof pr.limits, keyof typeof pr.limits | null][] = [
+  ["staff_seats", "staff_seats_one"], ["locations", "locations_one"], ["locales", null], ["markets", "markets_one"], ["files_gb", null],
+];
+const bullets = (f: PlanFamily) => [
+  ...limitLines.filter(([k]) => typeof f.limits[k] === "number").map(([k, one]) =>
+    f.limits[k] === 1 && one ? pr.limits[one] : fill(pr.limits[k], { n: num(f.limits[k]!) })),
+  ...(Object.keys(pr.flags) as (keyof typeof pr.flags)[]).filter((k) => f.features[k]).map((k) => pr.flags[k]),
+];
+const tagline = (key: string) => (pr.taglines as Record<string, string>)[key] ?? pr.taglines.other;
+
+const cards: PriceCard[] = families.map((f) => ({
+  key: f.key, name: f.name, tagline: tagline(f.key), bullets: bullets(f), currency: f.currency,
+  month: f.month && { minor: f.month.price_minor, signup: signupUrl({ lang: locale, plan: f.month.key }) },
+  year: f.year && { minor: f.year.price_minor, signup: signupUrl({ lang: locale, plan: f.year.key }) },
+}));
+
+type Row = { label: string; cell: (f: PlanFamily) => string | boolean | undefined };
+const lim = (k: string, unit?: string) => (f: PlanFamily) => (typeof f.limits[k] === "number" ? (unit ? fill(unit, { n: num(f.limits[k]!) }) : num(f.limits[k]!)) : undefined);
+const flag = (k: string) => (f: PlanFamily) => Boolean(f.features[k]);
+const groups: { title: string; rows: Row[] }[] = [
+  { title: pr.groups.team, rows: [{ label: pr.rows.staff_seats, cell: lim("staff_seats") }, { label: pr.rows.custom_roles, cell: flag("custom_roles") }] },
+  { title: pr.groups.selling, rows: [{ label: pr.rows.locations, cell: lim("locations") }, { label: pr.rows.locales, cell: lim("locales") }, { label: pr.rows.markets, cell: lim("markets") }] },
+  { title: pr.groups.files, rows: [{ label: pr.rows.files_gb, cell: lim("files_gb", pr.units.gb) }, { label: pr.rows.audit_retention_days, cell: lim("audit_retention_days", pr.units.days) }] },
+  { title: pr.groups.reports, rows: [{ label: pr.rows.report_builder, cell: flag("report_builder") }, { label: pr.rows.einvoicing, cell: flag("einvoicing") }] },
+  { title: pr.groups.developers, rows: [{ label: pr.rows.api_rate_per_sec, cell: lim("api_rate_per_sec") }] },
+].map((g) => ({ ...g, rows: g.rows.filter((r) => families.some((f) => r.cell(f) !== undefined)) })).filter((g) => g.rows.length);
+
+const low = await cheapest();
+const lowQ = low && convert(low.price_minor, low.currency, "QAR");
+const from = low ? formatMoney(lowQ ? lowQ.amount : low.price_minor / 100, lowQ ? "QAR" : low.currency, locale) : "";
+const faqs = [d.faqs.cost, d.faqs.fees, d.faqs.trialEnd, d.faqs.changePlan, d.faqs.cancel];
+const vars = { from, days: site.trialDays };
+
+const schema = [{
+  "@context": "https://schema.org", "@type": "Product", name: "Sooquna", description: d.meta.description, brand: { "@type": "Brand", name: "Sooquna" },
+  offers: families.flatMap((f) => [f.month, f.year].filter((p) => p !== undefined)).map((p) => ({
+    "@type": "Offer", name: p.name, price: (p.price_minor / 100).toFixed(2), priceCurrency: p.currency, url: SITE_URL + href(locale, "/pricing"),
+    priceSpecification: { "@type": "UnitPriceSpecification", price: (p.price_minor / 100).toFixed(2), priceCurrency: p.currency, unitCode: p.interval === "year" ? "ANN" : "MON" },
+  })),
+}];
+---
+<Layout locale={locale} path="/pricing" title={d.nav.pricing} description={fill(pr.text, { days: site.trialDays })} schema={schema}>
+  <PageHero locale={locale} eyebrow={pr.eyebrow} title={pr.title} em={pr.titleEm} text={fill(pr.text, { days: site.trialDays })} cta="none" solo />
+
+  <section class="section-compact flush-top band-tint">
+    <div class="wrap">
+      <PricingPlans client:load cards={cards} labels={{ monthly: pr.monthly, yearly: pr.yearly, billing: pr.billing, currency: pr.currency, perMonth: pr.perMonth, perYear: pr.perYear, approx: pr.approx, recommended: pr.recommended, start: pr.start }} featured={site.featuredPlan} locale={locale} />
+      <p class="price-footnote">{pr.pegNote}</p>
+
+      <div class="fee-highlight on-dark">
+        <span class="big">{site.transactionFeePercent}%</span>
+        <div><h2>{pr.fees.title}</h2><p>{fill(pr.fees.text, { percent: site.transactionFeePercent })}</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap content-split">
+      <div>
+        <span class="eyebrow">{d.common.included}</span>
+        <h2 class="section-title">{pr.everyPlan}</h2>
+      </div>
+      <ul class="check-list">{pr.everyPlanItems.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section flush-top">
+    <div class="wrap">
+      <h2 class="section-title">{pr.compareTitle}</h2>
+      <div class="table-scroll">
+        <table class="compare">
+          <caption class="sr-only">{pr.compareCaption}</caption>
+          <thead><tr><th scope="col">{pr.feature}</th>{families.map((f) => <th scope="col">{f.name}</th>)}</tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <>
+                <tr class="group"><th scope="rowgroup" colspan={families.length + 1}>{g.title}</th></tr>
+                {g.rows.map((r) => (
+                  <tr>
+                    <th scope="row">{r.label}</th>
+                    {families.map((f) => {
+                      const v = r.cell(f);
+                      return <td>{v === true ? <Icon name="check" size={16} label={d.common.included} /> : v === false || v === undefined ? <span class="no" aria-label={d.common.notIncluded}>—</span> : v}</td>;
+                    })}
+                  </tr>
+                ))}
+              </>
+            ))}
+            <tr class="group"><th scope="rowgroup" colspan={families.length + 1}>{pr.everyPlan}</th></tr>
+            {pr.everyPlanItems.map((x) => (
+              <tr><th scope="row">{x}</th>{families.map(() => <td><Icon name="check" size={16} label={d.common.included} /></td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section flush-top">
+    <div class="wrap content-split">
+      <div class="gulf-card">
+        <span class="icon-chip"><Icon name="handshake" size={20} /></span>
+        <h3>{pr.more.title}</h3>
+        <p>{pr.more.text}</p>
+        <a class="text-link" href={href(locale, "/contact")}>{d.common.talk}<Icon name="arrow-right" size={14} /></a>
+      </div>
+      <div>
+        <SectionHead locale={locale} eyebrow={d.help.eyebrow} title={pr.faqTitle} />
+        <Faq items={faqs} vars={vars} left />
+      </div>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} />
+</Layout>

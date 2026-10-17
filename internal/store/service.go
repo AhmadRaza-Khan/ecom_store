@@ -195,6 +195,11 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 	if user.Status != "active" {
 		return Created{}, authz.ErrForbidden
 	}
+	if in.Plan != "" && !in.Development {
+		if err := s.billing.CheckPlan(ctx, in.Plan); err != nil {
+			return Created{}, err
+		}
+	}
 	if s.orgs == nil {
 		return Created{}, errs.Internal(errors.New("store: organizations not wired"))
 	}

@@ -1,0 +1,6 @@
+---
+import { href, type Locale } from "../lib/i18n";
+interface Props { locale: Locale; label: string }
+const { locale, label } = Astro.props;
+---
+<a href={href(locale, "/")} class="brand" aria-label={label}><span class="brand-mark" aria-hidden="true">س</span><span aria-hidden="true">sooquna</span></a>
