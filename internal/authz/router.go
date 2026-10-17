@@ -112,7 +112,7 @@ func (rt *Router) handle(method, pattern string, d Decl, h http.HandlerFunc) {
 	if !d.valid() {
 		panic("authz: invalid route declaration for " + method + " " + rt.prefix + pattern)
 	}
-	var mw []func(http.Handler) http.Handler
+	mw := make([]func(http.Handler) http.Handler, 0, 2)
 	if rt.filter != nil {
 		var ok bool
 		if mw, ok = rt.filter(method, pattern, d); !ok {

@@ -14,8 +14,10 @@ function plurals(s: string, vars: Record<string, string | number>, locale: strin
   let i = 0;
   while (i < s.length) {
     const start = s.indexOf("{", i);
-    const m = start >= 0 ? /^\{(\w+), plural,/.exec(s.slice(start)) : null;
-    if (!m) { out += s.slice(i); break; }
+    if (start < 0) { out += s.slice(i); break; }
+    const m = /^\{(\w+), plural,/.exec(s.slice(start));
+    // A plain {placeholder} before a plural: keep it, look further.
+    if (!m) { out += s.slice(i, start + 1); i = start + 1; continue; }
     out += s.slice(i, start);
     // Find the matching closing brace of this plural block.
     let depth = 0, end = start;

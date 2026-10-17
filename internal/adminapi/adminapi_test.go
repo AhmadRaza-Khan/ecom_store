@@ -122,7 +122,7 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()
@@ -134,6 +134,8 @@ func newEnv(t *testing.T) *env {
 	svc.Analytics.SubscribeConversions(bus)
 	svc.Marketing.Subscribe(bus)
 	svc.GiftCards.Subscribe(bus)
+	svc.Apps.Subscribe(bus)
+	svc.Apps.SetFetcher(PublicResources(ServiceDeps(svc)))
 	render.Subscribe(bus, rc) // storefront page cache purge
 
 	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app), plat: plat}

@@ -23,6 +23,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
@@ -68,7 +69,8 @@ type Topic struct {
 	// path is the public API resource sent as the payload; "" sends what
 	// payload() builds.
 	path    func(e outbox.Event) string
-	payload func(ctx context.Context, s *Service, tx db.TenantTx, e outbox.Event, fetched []byte) (any, error)
+	payload func(ctx context.Context, s *Service, tx db.TenantTx, e outbox.Event, fetched []byte, pii bool) (any, error)
+	when    func(e outbox.Event) bool // only some events of the type
 }
 
 func byID(prefix string) func(e outbox.Event) string {
@@ -76,12 +78,12 @@ func byID(prefix string) func(e outbox.Event) string {
 }
 
 // deleted sends {id} (the resource is gone).
-func deleted(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, _ []byte) (any, error) {
+func deleted(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, _ []byte, _ bool) (any, error) {
 	return map[string]any{"id": e.Resource.ID}, nil
 }
 
 // eventData sends what the event carries.
-func eventData(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, _ []byte) (any, error) {
+func eventData(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, _ []byte, _ bool) (any, error) {
 	out := map[string]any{}
 	if len(e.Data) > 0 {
 		if err := json.Unmarshal(e.Data, &out); err != nil {
@@ -93,8 +95,8 @@ func eventData(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, _ [
 }
 
 // pick takes one item (by the event's data key) from a list in the order.
-func pick(list, dataKey string) func(context.Context, *Service, db.TenantTx, outbox.Event, []byte) (any, error) {
-	return func(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, fetched []byte) (any, error) {
+func pick(list, dataKey string) func(context.Context, *Service, db.TenantTx, outbox.Event, []byte, bool) (any, error) {
+	return func(_ context.Context, _ *Service, _ db.TenantTx, e outbox.Event, fetched []byte, _ bool) (any, error) {
 		var order map[string]any
 		if err := json.Unmarshal(fetched, &order); err != nil {
 			return nil, err
@@ -113,7 +115,7 @@ func pick(list, dataKey string) func(context.Context, *Service, db.TenantTx, out
 	}
 }
 
-func domainPayload(ctx context.Context, _ *Service, tx db.TenantTx, e outbox.Event, _ []byte) (any, error) {
+func domainPayload(ctx context.Context, _ *Service, tx db.TenantTx, e outbox.Event, _ []byte, _ bool) (any, error) {
 	var host, status, kind string
 	var primary bool
 	err := tx.QueryRow(ctx, `SELECT host, status::text, kind::text, is_primary FROM domains WHERE id = $1`, e.Resource.ID).Scan(&host, &status, &kind, &primary)
@@ -121,6 +123,78 @@ func domainPayload(ctx context.Context, _ *Service, tx db.TenantTx, e outbox.Eve
 		return map[string]any{"id": e.Resource.ID}, nil
 	}
 	return map[string]any{"id": e.Resource.ID, "host": host, "status": status, "kind": kind, "is_primary": primary}, err
+}
+
+// checkoutPayload reads the checkout (contact details need read_customer_pii).
+func checkoutPayload(ctx context.Context, s *Service, tx db.TenantTx, e outbox.Event, _ []byte, pii bool) (any, error) {
+	var token, status, currency, email, phone, locale string
+	var customerID, orderID *uuid.UUID
+	var subtotal, discount, shipping, tax, total int64
+	var lines []byte
+	var abandoned, completed *time.Time
+	var created, updated time.Time
+	err := tx.QueryRow(ctx, `SELECT token, status, currency, coalesce(email, ''), coalesce(phone, ''), locale, customer_id, completed_order_id,
+		subtotal, discount_total, shipping_total, tax_total, total, line_items, abandoned_at, completed_at, created_at, updated_at
+		FROM checkouts WHERE id = $1`, e.Resource.ID).Scan(&token, &status, &currency, &email, &phone, &locale, &customerID, &orderID, &subtotal,
+		&discount, &shipping, &tax, &total, &lines, &abandoned, &completed, &created, &updated)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return map[string]any{"id": e.Resource.ID}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]any{"id": e.Resource.ID, "token": token, "status": status, "currency": currency, "locale": locale, "customer_id": customerID,
+		"order_id": orderID, "subtotal": subtotal, "total_discounts": discount, "total_shipping": shipping, "total_tax": tax, "total": total,
+		"line_items": json.RawMessage(lines), "abandoned_at": abandoned, "completed_at": completed, "created_at": created, "updated_at": updated,
+		"recovery_url": s.storefrontURL(ctx) + "/checkouts/" + token}
+	if pii {
+		out["email"], out["phone"] = email, phone
+	}
+	return out, nil
+}
+
+// cartPayload reads the cart's lines.
+func cartPayload(ctx context.Context, _ *Service, tx db.TenantTx, e outbox.Event, _ []byte, _ bool) (any, error) {
+	var token, currency, note string
+	var updated time.Time
+	err := tx.QueryRow(ctx, `SELECT token, currency, note, updated_at FROM carts WHERE id = $1`, e.Resource.ID).Scan(&token, &currency, &note, &updated)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil // gone (became an order, or expired)
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT l.line_key, l.variant_id, v.product_id, l.quantity, l.properties, v.price
+		FROM cart_lines l JOIN variants v ON v.store_id = l.store_id AND v.id = l.variant_id WHERE l.cart_id = $1 ORDER BY l.position`, e.Resource.ID)
+	if err != nil {
+		return nil, err
+	}
+	type line struct {
+		Key        string          `json:"key"`
+		VariantID  uuid.UUID       `json:"variant_id"`
+		ProductID  uuid.UUID       `json:"product_id"`
+		Quantity   int             `json:"quantity"`
+		Properties json.RawMessage `json:"properties"`
+		Price      int64           `json:"price"`
+	}
+	lines, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (line, error) {
+		var l line
+		return l, r.Scan(&l.Key, &l.VariantID, &l.ProductID, &l.Quantity, &l.Properties, &l.Price)
+	})
+	if err != nil {
+		return nil, err
+	}
+	if lines == nil {
+		lines = []line{}
+	}
+	return map[string]any{"id": e.Resource.ID, "token": token, "currency": currency, "note": note, "line_items": lines, "updated_at": updated}, nil
+}
+
+func (s *Service) storefrontURL(ctx context.Context) string {
+	if s.cfg.StorefrontURL == nil {
+		return ""
+	}
+	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/")
 }
 
 // Topics (2026-10).
@@ -149,7 +223,7 @@ var Topics = []Topic{
 	{Name: "orders/updated", Resource: "orders", events: []string{"order.updated"}, path: byID("/orders")},
 	{Name: "orders/paid", Resource: "orders", events: []string{"order.paid"}, path: byID("/orders")},
 	{Name: "orders/cancelled", Resource: "orders", events: []string{"order.cancelled"}, path: byID("/orders")},
-	{Name: "orders/fulfilled", Resource: "orders", events: []string{"order.fulfilled"}, path: byID("/orders")},
+	{Name: "orders/fulfilled", Resource: "orders", events: []string{"order.fulfilled"}, path: byID("/orders"), when: dataIs("fulfillment_status", "fulfilled")},
 	{Name: "orders/partially_fulfilled", Resource: "orders", events: []string{"order.partially_fulfilled"}, path: byID("/orders")},
 	{Name: "order_transactions/create", Resource: "orders", events: []string{"order_transaction.created"}, path: byID("/orders"),
 		payload: pick("transactions", "transaction_id")},
@@ -164,9 +238,9 @@ var Topics = []Topic{
 	{Name: "draft_orders/create", Resource: "draft_orders", events: []string{"draft_order.created"}, path: byID("/draft-orders")},
 	{Name: "draft_orders/update", Resource: "draft_orders", events: []string{"draft_order.updated"}, path: byID("/draft-orders")},
 	{Name: "draft_orders/delete", Resource: "draft_orders", events: []string{"draft_order.deleted"}, payload: deleted},
-	{Name: "checkouts/create", Resource: "orders", events: []string{"checkout.created"}, payload: eventData},
-	{Name: "checkouts/update", Resource: "orders", events: []string{"checkout.updated", "checkout.abandoned"}, payload: eventData},
-	{Name: "carts/update", Resource: "orders", events: []string{"cart.updated"}, payload: eventData},
+	{Name: "checkouts/create", Resource: "orders", events: []string{"checkout.created"}, payload: checkoutPayload},
+	{Name: "checkouts/update", Resource: "orders", events: []string{"checkout.updated"}, payload: checkoutPayload},
+	{Name: "carts/update", Resource: "orders", events: []string{"cart.updated"}, payload: cartPayload},
 	{Name: "discounts/create", Resource: "discounts", events: []string{"discount.created"}, path: byID("/discounts")},
 	{Name: "discounts/update", Resource: "discounts", events: []string{"discount.updated"}, path: byID("/discounts")},
 	{Name: "discounts/delete", Resource: "discounts", events: []string{"discount.deleted"}, payload: deleted},
@@ -189,10 +263,18 @@ func TopicOf(name string) (Topic, bool) {
 	return Topic{}, false
 }
 
-func topicsFor(event string) []Topic {
+func dataIs(key, want string) func(e outbox.Event) bool {
+	return func(e outbox.Event) bool {
+		var data map[string]any
+		_ = json.Unmarshal(e.Data, &data)
+		return fmt.Sprint(data[key]) == want
+	}
+}
+
+func topicsFor(e outbox.Event) []Topic {
 	var out []Topic
 	for _, t := range Topics {
-		if slices.Contains(t.events, event) {
+		if slices.Contains(t.events, e.Type) && (t.when == nil || t.when(e)) {
 			out = append(out, t)
 		}
 	}
@@ -266,8 +348,12 @@ func (in *SubscriptionInput) validate(s *Service) error {
 	if err := s.http.CheckURL(in.Endpoint); err != nil {
 		return fieldErr("endpoint", "not_allowed", "That address can't receive webhooks.")
 	}
-	if host := u.Hostname(); host == "localhost" || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+	host := u.Hostname()
+	if host == "localhost" || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") || strings.HasSuffix(host, ".localhost") {
 		return fieldErr("endpoint", "not_allowed", "That address can't receive webhooks.")
+	}
+	if ip, err := netip.ParseAddr(host); err == nil && !netsafe.Allowed(ip) && (!s.allowPrivate || !ip.IsLoopback()) {
+		return fieldErr("endpoint", "not_allowed", "Private and reserved network addresses can't receive webhooks.")
 	}
 	if in.APIVersion == "" {
 		in.APIVersion = CurrentVersion
@@ -326,25 +412,55 @@ func (s *Service) subIn(ctx context.Context, tx db.TenantTx, id uuid.UUID, app *
 	return w, err
 }
 
-// storeSecret is the signing secret of the store's own webhooks (one per
-// store, created on first use).
-func (s *Service) storeSecret(ctx context.Context, tx db.TenantTx) ([]byte, string, error) {
+// SigningKey is the store's webhook signing key: it signs the store's own
+// webhooks (apps' webhooks are signed with the app's client secret).
+type SigningKey struct {
+	Key       string     `json:"key"`
+	CreatedAt time.Time  `json:"created_at"`
+	RotatedAt *time.Time `json:"rotated_at"`
+}
+
+func newSigningKey() string { return "whsec_" + random62(40) }
+
+// signingKey reads the store's key, creating it on first use.
+func (s *Service) signingKey(ctx context.Context, tx db.TenantTx) (SigningKey, error) {
+	var k SigningKey
 	var enc []byte
-	var id uuid.UUID
-	err := tx.QueryRow(ctx, `SELECT id, secret_enc FROM webhook_subscriptions WHERE app_id IS NULL AND secret_enc IS NOT NULL ORDER BY created_at LIMIT 1`).
-		Scan(&id, &enc)
-	if err == nil {
-		secret, err := s.open(enc, id)
-		if err != nil {
-			return nil, "", err
+	err := tx.QueryRow(ctx, `SELECT secret_enc, created_at, rotated_at FROM webhook_signing_keys`).Scan(&enc, &k.CreatedAt, &k.RotatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		if enc, err = s.seal(newSigningKey(), tx.StoreID()); err != nil {
+			return k, err
 		}
-		return []byte(secret), secret, nil
+		// Two first uses at once keep whichever key was stored first.
+		if _, err = tx.Exec(ctx, `INSERT INTO webhook_signing_keys (store_id, secret_enc) VALUES ($1, $2) ON CONFLICT (store_id) DO NOTHING`,
+			tx.StoreID(), enc); err != nil {
+			return k, err
+		}
+		err = tx.QueryRow(ctx, `SELECT secret_enc, created_at, rotated_at FROM webhook_signing_keys`).Scan(&enc, &k.CreatedAt, &k.RotatedAt)
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, "", err
+	if err != nil {
+		return k, err
 	}
-	secret := "whsec_" + random62(40)
-	return []byte(secret), secret, nil
+	k.Key, err = s.open(enc, tx.StoreID())
+	return k, err
+}
+
+// Subscription reads one subscription (an app's own, or any for staff).
+func (s *Service) Subscription(ctx context.Context, id uuid.UUID) (Subscription, error) {
+	var out Subscription
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		cur, err := s.subIn(ctx, tx, id, nil, false)
+		if err != nil {
+			return err
+		}
+		app, self, err := s.subscriber(ctx, cur.AppID)
+		if err != nil {
+			return err
+		}
+		out, err = s.subIn(ctx, tx, id, app, self)
+		return err
+	})
+	return out, err
 }
 
 func (s *Service) CreateSubscription(ctx context.Context, in SubscriptionInput) (Subscription, error) {
@@ -383,18 +499,13 @@ func (s *Service) CreateSubscription(ctx context.Context, in SubscriptionInput) 
 			return fieldErr("topic", "too_many", "A store can have up to 500 webhook subscriptions.")
 		}
 		id := ids.New()
-		var enc []byte
 		if app == nil {
-			_, secret, err := s.storeSecret(ctx, tx)
-			if err != nil {
-				return err
-			}
-			if enc, err = s.seal(secret, id); err != nil {
+			if _, err := s.signingKey(ctx, tx); err != nil { // the key exists before the first delivery
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO webhook_subscriptions (store_id, id, app_id, topic, endpoint, api_version, fields, metafield_namespaces, secret_enc)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, tx.StoreID(), id, app, in.Topic, in.Endpoint, in.APIVersion, in.Fields, in.MetafieldNamespaces, enc)
+		_, err := tx.Exec(ctx, `INSERT INTO webhook_subscriptions (store_id, id, app_id, topic, endpoint, api_version, fields, metafield_namespaces)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, tx.StoreID(), id, app, in.Topic, in.Endpoint, in.APIVersion, in.Fields, in.MetafieldNamespaces)
 		if err != nil {
 			if isUniqueViolation(err) {
 				return fieldErr("endpoint", "taken", "This endpoint already gets this topic.")
@@ -504,20 +615,43 @@ func (s *Service) DeleteSubscription(ctx context.Context, id uuid.UUID) error {
 	})
 }
 
-// SigningSecret reveals the store's own webhooks' secret.
-func (s *Service) SigningSecret(ctx context.Context) (string, error) {
+// WebhookSigningKey shows the store's signing key (Settings › Notifications,
+// like Shopify's "Your webhooks will be signed with …").
+func (s *Service) WebhookSigningKey(ctx context.Context) (SigningKey, error) {
 	if err := authz.Require(ctx, authz.SettingsNotifications); err != nil {
-		return "", err
+		return SigningKey{}, err
 	}
-	var secret string
+	var k SigningKey
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		var err error
-		if _, secret, err = s.storeSecret(ctx, tx); err != nil {
+		k, err = s.signingKey(ctx, tx)
+		return err
+	})
+	return k, err
+}
+
+// RotateSigningKey replaces the key: deliveries from now on (retries
+// included) are signed with the new one.
+func (s *Service) RotateSigningKey(ctx context.Context) (SigningKey, error) {
+	if err := authz.Require(ctx, authz.SettingsNotifications); err != nil {
+		return SigningKey{}, err
+	}
+	var k SigningKey
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		enc, err := s.seal(newSigningKey(), tx.StoreID())
+		if err != nil {
 			return err
 		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "webhook.secret_revealed", ResourceType: "store", ResourceID: tx.StoreID().String()})
+		if _, err := tx.Exec(ctx, `INSERT INTO webhook_signing_keys (store_id, secret_enc, rotated_at) VALUES ($1, $2, now())
+			ON CONFLICT (store_id) DO UPDATE SET secret_enc = excluded.secret_enc, rotated_at = now()`, tx.StoreID(), enc); err != nil {
+			return err
+		}
+		if k, err = s.signingKey(ctx, tx); err != nil {
+			return err
+		}
+		return audit.Write(ctx, tx, audit.Entry{Action: "webhook.signing_key_rotated", ResourceType: "store", ResourceID: tx.StoreID().String()})
 	})
-	return secret, err
+	return k, err
 }
 
 // ---------- dispatch ----------
@@ -525,7 +659,7 @@ func (s *Service) SigningSecret(ctx context.Context) (string, error) {
 // Subscribe connects webhooks to every domain event (worker).
 func (s *Service) Subscribe(bus *outbox.Bus) {
 	bus.Subscribe("webhooks", "*", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
-		topics := topicsFor(e.Type)
+		topics := topicsFor(e)
 		if len(topics) == 0 {
 			return nil
 		}
@@ -594,7 +728,8 @@ func (s *Service) dispatch(ctx context.Context, tx db.TenantTx, t Topic, e outbo
 func callerFor(storeID uuid.UUID, sub subRow, version string) (Caller, authz.Effective) {
 	scopes := sub.Scopes
 	if sub.AppID == nil {
-		scopes = []string{authz.ScopeAllOrders, authz.ScopeCustomerPII}
+		scopes = make([]string, 0, len(authz.APIScopes)+2)
+		scopes = append(scopes, authz.ScopeAllOrders, authz.ScopeCustomerPII)
 		for _, sc := range authz.APIScopes {
 			scopes = append(scopes, "read_"+sc.Key)
 		}
@@ -641,8 +776,9 @@ func (s *Service) payload(ctx context.Context, tx db.TenantTx, t Topic, e outbox
 	}
 	var out any
 	if t.payload != nil {
-		v, err := t.payload(ctx, s, tx, e, fetched)
-		if err != nil {
+		pii := sub.AppID == nil || slices.Contains(sub.Scopes, authz.ScopeCustomerPII)
+		v, err := t.payload(ctx, s, tx, e, fetched, pii)
+		if err != nil || v == nil {
 			return nil, err
 		}
 		out = v
@@ -770,19 +906,21 @@ type target struct {
 
 func (s *Service) target(ctx context.Context, tx db.TenantTx, subID uuid.UUID) (target, error) {
 	var t target
-	var subSecret, appSecret []byte
+	var appSecret []byte
 	var partnerApp *uuid.UUID
-	err := tx.QueryRow(ctx, `SELECT w.endpoint, w.api_version, w.status, w.failure_since, w.app_id, w.secret_enc, a.client_secret_enc, a.partner_app_id,
+	err := tx.QueryRow(ctx, `SELECT w.endpoint, w.api_version, w.status, w.failure_since, w.app_id, a.client_secret_enc, a.partner_app_id,
 		coalesce(a.developer_email::text, ''), coalesce(a.name, '')
 		FROM webhook_subscriptions w LEFT JOIN apps a ON a.store_id = w.store_id AND a.id = w.app_id WHERE w.id = $1`, subID).
-		Scan(&t.endpoint, &t.version, &t.status, &t.failureSince, &t.appID, &subSecret, &appSecret, &partnerApp, &t.developer, &t.appName)
+		Scan(&t.endpoint, &t.version, &t.status, &t.failureSince, &t.appID, &appSecret, &partnerApp, &t.developer, &t.appName)
 	if err != nil {
 		return t, err
 	}
 	var secret string
 	switch {
 	case t.appID == nil:
-		secret, err = s.open(subSecret, subID)
+		var k SigningKey
+		k, err = s.signingKey(ctx, tx)
+		secret = k.Key
 	case partnerApp != nil:
 		secret, err = s.partnerSecret(ctx, *partnerApp)
 	default:
@@ -872,16 +1010,16 @@ func (s *Service) post(ctx context.Context, t target, a DeliverArgs) result {
 	body := []byte(a.Body)
 	sc := current(ctx)
 	headers := map[string]string{
-		"Content-Type":             "application/json",
-		"User-Agent":               "Sooquna-Webhooks/1.0",
-		"X-Sooquna-Topic":          a.Topic,
-		"X-Sooquna-Store-Domain":   s.storeDomain(sc),
-		"X-Sooquna-Store-Id":       sc.ID.String(),
-		"X-Sooquna-Webhook-Id":     a.WebhookID.String(),
-		"X-Sooquna-Event-Id":       a.EventID.String(),
-		"X-Sooquna-Api-Version":    t.version,
-		"X-Sooquna-Triggered-At":   a.TriggeredAt.UTC().Format(time.RFC3339Nano),
-		"X-Sooquna-Hmac-Sha256":    Sign(t.secret, body),
+		"Content-Type":           "application/json",
+		"User-Agent":             "Sooquna-Webhooks/1.0",
+		"X-Sooquna-Topic":        a.Topic,
+		"X-Sooquna-Store-Domain": s.storeDomain(sc),
+		"X-Sooquna-Store-Id":     sc.ID.String(),
+		"X-Sooquna-Webhook-Id":   a.WebhookID.String(),
+		"X-Sooquna-Event-Id":     a.EventID.String(),
+		"X-Sooquna-Api-Version":  t.version,
+		"X-Sooquna-Triggered-At": a.TriggeredAt.UTC().Format(time.RFC3339Nano),
+		"X-Sooquna-Hmac-Sha256":  Sign(t.secret, body),
 	}
 	r := result{headers: headers, sentBody: a.Body, startedAt: s.now()}
 	cctx, cancel := context.WithTimeout(ctx, deliveryTimeout)

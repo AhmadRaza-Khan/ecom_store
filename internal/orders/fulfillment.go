@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -256,7 +257,19 @@ func (s *Service) Fulfil(ctx context.Context, orderID uuid.UUID, in FulfilInput)
 				return err
 			}
 		}
-		return s.emit(ctx, tx, "order.fulfilled", orderID)
+		if err := s.emitData(ctx, tx, "fulfillment.created", orderID, map[string]any{"fulfillment_id": fid}); err != nil {
+			return err
+		}
+		var status string
+		if err := tx.QueryRow(ctx, `SELECT fulfillment_status::text FROM orders WHERE id = $1`, orderID).Scan(&status); err != nil {
+			return err
+		}
+		if status == "partially_fulfilled" {
+			if err := s.emit(ctx, tx, "order.partially_fulfilled", orderID); err != nil {
+				return err
+			}
+		}
+		return s.emitData(ctx, tx, "order.fulfilled", orderID, map[string]any{"fulfillment_status": status})
 	})
 }
 
@@ -423,6 +436,15 @@ func (s *Service) updateFulfillment(ctx context.Context, tx db.TenantTx, o *Orde
 			if err := s.notify.Send(ctx, tx, notify.Email{Type: email, To: o.Email, Phone: buyerPhone(o), ButtonPath: "orders/" + o.Token, Name: buyerName(o), Locale: o.Locale,
 				EventID: email + ":" + f.ID.String() + ":" + status + ":" + number, RelatedType: "order", RelatedID: orderID.String(), Link: linkTo,
 				Vars: map[string]string{"order": o.Name, "carrier": company, "tracking": number}}); err != nil {
+				return err
+			}
+		}
+		if err := s.emitData(ctx, tx, "fulfillment.updated", orderID, map[string]any{"fulfillment_id": f.ID}); err != nil {
+			return err
+		}
+		if status != f.ShipmentStatus {
+			if err := s.emitData(ctx, tx, "fulfillment_event.created", orderID, map[string]any{"fulfillment_id": f.ID, "order_id": orderID,
+				"status": status, "happened_at": time.Now().UTC()}); err != nil {
 				return err
 			}
 		}

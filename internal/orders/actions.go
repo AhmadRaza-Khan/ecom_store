@@ -78,9 +78,13 @@ func (s *Service) MarkAsPaid(ctx context.Context, id uuid.UUID) (Order, error) {
 		var parent *uuid.UUID
 		_ = tx.QueryRow(ctx, `SELECT id FROM payment_transactions WHERE order_id = $1 AND kind = 'sale' AND status = 'pending'
 			ORDER BY created_at DESC LIMIT 1`, id).Scan(&parent)
+		txnID := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, parent_id, kind, status, provider, method, amount,
 			currency, actor, idempotency_key) VALUES ($1, $2, $3, $4, 'sale', 'success', 'manual', $5, $6, $7, $8, $9)`,
-			tx.StoreID(), ids.New(), id, parent, method, due, o.Currency, actorName(ctx), "mark_paid:"+id.String()+":"+itoa(o.received)); err != nil {
+			tx.StoreID(), txnID, id, parent, method, due, o.Currency, actorName(ctx), "mark_paid:"+id.String()+":"+itoa(o.received)); err != nil {
+			return err
+		}
+		if err := s.emitData(ctx, tx, "order_transaction.created", id, map[string]any{"transaction_id": txnID}); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE orders SET total_received = total_received + $2 WHERE id = $1`, id, due); err != nil {

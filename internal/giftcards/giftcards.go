@@ -358,11 +358,19 @@ func (s *Service) Attach(ctx context.Context, tx db.TenantTx, checkoutID, orderI
 		return err
 	}
 	for _, p := range list {
-		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
+		txnID := ids.New()
+		tag, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
 			gateway_ref, actor, idempotency_key) VALUES ($1, $2, $3, 'sale', 'success', 'gift_card', 'gift_card', $4, $5, $6, 'checkout', $7)
-			ON CONFLICT (store_id, idempotency_key) DO NOTHING`, tx.StoreID(), ids.New(), orderID, p.amt, currency, "•••• "+p.last4,
-			"gift_card:"+checkoutID.String()+":"+p.id.String()); err != nil {
+			ON CONFLICT (store_id, idempotency_key) DO NOTHING`, tx.StoreID(), txnID, orderID, p.amt, currency, "•••• "+p.last4,
+			"gift_card:"+checkoutID.String()+":"+p.id.String())
+		if err != nil {
 			return err
+		}
+		if tag.RowsAffected() > 0 {
+			if err := s.events.Emit(ctx, tx, "order_transaction.created", outbox.Resource{Type: "order", ID: orderID.String()},
+				map[string]any{"transaction_id": txnID}); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

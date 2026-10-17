@@ -23,6 +23,7 @@ import (
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
@@ -45,8 +46,12 @@ type Service struct {
 	checkout *checkout.Service
 	stores   *tenancy.Resolver
 	gateways map[string]Gateway
+	events   *outbox.Emitter
 	log      *slog.Logger
 }
+
+// SetEvents lets payments emit order_transaction.created (webhooks, 30).
+func (s *Service) SetEvents(e outbox.Emitter) { s.events = &e }
 
 func NewService(cfg Config, tdb *db.TenantDB, pool *pgxpool.Pool, kr crypto.Keyring, co *checkout.Service, stores *tenancy.Resolver,
 	log *slog.Logger) *Service {

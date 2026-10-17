@@ -239,6 +239,11 @@ func (s *Service) withCart(ctx context.Context, req CartRequest, create bool, fn
 		if err := saveCart(ctx, tx, c); err != nil {
 			return err
 		}
+		if fn != nil {
+			if err := s.emit(ctx, tx, "cart.updated", "cart", c.ID, 10*time.Second); err != nil {
+				return err
+			}
+		}
 		out = c
 		return nil
 	})

@@ -471,9 +471,12 @@ func (s *Service) UpdateItem(ctx context.Context, id uuid.UUID, in ItemUpdate) e
 		if err != nil {
 			return err
 		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "inventory_item.updated", ResourceType: "inventory_item", ResourceID: id.String(),
+		if err := audit.Write(ctx, tx, audit.Entry{Action: "inventory_item.updated", ResourceType: "inventory_item", ResourceID: id.String(),
 			Changes: audit.Diff(map[string]any{"tracked": cur.Tracked, "low_stock_threshold": cur.LowStockThreshold},
-				map[string]any{"tracked": upd.Tracked, "low_stock_threshold": upd.LowStockThreshold})})
+				map[string]any{"tracked": upd.Tracked, "low_stock_threshold": upd.LowStockThreshold})}); err != nil {
+			return err
+		}
+		return s.events.Emit(ctx, tx, "inventory_item.updated", outbox.Resource{Type: "inventory_item", ID: id.String()}, nil)
 	})
 }
 

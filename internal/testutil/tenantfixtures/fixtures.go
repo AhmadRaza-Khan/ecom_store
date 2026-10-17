@@ -160,8 +160,11 @@ var Before = map[string]Prereq{
 	"gift_card_transactions": func(s uuid.UUID, n int) []Row {
 		return []Row{{"gift_cards", giftCardRow(s, fixedID(s, n, "gift_card"))}}
 	},
-	"marketing_flow_runs": flowPrereq,
-	"marketing_messages":  flowPrereq,
+	"marketing_flow_runs":     flowPrereq,
+	"api_tokens":              appPrereq,
+	"app_authorization_codes": appPrereq,
+	"webhook_subscriptions":   appPrereq,
+	"marketing_messages":      flowPrereq,
 	"asset_references": func(s uuid.UUID, n int) []Row {
 		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
 			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}}}
@@ -215,6 +218,9 @@ var Rows = map[string]RowFunc{
 		return map[string]any{"store_id": s, "key": []string{"wishlist", "reviews"}[n%2], "enabled": true}
 	},
 	"whatsapp_settings": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"webhook_signing_keys": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s, "secret_enc": []byte("sealed")}
+	},
 	"wishlist_items": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "product_id": fixedID(s, n, "product")}
 	},
@@ -278,6 +284,32 @@ var Rows = map[string]RowFunc{
 	},
 	"gift_card_transactions": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "gift_card_id": fixedID(s, n, "gift_card"), "kind": "issue", "amount": 100, "balance_after": 100}
+	},
+	"apps": func(s uuid.UUID, n int) map[string]any {
+		return appRow(s, uuid.New())
+	},
+	"api_tokens": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "app_id": fixedID(s, n, "app"), "kind": "admin", "prefix": "sooquna_at_",
+			"token_hash": fmt.Sprintf("\\x%x", uuid.New()), "last4": "abcd"}
+	},
+	"app_authorization_codes": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "code_hash": fmt.Sprintf("\\x%x", uuid.New()), "partner_app_id": uuid.New(), "app_id": fixedID(s, n, "app"),
+			"scopes": []string{"read_products"}, "redirect_uri": "https://example.com/cb", "expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"webhook_subscriptions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "app_id": fixedID(s, n, "app"), "topic": "products/create",
+			"endpoint": fmt.Sprintf("https://example.com/hook/%d", n), "api_version": "2026-10"}
+	},
+	"webhook_deliveries": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "subscription_id": uuid.New(), "webhook_id": uuid.New(), "event_id": uuid.New(),
+			"topic": "products/create", "attempt": 1}
+	},
+	"api_request_logs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "surface": "admin", "api_version": "2026-10", "method": "GET", "path": "/products",
+			"status": 200, "latency_ms": 5}
+	},
+	"bulk_operations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "resource": "products"}
 	},
 	"marketing_flows": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "name": "Welcome", "trigger": map[string]any{"type": "customer_subscribed"}}
@@ -738,4 +770,12 @@ func flowPrereq(s uuid.UUID, n int) []Row {
 func giftCardRow(s, id uuid.UUID) map[string]any {
 	return map[string]any{"store_id": s, "id": id, "code_hash": fmt.Sprintf("\\x%x", uuid.New()), "last4": "ABCD", "initial_value": 100, "balance": 100,
 		"currency": "QAR", "source": "manual"}
+}
+
+func appRow(s, id uuid.UUID) map[string]any {
+	return map[string]any{"store_id": s, "id": id, "kind": "custom", "name": "App", "api_version": "2026-10", "client_id": "ci_" + id.String()}
+}
+
+func appPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"apps", appRow(s, fixedID(s, n, "app"))}}
 }

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
@@ -24,6 +25,7 @@ import (
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
@@ -42,6 +44,7 @@ type Config struct {
 }
 
 type Service struct {
+	events     *outbox.Emitter
 	themedCart bool
 	cfg        Config
 	tdb        *db.TenantDB
@@ -109,6 +112,21 @@ func NewService(cfg Config, tdb *db.TenantDB, rc redis.Cmdable, cat *catalog.Ser
 		cfg.AssetVersion = staticVersion()
 	}
 	return &Service{cfg: cfg, tdb: tdb, rc: rc, catalog: cat, inventory: inv, customers: cust, tax: tx, discounts: disc, shipping: ship, log: log}
+}
+
+// SetEvents lets checkout and cart changes reach webhooks (30): checkout
+// created/updated and cart updated (both debounced per resource).
+func (s *Service) SetEvents(e outbox.Emitter) { s.events = &e }
+
+func (s *Service) emit(ctx context.Context, tx db.TenantTx, typ, resType string, id uuid.UUID, debounce time.Duration) error {
+	if s.events == nil {
+		return nil
+	}
+	res := outbox.Resource{Type: resType, ID: id.String()}
+	if debounce > 0 {
+		return s.events.EmitDebounced(ctx, tx, typ, res, debounce)
+	}
+	return s.events.Emit(ctx, tx, typ, res, nil)
 }
 
 // SetThemedCart leaves GET /cart to the storefront theme.

@@ -149,5 +149,12 @@
   "gift_card_received.action": "تسوّق الآن",
   "gift_card_received.footer": "احتفظ بهذه الرسالة: الرمز هو البطاقة. يمكنك التحقق من رصيدك في أي وقت من صفحة بطاقات الهدايا في {store}.",
   "gift_card.expires": "تنتهي صلاحيتها في {date}.",
-  "gift_card.message": "الرسالة: «{message}»"
+  "gift_card.message": "الرسالة: «{message}»",
+  "webhook_disabled.subject": "أُوقف أحد الويب هوك في {store}",
+  "webhook_disabled.body": "فشلت كل محاولات إرسال الويب هوك {topic} ({app}) إلى {endpoint} لمدة 48 ساعة، فأوقفناه. أصلح العنوان ثم أعد تفعيله من الإعدادات › التطبيقات وواجهة البرمجة.",
+  "webhook_disabled.action": "فتح الإعدادات",
+  "webhook_disabled.title": "أُوقف الويب هوك {topic} بعد 48 ساعة من الإخفاق",
+  "webhook_disabled_developer.subject": "أُوقف الويب هوك الخاص بك في {store}",
+  "webhook_disabled_developer.body": "فشلت كل محاولات إرسال الويب هوك {topic} لتطبيق {app} إلى {endpoint} لمدة 48 ساعة (أخطاء أو عدم استجابة خلال 5 ثوانٍ)، فأوقفناه. أصلح العنوان؛ ويمكن للمتجر أو لتطبيقك إعادة تفعيل الاشتراك.",
+  "webhook_disabled_developer.footer": "وصلتك هذه الرسالة بصفتك مطوّر {app}."
 }

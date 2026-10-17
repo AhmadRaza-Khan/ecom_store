@@ -30,6 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/storefrontapi"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -128,6 +129,9 @@ func run() error {
 
 	shop := chi.NewRouter()
 	shop.Use(render.LocaleMiddleware)
+	// Headless storefronts (30 §1c): the token picks the store, and on a
+	// store's own domain it must be that store's. No redirects or password page.
+	shop.Route(storefrontapi.Prefix, svc.StorefrontAPI.Routes)
 	shop.Group(func(r chi.Router) {
 		r.Use(tenancy.StorefrontMiddleware(stores))
 		r.Use(renderer.PrimaryDomain)

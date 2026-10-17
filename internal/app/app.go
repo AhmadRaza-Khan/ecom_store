@@ -11,6 +11,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/account"
 	"github.com/sooquna/sooquna/internal/analytics"
+	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
@@ -31,6 +32,7 @@ import (
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orders"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/partner"
 	"github.com/sooquna/sooquna/internal/payments"
 	"github.com/sooquna/sooquna/internal/platform/crypto"
@@ -43,6 +45,7 @@ import (
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/storefrontapi"
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
@@ -61,6 +64,8 @@ type Config struct {
 	GotenbergURL string `env:"GOTENBERG_URL"`
 	// API_URL hosts inbound payment webhooks.
 	APIURL string `env:"API_URL"`
+	// DocsURL is the API reference (deprecation Link headers).
+	DocsURL string `env:"DOCS_URL" envDefault:"https://sooquna.com/docs/api"`
 	// Custom domains (specs 22): where merchants point their DNS, which
 	// resolvers verification asks, and (locally) trusting Caddy's own CA.
 	IngressIPv4        []string `env:"INGRESS_IPV4" envSeparator:","`
@@ -92,34 +97,36 @@ type Deps struct {
 }
 
 type Services struct {
-	Billing   *billing.Service
-	Authz     *authz.Service
-	Notify    *notify.Service
-	Stores    *store.Service
-	Partner   *partner.Service
-	Media     *media.Service
-	Catalog   *catalog.Service
-	Inventory *inventory.Service
-	Customers *customers.Service
-	Tax       *tax.Service
-	Discounts *discounts.Service
-	Shipping  *shipping.Service
-	Checkout  *checkout.Service
-	Payments  *payments.Service
-	Orders    *orders.Service
-	Couriers  *couriers.Service
-	Invoices  *invoices.Service
-	Features  *features.Service
-	Account   *account.Service
-	Engage    *engage.Service
-	Analytics *analytics.Service
-	Marketing *marketing.Service
-	GiftCards *giftcards.Service
-	Themes    *theme.Service
-	Content   *content.Service
-	Domains   *domains.Service
-	Search    *search.Service
-	Localize  *localize.Service
+	Billing       *billing.Service
+	Authz         *authz.Service
+	Notify        *notify.Service
+	Stores        *store.Service
+	Partner       *partner.Service
+	Media         *media.Service
+	Catalog       *catalog.Service
+	Inventory     *inventory.Service
+	Customers     *customers.Service
+	Tax           *tax.Service
+	Discounts     *discounts.Service
+	Shipping      *shipping.Service
+	Checkout      *checkout.Service
+	Payments      *payments.Service
+	Orders        *orders.Service
+	Couriers      *couriers.Service
+	Invoices      *invoices.Service
+	Features      *features.Service
+	Account       *account.Service
+	Engage        *engage.Service
+	Analytics     *analytics.Service
+	Marketing     *marketing.Service
+	GiftCards     *giftcards.Service
+	Apps          *apps.Service
+	StorefrontAPI *storefrontapi.Service
+	Themes        *theme.Service
+	Content       *content.Service
+	Domains       *domains.Service
+	Search        *search.Service
+	Localize      *localize.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -152,6 +159,8 @@ func Build(c Config, d Deps) *Services {
 	co := checkout.NewService(checkout.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Cache, cat, inv, cust, tx, disc, sh, d.Log)
 	pay := payments.NewService(payments.Config{StorefrontURL: st.StorefrontURL, APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, co, d.Resolver, d.Log)
+	pay.SetEvents(outbox.Emitter{Jobs: d.Jobs})
+	co.SetEvents(outbox.Emitter{Jobs: d.Jobs})
 	st.RegisterGuideCheck("setup_payments", pay.HasPaymentMethod)
 	themes := theme.NewService(d.Tenant, d.Cache, d.Jobs, d.Log)
 	themes.SetLiquidSpec(func() any { return render.LiquidSpec() })
@@ -203,6 +212,14 @@ func Build(c Config, d Deps) *Services {
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	co.SetGiftCards(gc)
 	ord.SetGiftCards(gc)
+	apiURL := c.APIURL
+	if apiURL == "" {
+		apiURL = c.AdminURL
+	}
+	appSvc := apps.NewService(apps.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, APIURL: apiURL, DocsURL: c.DocsURL,
+		StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, d.Cache, d.Keyring, d.Jobs, n, d.Resolver, bill, ratelimit.New(d.Cache), d.Storage, d.Log)
+	sfAPI := storefrontapi.NewService(storefrontapi.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL},
+		d.Tenant, appSvc, co, cust, srch, ms, d.Resolver, ratelimit.New(d.Cache), d.Log)
 	mkt := marketing.NewService(marketing.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, feat, n, disc, cust, co, ms, d.Resolver, bill, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	var mt localize.Translator
@@ -213,5 +230,5 @@ func Build(c Config, d Deps) *Services {
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

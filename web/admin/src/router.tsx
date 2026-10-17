@@ -17,6 +17,10 @@ const StoreStatus = lazyRouteComponent(() => import("./routes/settings/Settings"
 const LanguagesSettings = lazyRouteComponent(() => import("./routes/settings/Languages"), "LanguagesSettings");
 const TranslatePage = lazyRouteComponent(() => import("./routes/online-store/Translate"), "TranslatePage");
 const UsersSettings = lazyRouteComponent(() => import("./routes/settings/Users"), "UsersSettings");
+const AppsSettings = lazyRouteComponent(() => import("./routes/settings/Apps"), "AppsSettings");
+const AppDetail = lazyRouteComponent(() => import("./routes/settings/Apps"), "AppDetail");
+const AppInstall = lazyRouteComponent(() => import("./routes/settings/Apps"), "AppInstall");
+const InstallChooser = lazyRouteComponent(() => import("./routes/settings/Apps"), "InstallChooser");
 const NotificationSettings = lazyRouteComponent(() => import("./routes/settings/Notifications"), "NotificationSettings");
 const FilesSettings = lazyRouteComponent(() => import("./routes/settings/Files"), "FilesSettings");
 const ActivitySettings = lazyRouteComponent(() => import("./routes/settings/Activity"), "ActivitySettings");
@@ -141,6 +145,9 @@ const movedInSettings = [
   moved(settings, "/custom-data", "/settings/custom-fields"),
 ];
 
+type InstallSearch = { client_id?: string; scope?: string; redirect_uri?: string; state?: string };
+const installSearch = (s: Record<string, unknown>): InstallSearch =>
+  Object.fromEntries((["client_id", "scope", "redirect_uri", "state"] as const).filter((k) => typeof s[k] === "string").map((k) => [k, s[k] as string]));
 const tokenSearch = (s: Record<string, unknown>): { token?: string } => (typeof s.token === "string" ? { token: s.token } : {});
 const accept = (path: string, kind: Parameters<typeof Accept>[0]["kind"]) =>
   createRoute({ getParentRoute: () => root, path, validateSearch: tokenSearch, component: () => <Accept kind={kind} /> });
@@ -154,6 +161,8 @@ const routeTree = root.addChildren([
     validateSearch: (s: Record<string, unknown>): { org?: string } => (typeof s.org === "string" ? { org: s.org } : {}) }),
   r("/onboarding", Onboarding),
   r("/partners/$org", PartnerDashboard),
+  // A connected app's install link: choose the store, then consent there.
+  createRoute({ getParentRoute: () => root, path: "/apps/install", component: InstallChooser, validateSearch: installSearch }),
   accept("/invitations/accept", "invitation"),
   accept("/ownership-transfers/accept", "ownership"),
   accept("/transfers/accept", "transfer"),
@@ -196,6 +205,11 @@ const routeTree = root.addChildren([
       r("/warehouses/$locationId", LocationDetail, settings),
       r("/inventory", InventorySettings, settings),
       r("/domains", DomainsSettings, settings),
+      r("/apps", AppsSettings, settings),
+      createRoute({ getParentRoute: () => settings, path: "/apps/install", component: AppInstall, validateSearch: installSearch }),
+      createRoute({ getParentRoute: () => settings, path: "/apps/$appId", component: AppDetail,
+        validateSearch: (s: Record<string, unknown>): { tab?: "overview" | "configuration" | "credentials" | "webhooks" } =>
+          (typeof s.tab === "string" && ["overview", "configuration", "credentials", "webhooks"].includes(s.tab) ? { tab: s.tab as "overview" } : {}) }),
       r("/policies", PoliciesSettings, settings),
       r("/notifications", NotificationSettings, settings),
       r("/custom-fields", CustomDataSettings, settings),

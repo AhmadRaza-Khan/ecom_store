@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sooquna/sooquna/internal/analytics"
+	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
@@ -48,6 +49,8 @@ const (
 	PublicPrefix = "/public/v1"
 	Prefix       = "/admin/v1"
 	StorePrefix  = Prefix + "/stores/{store_id}"
+	// APIPrefix is the public, versioned Admin API (specs 30).
+	APIPrefix = "/admin/api/{version}"
 )
 
 type Deps struct {
@@ -73,6 +76,7 @@ type Deps struct {
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
+	Apps         *apps.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -96,6 +100,9 @@ func NewRouter(d Deps) chi.Router {
 		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
 		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
 	})
+	if d.Apps != nil {
+		mountPublicAPI(r, d)
+	}
 	r.Route(Prefix, func(r chi.Router) {
 		r.Group(func(r chi.Router) { // ticket-authenticated SSE stream
 			d.Shell.PublicRoutes(d.Registry.Router(r, Prefix, d.Identity, d.Log))
@@ -118,51 +125,64 @@ func authenticated(r chi.Router, d Deps) {
 
 	r.Route("/stores/{store_id}", func(r chi.Router) {
 		r.Use(tenancy.AdminMiddleware(d.Stores, d.Authz), d.Authz.Load)
-		store := d.Registry.Router(r, StorePrefix, d.Identity, d.Log)
-		d.Authz.StoreRoutes(store)
-		d.Media.StoreRoutes(store)
-		d.Store.StoreRoutes(store)
-		d.Notify.StoreRoutes(store)
-		d.Partner.StoreRoutes(store)
-		d.Billing.StoreRoutes(store)
-		d.Shell.StoreRoutes(store)
-		d.Catalog.StoreRoutes(store)
-		d.Inventory.StoreRoutes(store)
-		d.Customers.StoreRoutes(store)
-		d.Tax.StoreRoutes(store)
-		d.Discounts.StoreRoutes(store)
-		d.Shipping.StoreRoutes(store)
-		d.Checkout.StoreRoutes(store)
-		d.Payments.StoreRoutes(store)
-		d.Orders.StoreRoutes(store)
-		if d.Couriers != nil {
-			d.Couriers.StoreRoutes(store)
-		}
-		if d.Invoices != nil {
-			d.Invoices.StoreRoutes(store)
-		}
-		d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
-		d.Content.StoreRoutes(store)
-		d.Domains.StoreRoutes(store)
-		d.Search.StoreRoutes(store)
-		d.Localize.StoreRoutes(store)
-		if d.Features != nil {
-			d.Features.StoreRoutes(store)
-		}
-		if d.Engage != nil {
-			d.Engage.StoreRoutes(store)
-		}
-		if d.Marketing != nil {
-			d.Marketing.StoreRoutes(store)
-		}
-		if d.GiftCards != nil {
-			d.GiftCards.StoreRoutes(store)
-		}
-		if d.Analytics != nil {
-			d.Analytics.StoreRoutes(store)
-		}
-		// Later modules mount their store routes here.
+		storeRoutes(d.Registry.Router(r, StorePrefix, d.Identity, d.Log), d)
 	})
+	if d.Apps != nil {
+		d.Apps.UserRoutes(user)
+	}
+}
+
+// storeRoutes mounts every module's store routes: on the internal admin API,
+// and (filtered) on the public Admin API.
+func storeRoutes(store *authz.Router, d Deps) {
+	d.Authz.StoreRoutes(store)
+	d.Media.StoreRoutes(store)
+	d.Store.StoreRoutes(store)
+	d.Notify.StoreRoutes(store)
+	d.Partner.StoreRoutes(store)
+	d.Billing.StoreRoutes(store)
+	if d.Shell != nil {
+		d.Shell.StoreRoutes(store)
+	}
+	d.Catalog.StoreRoutes(store)
+	d.Inventory.StoreRoutes(store)
+	d.Customers.StoreRoutes(store)
+	d.Tax.StoreRoutes(store)
+	d.Discounts.StoreRoutes(store)
+	d.Shipping.StoreRoutes(store)
+	d.Checkout.StoreRoutes(store)
+	d.Payments.StoreRoutes(store)
+	d.Orders.StoreRoutes(store)
+	if d.Couriers != nil {
+		d.Couriers.StoreRoutes(store)
+	}
+	if d.Invoices != nil {
+		d.Invoices.StoreRoutes(store)
+	}
+	d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
+	d.Content.StoreRoutes(store)
+	d.Domains.StoreRoutes(store)
+	d.Search.StoreRoutes(store)
+	d.Localize.StoreRoutes(store)
+	if d.Features != nil {
+		d.Features.StoreRoutes(store)
+	}
+	if d.Engage != nil {
+		d.Engage.StoreRoutes(store)
+	}
+	if d.Marketing != nil {
+		d.Marketing.StoreRoutes(store)
+	}
+	if d.GiftCards != nil {
+		d.GiftCards.StoreRoutes(store)
+	}
+	if d.Analytics != nil {
+		d.Analytics.StoreRoutes(store)
+	}
+	if d.Apps != nil {
+		d.Apps.StoreRoutes(store)
+	}
+	// Later modules mount their store routes here.
 }
 
 // stepUp reports how long the recent second-factor sign-in stays valid

@@ -152,6 +152,12 @@ func (s *Service) emit(ctx context.Context, tx db.TenantTx, typ string, id uuid.
 	return s.events.Emit(ctx, tx, typ, outbox.Resource{Type: "order", ID: id.String()}, nil)
 }
 
+// emitData is an order event with details (webhook topics pick a refund,
+// fulfillment or transaction out of the order by them).
+func (s *Service) emitData(ctx context.Context, tx db.TenantTx, typ string, id uuid.UUID, data map[string]any) error {
+	return s.events.Emit(ctx, tx, typ, outbox.Resource{Type: "order", ID: id.String()}, data)
+}
+
 // ---------- statuses ----------
 
 // financialStatus derives Shopify's payment status from the money ledger.

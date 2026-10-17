@@ -206,6 +206,9 @@ func (s *Service) Start(ctx context.Context, in StartInput) (string, error) {
 				truncate(in.UserAgent, 500)); err != nil {
 				return err
 			}
+			if err := s.emit(ctx, tx, "checkout.created", "checkout", c.ID, 0); err != nil {
+				return err
+			}
 		}
 		if in.AnalyticsSession != nil {
 			if _, err := tx.Exec(ctx, `UPDATE checkouts SET analytics_session = $2 WHERE id = $1`, c.ID, *in.AnalyticsSession); err != nil {
@@ -718,6 +721,9 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 			}
 		}
 		if err := saveCheckout(ctx, tx, c, &v.Pricing); err != nil {
+			return err
+		}
+		if err := s.emit(ctx, tx, "checkout.updated", "checkout", c.ID, 10*time.Second); err != nil {
 			return err
 		}
 		v.Status = c.Status

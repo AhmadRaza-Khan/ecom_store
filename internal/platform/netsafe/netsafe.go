@@ -6,6 +6,7 @@ package netsafe
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -59,6 +60,8 @@ type Options struct {
 	// NoRedirects returns a redirect response as it is (webhooks: a 3xx is
 	// not a delivery).
 	NoRedirects bool
+	// TLS overrides the TLS settings (tests trust their own server).
+	TLS *tls.Config
 }
 
 // Client fetches untrusted URLs.
@@ -99,6 +102,7 @@ func New(o Options) *Client {
 			TLSHandshakeTimeout:   10 * time.Second,
 			ResponseHeaderTimeout: 15 * time.Second,
 			MaxIdleConns:          10,
+			TLSClientConfig:       o.TLS,
 			IdleConnTimeout:       30 * time.Second,
 		},
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
@@ -137,7 +141,7 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 	if err := c.checkURL(req.URL); err != nil {
 		return nil, err
 	}
-	return c.hc.Do(req)
+	return c.hc.Do(req) //nolint:gosec // G704: this is the SSRF guard: the URL was checked above and every dial is checked again
 }
 
 // CheckURL reports whether a URL may be called (scheme, credentials, port).

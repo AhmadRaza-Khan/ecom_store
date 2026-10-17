@@ -36,6 +36,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/shell"
+	"github.com/sooquna/sooquna/internal/storefrontapi"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -173,6 +174,7 @@ func run() error {
 	b.Health.Add("storage", objects.Ping)
 	svc := app.Build(c.App, app.Deps{Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient,
 		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, IPSource: c.ClientIPSource, Keyring: keyring, Log: b.Log})
+	svc.Apps.SetFetcher(adminapi.PublicResources(adminapi.ServiceDeps(svc))) // webhook tests and resends read payloads here
 	verifier := oauth.NewVerifier(keys, c.AccountsURL, c.APIURL, b.Log)
 	api := chi.NewRouter()
 	api.Use(httpx.CORS(c.AdminURL))
@@ -182,10 +184,22 @@ func run() error {
 	svc.Notify.WhatsAppWebhookRoutes(api) // Meta: verify token, then signed with the store's app secret
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
 		Partner: svc.Partner, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))
+
+	// The Storefront API (30 §1c) is open to any origin: kept out of the
+	// admin-only CORS above.
+	sfAPI := chi.NewRouter()
+	sfAPI.Route(storefrontapi.Prefix, svc.StorefrontAPI.Routes)
+	apiHost := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/storefront/") {
+			sfAPI.ServeHTTP(w, r)
+			return
+		}
+		api.ServeHTTP(w, r)
+	})
 
 	admin := chi.NewRouter()
 	admin.Use(auth.SecurityHeaders)
@@ -194,7 +208,7 @@ func run() error {
 	r := httpx.NewRouter("api", b.Log, b.Health)
 	r.Mount("/", httpx.HostRouter(map[string]http.Handler{
 		hostOf(c.AccountsURL): accounts,
-		hostOf(c.APIURL):      api,
+		hostOf(c.APIURL):      apiHost,
 		hostOf(c.AdminURL):    admin,
 	}))
 

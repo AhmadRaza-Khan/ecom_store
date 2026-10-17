@@ -335,9 +335,13 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 			method = "manual"
 		}
 		if rest > 0 {
+			txnID := ids.New()
 			if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
 				actor, idempotency_key) VALUES ($1, $2, $3, 'refund', 'success', 'manual', $4, $5, $6, $7, $8)`,
-				tx.StoreID(), ids.New(), o.ID, method, rest, o.Currency, actorName(ctx), "refund:"+id.String()); err != nil {
+				tx.StoreID(), txnID, o.ID, method, rest, o.Currency, actorName(ctx), "refund:"+id.String()); err != nil {
+				return err
+			}
+			if err := s.emitData(ctx, tx, "order_transaction.created", o.ID, map[string]any{"transaction_id": txnID}); err != nil {
 				return err
 			}
 		}
@@ -351,6 +355,9 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 		}
 	}
 	if err := refreshStatuses(ctx, tx, o.ID); err != nil {
+		return err
+	}
+	if err := s.emitData(ctx, tx, "refund.created", o.ID, map[string]any{"refund_id": id}); err != nil {
 		return err
 	}
 	var msg string

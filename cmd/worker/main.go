@@ -14,8 +14,10 @@ import (
 	"github.com/riverqueue/river"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/sooquna/sooquna/internal/adminapi"
 	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
@@ -65,6 +67,8 @@ type cfg struct {
 	MediaWorkers int `env:"MEDIA_WORKERS" envDefault:"2"`
 	// EVENT_WORKERS bounds concurrent domain-event deliveries.
 	EventWorkers int `env:"EVENT_WORKERS" envDefault:"10"`
+	// WEBHOOK_WORKERS bounds concurrent webhook deliveries (their own queue).
+	WebhookWorkers int `env:"WEBHOOK_WORKERS" envDefault:"20"`
 	// The worker has no public listener; health, metrics and pprof are internal.
 	OpsAddr    string `env:"WORKER_OPS_ADDR" envDefault:"127.0.0.1:9082"`
 	MaxWorkers int    `env:"WORKER_MAX_WORKERS" envDefault:"50"`
@@ -161,6 +165,8 @@ func run() error {
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
 	svc.Marketing.Subscribe(bus)            // automations, email attribution, feed refresh
 	svc.GiftCards.Subscribe(bus)            // cards for paid gift card orders
+	svc.Apps.Subscribe(bus)                 // webhooks (every event that has a topic)
+	svc.Apps.SetFetcher(adminapi.PublicResources(adminapi.ServiceDeps(svc)))
 	svc.Search.Workers(workers, b.Platform.Pool())
 	if err := svc.Search.Indexer().Setup(ctx); err != nil {
 		// Not fatal: storefront search falls back to the database until
@@ -208,6 +214,9 @@ func run() error {
 	river.AddWorker(workers, &marketing.SendWorker{Marketing: svc.Marketing})
 	river.AddWorker(workers, &marketing.TestWorker{Marketing: svc.Marketing})
 	river.AddWorker(workers, &giftcards.FulfilWorker{GiftCards: svc.GiftCards})
+	river.AddWorker(workers, &apps.DeliverWorker{Apps: svc.Apps})
+	river.AddWorker(workers, &apps.BulkWorker{Apps: svc.Apps})
+	river.AddWorker(workers, &apps.MaintenanceWorker{Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &giftcards.SendWorker{GiftCards: svc.GiftCards, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
@@ -241,12 +250,13 @@ func run() error {
 			engage.SweepJob(),
 			marketing.SweepJob(),
 			giftcards.SendJob(),
+			apps.MaintenanceJob(),
 			analytics.RollupJob(),
 			analytics.RetentionJob(),
 			analytics.ScheduleJob(),
 		},
 		MaxWorkers: c.MaxWorkers,
-		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers},
+		Queues:     map[string]int{media.QueueMedia: c.MediaWorkers, outbox.QueueEvents: c.EventWorkers, apps.QueueWebhooks: c.WebhookWorkers},
 	})
 	if err != nil {
 		return err

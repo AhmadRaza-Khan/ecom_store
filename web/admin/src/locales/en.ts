@@ -23,6 +23,7 @@ import engageEn from "./engage.en";
 import analyticsEn from "./analytics.en";
 import marketingEn from "./marketing.en";
 import giftCardsEn from "./giftcards.en";
+import appsEn from "./apps.en";
 
 const en = {
   ...catalogEn,
@@ -37,6 +38,7 @@ const en = {
   ...invoicesEn,
   ...featuresEn,
   ...whatsappEn,
+  ...appsEn,
   ...engageEn,
   ...analyticsEn,
   ...marketingEn,

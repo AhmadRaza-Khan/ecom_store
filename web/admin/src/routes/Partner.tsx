@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { orgsQuery } from "../lib/store";
 import { TopBar } from "../components/Shell";
 import { Badge, Banner, Button, Card, Field, Input, Skeleton, Textarea, useToast } from "../components/ui";
+import { PartnerApps } from "./PartnerApps";
 
 type PStore = { id: string; handle: string; name: string; status: string; is_development: boolean };
 type PRequest = { id: string; store_name?: string; store_handle?: string; status: string; permissions: string[]; created_at: string };
@@ -53,6 +54,9 @@ export function PartnerDashboard() {
         </Card>
 
         <RequestAccess org={org} />
+
+        <PartnerApps org={org} approved={me?.partner_status === "approved"} 
+          canManage={["owner", "admin", "builder"].includes(me?.role ?? "")} canAdmin={["owner", "admin"].includes(me?.role ?? "")} />
 
         <div className="grid gap-4 md:grid-cols-2">
           <Card title={t("partner.requests")}>

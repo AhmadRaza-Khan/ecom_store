@@ -458,9 +458,14 @@ func (s *Service) RefundToCards(ctx context.Context, tx db.TenantTx, orderID uui
 		if err := s.move(ctx, tx, p.id, "credit", back, nil, &oid, "Refund", actor); err != nil {
 			return 0, err
 		}
+		txnID := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
 			gateway_ref, actor) VALUES ($1, $2, $3, 'refund', 'success', 'gift_card', 'gift_card', $4, $5, $6, $7)`,
-			tx.StoreID(), ids.New(), orderID, back, currency, "•••• "+p.last4, actor); err != nil {
+			tx.StoreID(), txnID, orderID, back, currency, "•••• "+p.last4, actor); err != nil {
+			return 0, err
+		}
+		if err := s.events.Emit(ctx, tx, "order_transaction.created", outbox.Resource{Type: "order", ID: orderID.String()},
+			map[string]any{"transaction_id": txnID}); err != nil {
 			return 0, err
 		}
 		done += back
@@ -481,9 +486,14 @@ func (s *Service) IssueRefundCard(ctx context.Context, tx db.TenantTx, orderID u
 	if err != nil {
 		return "", err
 	}
+	txnID := ids.New()
 	if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
 		gateway_ref, actor) VALUES ($1, $2, $3, 'refund', 'success', 'gift_card', 'gift_card', $4, $5, $6, $7)`,
-		tx.StoreID(), ids.New(), orderID, amount, currency, "•••• "+code[len(code)-4:], actor); err != nil {
+		tx.StoreID(), txnID, orderID, amount, currency, "•••• "+code[len(code)-4:], actor); err != nil {
+		return "", err
+	}
+	if err := s.events.Emit(ctx, tx, "order_transaction.created", outbox.Resource{Type: "order", ID: orderID.String()},
+		map[string]any{"transaction_id": txnID}); err != nil {
 		return "", err
 	}
 	_ = id

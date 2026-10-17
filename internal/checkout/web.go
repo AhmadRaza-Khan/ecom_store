@@ -77,6 +77,7 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 		}
 		r.Post("/cart", s.httpCartForm)
 		r.Get("/checkout", s.httpStart)
+		r.Get("/cart/c/{cart_token}", s.httpCartHandoff)
 		r.Get("/checkouts/{token}", s.httpCheckoutPage)
 		r.Get("/checkouts/{token}/thank-you", s.httpThankYou)
 		r.Get("/checkouts/{token}/brand.css", s.httpBrandCSS)
@@ -415,6 +416,20 @@ func (s *Service) httpStart(w http.ResponseWriter, r *http.Request) {
 	}
 	s.track(w, r, analytics.Event{Type: "checkout_started", Path: "/checkout", PageType: "checkout"})
 	http.Redirect(w, r, "/checkouts/"+token, http.StatusSeeOther)
+}
+
+// httpCartHandoff continues a cart made elsewhere (Storefront API,
+// headless storefronts) on the store: it becomes the visitor's cart and
+// checkout starts.
+func (s *Service) httpCartHandoff(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "cart_token")
+	c, err := s.GetCart(r.Context(), CartRequest{Token: token})
+	if err != nil || c == nil || c.Token != token {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	setCartCookie(w, c)
+	http.Redirect(w, r, "/checkout", http.StatusSeeOther)
 }
 
 // ---------- checkout page ----------

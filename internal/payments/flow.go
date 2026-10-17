@@ -13,6 +13,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
@@ -197,11 +198,16 @@ func (s *Service) RecordOrderPayment(ctx context.Context, tx db.TenantTx, orderI
 	if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET order_id = $2 WHERE id = $1`, p.AttemptID, orderID); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, attempt_id, kind, status, provider, method, amount, currency,
+	txnID := ids.New()
+	tag, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, attempt_id, kind, status, provider, method, amount, currency,
 		gateway_ref, test, actor, idempotency_key) VALUES ($1, $2, $3, $4, 'sale', $5, $6, $7, $8, $9, nullif($10, ''), $11, 'checkout', $12)
 		ON CONFLICT (store_id, idempotency_key) DO NOTHING`,
-		tx.StoreID(), ids.New(), orderID, p.AttemptID, status, provider, method, p.Amount, c.Checkout.Currency, ref, test, "sale:"+p.AttemptID.String())
-	return err
+		tx.StoreID(), txnID, orderID, p.AttemptID, status, provider, method, p.Amount, c.Checkout.Currency, ref, test, "sale:"+p.AttemptID.String())
+	if err != nil || tag.RowsAffected() == 0 || s.events == nil {
+		return err
+	}
+	return s.events.Emit(ctx, tx, "order_transaction.created", outbox.Resource{Type: "order", ID: orderID.String()},
+		map[string]any{"transaction_id": txnID})
 }
 
 // ---------- confirmation ----------

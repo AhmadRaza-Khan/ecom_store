@@ -99,6 +99,7 @@ export const settingsGroups: SettingsGroup[] = [
     { to: "/team", label: "settings.users", hint: "settings.users_hint", icon: "team", perm: "staff.view" },
     { to: "/subscription", label: "settings.plan", hint: "settings.plan_hint", icon: "subscription", perm: "billing.view" },
     { to: "/domains", label: "settings.domains", hint: "settings.domains_hint", icon: "domains", perm: "domains.manage" },
+    { to: "/apps", label: "apps.title", hint: "apps.nav_hint", icon: "apps", perm: "apps.manage" },
     { to: "/activity", label: "settings.activity", hint: "settings.activity_hint", icon: "activity", perm: "settings.general" },
   ] },
 ];

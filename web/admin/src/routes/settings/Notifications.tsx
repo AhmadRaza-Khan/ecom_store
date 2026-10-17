@@ -5,6 +5,7 @@ import { useStore, useStoreQuery } from "../../lib/store";
 import { Badge, Card, Page, SettingCheck, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 import { WhatsAppCard } from "./WhatsApp";
+import { WebhooksCard } from "./Webhooks";
 import type { Key } from "../../locales/en";
 
 type Message = { id: string; type: string; channel: string; recipient: string; subject: string; status: string; error?: string; created_at: string; sent_at?: string };
@@ -41,6 +42,7 @@ export function NotificationSettings() {
         )}
       </Card>
       <WhatsAppCard />
+      <WebhooksCard />
       <Card title={t("notif.log")}>
         {log.isPending ? <Skeleton /> : log.data?.data.length === 0 ? <p className="text-sm text-stone-500">{t("common.none")}</p> : (
           <div className="-mx-4 overflow-x-auto">

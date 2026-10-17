@@ -23,6 +23,7 @@ import (
 	"github.com/sooquna/sooquna/internal/billing/billingdb"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
@@ -451,8 +452,11 @@ func (s *Service) UpdateGeneral(ctx context.Context, in General) (General, error
 		after := in
 		after.Handle, after.Country, after.Currency = before.Handle, before.Country, before.Currency
 		after.StoreVersion, after.SettingsVersion = before.StoreVersion, before.SettingsVersion
-		return audit.Write(ctx, tx, audit.Entry{Action: "store.settings_updated", ResourceType: "store", ResourceID: id.String(),
-			Changes: audit.Diff(before, after)})
+		if err := audit.Write(ctx, tx, audit.Entry{Action: "store.settings_updated", ResourceType: "store", ResourceID: id.String(),
+			Changes: audit.Diff(before, after)}); err != nil {
+			return err
+		}
+		return outbox.Emitter{Jobs: s.jobs}.Emit(ctx, tx, "shop.updated", outbox.Resource{Type: "shop", ID: id.String()}, nil)
 	})
 	if err == nil {
 		_ = s.purgeStorefront(ctx, id)

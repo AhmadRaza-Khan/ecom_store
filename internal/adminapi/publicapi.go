@@ -1,0 +1,99 @@
+package adminapi
+
+import (
+	"bytes"
+	"context"
+	"net/http"
+	"strings"
+
+	"github.com/go-chi/chi/v5"
+
+	"github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/apps"
+	"github.com/sooquna/sooquna/internal/audit"
+	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/httpx"
+)
+
+// mountPublicAPI mounts the public Admin API (specs 30): the store routes a
+// version exposes, guarded by app tokens and scopes, plus the routes only
+// apps have, the OpenAPI document and the partner code exchange.
+func mountPublicAPI(r chi.Router, d Deps) {
+	r.Route("/admin/oauth", func(r chi.Router) {
+		pub := d.Registry.Router(r, "/admin/oauth", d.Identity, d.Log)
+		pub.Post("/access_token", authz.Decl{Public: true, NoAudit: true, Why: "audited in the store when the token is issued"}, d.Apps.HTTPAccessToken)
+	})
+	r.Route(APIPrefix, func(r chi.Router) {
+		r.NotFound(notFoundJSON)
+		r.MethodNotAllowed(notFoundJSON)
+		pub := d.Registry.Router(r, APIPrefix, d.Identity, d.Log)
+		pub.Get("/openapi.json", authz.Decl{Public: true}, d.Apps.OpenAPIHandler(d.Registry, APIPrefix))
+		r.Group(func(r chi.Router) {
+			r.Use(d.Apps.Middleware)
+			publicRoutes(r, d, d.Registry)
+		})
+	})
+}
+
+func publicRoutes(r chi.Router, d Deps, reg *authz.Registry) {
+	storeRoutes(reg.FilteredRouter(r, APIPrefix, d.Identity, d.Log, d.Apps.RouteFilter()), d)
+	d.Apps.AppRoutes(reg.Router(r, APIPrefix, d.Identity, d.Log))
+}
+
+func notFoundJSON(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteError(w, r, errs.NotFound("not_found", "No such endpoint in this API version. See openapi.json for the ones there are."))
+}
+
+// PublicResources reads public API resources in-process (webhook payloads,
+// bulk exports) as the caller in the context, without HTTP or a token.
+func PublicResources(d Deps) apps.ResourceFetcher {
+	h := chi.NewRouter()
+	h.Route(APIPrefix, func(r chi.Router) {
+		publicRoutes(r, d, authz.NewRegistry())
+	})
+	return func(ctx context.Context, eff authz.Effective, path string) (int, []byte, error) {
+		ctx = authz.WithEffective(ctx, eff)
+		if a := audit.ActorFrom(ctx); a.Type == "system" && a.Name == "" {
+			ctx = audit.WithActor(ctx, audit.Actor{Type: "system", Name: eff.ActorName})
+		}
+		version := apps.CurrentVersion
+		if c, ok := apps.CallerFrom(ctx); ok && c.APIVersion != "" {
+			version = c.APIVersion
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/admin/api/"+version+"/"+strings.TrimPrefix(path, "/"), nil)
+		if err != nil {
+			return 0, nil, err
+		}
+		rec := &recorder{header: http.Header{}, status: http.StatusOK}
+		h.ServeHTTP(rec, req)
+		return rec.status, rec.body.Bytes(), nil
+	}
+}
+
+type recorder struct {
+	header http.Header
+	body   bytes.Buffer
+	status int
+	wrote  bool
+}
+
+func (r *recorder) Header() http.Header { return r.header }
+func (r *recorder) WriteHeader(code int) {
+	if !r.wrote {
+		r.status, r.wrote = code, true
+	}
+}
+func (r *recorder) Write(b []byte) (int, error) {
+	r.wrote = true
+	return r.body.Write(b)
+}
+
+// ServiceDeps fills the module services from the app's (worker, tools).
+func ServiceDeps(svc *app.Services) Deps {
+	return Deps{Authz: svc.Authz, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax,
+		Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers,
+		Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards,
+		Apps: svc.Apps, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing,
+		Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner}
+}

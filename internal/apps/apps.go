@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"errors"
 	"log/slog"
 	"math/big"
@@ -72,7 +73,9 @@ func VersionOf(name string) (Version, bool) {
 }
 
 // Supported reports whether a version can still be called.
-func (v Version) Supported(now time.Time) bool { return now.Before(v.Sunset) && !now.Before(v.Released) }
+func (v Version) Supported(now time.Time) bool {
+	return now.Before(v.Sunset) && !now.Before(v.Released)
+}
 
 // Deprecated reports a version in its last 90 days.
 func (v Version) Deprecated(now time.Time) bool { return now.After(v.Sunset.Add(-deprecationWindow)) }
@@ -121,12 +124,17 @@ type Service struct {
 	storage  *storage.Store
 	http     *netsafe.Client
 	fetch    ResourceFetcher
-	log      *slog.Logger
-	now      func() time.Time
+	// allowPrivate lets tests deliver to local servers.
+	allowPrivate bool
+	log          *slog.Logger
+	now          func() time.Time
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, platform *pgxpool.Pool, rc redis.Cmdable, kr crypto.Keyring, jc *jobs.Client, n *notify.Service,
 	stores *tenancy.Resolver, limits Limits, limiter *ratelimit.Limiter, st *storage.Store, log *slog.Logger) *Service {
+	if cfg.DocsURL == "" {
+		cfg.DocsURL = "https://sooquna.com/docs/api"
+	}
 	return &Service{cfg: cfg, tdb: tdb, platform: platform, rc: rc, keyring: kr, jobs: jc, events: outbox.Emitter{Jobs: jc}, notify: n,
 		stores: stores, limits: limits, limiter: limiter, storage: st, http: netsafe.New(netsafe.Options{Timeout: 5 * time.Second, NoRedirects: true}),
 		log: log, now: time.Now}
@@ -135,8 +143,14 @@ func NewService(cfg Config, tdb *db.TenantDB, platform *pgxpool.Pool, rc redis.C
 // SetFetcher connects the public API router (webhook payloads, bulk exports).
 func (s *Service) SetFetcher(f ResourceFetcher) { s.fetch = f }
 
-// SetHTTPClient replaces the webhook client (tests allow local endpoints).
-func (s *Service) SetHTTPClient(c *netsafe.Client) { s.http = c }
+// AllowPrivateEndpoints lets webhooks reach local servers (tests only).
+func (s *Service) AllowPrivateEndpoints(tlsConf *tls.Config) {
+	s.allowPrivate = true
+	s.http = netsafe.New(netsafe.Options{Timeout: 5 * time.Second, NoRedirects: true, AllowPrivate: true, AnyPort: true, TLS: tlsConf})
+}
+
+// SetStorage replaces where bulk exports go (tests).
+func (s *Service) SetStorage(st *storage.Store) { s.storage = st }
 
 func current(ctx context.Context) tenancy.StoreContext {
 	sc, _ := tenancy.FromContext(ctx)
@@ -168,7 +182,7 @@ const (
 	PrefixAdmin      = "sooquna_at_"
 	PrefixStorefront = "sooquna_sf_"
 	prefixClientID   = "sooquna_ci_"
-	prefixSecret     = "sooquna_cs_"
+	prefixSecret     = "sooquna_cs_" //nolint:gosec // G101: a token prefix, not a credential
 	base62           = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
 )
 

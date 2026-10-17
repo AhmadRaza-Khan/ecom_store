@@ -53,7 +53,9 @@ type Caller struct {
 
 type callerKey struct{}
 
-func WithCaller(ctx context.Context, c Caller) context.Context { return context.WithValue(ctx, callerKey{}, c) }
+func WithCaller(ctx context.Context, c Caller) context.Context {
+	return context.WithValue(ctx, callerKey{}, c)
+}
 
 func CallerFrom(ctx context.Context) (Caller, bool) {
 	c, ok := ctx.Value(callerKey{}).(Caller)
@@ -177,6 +179,32 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 	})
 }
 
+// StorefrontCaller is who calls the Storefront API (its public token).
+type StorefrontCaller struct {
+	StoreID, AppID, TokenID uuid.UUID
+	AppName                 string
+}
+
+// LookupStorefront resolves a Storefront API token.
+func (s *Service) LookupStorefront(ctx context.Context, token string) (StorefrontCaller, error) {
+	if !strings.HasPrefix(token, PrefixStorefront) {
+		return StorefrontCaller{}, errBadToken
+	}
+	t, err := s.lookupToken(ctx, token)
+	if err != nil {
+		return StorefrontCaller{}, err
+	}
+	if t.Kind != "storefront" {
+		return StorefrontCaller{}, errBadToken
+	}
+	return StorefrontCaller{StoreID: t.StoreID, AppID: t.AppID, TokenID: t.ID, AppName: t.AppName}, nil
+}
+
+// LogRequest samples a Storefront API request into the usage log.
+func (s *Service) LogRequest(ctx context.Context, version string, r *http.Request, status int, took time.Duration, ip netip.Addr, c StorefrontCaller) {
+	s.logRequest(ctx, "storefront", version, r, status, took, ip, &c.AppID, c.StoreID)
+}
+
 // rateLimit is a leaky bucket per app per store: 40 requests, leaking at
 // the plan's rate.
 func (s *Service) rateLimit(w http.ResponseWriter, r *http.Request, t tokenRow) bool {
@@ -227,6 +255,15 @@ func (s *Service) touch(ctx context.Context, t tokenRow, ip netip.Addr) {
 	}()
 }
 
+// routePattern is the matched route ("/products/{id}"), so logs group by
+// endpoint and never keep ids or query strings.
+func routePattern(r *http.Request) string {
+	if rc := chi.RouteContext(r.Context()); rc != nil && rc.RoutePattern() != "" {
+		return rc.RoutePattern()
+	}
+	return r.URL.Path
+}
+
 // logSample: one request in ten, and every error, is kept for 30 days.
 const logSample = 10
 
@@ -236,10 +273,7 @@ func (s *Service) logRequest(ctx context.Context, surface, version string, r *ht
 	if status < 400 && id[15]%logSample != 0 {
 		return
 	}
-	pattern := r.URL.Path
-	if rc := chi.RouteContext(r.Context()); rc != nil && rc.RoutePattern() != "" {
-		pattern = rc.RoutePattern()
-	}
+	pattern := routePattern(r)
 	bg := context.WithoutCancel(ctx)
 	go func() {
 		var addr *string
@@ -278,6 +312,9 @@ var rules = []rule{
 	{prefix: "/themes/{id}/errors"}, {prefix: "/themes/{id}/editor"}, {prefix: "/translations/auto"}, {prefix: "/translations/export"},
 	{prefix: "/translations/import"}, {prefix: "/redirects/export"}, {prefix: "/redirects/import"}, {prefix: "/segments/preview"},
 	{prefix: "/discounts/preview"}, {prefix: "/files/storage"}, {prefix: "/analytics/reports/{key}/export"},
+	{prefix: "/customers/{id}/comments"}, {prefix: "/customers/{id}/timeline"}, {prefix: "/customers/{id}/duplicates"},
+	{prefix: "/customers/{id}/merge-preview"}, {prefix: "/customers/{id}/merge"}, {prefix: "/customers/{id}/erase"},
+	{prefix: "/discounts/{id}/codes/export"}, {prefix: "/inventory/settings"}, {prefix: "/invoices/export"}, {prefix: "/themes/{id}/presence"},
 
 	{prefix: "/products", resource: "products"},
 	{prefix: "/collections", resource: "products"},
@@ -355,10 +392,12 @@ func (s *Service) RouteFilter() authz.RouteFilter {
 		if !ok {
 			return nil, false
 		}
-		// The declared permission must be one this resource's scopes grant.
+		// The declared permission must be one the resource's scope grants
+		// for this kind of request (a GET only has read permissions).
 		if d.Permission != "" {
 			sc, _ := authz.ScopeResource(resource)
-			if !slices.Contains(sc.Read, d.Permission) && !slices.Contains(sc.Write, d.Permission) {
+			write := method != http.MethodGet && method != http.MethodHead
+			if !slices.Contains(sc.Read, d.Permission) && (!write || !slices.Contains(sc.Write, d.Permission)) {
 				return nil, false
 			}
 		}
