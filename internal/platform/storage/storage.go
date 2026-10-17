@@ -224,3 +224,52 @@ func urlPathEscape(s string) string {
 	}
 	return b.String()
 }
+
+// StorePrefixes are every key prefix holding a store's objects (media,
+// imports, exports), in both buckets.
+func StorePrefixes(storeID uuid.UUID) []string {
+	id := storeID.String()
+	return []string{"stores/" + id + "/", "exports/" + id + "/", "imports/" + id + "/"}
+}
+
+// DeletePrefix removes every object under prefix (store purge, 31); it
+// returns how many it deleted.
+func (s *Store) DeletePrefix(ctx context.Context, public bool, prefix string) (int, error) {
+	if prefix == "" || !strings.HasSuffix(prefix, "/") {
+		return 0, errors.New("storage: refusing to delete without a folder prefix")
+	}
+	n := 0
+	p := s3.NewListObjectsV2Paginator(s.client, &s3.ListObjectsV2Input{Bucket: aws.String(s.bucket(public)), Prefix: aws.String(prefix)})
+	for p.HasMorePages() {
+		page, err := p.NextPage(ctx)
+		if err != nil {
+			return n, fmt.Errorf("storage: list %s: %w", prefix, err)
+		}
+		keys := make([]string, 0, len(page.Contents))
+		for _, o := range page.Contents {
+			keys = append(keys, aws.ToString(o.Key))
+		}
+		if len(keys) == 0 {
+			continue
+		}
+		if err := s.Delete(ctx, public, keys...); err != nil {
+			return n, err
+		}
+		n += len(keys)
+	}
+	return n, nil
+}
+
+// CountPrefix counts the objects under prefix (purge verification).
+func (s *Store) CountPrefix(ctx context.Context, public bool, prefix string) (int, error) {
+	n := 0
+	p := s3.NewListObjectsV2Paginator(s.client, &s3.ListObjectsV2Input{Bucket: aws.String(s.bucket(public)), Prefix: aws.String(prefix)})
+	for p.HasMorePages() {
+		page, err := p.NextPage(ctx)
+		if err != nil {
+			return n, fmt.Errorf("storage: list %s: %w", prefix, err)
+		}
+		n += len(page.Contents)
+	}
+	return n, nil
+}

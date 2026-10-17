@@ -35,7 +35,7 @@ func (s *Service) Methods(ctx context.Context, tx db.TenantTx, in checkout.Metho
 			continue
 		}
 		info := s.gateways[name].Info()
-		if !slices.Contains(info.Currencies, in.Currency) || (info.MinAmount > 0 && in.Total < info.MinAmount) ||
+		if !s.platformAllows(ctx, name) || !slices.Contains(info.Currencies, in.Currency) || (info.MinAmount > 0 && in.Total < info.MinAmount) ||
 			(info.MaxAmount > 0 && in.Total > info.MaxAmount) {
 			continue
 		}

@@ -156,5 +156,13 @@
   "webhook_disabled.title": "أُوقف الويب هوك {topic} بعد 48 ساعة من الإخفاق",
   "webhook_disabled_developer.subject": "أُوقف الويب هوك الخاص بك في {store}",
   "webhook_disabled_developer.body": "فشلت كل محاولات إرسال الويب هوك {topic} لتطبيق {app} إلى {endpoint} لمدة 48 ساعة (أخطاء أو عدم استجابة خلال 5 ثوانٍ)، فأوقفناه. أصلح العنوان؛ ويمكن للمتجر أو لتطبيقك إعادة تفعيل الاشتراك.",
-  "webhook_disabled_developer.footer": "وصلتك هذه الرسالة بصفتك مطوّر {app}."
+  "webhook_disabled_developer.footer": "وصلتك هذه الرسالة بصفتك مطوّر {app}.",
+  "store_takedown.subject": "تم إيقاف متجرك {store}",
+  "store_takedown.body": "أوقفنا {store} لأنه يخالف سياسة الاستخدام المقبول في سوقنا. واجهة متجرك مغلقة ولوحة التحكم تعرض الفوترة فقط. {notice} إن كنت ترى أن هذا خطأ، فرد على هذه الرسالة أو تواصل مع الدعم مع ذكر المرجع {reference}.",
+  "store_takedown.action": "افتح لوحة التحكم",
+  "store_takedown.title": "أُوقف المتجر لمخالفة السياسة",
+  "store_warning.subject": "مطلوب إجراء بخصوص {store}",
+  "store_warning.body": "وجدنا في {store} ما يخالف سياسة الاستخدام المقبول في سوقنا. {notice} يُرجى إصلاحه خلال 7 أيام ليبقى متجرك مفتوحاً. لديك أسئلة؟ رد على هذه الرسالة أو تواصل مع الدعم مع ذكر المرجع {reference}.",
+  "store_warning.action": "افتح لوحة التحكم",
+  "store_warning.title": "تحذير بشأن السياسة: يُرجى مراجعة متجرك"
 }

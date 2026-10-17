@@ -5,6 +5,7 @@ import { useI18n } from "../lib/i18n";
 import { meQuery, useStore, useStoreQuery } from "../lib/store";
 import { Badge, Button, Card, cx, Page, Skeleton } from "../components/ui";
 import type { Key } from "../locales/en";
+import { NewsCard } from "../components/PlatformBanners";
 
 type Guide = { dismissed: boolean; completed: number; total: number; items: { key: string; path: string; status: "done" | "todo" | "coming_soon" }[] };
 
@@ -24,6 +25,7 @@ export function Home() {
 
   return (
     <Page title={t("home.greeting", { name: me.data?.name?.split(" ")[0] ?? "" })}>
+      <NewsCard />
       {guide.isPending ? <Card><Skeleton /></Card> : g && !g.dismissed && g.completed < g.total ? (
         <Card title={t("home.guide")} actions={canEdit && <Button variant="plain" onClick={() => dismiss.mutate(true)}>{t("home.guide_dismiss")}</Button>}>
           <p className="mb-2 text-sm text-stone-600">{t("home.guide_progress", { done: g.completed, total: g.total })}</p>

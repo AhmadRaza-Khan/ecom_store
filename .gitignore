@@ -14,4 +14,13 @@ dist/
 /storefront
 /migrate
 /sooqunactl
+/ops-api
+/ops-decoy
+/opsctl
 /velora-commerce-local-source/
+# Ops desktop app (spec 31): the operator's signed exe and its UI stay off
+# git. The ops backend (cmd/ops-api, internal/ops, deploy/ops) is tracked.
+/ops-desktop/
+# Local keys and data (ops CA, device certs, audit spool, exports).
+/.secrets/
+/.data/

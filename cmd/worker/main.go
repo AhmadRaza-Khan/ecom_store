@@ -23,6 +23,7 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/controls"
 	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/domains"
@@ -217,6 +218,7 @@ func run() error {
 	river.AddWorker(workers, &apps.DeliverWorker{Apps: svc.Apps})
 	river.AddWorker(workers, &apps.BulkWorker{Apps: svc.Apps})
 	river.AddWorker(workers, &apps.MaintenanceWorker{Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &controls.KeywordScanWorker{Controls: svc.Controls})
 	river.AddWorker(workers, &giftcards.SendWorker{GiftCards: svc.GiftCards, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 
@@ -251,6 +253,7 @@ func run() error {
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),
+			controls.KeywordScanJob(),
 			analytics.RollupJob(),
 			analytics.RetentionJob(),
 			analytics.ScheduleJob(),

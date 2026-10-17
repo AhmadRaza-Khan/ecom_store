@@ -46,7 +46,17 @@ type Service struct {
 	orders   *orders.Service
 	stores   *tenancy.Resolver
 	carriers map[string]Carrier
+	allow    func(ctx context.Context, carrier, country string) bool
 	log      *slog.Logger
+}
+
+// SetAvailability applies Sooquna's courier switches (31).
+func (s *Service) SetAvailability(allow func(ctx context.Context, carrier, country string) bool) {
+	s.allow = allow
+}
+
+func (s *Service) platformAllows(ctx context.Context, carrier, country string) bool {
+	return s.allow == nil || s.allow(ctx, carrier, country)
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, pool *pgxpool.Pool, kr crypto.Keyring, ord *orders.Service, stores *tenancy.Resolver, log *slog.Logger) *Service {
@@ -222,6 +232,9 @@ func (s *Service) UpdateAccount(ctx context.Context, name string, in AccountInpu
 	if sc.Development {
 		in.TestMode = true
 	}
+	if in.Enabled && !s.platformAllows(ctx, name, sc.Country) {
+		return AccountView{}, errs.Invalid("courier_unavailable", info.Name+" isn't available for stores in your country right now.")
+	}
 	var cur account
 	var exists bool
 	creds := Creds{}
@@ -384,3 +397,14 @@ func webhookKeyOK(a account, key string) bool {
 }
 
 func noRows(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
+
+// Catalog lists the courier integrations (ops console: availability per country).
+func (s *Service) Catalog() []Info {
+	out := make([]Info, 0, len(carrierOrder))
+	for _, name := range carrierOrder {
+		if c, ok := s.carriers[name]; ok {
+			out = append(out, c.Info())
+		}
+	}
+	return out
+}

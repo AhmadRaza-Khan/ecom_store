@@ -1,0 +1,36 @@
+#!/usr/sbin/nft -f
+# Sooquna droplet firewall (spec 31). Public: 80/443 only; SSH only from
+# operator IPs; banned IPs (decoy, fail2ban) dropped on every port.
+table inet sooquna {
+    set operators {            # operator source IPs allowed to reach SSH
+        type ipv4_addr; flags interval
+        elements = { 192.0.2.10 }   # replace with your office / home IPs
+    }
+    set banned {               # filled by fail2ban from the decoy and sshd
+        type ipv4_addr; flags timeout
+    }
+    set banned6 {
+        type ipv6_addr; flags timeout
+    }
+
+    chain input {
+        type filter hook input priority 0; policy drop;
+        iif lo accept
+        ct state established,related accept
+        ip saddr @banned drop
+        ip6 saddr @banned6 drop
+        ip protocol icmp accept
+        ip6 nexthdr ipv6-icmp accept
+        tcp dport { 80, 443 } accept
+        udp dport 443 accept               # HTTP/3
+        ip saddr @operators tcp dport 22 accept
+        # Nothing else: ops-api (7443), the decoy (7480), Postgres, Valkey are loopback-only.
+    }
+
+    chain output {
+        type filter hook output priority 0; policy accept;
+        # The decoy's user may never reach the platform's data or ops-api.
+        meta skuid "sooquna-decoy" tcp dport { 5432, 6432, 6379, 7443, 7700, 8333, 9000 } reject
+        meta skuid "sooquna-decoy" ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } reject
+    }
+}

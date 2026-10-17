@@ -1,0 +1,39 @@
+# ops-decoy: the public tripwire. No secrets, no database: nftables drops
+# its user's traffic to Postgres, Valkey and ops-api (see nftables/ops.nft).
+[Unit]
+Description=Sooquna ops decoy login (tripwire)
+After=network-online.target
+
+[Service]
+User=sooquna-decoy
+Group=sooquna-decoy
+Environment=DECOY_LISTEN=127.0.0.1:7480
+Environment=DECOY_LOG=/var/log/sooquna-decoy/hits.jsonl
+Environment=DECOY_BANLIST=/var/lib/sooquna-decoy/banned.txt
+# Only the alert webhook URL, nothing else.
+EnvironmentFile=-/etc/sooquna/decoy.env
+ExecStart=/opt/sooquna/bin/ops-decoy
+Restart=always
+RestartSec=2
+StateDirectory=sooquna-decoy
+LogsDirectory=sooquna-decoy
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6
+# It can't read the platform's configuration at all.
+InaccessiblePaths=/etc/sooquna/api.env /etc/sooquna/ops-api.env /var/lib/sooquna-ops /etc/sooquna/secrets
+
+[Install]
+WantedBy=multi-user.target

@@ -17,6 +17,7 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/controls"
 	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
@@ -122,6 +123,7 @@ type Services struct {
 	GiftCards     *giftcards.Service
 	Apps          *apps.Service
 	StorefrontAPI *storefrontapi.Service
+	Controls      *controls.Service
 	Themes        *theme.Service
 	Content       *content.Service
 	Domains       *domains.Service
@@ -142,6 +144,8 @@ func Build(c Config, d Deps) *Services {
 	bill.SetNotifier(n)
 	n.SetStores(st)
 	st.SetOrgs(p)
+	ctl := controls.NewService(d.Platform, d.Log)
+	st.SetScreener(ctl)
 	inv := inventory.NewService(inventory.Config{GotenbergURL: c.GotenbergURL}, d.Tenant, d.Platform, d.Jobs, d.Cache, bill, ms, d.Log)
 	cat.SetInventory(inv)
 	st.RegisterStep(inv.ProvisioningStep())
@@ -170,6 +174,8 @@ func Build(c Config, d Deps) *Services {
 	dom := domains.NewService(domains.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, AdminURL: c.AdminURL,
 		IngressIPv4: c.IngressIPv4, IngressIPv6: c.IngressIPv6, CNAMETarget: c.DomainsCNAMETarget, DNSServers: c.DomainsDNSServers,
 		WarmupInsecure: c.DomainsInsecureTLS}, d.Platform, d.Tenant, d.Cache, d.Jobs, d.Resolver, n, d.Log)
+	dom.SetBlocklist(ctl)
+	pay.SetAvailability(ctl.PaymentAllowed)
 	st.RegisterStep(dom.ProvisioningStep())
 	srch := search.NewService(search.Config{MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, MeiliPublicURL: c.MeiliPublicURL,
 		IndexPrefix: c.SearchIndexPrefix}, d.Tenant, d.Jobs, d.Log)
@@ -177,6 +183,7 @@ func Build(c Config, d Deps) *Services {
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
 	cour := couriers.NewService(couriers.Config{APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, ord, d.Resolver, d.Log)
+	cour.SetAvailability(ctl.CourierAllowed)
 	sh.SetQuoter(cour)
 	invs := invoices.NewService(invoices.Config{GotenbergURL: c.GotenbergURL, StorefrontURL: st.StorefrontURL}, d.Tenant, ord, n, d.Resolver, d.Log)
 	co.SetInvoiceLinks(invs.CheckoutLinks)
@@ -230,5 +237,5 @@ func Build(c Config, d Deps) *Services {
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
 	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

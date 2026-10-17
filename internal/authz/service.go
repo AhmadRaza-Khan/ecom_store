@@ -50,6 +50,8 @@ type Effective struct {
 	OrdersSince *time.Time `json:"orders_since,omitempty"`
 	// AppID is set for API apps (module 30).
 	AppID *uuid.UUID `json:"app_id,omitempty"`
+	// Support is set while Sooquna support acts in the store (module 31).
+	Support *Support `json:"support,omitempty"`
 }
 
 func (e Effective) Owner() bool { return e.Kind == "owner" }

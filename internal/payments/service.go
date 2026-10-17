@@ -47,7 +47,18 @@ type Service struct {
 	stores   *tenancy.Resolver
 	gateways map[string]Gateway
 	events   *outbox.Emitter
+	allow    func(ctx context.Context, provider, country string) bool
 	log      *slog.Logger
+}
+
+// SetAvailability applies Sooquna's gateway switches (31): a gateway turned
+// off for the store's country can't be enabled or offered at checkout.
+func (s *Service) SetAvailability(allow func(ctx context.Context, provider, country string) bool) {
+	s.allow = allow
+}
+
+func (s *Service) platformAllows(ctx context.Context, provider string) bool {
+	return s.allow == nil || s.allow(ctx, provider, current(ctx).Country)
 }
 
 // SetEvents lets payments emit order_transaction.created (webhooks, 30).
@@ -208,8 +219,9 @@ type ProviderView struct {
 	Enabled     bool              `json:"enabled"`
 	TestMode    bool              `json:"test_mode"`
 	Configured  bool              `json:"configured"`
-	Available   bool              `json:"available"`   // takes the store's currency
-	Credentials map[string]string `json:"credentials"` // secrets masked
+	Available   bool              `json:"available"`             // takes the store's currency, and Sooquna offers it here
+	Unavailable string            `json:"unavailable,omitempty"` // why not: currency | platform
+	Credentials map[string]string `json:"credentials"`           // secrets masked
 	Gateway     *GatewayInfo      `json:"gateway,omitempty"`
 	COD         *CODSettings      `json:"cod,omitempty"`
 	Manual      *ManualSettings   `json:"manual,omitempty"`
@@ -241,6 +253,12 @@ func (s *Service) view(ctx context.Context, name string, p provider) ProviderVie
 		v.Configured = len(p.credsEnc) > 0
 		v.Currencies = info.Currencies
 		v.Available = slices.Contains(info.Currencies, current(ctx).Currency)
+		if !v.Available {
+			v.Unavailable = "currency"
+		}
+		if !s.platformAllows(ctx, name) {
+			v.Available, v.Unavailable = false, "platform"
+		}
 		if info.ReturnURL {
 			v.ReturnURL = s.returnURL(ctx, name)
 		}
@@ -351,6 +369,9 @@ func (s *Service) UpdateGateway(ctx context.Context, name string, in GatewayInpu
 				if f.Required && creds[f.Key] == "" {
 					return fieldErr(f.Key, "required", "Enter this from your "+info.Name+" account.")
 				}
+			}
+			if !s.platformAllows(ctx, name) {
+				return errs.Invalid("provider_unavailable", info.Name+" isn't available for stores in your country right now.")
 			}
 			if !slices.Contains(info.Currencies, sc.Currency) {
 				return errs.Invalid("currency_unsupported", info.Name+" takes payments in "+strings.Join(info.Currencies, ", ")+", not "+sc.Currency+".")
@@ -598,3 +619,14 @@ func (s *Service) HasPaymentMethod(ctx context.Context, storeID uuid.UUID) (bool
 }
 
 func noRows(err error) bool { return errors.Is(err, pgx.ErrNoRows) }
+
+// Catalog lists the gateway integrations (ops console: availability per country).
+func (s *Service) Catalog() []GatewayInfo {
+	out := make([]GatewayInfo, 0, len(gatewayOrder))
+	for _, name := range gatewayOrder {
+		if g, ok := s.gateways[name]; ok {
+			out = append(out, g.Info())
+		}
+	}
+	return out
+}

@@ -1,0 +1,3 @@
+# /home/opsjump/.ssh/authorized_keys -- one line per enrolled operator device.
+# The options repeat sshd's Match block, so even a broken drop-in can't widen it.
+command="/bin/false",no-pty,no-agent-forwarding,no-X11-forwarding,no-user-rc,permitopen="127.0.0.1:7443" sk-ecdsa-sha2-nistp256@openssh.com AAAA...device-key... ahmad@laptop

@@ -128,6 +128,7 @@ func run() error {
 	go svc.Analytics.Run(ctx) // buffered event writes; flushes on shutdown
 
 	shop := chi.NewRouter()
+	shop.Use(svc.Controls.StorefrontMiddleware) // platform maintenance page (31)
 	shop.Use(render.LocaleMiddleware)
 	// Headless storefronts (30 §1c): the token picks the store, and on a
 	// store's own domain it must be that store's. No redirects or password page.

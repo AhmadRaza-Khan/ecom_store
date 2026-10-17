@@ -115,7 +115,7 @@ LDFLAGS := -s -w -X github.com/sooquna/sooquna/internal/platform/buildinfo.Versi
            -X github.com/sooquna/sooquna/internal/platform/buildinfo.Commit=$(COMMIT)
 BINS    := api storefront worker migrate sooqunactl
 
-STATIC_BINS := api migrate sooqunactl
+STATIC_BINS := api migrate sooqunactl ops-api ops-decoy opsctl
 VIPS_BINS   := storefront worker
 
 .PHONY: build

@@ -66,8 +66,16 @@ type Service struct {
 	events   outbox.Emitter
 	dns      DNS
 	prov     Provisioner
+	blocks   DomainBlocklist
 	log      *slog.Logger
 }
+
+// DomainBlocklist is the trust team's domain blocklist (31).
+type DomainBlocklist interface {
+	DomainBlocked(ctx context.Context, host string) bool
+}
+
+func (s *Service) SetBlocklist(b DomainBlocklist) { s.blocks = b }
 
 func NewService(cfg Config, platform *pgxpool.Pool, tdb *db.TenantDB, rc redis.Cmdable, jc *jobs.Client, stores *tenancy.Resolver,
 	n *notify.Service, log *slog.Logger) *Service {
@@ -284,7 +292,7 @@ func (s *Service) Connect(ctx context.Context, hostname string) ([]Domain, error
 			return nil, fieldErr("hostname", "platform", "That's one of our own domains. Enter a domain you own.")
 		}
 	}
-	if blockedHost(host) {
+	if blockedHost(host) || (s.blocks != nil && s.blocks.DomainBlocked(ctx, host)) {
 		return nil, fieldErr("hostname", "blocked", "This domain can't be connected. Contact support if it's yours.")
 	}
 	hosts := []string{host}

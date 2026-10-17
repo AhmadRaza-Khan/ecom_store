@@ -21,7 +21,7 @@ export type Summary = {
   id: string; handle: string; name: string; status: string; is_development: boolean; country: string; currency: string;
   timezone: string; primary_locale: string; enabled_locales: string[]; storefront_url: string; launched: boolean;
   password_protected: boolean; brand: { primary_color?: string } | null; subscription: Subscription;
-  me: { kind: string; owner: boolean; permissions: string[]; location_ids: string[] };
+  me: { kind: string; owner: boolean; permissions: string[]; location_ids: string[]; support?: { session_id: string; operator: string; mode: "read" | "write"; expires_at: string } | null };
 };
 
 export const meQuery = { queryKey: ["me"], queryFn: () => api<Me>("/admin/v1/me"), staleTime: 60_000 };

@@ -1,0 +1,17 @@
+# Import inside each public site block (marketing, admin, storefront hosts):
+#   import /etc/caddy/ops-decoy.caddy
+# Anything hunting an ops console gets the decoy. The real ops-api is not
+# behind Caddy at all (loopback + SSH only).
+@opsHunting {
+    path /ops /ops/* /superadmin /superadmin/* /super-admin /super-admin/* /sooquna-ops /sooquna-ops/*
+    path /console /console/* /backoffice /backoffice/* /internal /internal/* /staff-login /staff-login/*
+    path /admin/ops /admin/ops/* /ops-login /opsadmin /opsadmin/*
+}
+handle @opsHunting {
+    reverse_proxy 127.0.0.1:7480
+}
+
+# A whole host for it: DNS ops.sooquna.com -> the droplet, all paths decoy.
+# ops.sooquna.com {
+#     reverse_proxy 127.0.0.1:7480
+# }

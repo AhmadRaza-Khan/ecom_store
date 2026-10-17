@@ -132,6 +132,9 @@ func (rt *Router) enforce(method string, d Decl) func(http.Handler) http.Handler
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx := r.Context()
+			if !supportGuard(w, r, mutating, d) {
+				return
+			}
 			if d.Permission != "" {
 				if err := Require(ctx, d.Permission); err != nil {
 					httpx.WriteError(w, r, err)

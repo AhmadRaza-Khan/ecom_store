@@ -70,6 +70,9 @@ func (s *Service) LoginFederated(ctx context.Context, fc FederatedClaims, locale
 	}
 
 	// New account without a password.
+	if err := s.screenSignup(ctx, email, c); err != nil {
+		return LoginResult{}, err
+	}
 	var res LoginResult
 	err = s.d.DB.Tx(ctx, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)

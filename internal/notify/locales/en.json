@@ -156,5 +156,13 @@
   "webhook_disabled.title": "Webhook {topic} turned off after 48 hours of failures",
   "webhook_disabled_developer.subject": "Your webhook for {store} was turned off",
   "webhook_disabled_developer.body": "For 48 hours every delivery of the {topic} webhook of {app} to {endpoint} failed (errors or no response within 5 seconds), so we turned it off. Fix the endpoint; the store or your app can turn the subscription back on.",
-  "webhook_disabled_developer.footer": "You get this email as the developer of {app}."
+  "webhook_disabled_developer.footer": "You get this email as the developer of {app}.",
+  "store_takedown.subject": "Your store {store} has been suspended",
+  "store_takedown.body": "We suspended {store} because it breaks the Sooquna acceptable use policy. Your storefront is closed and the admin shows billing only. {notice} If you think this is a mistake, reply to this email or contact support with reference {reference}.",
+  "store_takedown.action": "Open your admin",
+  "store_takedown.title": "Store suspended for a policy violation",
+  "store_warning.subject": "Action needed on {store}",
+  "store_warning.body": "We found something on {store} that breaks the Sooquna acceptable use policy. {notice} Please fix it within 7 days so your store stays open. Questions? Reply to this email or contact support with reference {reference}.",
+  "store_warning.action": "Open your admin",
+  "store_warning.title": "Policy warning: please review your store"
 }

@@ -68,7 +68,8 @@ func (s *Service) httpSummary(w http.ResponseWriter, r *http.Request) {
 		"enabled_locales": st.EnabledLocales, "storefront_url": s.PrimaryURL(sc.PrimaryHost, st.Handle),
 		"launched": st.LaunchedAt != nil, "password_protected": set.PasswordProtected, "brand": set.Brand,
 		"subscription": sub,
-		"me":           map[string]any{"kind": e.Kind, "owner": e.Owner(), "permissions": e.Permissions, "location_ids": e.LocationIDs},
+		"me": map[string]any{"kind": e.Kind, "owner": e.Owner(), "permissions": e.Permissions, "location_ids": e.LocationIDs,
+			"support": e.Support}, // set during a Sooquna support session: the admin shows a banner
 	})
 }
 

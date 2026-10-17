@@ -127,6 +127,26 @@ type Service struct {
 	throttle *Throttle
 	webauthn *webauthn.WebAuthn
 	revoker  TokenRevoker
+	screen   Screener
+}
+
+// Screener refuses signups from blocklisted emails, domains and IPs (31).
+type Screener interface {
+	CheckSignup(ctx context.Context, email string, ip netip.Addr) error
+}
+
+func (s *Service) SetScreener(sc Screener) { s.screen = sc }
+
+func (s *Service) screenSignup(ctx context.Context, email string, c Client) error {
+	if s.screen == nil {
+		return nil
+	}
+	if err := s.screen.CheckSignup(ctx, email, c.IP); err != nil {
+		s.d.Audit.Record(ctx, audit.Event{Action: "auth.signup.blocked", ActorType: "user", Resource: "email:" + email,
+			IP: c.IP.String(), UserAgent: c.UserAgent, SecurityAlert: true})
+		return err
+	}
+	return nil
 }
 
 func New(cfg Config, d Deps) (*Service, error) {
@@ -263,6 +283,9 @@ func (s *Service) Signup(ctx context.Context, in SignupInput, c Client) (LoginRe
 	if len(name) > 255 {
 		return LoginResult{}, errs.Invalid("invalid_name", "Name is too long.",
 			errs.FieldError{Field: "name", Code: "too_long", Message: "Name is too long."})
+	}
+	if err := s.screenSignup(ctx, email, c); err != nil {
+		return LoginResult{}, err
 	}
 	if err := s.policy.Check(ctx, in.Password, email, name); err != nil {
 		return LoginResult{}, err

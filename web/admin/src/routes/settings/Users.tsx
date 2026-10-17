@@ -5,7 +5,7 @@ import { api, isAuthPrompt, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore, useStoreQuery } from "../../lib/store";
 import en, { type Key } from "../../locales/en";
-import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, Field, Input, Modal, Page, Select, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, Choice, confirmDialog, cx, EmptyState, Field, Input, Modal, Page, Select, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 
 type Staff = { user_id: string; email: string; name: string; kind: string; status: string; role_key?: string; permissions: string[]; mfa_enabled: boolean; expires_at?: string };
@@ -115,6 +115,7 @@ export function UsersSettings() {
             </Card>
           )}
           {collaborators.length > 0 && <Card title={t("users.collaborators")}><ul className="divide-y divide-stone-100">{collaborators.map(row)}</ul></Card>}
+          <SupportAccessCard />
         </>
       )}
       {approving && <ApproveWizard req={approving.req} resume={approving.resume} onClose={() => { writeResume(null); setApproving(null); }} />}
@@ -308,5 +309,39 @@ function ApproveWizard({ req, resume, onClose }: { req: Request; resume?: Resume
         </div>
       )}
     </Modal>
+  );
+}
+
+type SupportAccess = { setting: "default" | "allowed" | "denied"; allowed: boolean };
+
+// SupportAccessCard: whether Sooquna support may open a session in the
+// store (owner's choice; on by default during the trial).
+function SupportAccessCard() {
+  const { t } = useI18n();
+  const { id, summary } = useStore();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const key = ["store", id, "/support-access"];
+  const q = useStoreQuery<SupportAccess>(id, "/support-access");
+  const owner = !!summary.data?.me.owner && !summary.data?.me.support;
+  const save = useMutation({
+    mutationFn: (setting: SupportAccess["setting"]) => api<SupportAccess>(storePath(id!, "/support-access"), { method: "PUT", body: { setting } }),
+    onSuccess: (v) => { qc.setQueryData(key, v); toast(t("common.saved")); },
+    onError: (e) => !isAuthPrompt(e) && toast(e.message, true),
+  });
+  const v = q.data;
+  return (
+    <Card title={t("support.title")} description={t("support.description")}
+      actions={v && <Badge tone={v.allowed ? "success" : "neutral"}>{t(v.allowed ? "support.allowed_now" : "support.denied_now")}</Badge>}>
+      {!v ? <Skeleton /> : (
+        <div className="space-y-3" role="radiogroup" aria-label={t("support.title")}>
+          {(["default", "allowed", "denied"] as const).map((o) => (
+            <Choice key={o} name="support_access" checked={v.setting === o} disabled={!owner || save.isPending}
+              label={t(`support.setting.${o}`)} description={t(`support.setting.${o}_hint`)} onChange={() => save.mutate(o)} />
+          ))}
+          {!owner && <p className="text-xs text-ink-muted">{t("support.owner_only")}</p>}
+        </div>
+      )}
+    </Card>
   );
 }

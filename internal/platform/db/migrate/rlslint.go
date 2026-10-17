@@ -23,6 +23,17 @@ var GlobalTablesWithStoreID = map[string]bool{
 	"user_store_visits":     true,
 	// Mixes per-store and global (store_id NULL) rows; platform-managed (23).
 	"suppressions": true,
+	// Trust & safety signals, read and reviewed by Sooquna staff only (31).
+	"trust_flags": true,
+	// Goodwill and partner credits on platform billing (29, 31).
+	"billing_credits": true,
+	// Ops console records about a store (31): only sooquna_platform (ops-api)
+	// has any grant on them; the app roles can't even read them. They keep a
+	// tenant_isolation policy as a second layer.
+	"impersonation_sessions": true,
+	"store_notes":            true,
+	"aup_enforcements":       true,
+	"store_deletions":        true,
 }
 
 type RLSViolation struct {

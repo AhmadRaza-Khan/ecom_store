@@ -37,8 +37,16 @@ func (s *Service) Load(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, err)
 			return
 		}
+		actor := actorFor(ctx, e)
+		if sup, ok := SupportFrom(ctx); ok {
+			if err := s.loadSupport(ctx, sc, &e, sup); err != nil {
+				httpx.WriteError(w, r, err)
+				return
+			}
+			actor = supportActor(ctx, e)
+		}
 		ctx = WithEffective(ctx, e)
-		ctx = audit.WithActor(ctx, actorFor(ctx, e))
+		ctx = audit.WithActor(ctx, actor)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
@@ -71,6 +79,8 @@ func (s *Service) StoreRoutes(rt *Router) {
 	rt.Post("/ownership-transfer", Decl{Permission: StoreTransfer}, s.httpRequestTransfer)
 	rt.Get("/audit-events", Decl{Permission: SettingsGeneral}, s.httpAuditEvents)
 	rt.Get("/permissions/catalog", Decl{Permission: StaffView}, s.httpCatalog)
+	rt.Get("/support-access", Decl{Permission: StaffView}, s.httpSupportAccess)
+	rt.Put("/support-access", Decl{Permission: StaffManage}, s.httpSetSupportAccess)
 }
 
 // UserRoutes mounts non-store endpoints for the signed-in user.

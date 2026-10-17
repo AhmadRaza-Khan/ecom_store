@@ -69,6 +69,7 @@ type Service struct {
 	notify   *notify.Service
 	stores   *tenancy.Resolver
 	orgs     Orgs
+	screen   StoreScreener
 	log      *slog.Logger
 
 	steps    []Step
@@ -84,6 +85,13 @@ func NewService(cfg Config, platform *pgxpool.Pool, tdb *db.TenantDB, rc redis.C
 }
 
 func (s *Service) SetOrgs(o Orgs) { s.orgs = o }
+
+// StoreScreener reviews new stores for trust & safety (31): it flags, never blocks.
+type StoreScreener interface {
+	ScreenNewStore(ctx context.Context, storeID uuid.UUID, name, ownerEmail string)
+}
+
+func (s *Service) SetScreener(sc StoreScreener) { s.screen = sc }
 
 func (s *Service) StorefrontHost(handle string) string { return handle + "." + s.cfg.StorefrontDomain }
 
@@ -235,6 +243,9 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 			return Created{}, err
 		}
 		return Created{}, errs.Internal(err)
+	}
+	if s.screen != nil {
+		s.screen.ScreenNewStore(ctx, storeID, name, user.Email)
 	}
 	return Created{StoreID: storeID, Handle: handle, Status: "provisioning"}, nil
 }

@@ -122,7 +122,7 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
 		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Registry: reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
 	bus := outbox.NewBus()
@@ -172,9 +172,10 @@ func (e *env) user(email string, verified bool) uuid.UUID {
 }
 
 type as struct {
-	user uuid.UUID
-	age  time.Duration
-	amr  string
+	user    uuid.UUID
+	age     time.Duration
+	amr     string
+	support *authz.Support // a Sooquna support session (ops console)
 }
 
 // fresh MFA'd session: satisfies step-up.
@@ -193,6 +194,9 @@ func (e *env) do(a as, method, path string, body any) (int, map[string]any) {
 	req.Header.Set("X-Test-User", a.user.String())
 	req.Header.Set("X-Test-Auth-Age", a.age.String())
 	req.Header.Set("X-Test-AMR", a.amr)
+	if a.support != nil {
+		req = req.WithContext(authz.WithSupport(req.Context(), *a.support))
+	}
 	rec := httptest.NewRecorder()
 	e.router.ServeHTTP(rec, req)
 	var out map[string]any

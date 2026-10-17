@@ -9,6 +9,7 @@ import { meQuery, useStore } from "../lib/store";
 import { useStoreEvents } from "../lib/realtime";
 import { flatLinks, matchPath, modules, settingsGroups, type NavLink } from "../lib/navigation";
 import { Banner, Button, cx, ErrorState, Skeleton, useToast } from "./ui";
+import { PlatformBanners, SupportStrip } from "./PlatformBanners";
 import { CommandPalette } from "./CommandPalette";
 import { NAV_STROKE, navIcons } from "./nav-icons";
 
@@ -372,6 +373,7 @@ export function StoreLayout() {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
+        <SupportStrip />
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-white px-3 sm:px-6">
           <button className="flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-muted md:hidden" aria-label={t("nav.menu")} onClick={() => setMenu(!menu)}><Menu className="size-[18px]" /></button>
           <Breadcrumbs rel={rel} />
@@ -383,6 +385,7 @@ export function StoreLayout() {
           <UserMenu />
         </header>
         <main className="min-w-0 flex-1">
+          <PlatformBanners />
           <TrialBanner />
           {summary.isPending ? <div className="p-6"><Skeleton lines={5} /></div> : summary.isError ? <div className="p-6"><ErrorState error={summary.error} retry={() => summary.refetch()} /></div> : <Outlet />}
         </main>

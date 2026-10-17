@@ -213,7 +213,7 @@ func (s *Service) Options(ctx context.Context, orderID, foID uuid.UUID) (LabelOp
 				continue
 			}
 			info := s.carriers[name].Info()
-			if !slices.Contains(info.Countries, "*") && !slices.Contains(info.Countries, j.from.Country) {
+			if (!slices.Contains(info.Countries, "*") && !slices.Contains(info.Countries, j.from.Country)) || !s.platformAllows(ctx, name, j.from.Country) {
 				continue
 			}
 			sv := s.servicesFor(name, j.from.Country, j.to.Country)

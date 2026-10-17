@@ -16,6 +16,7 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/controls"
 	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
@@ -77,6 +78,7 @@ type Deps struct {
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
 	Apps         *apps.Service
+	Controls     *controls.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -109,6 +111,9 @@ func NewRouter(d Deps) chi.Router {
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(d.Authenticate("admin"))
+			if d.Controls != nil {
+				r.Use(d.Controls.AdminMiddleware) // maintenance pauses changes (31)
+			}
 			authenticated(r, d)
 		})
 	})
@@ -181,6 +186,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Apps != nil {
 		d.Apps.StoreRoutes(store)
+	}
+	if d.Controls != nil {
+		d.Controls.StoreRoutes(store)
 	}
 	// Later modules mount their store routes here.
 }

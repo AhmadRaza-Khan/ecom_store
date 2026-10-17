@@ -1,0 +1,36 @@
+# ops-api: loopback only, platform role, writes the ops audit (spec 31).
+[Unit]
+Description=Sooquna ops API (loopback, mTLS)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=sooquna-ops
+Group=sooquna-ops
+EnvironmentFile=/etc/sooquna/ops-api.env
+ExecStart=/opt/sooquna/bin/ops-api
+Restart=on-failure
+RestartSec=3
+# Secrets and data
+ReadWritePaths=/var/lib/sooquna-ops /var/log/sooquna-ops
+StateDirectory=sooquna-ops
+LogsDirectory=sooquna-ops
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
