@@ -259,12 +259,7 @@ var funcs = template.FuncMap{
 		}
 		return ""
 	},
-	"label": func(m map[string]string, lang string) string {
-		if v, ok := m[lang]; ok && v != "" {
-			return v
-		}
-		return m["en"]
-	},
+	"label":   func(m map[string]string, lang string) string { return i18n.Text(m).Get(lang) },
 	"has":     slices.Contains[[]string, string],
 	"add":     func(a, b int) int { return a + b },
 	"neg":     func(n int64) int64 { return -n },
@@ -282,7 +277,7 @@ var tmpl = template.Must(template.New("checkout").Funcs(funcs).ParseFS(templates
 func (s *Service) basePage(r *http.Request, locale string) page {
 	sc := current(r.Context())
 	lang := i18n.Negotiate(r.URL.Query().Get("locale"), r.Header.Get("Accept-Language"))
-	if locale == "ar" || locale == "en" {
+	if i18n.Known(locale) {
 		if q := r.URL.Query().Get("locale"); q == "" {
 			lang = locale
 		}

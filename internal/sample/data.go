@@ -1,22 +1,34 @@
 package sample
 
 import (
+	"embed"
 	"math"
 	"strings"
 
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/money"
 )
 
 // Datasets per industry (specs 32 §3): English and Arabic content, prices
 // in QAR converted to the store's currency, picture specs per colour.
 
-// T is a text in both languages.
+// T is a text in English and Arabic (written here); other languages come
+// from phrasebooks keyed by the English text, locales/<code>.json
+// (docs/I18N.md). Untranslated text stays English.
 type T struct{ EN, AR string }
 
-// In returns the text in locale (English for anything but Arabic).
+//go:embed locales
+var localesFS embed.FS
+
+var phrases = i18n.MustLoadPhrases(localesFS, "locales")
+
+// In returns the text in locale.
 func (t T) In(locale string) string {
-	if strings.HasPrefix(locale, "ar") && t.AR != "" {
+	if i18n.Base(locale) == "ar" && t.AR != "" {
 		return t.AR
+	}
+	if tr := phrases.Translate(t.EN, locale); tr != "" {
+		return tr
 	}
 	return t.EN
 }

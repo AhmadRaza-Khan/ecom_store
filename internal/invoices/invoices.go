@@ -29,6 +29,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/address"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/tenancy"
@@ -163,6 +164,8 @@ type Settings struct {
 	Template      string `json:"template"` // "" = the default
 	Custom        bool   `json:"custom_template"`
 	Version       int32  `json:"version"`
+	// Lang: documents are in the store's primary language (not stored).
+	Lang string `json:"-"`
 }
 
 // Default number prefixes ("{year}" is the issue year).
@@ -172,7 +175,8 @@ const (
 )
 
 func loadSettings(ctx context.Context, tx db.TenantTx) (Settings, error) {
-	st := Settings{IssueOn: "paid", EmailCustomer: true, Bilingual: true, InvoicePrefix: defaultInvoicePrefix, CreditPrefix: defaultCreditPrefix}
+	st := Settings{IssueOn: "paid", EmailCustomer: true, Bilingual: true, InvoicePrefix: defaultInvoicePrefix, CreditPrefix: defaultCreditPrefix,
+		Lang: i18n.Negotiate(current(ctx).PrimaryLocale, "")}
 	var tpl *string
 	err := tx.QueryRow(ctx, `SELECT issue_on, email_customer, notes, bilingual, template, version FROM invoice_settings`).
 		Scan(&st.IssueOn, &st.EmailCustomer, &st.Notes, &st.Bilingual, &tpl, &st.Version)

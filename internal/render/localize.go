@@ -1,11 +1,13 @@
 package render
 
 import (
+	"embed"
 	"fmt"
 	"slices"
 	"strings"
 
 	"github.com/sooquna/sooquna/internal/localize"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 // Storefront languages and translated content (specs 28): the published
@@ -296,10 +298,8 @@ func (st *state) languageSuggestion() string {
 		if lang != nil {
 			name = lang.Endonym
 		}
-		text, yes, no := "This store is also available in "+name+".", "View in "+name, "No thanks"
-		if l == "ar" {
-			text, yes, no = "هذا المتجر متاح أيضاً باللغة العربية.", "تصفّح بالعربية", "لا، شكراً"
-		}
+		// In the offered language itself (locales/<code>.json; English otherwise).
+		text, yes, no := msgs.T(l, "language_offer.text", "name", name), msgs.T(l, "language_offer.yes", "name", name), msgs.T(l, "language_offer.no")
 		opts = append(opts, opt{l, name, text, yes, no, prefix + path})
 	}
 	if len(opts) == 0 {
@@ -375,3 +375,11 @@ func (st *state) translateCartItems(items []any) {
 		}
 	}
 }
+
+// The storefront's own text (the language offer) in every platform
+// language that has it: locales/<code>.json (docs/I18N.md).
+//
+//go:embed locales
+var localesFS embed.FS
+
+var msgs = i18n.MustLoad(localesFS, "locales")

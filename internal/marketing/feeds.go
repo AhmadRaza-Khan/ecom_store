@@ -273,10 +273,7 @@ func (s *Service) feedItems(ctx context.Context, tx db.TenantTx, f Feed) ([]Feed
 	sc := current(ctx)
 	shop := s.storefront(ctx)
 	translate := f.Locale != baseLang(sc.PrimaryLocale)
-	catName := "full_name_en"
-	if f.Locale == "ar" {
-		catName = "coalesce(nullif(t.full_name_ar, ''), t.full_name_en)"
-	}
+	catName := "coalesce(nullif(t.full_names->>$2, ''), t.full_name_en)" // the feed's language, else English
 	rows, err := tx.Query(ctx, `SELECT p.id, p.title, p.handle, p.body_html, p.vendor, p.product_type, coalesce(`+catName+`, ''),
 		coalesce(tr_title.value, ''), coalesce(tr_body.value, ''),
 		(SELECT array_agg(m.asset_id ORDER BY m.position) FROM product_media m WHERE m.store_id = p.store_id AND m.product_id = p.id AND m.kind = 'image'),

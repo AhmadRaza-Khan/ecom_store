@@ -28,7 +28,7 @@
     <a href="{{.SiteURL}}/help">{{.T "footer.help"}}</a>
     <a href="{{.SiteURL}}/legal/privacy">{{.T "footer.privacy"}}</a>
     <a href="{{.SiteURL}}/legal/terms">{{.T "footer.terms"}}</a>
-    <a class="lang" href="{{.LangSwitchURL}}" hreflang="{{.OtherLang}}" lang="{{.OtherLang}}">{{.T "lang.switch"}}</a>
+    {{range .OtherLangs}}<a class="lang" href="{{.URL}}" hreflang="{{.Code}}" lang="{{.Code}}">{{.Name}}</a>{{end}}
   </footer>
 </div>
 </body>

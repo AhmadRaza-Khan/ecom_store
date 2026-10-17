@@ -225,6 +225,20 @@ func (c *Catalog) T(locale, key string, args ...string) string {
 	return strings.NewReplacer(pairs...).Replace(msg)
 }
 
+// Has reports whether key is translated into locale (or its base
+// language) itself, not by falling back to English.
+func (c *Catalog) Has(locale, key string) bool {
+	for _, l := range chain(locale) {
+		if l == Default && Base(locale) != Default {
+			return false
+		}
+		if _, ok := c.msgs[l][key]; ok {
+			return true
+		}
+	}
+	return false
+}
+
 // Coverage is the share of English keys each language translates (0–1).
 func (c *Catalog) Coverage() map[string]float64 {
 	out := map[string]float64{}

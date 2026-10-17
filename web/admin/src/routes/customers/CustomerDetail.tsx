@@ -23,6 +23,7 @@ import { MergeDialog } from "./Merge";
 import { FulfillmentBadge, PaymentBadge } from "../orders/OrderList";
 import type { OrderSummary } from "../../lib/orders";
 import type { Key } from "../../locales/en";
+import { languageName } from "../../lib/countries";
 
 const back = (handle: string, label: string) => <Link to="/store/$handle/customers" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {label}</Link>;
 
@@ -75,7 +76,7 @@ function NewCustomer() {
           </div>
           <Field label={t("cust.language")}>
             <Select value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}>
-              <option value="">{t("cust.language_store")}</option><option value="en">English</option><option value="ar">العربية</option>
+              <option value="">{t("cust.language_store")}</option><StoreLanguageOptions />
             </Select>
           </Field>
           <Field label={t("cust.email")} error={fieldError(err, "email")}><Input type="email" dir="ltr" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
@@ -204,7 +205,7 @@ function ExistingCustomer({ id: customerId }: { id: string }) {
             <dl className="space-y-2 text-sm">
               <div className="flex items-center gap-2"><Mail className="size-4 shrink-0 text-stone-400" /><span className="truncate" dir="ltr">{c.email ?? <span className="text-stone-400">{t("cust.no_email")}</span>}</span></div>
               <div className="flex items-center gap-2"><Phone className="size-4 shrink-0 text-stone-400" /><span dir="ltr">{c.phone ?? <span className="text-stone-400">{t("cust.no_phone")}</span>}</span></div>
-              {c.locale && <div className="text-stone-500">{t("cust.language")}: {c.locale === "ar" ? "العربية" : c.locale === "en" ? "English" : c.locale}</div>}
+              {c.locale && <div className="text-stone-500">{t("cust.language")}: {languageName(c.locale)}</div>}
             </dl>
           </Card>
 
@@ -531,7 +532,7 @@ function ContactModal({ c, onClose, onSaved }: { c: Customer; onClose: () => voi
       <Field label={t("cust.phone")} hint={t("cust.phone_hint")} error={fieldError(err, "phone")}><Input type="tel" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
       <Field label={t("cust.language")}>
         <Select value={f.locale} onChange={(e) => setF({ ...f, locale: e.target.value })}>
-          <option value="">{t("cust.language_store")}</option><option value="en">English</option><option value="ar">العربية</option>
+          <option value="">{t("cust.language_store")}</option><StoreLanguageOptions />
         </Select>
       </Field>
     </Modal>
@@ -664,4 +665,10 @@ function CustomerOrders({ customerId }: { customerId: string }) {
       )}
     </Card>
   );
+}
+
+// The store's languages, each named in itself.
+function StoreLanguageOptions() {
+  const { summary } = useStore();
+  return <>{(summary.data?.enabled_locales ?? ["en"]).map((l) => <option key={l} value={l}>{languageName(l)}</option>)}</>;
 }

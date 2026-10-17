@@ -18,6 +18,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/osteele/liquid"
+	"golang.org/x/text/feature/plural"
+	"golang.org/x/text/language"
 
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
 )
@@ -818,26 +820,26 @@ func (st *state) inZone(t time.Time) time.Time {
 	return t
 }
 
-var (
-	monthsEn = []string{"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"}
-	monthsAr = []string{"يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"}
-	daysEn   = []string{"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"}
-	daysAr   = []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
-)
+// names reads month or day names from the catalog (date.month.1…12,
+// date.day.0…6).
+func names(lang, prefix string, from, to int) []string {
+	out := make([]string, 0, to-from+1)
+	for i := from; i <= to; i++ {
+		out = append(out, msgs.T(lang, fmt.Sprintf("%s%d", prefix, i)))
+	}
+	return out
+}
 
 // strftime implements the Ruby/Liquid date format directives themes use,
-// with Arabic month and day names.
+// with month and day names in the page's language (locales/<code>.json).
 func strftime(t time.Time, f, lang string) string {
-	months, days := monthsEn, daysEn
-	ar := strings.HasPrefix(lang, "ar")
-	if ar {
-		months, days = monthsAr, daysAr
-	}
+	months, days := names(lang, "date.month.", 1, 12), names(lang, "date.day.", 0, 6)
+	abbr, _ := strconv.Atoi(msgs.T(lang, "date.abbreviate")) // letters in short names; 0: not shortened
 	short := func(s string) string {
-		if ar || len([]rune(s)) <= 3 {
+		if abbr <= 0 || len([]rune(s)) <= abbr {
 			return s
 		}
-		return string([]rune(s)[:3])
+		return string([]rune(s)[:abbr])
 	}
 	var b strings.Builder
 	for i := 0; i < len(f); i++ {
@@ -890,11 +892,7 @@ func strftime(t time.Time, f, lang string) string {
 		case 'S':
 			fmt.Fprintf(&b, "%02d", t.Second())
 		case 'p':
-			if ar {
-				b.WriteString(map[bool]string{true: "م", false: "ص"}[t.Hour() >= 12])
-			} else {
-				b.WriteString(map[bool]string{true: "PM", false: "AM"}[t.Hour() >= 12])
-			}
+			b.WriteString(msgs.T(lang, map[bool]string{true: "date.pm", false: "date.am"}[t.Hour() >= 12]))
 		case 'Z':
 			b.WriteString(t.Format("MST"))
 		case 'z':
@@ -913,32 +911,31 @@ func strftime(t time.Time, f, lang string) string {
 	return b.String()
 }
 
-// pluralKey picks the CLDR plural category (Arabic has six).
+// pluralKey picks the CLDR plural category for any language (zero, one,
+// two, few, many, other), falling back to "other" when the theme's
+// translation doesn't have that form. An explicit zero form is used for 0
+// in every language (Shopify's behaviour).
 func pluralKey(lang string, n int64, m map[string]any) string {
 	cat := "other"
-	if strings.HasPrefix(lang, "ar") {
-		mod := n % 100
-		switch {
-		case n == 0:
-			cat = "zero"
-		case n == 1:
-			cat = "one"
-		case n == 2:
-			cat = "two"
-		case mod >= 3 && mod <= 10:
-			cat = "few"
-		case mod >= 11 && mod <= 99:
-			cat = "many"
-		}
-	} else {
-		switch n {
-		case 1:
-			cat = "one"
-		case 0:
-			if _, ok := m["zero"]; ok {
-				cat = "zero"
-			}
-		}
+	if _, ok := m["zero"]; ok && n == 0 {
+		return "zero"
+	}
+	abs := n
+	if abs < 0 {
+		abs = -abs
+	}
+	switch plural.Cardinal.MatchPlural(language.Make(lang), int(abs), 0, 0, 0, 0) {
+	case plural.Zero:
+		cat = "zero"
+	case plural.One:
+		cat = "one"
+	case plural.Two:
+		cat = "two"
+	case plural.Few:
+		cat = "few"
+	case plural.Many:
+		cat = "many"
+	case plural.Other:
 	}
 	if _, ok := m[cat]; ok {
 		return cat

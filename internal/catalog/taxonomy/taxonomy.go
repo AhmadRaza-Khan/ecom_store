@@ -1,7 +1,8 @@
 // Package taxonomy seeds the global product taxonomy (specs 08 §5) from
 // Shopify's open product taxonomy (MIT licensed, github.com/Shopify/product-taxonomy),
-// embedded here. Shopify publishes no Arabic edition: the top two levels are
-// translated in names_ar.json; deeper levels fall back to English.
+// embedded here in English. Other languages are phrasebooks keyed by the
+// English name, names/<code>.json (Arabic covers the top two levels);
+// untranslated names stay English. Adding a language is adding a file.
 package taxonomy
 
 import (
@@ -9,25 +10,35 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	_ "embed"
+	"crypto/sha256"
+	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 //go:embed categories_en.txt.gz
 var categoriesGz []byte
 
-//go:embed names_ar.json
-var namesAr []byte
+//go:embed names
+var namesFS embed.FS
+
+var phrases = i18n.MustLoadPhrases(namesFS, "names")
 
 type Category struct {
-	ID, ParentID         string
-	Level, Position      int
-	NameEn, NameAr       string
-	FullNameEn, FullName string // FullName: Arabic path (English where untranslated)
+	ID, ParentID    string
+	Level, Position int
+	NameEn          string
+	FullNameEn      string
+	// Names and FullNames: the translations (language -> text); a path
+	// keeps English where a level isn't translated.
+	Names, FullNames map[string]string
 }
 
 // Parse reads the embedded taxonomy into categories, parents before children.
@@ -36,13 +47,10 @@ func Parse() ([]Category, error) {
 	if err != nil {
 		return nil, err
 	}
-	ar := map[string]string{}
-	if err := json.Unmarshal(namesAr, &ar); err != nil {
-		return nil, err
-	}
+	langs := phrases.Languages()
 	var out []Category
 	pos := map[string]int{}
-	fullAr := map[string]string{}
+	full := map[string]map[string]string{} // id -> language -> path
 	sc := bufio.NewScanner(zr)
 	sc.Buffer(make([]byte, 64<<10), 1<<20)
 	for sc.Scan() {
@@ -57,26 +65,60 @@ func Parse() ([]Category, error) {
 		id := strings.TrimPrefix(strings.TrimSpace(gid), "gid://shopify/TaxonomyCategory/")
 		path = strings.TrimSpace(path)
 		names := strings.Split(path, " > ")
-		c := Category{ID: id, Level: len(names), NameEn: names[len(names)-1], FullNameEn: path}
+		c := Category{ID: id, Level: len(names), NameEn: names[len(names)-1], FullNameEn: path, Names: map[string]string{}, FullNames: map[string]string{}}
 		if i := strings.LastIndex(id, "-"); i > 0 {
 			c.ParentID = id[:i]
 		}
 		c.Position = pos[c.ParentID]
 		pos[c.ParentID]++
-		c.NameAr = ar[c.NameEn]
-		local := c.NameAr
-		if local == "" {
-			local = c.NameEn
+		full[id] = map[string]string{}
+		for _, l := range langs {
+			local := phrases.Translate(c.NameEn, l)
+			if local != "" {
+				c.Names[l] = local
+			} else {
+				local = c.NameEn
+			}
+			p := local
+			if c.ParentID != "" {
+				parent := full[c.ParentID][l]
+				if parent == "" {
+					parent = parentPathEn(path)
+				}
+				p = parent + " > " + local
+			}
+			full[id][l] = p
+			// A path is only "translated" when some level of it is.
+			if p != path {
+				c.FullNames[l] = p
+			}
 		}
-		if c.ParentID != "" {
-			c.FullName = fullAr[c.ParentID] + " > " + local
-		} else {
-			c.FullName = local
-		}
-		fullAr[id] = c.FullName
 		out = append(out, c)
 	}
 	return out, sc.Err()
+}
+
+func parentPathEn(path string) string {
+	if i := strings.LastIndex(path, " > "); i >= 0 {
+		return path[:i]
+	}
+	return path
+}
+
+// namesHash identifies the phrasebooks' content: a new or changed
+// translation file makes migrate refresh the names.
+func namesHash() (string, error) {
+	h := sha256.New()
+	err := fs.WalkDir(namesFS, "names", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		raw, err := fs.ReadFile(namesFS, p)
+		h.Write([]byte(p))
+		h.Write(raw)
+		return err
+	})
+	return hex.EncodeToString(h.Sum(nil)), err
 }
 
 // Load upserts the taxonomy (run by `migrate up`; as the owner role).
@@ -86,12 +128,18 @@ func Load(ctx context.Context, conn *pgx.Conn) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	var have int
-	if err := conn.QueryRow(ctx, `SELECT count(*) FROM taxonomy_categories`).Scan(&have); err != nil {
+	hash, err := namesHash()
+	if err != nil {
 		return 0, err
 	}
-	if have >= len(cats) {
-		return 0, nil // already loaded
+	var have int
+	var loaded string
+	if err := conn.QueryRow(ctx, `SELECT count(*), coalesce((SELECT value #>> '{}' FROM platform_settings WHERE key = 'taxonomy_names'), '')
+		FROM taxonomy_categories`).Scan(&have, &loaded); err != nil {
+		return 0, err
+	}
+	if have >= len(cats) && loaded == hash {
+		return 0, nil // already loaded, translations unchanged
 	}
 	err = pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		batch := &pgx.Batch{}
@@ -100,16 +148,17 @@ func Load(ctx context.Context, conn *pgx.Conn) (int, error) {
 			if c.ParentID != "" {
 				parent = &c.ParentID
 			}
-			fullAr := ""
-			if c.NameAr != "" || c.Level > 1 {
-				fullAr = c.FullName
-			}
-			batch.Queue(`INSERT INTO taxonomy_categories (id, parent_id, level, position, name_en, name_ar, full_name_en, full_name_ar)
+			names, _ := json.Marshal(c.Names)
+			fulls, _ := json.Marshal(c.FullNames)
+			batch.Queue(`INSERT INTO taxonomy_categories (id, parent_id, level, position, name_en, full_name_en, names, full_names)
 				VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 				ON CONFLICT (id) DO UPDATE SET parent_id = excluded.parent_id, level = excluded.level, position = excluded.position,
-				  name_en = excluded.name_en, name_ar = excluded.name_ar, full_name_en = excluded.full_name_en, full_name_ar = excluded.full_name_ar`,
-				c.ID, parent, c.Level, c.Position, c.NameEn, c.NameAr, c.FullNameEn, fullAr)
+				  name_en = excluded.name_en, full_name_en = excluded.full_name_en, names = excluded.names, full_names = excluded.full_names`,
+				c.ID, parent, c.Level, c.Position, c.NameEn, c.FullNameEn, names, fulls)
 		}
+		hashJSON, _ := json.Marshal(hash)
+		batch.Queue(`INSERT INTO platform_settings (key, value, updated_by) VALUES ('taxonomy_names', $1, 'migrate')
+			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, hashJSON)
 		return tx.SendBatch(ctx, batch).Close()
 	})
 	return len(cats), err

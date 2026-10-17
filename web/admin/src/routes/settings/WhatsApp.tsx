@@ -86,7 +86,7 @@ export function WhatsAppCard() {
                   <span>{t(`wa.type.${tp.type}` as Key)}{tp.category === "MARKETING" && <span className="ms-2 text-xs text-ink-muted">{t("wa.marketing")}</span>}
                     {tp.reason && <span className="block text-xs text-danger">{tp.reason}</span>}</span>
                   <span className="flex gap-1.5">
-                    {(["en", "ar"] as const).map((l) => <Badge key={l} tone={statusTone(tp.status[l])}>{l.toUpperCase()} · {t(`wa.st.${(tp.status[l] || "none").toLowerCase()}` as Key)}</Badge>)}
+                    {Object.keys(tp.status).map((l) => <Badge key={l} tone={statusTone(tp.status[l])}>{l.toUpperCase()} · {t(`wa.st.${(tp.status[l] || "none").toLowerCase()}` as Key)}</Badge>)}
                   </span>
                 </li>
               ))}

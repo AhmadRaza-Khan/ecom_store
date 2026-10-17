@@ -22,6 +22,7 @@ import {
   templateType, themeValues, type Docs, type Place,
 } from "./model";
 import { SettingField, type FieldCtx } from "./inputs";
+import { languageName } from "../../../lib/countries";
 
 type Sel = { file: string; key: string; blocks: string[] } | null;
 type Hint = { reload?: boolean; sections?: string[] };
@@ -34,6 +35,9 @@ export function CustomizePage() {
   const { themeId, handle } = useParams({ strict: false }) as { themeId: string; handle: string };
   const { t } = useI18n();
   const { id: storeId, can, summary } = useStore();
+  // Preview languages: the store's, primary first (others live under /<code>).
+  const primaryLang = summary.data?.primary_locale ?? "en";
+  const storeLangs = [primaryLang, ...(summary.data?.enabled_locales ?? []).filter((l) => l !== primaryLang)];
   const toast = useToast();
   const qc = useQueryClient();
   const me = useQuery(meQuery);
@@ -74,7 +78,7 @@ export function CustomizePage() {
   const storefront = summary.data?.storefront_url?.replace(/\/$/, "") ?? "";
   const origin = storefront ? new URL(storefront).origin : "";
   const [device, setDevice] = useState<Device>("desktop");
-  const [lang, setLang] = useState("en");
+  const [lang, setLang] = useState(primaryLang);
   const [inspect, setInspect] = useState(true);
   const [frameSrc, setFrameSrc] = useState("");
   const toFrame = useCallback((m: Record<string, unknown>) => {
@@ -456,15 +460,16 @@ export function CustomizePage() {
               className={cx("flex size-8 items-center justify-center rounded-md", device === d ? "bg-white text-ink shadow-sm" : "text-ink-muted hover:text-ink")}><Icon className="size-4" /></button>;
           })}
         </div>
-        {s.locales.length > 1 && (
+        {storeLangs.length > 1 && (
           <Select aria-label={t("ve.preview_language")} value={lang} onChange={(e) => {
             const l = e.target.value;
             setLang(l);
             const u = new URL(frameSrc);
-            u.pathname = (l !== "en" ? `/${l}` : "") + u.pathname.replace(/^\/(ar|en)(?=\/|$)/, "");
+            const prefix = new RegExp(`^/(${storeLangs.map((x) => x.replace(/[^\w-]/g, "")).join("|")})(?=/|$)`);
+            u.pathname = (l !== primaryLang ? `/${l}` : "") + u.pathname.replace(prefix, "");
             setFrameSrc(u.toString());
           }} className="h-8 w-auto py-0 text-[13px]">
-            {["en", "ar"].filter((l) => s.locales.some((x) => x.startsWith(l))).map((l) => <option key={l} value={l}>{l === "ar" ? "العربية" : "English"}</option>)}
+            {storeLangs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}
           </Select>
         )}
         <IconBtn label={`${t("ve.undo")} (${isMac ? "⌘" : "Ctrl"}+Z)`} disabled={!undoStack.current.length} onClick={undo}><Undo2 className="size-4" /></IconBtn>

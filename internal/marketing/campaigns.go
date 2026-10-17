@@ -659,10 +659,8 @@ func (w *TestWorker) Work(ctx context.Context, j *river.Job[TestArgs]) error {
 }
 
 func sampleVars(locale string) map[string]string {
-	if baseLang(locale) == "ar" {
-		return map[string]string{"first_name": "نور", "last_name": "أحمد", "discount_code": "WELCOME10"}
-	}
-	return map[string]string{"first_name": "Noor", "last_name": "Ahmed", "discount_code": "WELCOME10"}
+	return map[string]string{"first_name": msgs.T(locale, "sample.first_name"), "last_name": msgs.T(locale, "sample.last_name"),
+		"discount_code": "WELCOME10"}
 }
 
 // EmailDraft is unsaved email content (previews, test sends).

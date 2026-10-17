@@ -23,7 +23,7 @@ export type Product = {
 export type ProductSummary = {
   id: string; title: string; handle: string; status: string; vendor: string; product_type: string; published: boolean; tags: string[];
   image?: string; image_alt?: string; variants_count: number; price_min: string; price_max: string; updated_at: string;
-  tracked_variants: number; total_inventory: number; category: { id: string; name: string; name_ar: string } | null;
+  tracked_variants: number; total_inventory: number; category: { id: string; name: string; names?: Record<string, string> } | null;
 };
 
 export type Rule = { column: string; relation: string; condition: string; metafield?: string };

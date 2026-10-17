@@ -300,20 +300,24 @@ func (s *Service) httpUpdateLibraryTheme(_ http.ResponseWriter, r *http.Request,
 
 func (s *Service) httpTaxonomy(_ http.ResponseWriter, r *http.Request, _ Operator) (any, error) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	list, err := s.rows(r, `SELECT c.id, c.parent_id, c.level, c.name_en, c.name_ar, c.full_name_en,
+	list, err := s.rows(r, `SELECT c.id, c.parent_id, c.level, c.name_en, c.names, c.full_name_en,
 		(SELECT count(*) FROM products p WHERE p.category_id = c.id AND p.deleted_at IS NULL) AS products
-		FROM taxonomy_categories c WHERE ($1 = '' AND c.level = 0) OR ($1 <> '' AND (c.full_name_en ILIKE '%' || $1 || '%' OR c.name_ar ILIKE '%' || $1 || '%'))
+		FROM taxonomy_categories c WHERE ($1 = '' AND c.level = 0) OR ($1 <> '' AND (c.full_name_en ILIKE '%' || $1 || '%'
+		  OR c.full_names::text ILIKE '%' || $1 || '%'))
 		ORDER BY c.full_name_en LIMIT 200`, q)
 	if err != nil {
 		return nil, err
 	}
-	var total, translated int64
-	_ = s.d.Platform.QueryRow(r.Context(), `SELECT count(*), count(*) FILTER (WHERE name_ar <> '') FROM taxonomy_categories`).Scan(&total, &translated)
-	return map[string]any{"data": list, "total": total, "translated_ar": translated}, nil
+	var total int64
+	_ = s.d.Platform.QueryRow(r.Context(), `SELECT count(*) FROM taxonomy_categories`).Scan(&total)
+	// Translated names per language (the phrasebooks: names/<code>.json).
+	translated, err := s.rows(r, `SELECT key AS language, count(*) AS names FROM taxonomy_categories, jsonb_object_keys(names) key
+		WHERE $1::text IS NOT NULL GROUP BY key ORDER BY key`, "")
+	return map[string]any{"data": list, "total": total, "translated": translated}, err
 }
 
 func (s *Service) httpTaxRates(_ http.ResponseWriter, r *http.Request, _ Operator) (any, error) {
-	list, err := s.rows(r, `SELECT id, country, region, rate, name, name_ar, effective_from, effective_to FROM tax_rates
+	list, err := s.rows(r, `SELECT id, country, region, rate, name, names, effective_from, effective_to FROM tax_rates
 		WHERE $1 = '' OR country = upper($1) ORDER BY country, region, effective_from DESC`, r.URL.Query().Get("country"))
 	return map[string]any{"data": list}, err
 }

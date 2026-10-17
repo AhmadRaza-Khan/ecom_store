@@ -1,0 +1,8 @@
+{
+ "chargebacks": "Your store's chargeback rate is above what payment providers allow.",
+ "counterfeit": "Your store lists products that appear to be counterfeit or to infringe a brand's trademark.",
+ "fraud": "We've seen signs of fraudulent orders or payments on your store.",
+ "other": "",
+ "phishing": "Your store was reported for imitating another business or collecting payment or login details under false pretenses.",
+ "prohibited_products": "Your store sells products that aren't allowed on Sooquna (see the prohibited products list in our acceptable use policy)."
+}

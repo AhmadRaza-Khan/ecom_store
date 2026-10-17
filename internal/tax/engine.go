@@ -70,7 +70,8 @@ type Settings struct {
 type DefaultRate struct {
 	Country, Region string
 	Rate            Rate
-	Name, NameAr    string
+	Name            string            // English
+	Names           map[string]string // translations, by language
 }
 
 // Override is a store rule (store_tax_overrides).

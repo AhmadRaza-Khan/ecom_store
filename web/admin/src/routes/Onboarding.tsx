@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import { countries } from "../lib/countries";
+import { countries, countryName } from "../lib/countries";
 import { meQuery } from "../lib/store";
 import { TopBar } from "../components/Shell";
 import { Banner, Button, Card, cx, Field, fieldError, Input, Select } from "../components/ui";
@@ -79,7 +79,7 @@ export function Onboarding() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("onboarding.country")}>
                 <Select value={country} onChange={(e) => setCountry(e.target.value)}>
-                  {countries.map((c) => <option key={c.code} value={c.code}>{c[locale]}</option>)}
+                  {countries.map((c) => <option key={c.code} value={c.code}>{countryName(c, locale)}</option>)}
                 </Select>
               </Field>
               <Field label={t("onboarding.phone")} optional error={fieldError(err, "phone")}>

@@ -3,6 +3,7 @@ package inventory
 import (
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 	"github.com/sooquna/sooquna/internal/inventory/inventorydb"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/platform/pdf"
@@ -627,13 +629,23 @@ th{background:#f5f5f4;font-size:11px;text-transform:uppercase}.num{text-align:en
 {{if .PO.Notes}}<p><strong>{{.T.notes}}</strong><br>{{.PO.Notes}}</p>{{end}}
 </body></html>`))
 
-var poLabels = map[string]map[string]string{
-	"en": {"title": "Purchase order", "status": "Status", "created": "Date", "expected": "Expected", "supplier": "Supplier", "ship_to": "Ship to",
-		"terms": "Payment terms", "reference": "Reference", "product": "Product", "qty": "Qty", "cost": "Unit cost", "total": "Total",
-		"subtotal": "Subtotal", "shipping": "Shipping", "notes": "Notes"},
-	"ar": {"title": "أمر شراء", "status": "الحالة", "created": "التاريخ", "expected": "التاريخ المتوقع", "supplier": "المورّد", "ship_to": "الشحن إلى",
-		"terms": "شروط الدفع", "reference": "المرجع", "product": "المنتج", "qty": "الكمية", "cost": "سعر الوحدة", "total": "الإجمالي",
-		"subtotal": "المجموع الفرعي", "shipping": "الشحن", "notes": "ملاحظات"},
+// Documents' text (the purchase order) in every platform language that
+// has it: locales/<code>.json (docs/I18N.md).
+//
+//go:embed locales
+var localesFS embed.FS
+
+var msgs = i18n.MustLoad(localesFS, "locales")
+
+var poKeys = []string{"title", "status", "created", "expected", "supplier", "ship_to", "terms", "reference", "product", "qty", "cost", "total",
+	"subtotal", "shipping", "notes"}
+
+func poLabels(lang string) map[string]string {
+	out := map[string]string{}
+	for _, k := range poKeys {
+		out[k] = msgs.T(lang, "po."+k)
+	}
+	return out
 }
 
 // PurchaseOrderPDF renders the PO in the store's primary language.
@@ -643,11 +655,8 @@ func (s *Service) PurchaseOrderPDF(ctx context.Context, id uuid.UUID) ([]byte, s
 		return nil, "", err
 	}
 	sc := current(ctx)
-	lang := "en"
-	if strings.HasPrefix(sc.PrimaryLocale, "ar") {
-		lang = "ar"
-	}
-	data := map[string]any{"Lang": lang, "Dir": map[string]string{"en": "ltr", "ar": "rtl"}[lang], "T": poLabels[lang], "PO": po, "Store": sc.Name,
+	lang := i18n.Negotiate(sc.PrimaryLocale, "")
+	data := map[string]any{"Lang": lang, "Dir": i18n.Dir(lang), "T": poLabels(lang), "PO": po, "Store": sc.Name,
 		"Created": po.CreatedAt.Format("2006-01-02")}
 	if po.ExpectedAt != nil {
 		data["Expected"] = po.ExpectedAt.Format("2006-01-02")
@@ -701,11 +710,7 @@ func regionName(lang, code string) string {
 	if err != nil {
 		return code
 	}
-	t := language.English
-	if lang == "ar" {
-		t = language.Arabic
-	}
-	if n := display.Regions(t).Name(r); n != "" {
+	if n := display.Regions(language.Make(lang)).Name(r); n != "" {
 		return n
 	}
 	return code

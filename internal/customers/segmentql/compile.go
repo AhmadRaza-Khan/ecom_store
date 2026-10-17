@@ -1,6 +1,7 @@
 package segmentql
 
 import (
+	"embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/money"
 )
 
@@ -524,21 +526,29 @@ type FieldInfo struct {
 	Description map[string]string `json:"description,omitempty"`
 }
 
+// Field labels beyond English and Arabic (written next to each field):
+// locales/<code>.json, keyed by the English label (docs/I18N.md).
+//
+//go:embed locales
+var localesFS embed.FS
+
+var phrases = i18n.MustLoadPhrases(localesFS, "locales")
+
 // Fields lists every field and function, sorted by name.
 func Fields() []FieldInfo {
 	out := make([]FieldInfo, 0, len(fields)+len(functions))
 	for name, d := range fields {
 		fi := FieldInfo{Name: name, Type: kindNames[d.kind], Operators: d.ops, Values: d.enum, Example: d.ex, Available: d.available,
-			Label: map[string]string{"en": d.label[0], "ar": d.label[1]}}
+			Label: phrases.Fill(i18n.Text{"en": d.label[0], "ar": d.label[1]})}
 		if d.desc[0] != "" {
-			fi.Description = map[string]string{"en": d.desc[0], "ar": d.desc[1]}
+			fi.Description = phrases.Fill(i18n.Text{"en": d.desc[0], "ar": d.desc[1]})
 		}
 		out = append(out, fi)
 	}
 	for name, f := range functions {
 		out = append(out, FieldInfo{Name: name, Type: "function", Example: f.example, Available: f.available, Function: true,
-			Label:       map[string]string{"en": f.label[0], "ar": f.label[1]},
-			Description: map[string]string{"en": "Fills in once orders launch.", "ar": "تتوفر البيانات عند إطلاق الطلبات."}})
+			Label:       phrases.Fill(i18n.Text{"en": f.label[0], "ar": f.label[1]}),
+			Description: phrases.Fill(i18n.Text{"en": "Fills in once orders launch.", "ar": "تتوفر البيانات عند إطلاق الطلبات."})})
 	}
 	slices.SortFunc(out, func(a, b FieldInfo) int { return strings.Compare(a.Name, b.Name) })
 	return out

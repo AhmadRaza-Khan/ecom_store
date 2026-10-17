@@ -264,18 +264,10 @@ var funcs = template.FuncMap{
 		default:
 			return ""
 		}
-		if lang == "ar" {
-			return fmt.Sprintf("%d/%d/%d", t.Day(), int(t.Month()), t.Year())
-		}
-		return t.Format("Jan 2, 2006")
+		return t.Format(msgs.T(lang, "format.date")) // a Go layout per language (locales/<code>.json)
 	},
-	"datetime": func(t time.Time, lang string) string {
-		if lang == "ar" {
-			return fmt.Sprintf("%d/%d/%d %02d:%02d", t.Day(), int(t.Month()), t.Year(), t.Hour(), t.Minute())
-		}
-		return t.Format("Jan 2, 2006 · 15:04")
-	},
-	"join": strings.Join,
+	"datetime": func(t time.Time, lang string) string { return t.Format(msgs.T(lang, "format.datetime")) },
+	"join":     strings.Join,
 }
 
 var tmpl = template.Must(template.New("account").Funcs(funcs).ParseFS(templatesFS, "templates/*.html"))

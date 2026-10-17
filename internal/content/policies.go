@@ -2,8 +2,8 @@ package content
 
 import (
 	"context"
+	"embed"
 	"html"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,6 +13,7 @@ import (
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 // policyHandles are the storefront URLs (/policies/<handle>), as Shopify's.
@@ -49,57 +50,31 @@ type PolicyInput struct {
 	BodyHTML string `json:"body_html"`
 }
 
-var policyTitles = map[string]map[string]string{
-	"en": {"refund": "Refund policy", "privacy": "Privacy policy", "terms": "Terms of service", "shipping": "Shipping policy",
-		"contact": "Contact information", "legal": "Legal notice"},
-	"ar": {"refund": "سياسة الاسترداد", "privacy": "سياسة الخصوصية", "terms": "شروط الخدمة", "shipping": "سياسة الشحن",
-		"contact": "معلومات التواصل", "legal": "إشعار قانوني"},
-}
+// The platform's drafts (policy titles and bodies, default menu titles)
+// come in every platform language that has them: locales/<code>.json and
+// menus/<code>.json (docs/I18N.md).
+//
+//go:embed locales
+var localesFS embed.FS
+
+//go:embed menus
+var menusFS embed.FS
+
+var (
+	msgs       = i18n.MustLoad(localesFS, "locales")
+	menuTitles = i18n.MustLoadPhrases(menusFS, "menus")
+)
+
+func policyTitle(lang, kind string) string { return msgs.T(lang, "policy."+kind+".title") }
 
 // policyTemplate drafts a policy from the store's details. Merchants are
 // told to review it (it isn't legal advice).
 func policyTemplate(kind, lang, name, email, phone string) string {
-	n, e, p := html.EscapeString(name), html.EscapeString(email), html.EscapeString(phone)
-	contact := e
-	if p != "" {
-		contact += " · " + p
+	contact := html.EscapeString(email)
+	if phone != "" {
+		contact += " · " + html.EscapeString(phone)
 	}
-	if lang == "ar" {
-		switch kind {
-		case "refund":
-			return "<p>يمكنك إرجاع المنتجات غير المستخدمة بحالتها الأصلية خلال 14 يوماً من استلامها. لبدء الإرجاع تواصل معنا على " + contact + ".</p>" +
-				"<p>بعد استلام المرتجع وفحصه نرد المبلغ بطريقة الدفع الأصلية خلال 5–10 أيام عمل. الطلبات المدفوعة عند الاستلام تُسترد بتحويل بنكي أو رصيد في المتجر.</p>" +
-				"<p>لا يمكن إرجاع المنتجات المخفّضة نهائياً أو المنتجات الشخصية لأسباب صحية.</p>"
-		case "privacy":
-			return "<p>يجمع " + n + " المعلومات اللازمة لتنفيذ طلبك: الاسم ووسيلة التواصل والعنوان وسجل الطلبات. لا نخزّن بيانات البطاقات؛ تتم المدفوعات لدى مزوّد الدفع.</p>" +
-				"<p>نستخدم بياناتك لتوصيل الطلبات والتواصل معك، وللتسويق فقط إذا وافقت على ذلك. يمكنك طلب نسخة من بياناتك أو حذفها من حسابك أو بمراسلتنا على " + contact + ".</p>"
-		case "terms":
-			return "<p>باستخدامك متجر " + n + " فإنك توافق على هذه الشروط. الأسعار بالعملة المعروضة وقد تتغير دون إشعار مسبق. نحتفظ بحق إلغاء أي طلب في حال وجود خطأ في السعر أو التوفر.</p>" +
-				"<p>تخضع هذه الشروط لقوانين الدولة التي يعمل فيها المتجر.</p>"
-		case "shipping":
-			return "<p>نشحن الطلبات خلال 1–2 يوم عمل. تُعرض خيارات التوصيل وتكلفتها عند إتمام الطلب. لأي سؤال عن طلبك تواصل معنا على " + contact + ".</p>"
-		case "contact":
-			return "<p>" + n + "<br>" + contact + "</p>"
-		}
-		return ""
-	}
-	switch kind {
-	case "refund":
-		return "<p>You can return unused items in their original condition within 14 days of delivery. To start a return, contact us at " + contact + ".</p>" +
-			"<p>Once we receive and inspect the return, we refund the original payment method within 5–10 business days. Cash on delivery orders are refunded by bank transfer or store credit.</p>" +
-			"<p>Final-sale items and personal-care items can't be returned for hygiene reasons.</p>"
-	case "privacy":
-		return "<p>" + n + " collects what we need to fulfil your order: your name, contact details, address and order history. We don't store card details; payments are handled by our payment provider.</p>" +
-			"<p>We use your information to deliver orders and contact you, and for marketing only if you agreed to it. You can ask for a copy of your data or ask us to erase it from your account or by writing to " + contact + ".</p>"
-	case "terms":
-		return "<p>By using the " + n + " online store you agree to these terms. Prices are in the currency shown and may change without notice. We may cancel an order if there's an error in its price or availability.</p>" +
-			"<p>These terms are governed by the laws of the country where the store operates.</p>"
-	case "shipping":
-		return "<p>Orders ship within 1–2 business days. Delivery options and costs are shown at checkout. For questions about your order, contact us at " + contact + ".</p>"
-	case "contact":
-		return "<p>" + n + "<br>" + contact + "</p>"
-	}
-	return ""
+	return msgs.T(lang, "policy."+kind+".body", "name", html.EscapeString(name), "contact", contact)
 }
 
 // ensurePolicies drafts the policies once (new stores; and older ones the
@@ -107,18 +82,21 @@ func policyTemplate(kind, lang, name, email, phone string) string {
 // (version 1, still the other language's default title) is redrafted in
 // the primary language, e.g. after the store's primary language changed.
 func (s *Service) ensurePolicies(ctx context.Context, tx db.TenantTx, name, locale string) error {
-	lang, other := "en", "ar"
-	if strings.HasPrefix(locale, "ar") {
-		lang, other = "ar", "en"
-	}
+	lang := i18n.Negotiate(locale, "")
 	var email, phone string
 	_ = tx.QueryRow(ctx, `SELECT coalesce(contact_email::text, ''), support_phone FROM store_settings`).Scan(&email, &phone)
 	for _, k := range PolicyKinds {
-		title, body := policyTitles[lang][k], policyTemplate(k, lang, name, email, phone)
+		// Untouched drafts in another language get redrafted.
+		var others []string
+		for _, l := range i18n.Supported {
+			if l != lang {
+				others = append(others, policyTitle(l, k))
+			}
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO policies (store_id, kind, title, body_html) VALUES ($1, $2, $3, $4)
 			ON CONFLICT (store_id, kind) DO UPDATE SET title = excluded.title, body_html = excluded.body_html
-			WHERE policies.version = 1 AND policies.title = $5`,
-			tx.StoreID(), k, title, body, policyTitles[other][k]); err != nil {
+			WHERE policies.version = 1 AND policies.title = ANY($5)`,
+			tx.StoreID(), k, policyTitle(lang, k), policyTemplate(k, lang, name, email, phone), others); err != nil {
 			return err
 		}
 	}
@@ -192,15 +170,11 @@ func (s *Service) UpdatePolicy(ctx context.Context, kind string, in PolicyInput)
 	return p, err
 }
 
-// menuTitlesAr: Arabic for the titles the platform's default menus use.
-var menuTitlesAr = map[string]string{"Main menu": "القائمة الرئيسية", "Footer menu": "قائمة التذييل", "Home": "الرئيسية", "Catalog": "المتجر",
-	"Search": "البحث", "Contact": "تواصل معنا", "Refund policy": "سياسة الاسترداد", "Privacy policy": "سياسة الخصوصية",
-	"Terms of service": "شروط الخدمة", "Shipping policy": "سياسة الشحن", "Contact information": "معلومات التواصل", "Legal notice": "إشعار قانوني"}
-
-// SeedTranslations adds Arabic for what the platform drafted in English:
-// policies nobody edited yet and default menu titles (specs 28 §8).
+// SeedTranslations adds the store's other languages for what the platform
+// drafted: policies nobody edited yet and default menu titles (specs 28
+// §8), wherever the platform has that language's text.
 func SeedTranslations(ctx context.Context, tx db.TenantTx, locale, storeName string) error {
-	if locale != "ar" {
+	if !i18n.Known(locale) {
 		return nil
 	}
 	var email, phone string
@@ -221,13 +195,23 @@ func SeedTranslations(ctx context.Context, tx db.TenantTx, locale, storeName str
 		return err
 	}
 	for _, p := range list {
-		if p.title == policyTitles["en"][p.kind] {
-			if err := localize.Seed(ctx, tx, "policy", p.kind, locale, "title", policyTitles["ar"][p.kind], p.title); err != nil {
+		// The draft's own language: the one whose default title it has.
+		from := ""
+		for _, l := range i18n.Supported {
+			if p.title == policyTitle(l, p.kind) {
+				from = l
+			}
+		}
+		if from == "" || from == locale {
+			continue
+		}
+		if msgs.Has(locale, "policy."+p.kind+".title") {
+			if err := localize.Seed(ctx, tx, "policy", p.kind, locale, "title", policyTitle(locale, p.kind), p.title); err != nil {
 				return err
 			}
 		}
-		if p.version == 1 && p.body == policyTemplate(p.kind, "en", storeName, email, phone) {
-			if err := localize.Seed(ctx, tx, "policy", p.kind, locale, "body_html", policyTemplate(p.kind, "ar", storeName, email, phone), p.body); err != nil {
+		if p.version == 1 && p.body == policyTemplate(p.kind, from, storeName, email, phone) && msgs.Has(locale, "policy."+p.kind+".body") {
+			if err := localize.Seed(ctx, tx, "policy", p.kind, locale, "body_html", policyTemplate(p.kind, locale, storeName, email, phone), p.body); err != nil {
 				return err
 			}
 		}
@@ -239,8 +223,8 @@ func SeedTranslations(ctx context.Context, tx db.TenantTx, locale, storeName str
 	var walk func(id string, items []MenuItem) error
 	walk = func(id string, items []MenuItem) error {
 		for _, it := range items {
-			if ar, ok := menuTitlesAr[it.Title]; ok && it.ID != "" {
-				if err := localize.Seed(ctx, tx, "menu", id, locale, "item:"+it.ID, ar, it.Title); err != nil {
+			if tr := menuTitles.Translate(it.Title, locale); tr != "" && it.ID != "" {
+				if err := localize.Seed(ctx, tx, "menu", id, locale, "item:"+it.ID, tr, it.Title); err != nil {
 					return err
 				}
 			}
@@ -251,8 +235,8 @@ func SeedTranslations(ctx context.Context, tx db.TenantTx, locale, storeName str
 		return nil
 	}
 	for _, m := range menus {
-		if ar, ok := menuTitlesAr[m.Title]; ok {
-			if err := localize.Seed(ctx, tx, "menu", m.ID.String(), locale, "title", ar, m.Title); err != nil {
+		if tr := menuTitles.Translate(m.Title, locale); tr != "" {
+			if err := localize.Seed(ctx, tx, "menu", m.ID.String(), locale, "title", tr, m.Title); err != nil {
 				return err
 			}
 		}

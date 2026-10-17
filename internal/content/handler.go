@@ -14,6 +14,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 // StoreRoutes mounts Content and Online Store > Navigation/Preferences.
@@ -360,7 +361,7 @@ func (s *Service) linkTargets(ctx context.Context, typ, q string) ([]LinkTarget,
 	out := []LinkTarget{}
 	if typ == "policy" {
 		for _, k := range PolicyKinds {
-			title := policyTitles["en"][k]
+			title := policyTitle(i18n.Default, k)
 			if q == "" || strings.Contains(strings.ToLower(title), q) {
 				out = append(out, LinkTarget{Type: "policy", Ref: k, Title: title, URL: "/policies/" + policyHandles[k]})
 			}

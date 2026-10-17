@@ -4,7 +4,7 @@ import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-route
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, storePath } from "../lib/api";
 import { logout } from "../lib/auth";
-import { useI18n } from "../lib/i18n";
+import { languages, useI18n } from "../lib/i18n";
 import { meQuery, useStore } from "../lib/store";
 import { useStoreEvents } from "../lib/realtime";
 import { flatLinks, matchPath, modules, settingsGroups, type NavLink } from "../lib/navigation";
@@ -30,12 +30,24 @@ function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
   return [v, set];
 }
 
+// LanguageSwitch: a toggle with two languages, a menu with more.
 export function LanguageSwitch({ className }: { className?: string }) {
   const { locale, setLocale } = useI18n();
+  const others = languages.filter((l) => l.code !== locale);
+  if (others.length === 0) return null;
+  if (others.length === 1) {
+    return (
+      <button lang={others[0].code} className={cx("h-9 rounded-md px-2.5 text-sm text-ink-muted hover:bg-muted hover:text-ink", className)}
+        onClick={() => setLocale(others[0].code)}>
+        {others[0].endonym}
+      </button>
+    );
+  }
   return (
-    <button className={cx("h-9 rounded-md px-2.5 text-sm text-ink-muted hover:bg-muted hover:text-ink", className)} onClick={() => setLocale(locale === "ar" ? "en" : "ar")}>
-      {locale === "ar" ? "English" : "العربية"}
-    </button>
+    <select aria-label="Language" value={locale} onChange={(e) => setLocale(e.target.value)}
+      className={cx("h-9 rounded-md bg-transparent px-2 text-sm text-ink-muted hover:bg-muted hover:text-ink", className)}>
+      {languages.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.endonym}</option>)}
+    </select>
   );
 }
 

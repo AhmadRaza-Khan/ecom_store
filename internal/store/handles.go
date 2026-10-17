@@ -5,6 +5,7 @@ import (
 	"unicode"
 
 	"github.com/sooquna/sooquna/internal/platform/crypto"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -144,9 +145,25 @@ var countries = map[string]CountryDefaults{
 	"GB": {"GBP", "Europe/London", []string{"en"}},
 }
 
+// DefaultsFor returns a country's defaults. Its languages are the ones the
+// platform speaks (languages.json): a country can list a language before
+// Sooquna adds it, and gets it the day it's added.
 func DefaultsFor(country string) (CountryDefaults, bool) {
 	d, ok := countries[strings.ToUpper(country)]
-	return d, ok
+	if !ok {
+		return d, false
+	}
+	var locales []string
+	for _, l := range d.Locales {
+		if i18n.Known(l) {
+			locales = append(locales, l)
+		}
+	}
+	if len(locales) == 0 {
+		locales = []string{i18n.Default}
+	}
+	d.Locales = locales
+	return d, true
 }
 
 // SupportedCountries lists countries stores can be created in at launch.

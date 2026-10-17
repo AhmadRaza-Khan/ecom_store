@@ -20,9 +20,9 @@ func TestParse(t *testing.T) {
 		}
 		seen[c.ID] = true
 		if c.Level <= 2 {
-			assert.NotEmpty(t, c.NameAr, "top-level category %q needs an Arabic name", c.NameEn)
+			assert.NotEmpty(t, c.Names["ar"], "top-level category %q needs an Arabic name", c.NameEn)
 		}
-		if c.NameAr != "" {
+		if c.Names["ar"] != "" {
 			translated++
 		}
 	}

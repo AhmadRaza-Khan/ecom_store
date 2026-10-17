@@ -1,0 +1,17 @@
+{
+ "po.title": "أمر شراء",
+ "po.status": "الحالة",
+ "po.created": "التاريخ",
+ "po.expected": "التاريخ المتوقع",
+ "po.supplier": "المورّد",
+ "po.ship_to": "الشحن إلى",
+ "po.terms": "شروط الدفع",
+ "po.reference": "المرجع",
+ "po.product": "المنتج",
+ "po.qty": "الكمية",
+ "po.cost": "سعر الوحدة",
+ "po.total": "الإجمالي",
+ "po.subtotal": "المجموع الفرعي",
+ "po.shipping": "الشحن",
+ "po.notes": "ملاحظات"
+}

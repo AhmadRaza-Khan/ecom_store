@@ -9,6 +9,7 @@ package marketing
 import (
 	"bytes"
 	"context"
+	"embed"
 	"encoding/json"
 	"fmt"
 	"html/template"
@@ -147,19 +148,23 @@ func validLink(u string) bool {
 	return err == nil && (p.Scheme == "https" || p.Scheme == "http") && p.Host != ""
 }
 
-// Words in the footer and around the content, by language.
-var footerText = map[string]map[string]string{
-	"en": {"why": "You're receiving this email because you subscribed to news from {store}.", "unsubscribe": "Unsubscribe",
-		"view_shop": "Visit our store", "code": "Use code", "shop": "Shop now", "compare": "Was"},
-	"ar": {"why": "وصلتك هذه الرسالة لأنك اشتركت في أخبار {store}.", "unsubscribe": "إلغاء الاشتراك",
-		"view_shop": "زر متجرنا", "code": "استخدم الرمز", "shop": "تسوّق الآن", "compare": "كان"},
-}
+// Marketing's own text (recipes, footers, the unsubscribe page) in every
+// platform language that has it: locales/<code>.json (docs/I18N.md).
+//
+//go:embed locales
+var localesFS embed.FS
 
+var msgs = i18n.MustLoad(localesFS, "locales")
+
+var footerKeys = []string{"why", "unsubscribe", "view_shop", "code", "shop", "compare"}
+
+// words: the footer and surrounding words in locale.
 func words(locale string) map[string]string {
-	if w, ok := footerText[baseLang(locale)]; ok {
-		return w
+	out := map[string]string{}
+	for _, k := range footerKeys {
+		out[k] = msgs.T(locale, "footer."+k)
 	}
-	return footerText["en"]
+	return out
 }
 
 // renderOpts are the per-recipient parts.

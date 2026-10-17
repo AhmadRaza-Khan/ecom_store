@@ -16,7 +16,12 @@ registerHooks({
 });
 const { formatMessage } = await import("../src/lib/message.ts");
 const { default: en } = await import("../src/locales/en.ts");
-const { default: ar } = await import("../src/locales/ar.ts");
+const { readFileSync, existsSync } = await import("node:fs");
+
+// The platform's languages (one registry for Go and the admin). Required
+// languages must be complete; others may be partial (English shows) but may
+// not have keys English doesn't, or different {placeholders}.
+const registry = JSON.parse(readFileSync(new URL("../../../internal/platform/i18n/languages.json", import.meta.url), "utf8"));
 
 const problems = [];
 const placeholders = (s) => {
@@ -25,28 +30,44 @@ const placeholders = (s) => {
   for (const m of s.matchAll(/\{(\w+)(?:, plural,|\})/g)) out.add(m[1]);
   return out;
 };
-const pluralsOK = (key, s) => {
+const pluralsOK = (key, s, lang) => {
   for (const m of s.matchAll(/\{(\w+), plural,/g)) {
     const rest = s.slice(m.index);
     if (!/\bother\s*\{/.test(rest)) problems.push(`${key}: plural for {${m[1]}} has no "other" form`);
   }
   try {
-    formatMessage(s, Object.fromEntries([...placeholders(s)].map((p) => [p, 2])), "ar");
+    formatMessage(s, Object.fromEntries([...placeholders(s)].map((p) => [p, 2])), lang);
   } catch (e) {
     problems.push(`${key}: ${e.message}`);
   }
 };
-for (const key of Object.keys(en)) {
-  if (!(key in ar)) { problems.push(`${key}: missing in Arabic`); continue; }
-  const a = placeholders(en[key]), b = placeholders(ar[key]);
-  for (const p of a) if (!b.has(p) && !/\{\{/.test(en[key])) problems.push(`${key}: Arabic lacks {${p}}`);
-  for (const p of b) if (!a.has(p) && !/\{\{/.test(ar[key])) problems.push(`${key}: Arabic has unknown {${p}}`);
-  pluralsOK(key, en[key]);
-  pluralsOK(key, ar[key]);
+for (const key of Object.keys(en)) pluralsOK(key, en[key], "en");
+const summary = [];
+for (const lang of registry) {
+  if (lang.code === "en") continue;
+  const file = new URL(`../src/locales/${lang.code}.ts`, import.meta.url);
+  if (!existsSync(file)) {
+    if (lang.required) problems.push(`${lang.code}: src/locales/${lang.code}.ts is missing`);
+    continue;
+  }
+  const { default: dict } = await import(file.href);
+  let have = 0;
+  for (const key of Object.keys(en)) {
+    if (!(key in dict)) {
+      if (lang.required) problems.push(`${key}: missing in ${lang.name}`);
+      continue;
+    }
+    have++;
+    const a = placeholders(en[key]), b = placeholders(dict[key]);
+    for (const p of a) if (!b.has(p) && !/\{\{/.test(en[key])) problems.push(`${key}: ${lang.name} lacks {${p}}`);
+    for (const p of b) if (!a.has(p) && !/\{\{/.test(dict[key])) problems.push(`${key}: ${lang.name} has unknown {${p}}`);
+    pluralsOK(key, dict[key], lang.code);
+  }
+  for (const key of Object.keys(dict)) if (!(key in en)) problems.push(`${key}: ${lang.name} only`);
+  summary.push(`${lang.name} ${Math.round((have / Object.keys(en).length) * 100)}%`);
 }
-for (const key of Object.keys(ar)) if (!(key in en)) problems.push(`${key}: Arabic only`);
 if (problems.length) {
   console.error(`i18n: ${problems.length} problem(s)\n` + problems.map((p) => "  " + p).join("\n"));
   process.exit(1);
 }
-console.log(`i18n: ${Object.keys(en).length} keys OK in English and Arabic`);
+console.log(`i18n: ${Object.keys(en).length} English keys OK; ${summary.join(", ")}`);

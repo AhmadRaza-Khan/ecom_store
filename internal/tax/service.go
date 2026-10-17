@@ -2,6 +2,7 @@ package tax
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"math/big"
@@ -477,17 +478,17 @@ func (s *Service) DeleteOverride(ctx context.Context, id uuid.UUID) error {
 // ---------- default rates and the countries list ----------
 
 type RateView struct {
-	Country       string `json:"country"`
-	Region        string `json:"region"`
-	RatePercent   string `json:"rate_percent"`
-	Name          string `json:"name"`
-	NameAr        string `json:"name_ar"`
-	EffectiveFrom string `json:"effective_from"`
-	EffectiveTo   string `json:"effective_to,omitempty"`
+	Country       string            `json:"country"`
+	Region        string            `json:"region"`
+	RatePercent   string            `json:"rate_percent"`
+	Name          string            `json:"name"`  // English
+	Names         map[string]string `json:"names"` // translations, by language
+	EffectiveFrom string            `json:"effective_from"`
+	EffectiveTo   string            `json:"effective_to,omitempty"`
 }
 
 func rateView(r taxdb.TaxRate) RateView {
-	return RateView{Country: r.Country, Region: r.Region, RatePercent: numericRate(r.Rate).Percent(), Name: r.Name, NameAr: r.NameAr,
+	return RateView{Country: r.Country, Region: r.Region, RatePercent: numericRate(r.Rate).Percent(), Name: r.Name, Names: names(r.Names),
 		EffectiveFrom: dateOf(r.EffectiveFrom), EffectiveTo: dateOf(r.EffectiveTo)}
 }
 
@@ -583,7 +584,7 @@ func (s *Service) config(ctx context.Context, tx db.TenantTx, q *taxdb.Queries, 
 		return Config{}, err
 	}
 	for _, r := range rates {
-		cfg.Defaults = append(cfg.Defaults, DefaultRate{Country: r.Country, Region: r.Region, Rate: numericRate(r.Rate), Name: r.Name, NameAr: r.NameAr})
+		cfg.Defaults = append(cfg.Defaults, DefaultRate{Country: r.Country, Region: r.Region, Rate: numericRate(r.Rate), Name: r.Name, Names: names(r.Names)})
 	}
 	regs, err := q.ListRegistrations(ctx)
 	if err != nil {
@@ -740,4 +741,10 @@ func (s *Service) ProvisioningStep() store.Step {
 			return nil
 		})
 	}}
+}
+
+func names(raw []byte) map[string]string {
+	out := map[string]string{}
+	_ = json.Unmarshal(raw, &out)
+	return out
 }

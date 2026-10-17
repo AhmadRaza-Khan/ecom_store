@@ -12,3 +12,23 @@ export const countries: { code: string; currency: string; locales: string[]; en:
   { code: "GB", currency: "GBP", locales: ["en"], en: "United Kingdom", ar: "المملكة المتحدة" },
 ];
 export const currencies = ["QAR", "AED", "SAR", "KWD", "BHD", "OMR", "JOD", "EGP", "USD", "GBP", "EUR"];
+
+// countryName: the country in the admin's language (any language the
+// browser knows), the English name otherwise.
+export function countryName(c: { code: string; en: string; ar: string }, locale: string): string {
+  if (locale === "ar") return c.ar;
+  try {
+    return new Intl.DisplayNames([locale], { type: "region" }).of(c.code) ?? c.en;
+  } catch {
+    return c.en;
+  }
+}
+
+// languageName: a language in itself ("Français", "العربية").
+export function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames([code], { type: "language" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}

@@ -58,9 +58,9 @@ type ProductSummary struct {
 }
 
 type CategoryRef struct {
-	ID     string `json:"id"`
-	Name   string `json:"name"`
-	NameAr string `json:"name_ar"`
+	ID    string            `json:"id"`
+	Name  string            `json:"name"`  // English
+	Names map[string]string `json:"names"` // translations, by language
 }
 
 const totalInventoryExpr = `(SELECT coalesce(sum(il.available), 0) FROM variants v
@@ -166,7 +166,7 @@ func (s *Service) ListProducts(ctx context.Context, f ProductFilter) ([]ProductS
 		(SELECT coalesce(max(v.price), 0) FROM variants v WHERE v.store_id = p.store_id AND v.product_id = p.id),
 		(SELECT count(*) FROM variants v JOIN inventory_items ii ON ii.store_id = v.store_id AND ii.variant_id = v.id AND ii.tracked
 			WHERE v.store_id = p.store_id AND v.product_id = p.id),
-		%s, p.category_id, tc.name_en, tc.name_ar
+		%s, p.category_id, tc.name_en, tc.names
 		FROM products p LEFT JOIN taxonomy_categories tc ON tc.id = p.category_id
 		WHERE %s ORDER BY %s %s, p.id %s LIMIT %d`,
 		sortKeyExpr(srt.col), totalInventoryExpr, strings.Join(where, " AND "), srt.col, dir, dir, limit+1)
@@ -185,11 +185,13 @@ func (s *Service) ListProducts(ctx context.Context, f ProductFilter) ([]ProductS
 			var published *time.Time
 			var key string
 			var minP, maxP int64
-			var catID, catEn, catAr *string
+			var catID, catEn *string
+			var catNames []byte
 			err := r.Scan(&p.ID, &p.Title, &p.Handle, &p.Status, &p.Vendor, &p.ProductType, &published, &p.CreatedAt, &p.UpdatedAt,
-				&key, &p.VariantsCount, &minP, &maxP, &p.TrackedVariants, &p.TotalInventory, &catID, &catEn, &catAr)
+				&key, &p.VariantsCount, &minP, &maxP, &p.TrackedVariants, &p.TotalInventory, &catID, &catEn, &catNames)
 			if catID != nil && catEn != nil {
-				p.Category = &CategoryRef{ID: *catID, Name: *catEn, NameAr: *catAr}
+				p.Category = &CategoryRef{ID: *catID, Name: *catEn, Names: map[string]string{}}
+				_ = json.Unmarshal(catNames, &p.Category.Names)
 			}
 			p.Published, p.PriceMin, p.PriceMax = published != nil, formatPrice(minP, currency), formatPrice(maxP, currency)
 			keys = append(keys, key)

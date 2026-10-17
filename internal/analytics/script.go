@@ -3,6 +3,7 @@ package analytics
 import (
 	"context"
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"html/template"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/platform/cache"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -187,13 +189,17 @@ func regionList() []string {
 	return out
 }
 
+// The consent banner's text in every platform language that has it:
+// locales/<code>.json (docs/I18N.md).
+//
+//go:embed locales
+var localesFS embed.FS
+
+var msgs = i18n.MustLoad(localesFS, "locales")
+
 func consentText(lang string) map[string]string {
-	if lang == "ar" {
-		return map[string]string{"message": "نستخدم ملفات تعريف الارتباط لتحسين تجربتك وفهم كيفية استخدام المتجر. هل توافق على ملفات التحليل والتسويق؟",
-			"accept": "موافق", "decline": "رفض"}
-	}
-	return map[string]string{"message": "We use cookies to improve your experience and understand how the store is used. Do you accept analytics and marketing cookies?",
-		"accept": "Accept", "decline": "Decline"}
+	return map[string]string{"message": msgs.T(lang, "consent.message"), "accept": msgs.T(lang, "consent.accept"),
+		"decline": msgs.T(lang, "consent.decline")}
 }
 
 // clientPixels are the public ids the storefront loads (never secrets),

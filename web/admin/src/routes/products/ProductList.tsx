@@ -93,7 +93,7 @@ export function ProductList() {
     const text = p.variants_count > 1 ? t("products.inv.for_variants", { n: num(p.total_inventory), v: p.tracked_variants }) : t("products.inv.in_stock", { n: num(p.total_inventory) });
     return <span className={cx(p.total_inventory <= 0 && "text-red-700")}>{text}</span>;
   };
-  const category = (p: ProductSummary) => (p.category ? (locale === "ar" && p.category.name_ar ? p.category.name_ar : p.category.name) : "");
+  const category = (p: ProductSummary) => (p.category ? p.category.names?.[locale] || p.category.name : "");
   const manualCollections = (collections.data?.data ?? []).filter((c) => c.kind === "manual");
   const sel = useMemo(() => selected, [selected]);
 

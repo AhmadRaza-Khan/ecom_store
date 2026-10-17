@@ -13,6 +13,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"embed"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -48,9 +49,45 @@ type waTemplate struct {
 	Type     string
 	Category string // UTILITY | MARKETING
 	Params   []string
-	Body     map[string]string // en, ar
-	Button   map[string]string // URL button label; nil: no button
+	Button   bool // a URL button ("View order")
 	Example  []string
+	// body and buttonText by language: every platform language with this
+	// template in whatsapp/<code>.json (filled at start).
+	body, buttonText map[string]string
+}
+
+// Template text in every language Meta should get it in: whatsapp/<code>.json
+// (docs/I18N.md). A language is submitted once its body is there.
+//
+//go:embed whatsapp
+var whatsappFS embed.FS
+
+var waMsgs = i18n.MustLoad(whatsappFS, "whatsapp")
+
+func init() {
+	for i := range waTemplates {
+		t := &waTemplates[i]
+		t.body, t.buttonText = map[string]string{}, map[string]string{}
+		for _, l := range i18n.Supported {
+			if waMsgs.Has(l, t.Type+".body") || l == i18n.Default {
+				t.body[l] = waMsgs.T(l, t.Type+".body")
+				if t.Button {
+					t.buttonText[l] = waMsgs.T(l, t.Type+".button")
+				}
+			}
+		}
+	}
+}
+
+// languages: the languages the template exists in, English first.
+func (t waTemplate) languages() []string {
+	out := []string{}
+	for _, l := range i18n.Supported {
+		if _, ok := t.body[l]; ok {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 func (t waTemplate) name() string { return "sooquna_" + t.Type + "_v1" }
@@ -58,55 +95,25 @@ func (t waTemplate) name() string { return "sooquna_" + t.Type + "_v1" }
 // waTemplates are the messages that can go out on WhatsApp.
 var waTemplates = []waTemplate{
 	{Type: "order_confirmation", Category: "UTILITY", Params: []string{"name", "order", "store"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, thank you for your order {{2}} from {{3}}. We're getting it ready and will message you when it's on its way.",
-			"ar": "مرحباً {{1}}، شكراً لطلبك {{2}} من {{3}}. نجهّزه الآن وسنراسلك عندما يكون في الطريق."},
-		Button: map[string]string{"en": "View order", "ar": "عرض الطلب"}, Example: []string{"Noor", "#1001", "Sahil Store"}},
+		Button: true, Example: []string{"Noor", "#1001", "Sahil Store"}},
 	{Type: "cod_confirmation", Category: "UTILITY", Params: []string{"name", "order", "total", "store"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, please confirm your cash on delivery order {{2}} for {{3}} from {{4}} so we can ship it.",
-			"ar": "مرحباً {{1}}، يرجى تأكيد طلبك {{2}} بالدفع عند الاستلام بقيمة {{3}} من {{4}} لنقوم بشحنه."},
-		Button: map[string]string{"en": "Confirm order", "ar": "تأكيد الطلب"}, Example: []string{"Noor", "#1001", "QAR 115.00", "Sahil Store"}},
+		Button: true, Example: []string{"Noor", "#1001", "QAR 115.00", "Sahil Store"}},
 	{Type: "shipping_confirmation", Category: "UTILITY", Params: []string{"name", "order", "carrier", "tracking"},
-		Body: map[string]string{
-			"en": "Good news {{1}}! Your order {{2}} is on its way with {{3}}. Tracking number: {{4}}.",
-			"ar": "أخبار سارة يا {{1}}! طلبك {{2}} في الطريق مع {{3}}. رقم التتبع: {{4}}."},
-		Button: map[string]string{"en": "Track order", "ar": "تتبع الطلب"}, Example: []string{"Noor", "#1001", "Aramex", "1234567890"}},
+		Button: true, Example: []string{"Noor", "#1001", "Aramex", "1234567890"}},
 	{Type: "out_for_delivery", Category: "UTILITY", Params: []string{"name", "order"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, your order {{2}} is out for delivery and arrives today.",
-			"ar": "مرحباً {{1}}، طلبك {{2}} خرج للتوصيل ويصل اليوم."},
-		Button: map[string]string{"en": "Track order", "ar": "تتبع الطلب"}, Example: []string{"Noor", "#1001"}},
+		Button: true, Example: []string{"Noor", "#1001"}},
 	{Type: "delivered", Category: "UTILITY", Params: []string{"name", "order", "store"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, your order {{2}} was delivered. Thank you for shopping with {{3}}!",
-			"ar": "مرحباً {{1}}، تم توصيل طلبك {{2}}. شكراً لتسوقك من {{3}}!"},
-		Button: map[string]string{"en": "View order", "ar": "عرض الطلب"}, Example: []string{"Noor", "#1001", "Sahil Store"}},
+		Button: true, Example: []string{"Noor", "#1001", "Sahil Store"}},
 	{Type: "ready_for_pickup", Category: "UTILITY", Params: []string{"name", "order", "location"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, your order {{2}} is ready for pickup at {{3}}. Bring your order number when you collect it.",
-			"ar": "مرحباً {{1}}، طلبك {{2}} جاهز للاستلام من {{3}}. أحضر رقم الطلب عند الاستلام."},
-		Button: map[string]string{"en": "View order", "ar": "عرض الطلب"}, Example: []string{"Noor", "#1001", "West Bay"}},
+		Button: true, Example: []string{"Noor", "#1001", "West Bay"}},
 	{Type: "order_cancelled", Category: "UTILITY", Params: []string{"name", "order"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, your order {{2}} was cancelled. Any payment will be refunded to the original method.",
-			"ar": "مرحباً {{1}}، أُلغي طلبك {{2}}. سيُرد أي مبلغ مدفوع إلى وسيلة الدفع الأصلية."},
-		Button: map[string]string{"en": "View order", "ar": "عرض الطلب"}, Example: []string{"Noor", "#1001"}},
+		Button: true, Example: []string{"Noor", "#1001"}},
 	{Type: "refund_notification", Category: "UTILITY", Params: []string{"name", "amount", "order"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, we refunded {{2}} for your order {{3}}. It can take a few days to reach your account.",
-			"ar": "مرحباً {{1}}، استرددنا {{2}} من طلبك {{3}}. قد يستغرق وصوله إلى حسابك بضعة أيام."},
-		Button: map[string]string{"en": "View order", "ar": "عرض الطلب"}, Example: []string{"Noor", "QAR 50.00", "#1001"}},
+		Button: true, Example: []string{"Noor", "QAR 50.00", "#1001"}},
 	{Type: "back_in_stock", Category: "UTILITY", Params: []string{"product", "store"},
-		Body: map[string]string{
-			"en": "{{1}} is back in stock at {{2}}. You asked us to let you know. Get it before it sells out again.",
-			"ar": "{{1}} متوفر الآن من جديد في {{2}}. طلبت منا إخبارك. احصل عليه قبل أن ينفد مرة أخرى."},
-		Button: map[string]string{"en": "Shop now", "ar": "تسوّق الآن"}, Example: []string{"Linen Shirt", "Sahil Store"}},
+		Button: true, Example: []string{"Linen Shirt", "Sahil Store"}},
 	{Type: "abandoned_checkout", Category: "MARKETING", Params: []string{"name", "store"},
-		Body: map[string]string{
-			"en": "Hi {{1}}, you left some items in your cart at {{2}}. They're saved for you. Complete your order whenever you're ready.",
-			"ar": "مرحباً {{1}}، تركت بعض المنتجات في سلتك في {{2}}. حفظناها لك. أكمل طلبك متى شئت."},
-		Button: map[string]string{"en": "Complete order", "ar": "أكمل الطلب"}, Example: []string{"Noor", "Sahil Store"}},
+		Button: true, Example: []string{"Noor", "Sahil Store"}},
 }
 
 func waTemplateFor(typ string) (waTemplate, bool) {
@@ -233,7 +240,10 @@ func (s *Service) waView(storeID uuid.UUID, r waRow) WhatsAppSettings {
 	}
 	for _, t := range waTemplates {
 		st := r.templates[t.Type]
-		v := WhatsAppTemplate{Type: t.Type, Name: t.name(), Category: t.Category, Status: map[string]string{"en": "", "ar": ""}, Reason: st.Reason, Body: t.Body}
+		v := WhatsAppTemplate{Type: t.Type, Name: t.name(), Category: t.Category, Status: map[string]string{}, Reason: st.Reason, Body: t.body}
+		for _, l := range t.languages() {
+			v.Status[l] = ""
+		}
 		for l, x := range st.Languages {
 			v.Status[l] = x
 		}
@@ -427,13 +437,13 @@ func (s *Service) SubmitTemplates(ctx context.Context) (WhatsAppSettings, error)
 		base = strings.TrimRight(s.storefrontURL(currentHandle(ctx)), "/") + "/"
 	}
 	for _, t := range waTemplates {
-		for _, lang := range []string{"en", "ar"} {
+		for _, lang := range t.languages() {
 			if st := r.templates[t.Type].Languages[lang]; st == "APPROVED" || st == "PENDING" {
 				continue
 			}
-			comps := []map[string]any{{"type": "BODY", "text": t.Body[lang], "example": map[string]any{"body_text": [][]string{t.Example}}}}
-			if t.Button != nil && base != "" {
-				comps = append(comps, map[string]any{"type": "BUTTONS", "buttons": []map[string]any{{"type": "URL", "text": t.Button[lang],
+			comps := []map[string]any{{"type": "BODY", "text": t.body[lang], "example": map[string]any{"body_text": [][]string{t.Example}}}}
+			if t.Button && base != "" {
+				comps = append(comps, map[string]any{"type": "BUTTONS", "buttons": []map[string]any{{"type": "URL", "text": t.buttonText[lang],
 					"url": base + "{{1}}", "example": []string{base + "orders/abc123"}}}})
 			}
 			body := map[string]any{"name": t.name(), "language": lang, "category": t.Category, "components": comps}

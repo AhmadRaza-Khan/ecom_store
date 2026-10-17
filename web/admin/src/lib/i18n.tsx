@@ -1,10 +1,10 @@
 import { formatMessage } from "./message";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import en, { type Key } from "../locales/en";
-import ar from "../locales/ar";
+import { dictionaries, intlTag, languageOf, languages } from "../locales/languages";
 
-export type Locale = "en" | "ar";
-const dicts: Record<Locale, Record<Key, string>> = { en, ar };
+// A language code from the registry (internal/platform/i18n/languages.json).
+export type Locale = string;
 
 type Ctx = {
   locale: Locale;
@@ -23,16 +23,16 @@ const I18n = createContext<Ctx | null>(null);
 function initial(): Locale {
   try {
     const saved = localStorage.getItem("sooquna.locale");
-    if (saved === "en" || saved === "ar") return saved;
+    if (saved && languageOf(saved)) return saved;
   } catch {
     /* storage unavailable */
   }
-  return "en"; // Arabic only once chosen with the language switch
+  return "en"; // another language only once chosen with the language switch
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(initial);
-  const dir = locale === "ar" ? "rtl" : "ltr";
+  const dir = languageOf(locale)?.dir ?? "ltr";
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -40,8 +40,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale, dir]);
 
   const value = useMemo<Ctx>(() => {
-    // Latin digits in Arabic UI: the common choice in the Gulf admin tools.
-    const tag = locale === "ar" ? "ar-u-nu-latn" : "en";
+    const tag = intlTag(locale);
     const nf = new Intl.NumberFormat(tag);
     const rtf = new Intl.RelativeTimeFormat(tag, { numeric: "auto" });
     return {
@@ -58,7 +57,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         document.documentElement.lang = l;
         setLocaleState(l);
       },
-      t: (key, vars) => formatMessage(dicts[locale][key] ?? en[key] ?? key, vars, locale),
+      // A language without a message shows English (new languages may be partial).
+      t: (key, vars) => formatMessage(dictionaries[locale]?.[key] ?? en[key] ?? key, vars, locale),
       num: (n) => nf.format(n),
       money: (n, currency) => new Intl.NumberFormat(tag, { style: "currency", currency }).format(n),
       date: (d, opts = { dateStyle: "medium" }) => new Intl.DateTimeFormat(tag, opts).format(new Date(d)),
@@ -79,6 +79,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   return <I18n.Provider value={value}>{children}</I18n.Provider>;
 }
+
+export { languages };
 
 export function useI18n() {
   const c = useContext(I18n);

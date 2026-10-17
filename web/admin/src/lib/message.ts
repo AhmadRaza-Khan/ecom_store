@@ -32,7 +32,7 @@ function plurals(s: string, vars: Record<string, string | number>, locale: strin
     let rules = pluralRules.get(locale);
     if (!rules) { rules = new Intl.PluralRules(locale); pluralRules.set(locale, rules); }
     const text = forms[`=${n}`] ?? forms[rules.select(n)] ?? forms.other ?? "";
-    out += text.replaceAll("#", new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale).format(n));
+    out += text.replaceAll("#", new Intl.NumberFormat(locale === "en" ? "en" : `${locale}-u-nu-latn`).format(n));
     i = end + 1;
   }
   return out;

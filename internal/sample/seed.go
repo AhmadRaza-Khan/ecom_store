@@ -44,7 +44,7 @@ type seeder struct {
 	g        *factory.Gen
 	base     int // keeps emails, SKUs and barcodes apart between batches
 	primary  string
-	other    string // the store's second language ("" when it has none)
+	others   []string // the store's other languages (sample text is translated into each)
 	location inventory.Location
 	assets   map[string]uuid.UUID
 
@@ -121,39 +121,40 @@ func (sd *seeder) record(typ string, list ...uuid.UUID) error {
 
 func (sd *seeder) text(t T) string { return t.In(sd.primary) }
 
-// translate saves the other language's values (keys as localize names them).
-func (sd *seeder) translate(typ string, id uuid.UUID, values map[string]string) error {
-	if sd.other == "" {
-		return nil
-	}
-	for k, v := range values {
-		if strings.TrimSpace(v) == "" {
-			delete(values, k)
+// translate saves the store's other languages for one resource: values
+// builds the fields in a language (keys as localize names them); a field
+// with no translation (the same text as the source) isn't saved.
+func (sd *seeder) translate(typ string, id uuid.UUID, values func(lang string) map[string]string) error {
+	src := values(sd.primary)
+	for _, l := range sd.others {
+		v := values(l)
+		for k, x := range v {
+			if strings.TrimSpace(x) == "" || x == src[k] {
+				delete(v, k)
+			}
+		}
+		if len(v) == 0 {
+			continue
+		}
+		if _, err := sd.s.localize.Put(sd.ctx, typ, id.String(), l, v); err != nil {
+			return err
 		}
 	}
-	if len(values) == 0 {
-		return nil
-	}
-	_, err := sd.s.localize.Put(sd.ctx, typ, id.String(), sd.other, values)
-	return err
+	return nil
 }
 
 func (sd *seeder) languages() error {
-	sd.primary = "en"
-	if strings.HasPrefix(sd.sc.PrimaryLocale, "ar") {
-		sd.primary = "ar"
-	}
-	want := "ar"
-	if sd.primary == "ar" {
-		want = "en"
+	sd.primary = sd.sc.PrimaryLocale
+	if sd.primary == "" {
+		sd.primary = "en"
 	}
 	v, err := sd.s.localize.Locales(sd.ctx)
 	if err != nil {
 		return err
 	}
 	for _, l := range v.Locales {
-		if !l.Primary && strings.HasPrefix(l.Code, want) {
-			sd.other = l.Code
+		if !l.Primary {
+			sd.others = append(sd.others, l.Code)
 		}
 	}
 	return nil
@@ -362,19 +363,20 @@ func (sd *seeder) addProduct(def Product, index, edition int) (seeded, error) {
 			return seeded{}, err
 		}
 	}
-	tr := map[string]string{"title": def.Title.In(sd.other), "body_html": def.Body.In(sd.other)}
-	if edition > 0 {
-		tr["title"] = fmt.Sprintf("%s %d", tr["title"], edition+1)
-	}
-	for oi, o := range def.Options {
-		tr[fmt.Sprintf("option%d.name", oi+1)] = o.Name.In(sd.other)
-		for _, v := range o.Values {
-			if src, dst := sd.text(v.Name), v.Name.In(sd.other); dst != src {
-				tr[fmt.Sprintf("option%d.value:%s", oi+1, src)] = dst
+	return out, sd.translate("product", p.ID, func(l string) map[string]string {
+		tr := map[string]string{"title": def.Title.In(l), "body_html": def.Body.In(l)}
+		if edition > 0 {
+			tr["title"] = fmt.Sprintf("%s %d", tr["title"], edition+1)
+		}
+		for oi, o := range def.Options {
+			tr[fmt.Sprintf("option%d.name", oi+1)] = o.Name.In(l)
+			for _, v := range o.Values {
+				// Values are keyed by the source text.
+				tr[fmt.Sprintf("option%d.value:%s", oi+1, sd.text(v.Name))] = v.Name.In(l)
 			}
 		}
-	}
-	return out, sd.translate("product", p.ID, tr)
+		return tr
+	})
 }
 
 func (sd *seeder) attach(productID uuid.UUID, kind, color, alt string) (uuid.UUID, error) {
@@ -440,13 +442,14 @@ func (sd *seeder) addCollections() error {
 	cur := sd.sc.Currency
 	for _, c := range sd.ds.Collections {
 		in := catalog.CollectionInput{Kind: "manual", Title: sd.text(c.Title), Handle: c.Key, BodyHTML: sd.text(c.Body), Published: ptr(true)}
-		trTitle := c.Title.In(sd.other)
+		title := c.Title
 		if c.UnderQAR > 0 {
 			amount := strings.TrimRight(strings.TrimRight(Decimal(Price(c.UnderQAR, cur), cur), "0"), ".")
 			in.Kind = "smart"
 			in.Rules = []catalog.Rule{{Column: "price", Relation: "less_than", Condition: Decimal(Price(c.UnderQAR, cur), cur)}}
 			under := T{"Under " + cur + " " + amount, "أقل من " + amount + " " + cur}
-			in.Title, trTitle = sd.text(under), under.In(sd.other)
+			title = under
+			in.Title = sd.text(under)
 		} else {
 			for _, p := range sd.products {
 				if slices.Contains(p.def.Collections, c.Key) || (c.Key == "new-arrivals" && p.def.New) {
@@ -471,7 +474,10 @@ func (sd *seeder) addCollections() error {
 		if err := sd.record("collection", col.ID); err != nil {
 			return err
 		}
-		if err := sd.translate("collection", col.ID, map[string]string{"title": trTitle, "body_html": c.Body.In(sd.other)}); err != nil {
+		body := c.Body
+		if err := sd.translate("collection", col.ID, func(l string) map[string]string {
+			return map[string]string{"title": title.In(l), "body_html": body.In(l)}
+		}); err != nil {
 			return err
 		}
 	}
@@ -492,8 +498,8 @@ func (sd *seeder) addCustomers() error {
 			country = home
 		}
 		locale := sd.primary
-		if sd.other != "" && sd.g.Chance(0.4) {
-			locale = sd.other
+		if len(sd.others) > 0 && sd.g.Chance(0.4) {
+			locale = factory.Pick(sd.g, sd.others)
 		}
 		arabic := strings.HasPrefix(locale, "ar")
 		phone := factory.Phone(country, sd.base*10+i*7919)
@@ -592,7 +598,9 @@ func (sd *seeder) addContent() error {
 		if err := sd.record("page", page.ID); err != nil {
 			return err
 		}
-		if err := sd.translate("page", page.ID, map[string]string{"title": p.title.In(sd.other), "body_html": p.body.In(sd.other)}); err != nil {
+		if err := sd.translate("page", page.ID, func(l string) map[string]string {
+			return map[string]string{"title": p.title.In(l), "body_html": p.body.In(l)}
+		}); err != nil {
 			return err
 		}
 	}
@@ -604,7 +612,7 @@ func (sd *seeder) addContent() error {
 	if err := sd.record("blog", blog.ID); err != nil {
 		return err
 	}
-	if err := sd.translate("blog", blog.ID, map[string]string{"title": sd.ds.BlogTitle.In(sd.other)}); err != nil {
+	if err := sd.translate("blog", blog.ID, func(l string) map[string]string { return map[string]string{"title": sd.ds.BlogTitle.In(l)} }); err != nil {
 		return err
 	}
 	for i, a := range sd.ds.Articles {
@@ -625,8 +633,9 @@ func (sd *seeder) addContent() error {
 		if err := sd.record("article", art.ID); err != nil {
 			return err
 		}
-		if err := sd.translate("article", art.ID, map[string]string{"title": a.Title.In(sd.other), "body_html": a.Body.In(sd.other),
-			"summary_html": a.Summary.In(sd.other), "image_alt": a.Title.In(sd.other)}); err != nil {
+		if err := sd.translate("article", art.ID, func(l string) map[string]string {
+			return map[string]string{"title": a.Title.In(l), "body_html": a.Body.In(l), "summary_html": a.Summary.In(l), "image_alt": a.Title.In(l)}
+		}); err != nil {
 			return err
 		}
 	}

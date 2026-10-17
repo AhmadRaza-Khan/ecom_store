@@ -4,6 +4,7 @@
 package address
 
 import (
+	"embed"
 	"fmt"
 	"maps"
 	"regexp"
@@ -11,8 +12,16 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/phone"
 )
+
+// Labels in languages beyond English and Arabic: locales/<code>.json.
+//
+//go:embed locales
+var localesFS embed.FS
+
+var phrases = i18n.MustLoadPhrases(localesFS, "locales")
 
 // Address is the one shape every country uses. Extra is kept for reading
 // old data only: forms no longer have country-specific fields.
@@ -120,13 +129,26 @@ var generic = Schema{Fields: standard(state, zip), Format: standardFormat}
 var countryRe = regexp.MustCompile(`^[A-Z]{2}$`)
 
 func init() {
+	translate := func(f *Field) {
+		phrases.Fill(f.Label)
+		if f.Hint != nil {
+			phrases.Fill(f.Hint)
+		}
+		for j := range f.Options {
+			phrases.Fill(f.Options[j].Label)
+		}
+	}
 	for code, s := range schemas {
 		for i := range s.Fields {
 			if p := s.Fields[i].Pattern; p != "" {
 				s.Fields[i].pattern = regexp.MustCompile(`^(?:` + p + `)$`)
 			}
+			translate(&s.Fields[i])
 		}
 		schemas[code] = s
+	}
+	for i := range generic.Fields {
+		translate(&generic.Fields[i])
 	}
 }
 

@@ -160,5 +160,7 @@
  "totals.subtotal": "Subtotal",
  "totals.tax": "Taxes",
  "totals.tip": "Tip",
- "totals.total": "Total"
+ "totals.total": "Total",
+ "format.date": "Jan 2, 2006",
+ "format.datetime": "Jan 2, 2006 · 15:04"
 }

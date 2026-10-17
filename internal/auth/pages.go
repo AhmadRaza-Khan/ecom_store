@@ -44,13 +44,14 @@ func (h *Handler) parseTemplates() error {
 
 // page is the data every template receives.
 type page struct {
-	Lang, Dir, OtherLang, LangSwitchURL string
-	CSRF, Title, AssetVersion           string
-	SiteURL                             string
-	TurnstileSiteKey                    string
-	Captcha, Wide                       bool
-	ReturnTo, Email, Notice, Token      string
-	Reauth, Google, Apple               bool
+	Lang, Dir                      string
+	OtherLangs                     []langLink // the language switch: every platform language but this one
+	CSRF, Title, AssetVersion      string
+	SiteURL                        string
+	TurnstileSiteKey               string
+	Captcha, Wide                  bool
+	ReturnTo, Email, Notice, Token string
+	Reauth, Google, Apple          bool
 
 	// mfa
 	HasTOTP, HasWebAuthn bool
@@ -89,16 +90,22 @@ func (p page) T(key string, args ...any) string {
 	return Messages.T(p.Lang, key, ss...)
 }
 
+// langLink is one entry of the language switch (named in itself).
+type langLink struct{ Code, Name, URL string }
+
 func (h *Handler) newPage(w http.ResponseWriter, r *http.Request, titleKey string) page {
 	lang := localeOf(r)
-	other := "ar"
-	if lang == "ar" {
-		other = "en"
+	var others []langLink
+	for _, l := range i18n.Languages() {
+		if l.Code == lang {
+			continue
+		}
+		q := r.URL.Query()
+		q.Set("lang", l.Code)
+		others = append(others, langLink{Code: l.Code, Name: l.Endonym, URL: r.URL.Path + "?" + q.Encode()})
 	}
-	q := r.URL.Query()
-	q.Set("lang", other)
 	p := page{
-		Lang: lang, Dir: i18n.Dir(lang), OtherLang: other, LangSwitchURL: r.URL.Path + "?" + q.Encode(),
+		Lang: lang, Dir: i18n.Dir(lang), OtherLangs: others,
 		CSRF: ensureCSRF(w, r), AssetVersion: h.cfg.AssetVersion, SiteURL: h.cfg.SiteURL,
 		Google: h.social["google"] != nil, Apple: h.social["apple"] != nil,
 	}

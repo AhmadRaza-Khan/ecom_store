@@ -17,6 +17,7 @@ import (
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
@@ -154,7 +155,7 @@ func (s *Service) newCart(ctx context.Context, tx db.TenantTx, locale string) (*
 }
 
 func cmpLocale(l, def string) string {
-	if l == "ar" || l == "en" {
+	if i18n.Known(l) {
 		return l
 	}
 	if def == "" {

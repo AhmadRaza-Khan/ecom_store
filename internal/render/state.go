@@ -18,6 +18,7 @@ import (
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
@@ -152,10 +153,10 @@ func (st *state) lookup(lang, key string) (any, bool) {
 	return cur, cur != nil
 }
 
-// translate returns a storefront string (current language, then the
-// theme's default), or fallback.
+// translate returns a storefront string (current language, its base
+// language — fr-CA → fr — then the theme's default), or fallback.
 func (st *state) translate(key, fallback string) string {
-	for _, lang := range []string{st.lang, st.c.defaultLang} {
+	for _, lang := range []string{st.lang, i18n.Base(st.lang), st.c.defaultLang} {
 		if v, ok := st.lookup(lang, key); ok {
 			if s, ok := v.(string); ok {
 				return s

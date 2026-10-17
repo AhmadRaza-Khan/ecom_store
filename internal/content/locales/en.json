@@ -1,0 +1,14 @@
+{
+ "policy.refund.title": "Refund policy",
+ "policy.privacy.title": "Privacy policy",
+ "policy.terms.title": "Terms of service",
+ "policy.shipping.title": "Shipping policy",
+ "policy.contact.title": "Contact information",
+ "policy.legal.title": "Legal notice",
+ "policy.refund.body": "<p>You can return unused items in their original condition within 14 days of delivery. To start a return, contact us at {contact}.</p><p>Once we receive and inspect the return, we refund the original payment method within 5–10 business days. Cash on delivery orders are refunded by bank transfer or store credit.</p><p>Final-sale items and personal-care items can't be returned for hygiene reasons.</p>",
+ "policy.privacy.body": "<p>{name} collects what we need to fulfil your order: your name, contact details, address and order history. We don't store card details; payments are handled by our payment provider.</p><p>We use your information to deliver orders and contact you, and for marketing only if you agreed to it. You can ask for a copy of your data or ask us to erase it from your account or by writing to {contact}.</p>",
+ "policy.terms.body": "<p>By using the {name} online store you agree to these terms. Prices are in the currency shown and may change without notice. We may cancel an order if there's an error in its price or availability.</p><p>These terms are governed by the laws of the country where the store operates.</p>",
+ "policy.shipping.body": "<p>Orders ship within 1–2 business days. Delivery options and costs are shown at checkout. For questions about your order, contact us at {contact}.</p>",
+ "policy.contact.body": "<p>{name}<br>{contact}</p>",
+ "policy.legal.body": ""
+}

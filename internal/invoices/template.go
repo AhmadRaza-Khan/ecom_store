@@ -3,7 +3,7 @@ package invoices
 import (
 	"bytes"
 	"context"
-	_ "embed"
+	"embed"
 	"encoding/base64"
 	"errors"
 	"html"
@@ -15,6 +15,7 @@ import (
 	"golang.org/x/text/language/display"
 	"rsc.io/qr"
 
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/platform/pdf"
 )
@@ -50,37 +51,22 @@ func countryName(code string) string {
 }
 
 // labels are the printed headings, in English and Arabic.
-var labels = map[string][2]string{
-	"tax_invoice":            {"Tax invoice", "فاتورة ضريبية"},
-	"simplified_tax_invoice": {"Simplified tax invoice", "فاتورة ضريبية مبسطة"},
-	"credit_note":            {"Credit note", "إشعار دائن"},
-	"number":                 {"Number", "الرقم"},
-	"issue_date":             {"Issue date", "تاريخ الإصدار"},
-	"supply_date":            {"Date of supply", "تاريخ التوريد"},
-	"order":                  {"Order", "الطلب"},
-	"original_invoice":       {"Original invoice", "الفاتورة الأصلية"},
-	"seller":                 {"Seller", "البائع"},
-	"buyer":                  {"Bill to", "العميل"},
-	"tax_number":             {"Tax registration number", "الرقم الضريبي"},
-	"item":                   {"Item", "البند"},
-	"quantity":               {"Qty", "الكمية"},
-	"unit_price":             {"Unit price", "سعر الوحدة"},
-	"discount":               {"Discount", "الخصم"},
-	"net":                    {"Amount before tax", "المبلغ قبل الضريبة"},
-	"tax_rate":               {"Tax %", "نسبة الضريبة"},
-	"tax":                    {"Tax", "الضريبة"},
-	"line_total":             {"Total", "الإجمالي"},
-	"total_net":              {"Total before tax", "الإجمالي قبل الضريبة"},
-	"total_tax":              {"Total tax", "إجمالي الضريبة"},
-	"total_gross":            {"Total including tax", "الإجمالي شامل الضريبة"},
-	"total_credited":         {"Total credited", "إجمالي المبلغ الدائن"},
-	"paid":                   {"Paid", "المدفوع"},
-	"due":                    {"Amount due", "المبلغ المستحق"},
-	"tax_summary":            {"Tax summary", "ملخص الضريبة"},
-	"rate":                   {"Rate", "النسبة"},
-	"taxable":                {"Taxable amount", "المبلغ الخاضع للضريبة"},
-	"currency":               {"Currency", "العملة"},
-	"page_note":              {"This document was issued electronically.", "صدر هذا المستند إلكترونياً."},
+// Document labels in every platform language that has them:
+// locales/<code>.json (docs/I18N.md).
+//
+//go:embed locales
+var labelsFS embed.FS
+
+var labelMsgs = i18n.MustLoad(labelsFS, "locales")
+
+var labelKeys = []string{"tax_invoice", "simplified_tax_invoice", "credit_note", "number", "issue_date", "supply_date", "order", "original_invoice", "seller", "buyer", "tax_number", "item", "quantity", "unit_price", "discount", "net", "tax_rate", "tax", "line_total", "total_net", "total_tax", "total_gross", "total_credited", "paid", "due", "tax_summary", "rate", "taxable", "currency", "page_note"}
+
+func labelsIn(lang string) map[string]string {
+	out := make(map[string]string, len(labelKeys))
+	for _, k := range labelKeys {
+		out[k] = labelMsgs.T(lang, k)
+	}
+	return out
 }
 
 func fmtMoney(minor int64, currency string) string {
@@ -111,7 +97,9 @@ func fmtMoney(minor int64, currency string) string {
 
 // data is what the template sees: formatted values, never raw amounts to
 // reformat (the figures are the issued ones).
-func data(inv Invoice, bilingual bool, qrURI string) map[string]any {
+// labels: the document's language (the store's); bilingual adds Arabic,
+// which GCC tax invoices require. en and ar stay for custom templates.
+func data(inv Invoice, bilingual bool, qrURI, lang string) map[string]any {
 	cur := inv.Currency
 	f := func(v int64) string { return fmtMoney(v, cur) }
 	lines := make([]map[string]any, 0, len(inv.Lines))
@@ -127,10 +115,7 @@ func data(inv Invoice, bilingual bool, qrURI string) map[string]any {
 		return map[string]any{"name": p.Name, "name_lines": strings.Split(p.Name, "\n"), "address": p.Address, "country": countryName(p.Country),
 			"tax_number": p.TaxNumber, "email": p.Email, "phone": p.Phone}
 	}
-	en, ar := map[string]string{}, map[string]string{}
-	for k, v := range labels {
-		en[k], ar[k] = v[0], v[1]
-	}
+	main, en, ar := labelsIn(lang), labelsIn("en"), labelsIn("ar")
 	title := "tax_invoice"
 	switch {
 	case inv.Kind == "credit_note":
@@ -140,18 +125,18 @@ func data(inv Invoice, bilingual bool, qrURI string) map[string]any {
 	}
 	return map[string]any{
 		"invoice": map[string]any{"id": inv.ID.String(), "number": inv.Number, "kind": inv.Kind, "is_credit_note": inv.Kind == "credit_note", "type": inv.Type,
-			"title_key": title, "title": en[title], "title_ar": ar[title], "issued_at": inv.IssuedAt.Format("2 Jan 2006, 15:04 MST"),
+			"title_key": title, "title": main[title], "title_ar": ar[title], "issued_at": inv.IssuedAt.Format("2 Jan 2006, 15:04 MST"),
 			"issue_date": inv.IssuedAt.Format("2006-01-02"), "supply_date": inv.SupplyDate, "order_name": inv.OrderName, "original_number": inv.OriginalNumber,
 			"currency": cur, "notes": inv.Notes, "notes_lines": strings.Split(strings.TrimSpace(inv.Notes), "\n"), "hash": inv.Hash, "qr_code": qrURI},
 		"seller": party(inv.Seller), "buyer": party(inv.Buyer), "lines": lines,
 		"totals": map[string]any{"net": f(inv.Totals.Net), "discount": f(inv.Totals.Discount), "has_discount": inv.Totals.Discount != 0, "tax": f(inv.Totals.Tax),
 			"gross": f(inv.Totals.Gross), "paid": f(inv.Totals.Paid), "due": f(inv.Totals.Due), "has_due": inv.Totals.Due > 0, "by_rate": rates},
-		"en": en, "ar": ar, "bilingual": bilingual,
+		"labels": main, "lang": lang, "en": en, "ar": ar, "bilingual": bilingual && i18n.Base(lang) != "ar",
 	}
 }
 
 // sampleData previews a template before any invoice exists.
-func sampleData() map[string]any { return data(sample(), true, "") }
+func sampleData() map[string]any { return data(sample(), true, "", i18n.Default) }
 
 func sample() Invoice {
 	return Invoice{Kind: "invoice", Number: "INV-2026-000001", OrderName: "#1001", Type: "simplified", IssuedAt: time.Date(2026, 10, 15, 12, 0, 0, 0, time.UTC),
@@ -210,7 +195,7 @@ func (s *Service) html(inv Invoice, st Settings) (string, error) {
 	if inv.Seller.Country == "SA" && inv.Seller.TaxNumber != "" { // ZATCA requires it
 		qrURI = qrDataURI(zatcaQR(inv))
 	}
-	out, rerr := tpl.Render(escaped(data(inv, st.Bilingual, qrURI)).(map[string]any))
+	out, rerr := tpl.Render(escaped(data(inv, st.Bilingual, qrURI, st.Lang)).(map[string]any))
 	if rerr != nil {
 		return "", rerr
 	}

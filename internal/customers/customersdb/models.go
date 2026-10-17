@@ -5081,9 +5081,9 @@ type TaxRate struct {
 	Region        string         `json:"region"`
 	Rate          pgtype.Numeric `json:"rate"`
 	Name          string         `json:"name"`
-	NameAr        string         `json:"name_ar"`
 	EffectiveFrom pgtype.Date    `json:"effective_from"`
 	EffectiveTo   pgtype.Date    `json:"effective_to"`
+	Names         []byte         `json:"names"`
 }
 
 type TaxRegistration struct {
@@ -5114,9 +5114,9 @@ type TaxonomyCategory struct {
 	Level      int16   `json:"level"`
 	Position   int32   `json:"position"`
 	NameEn     string  `json:"name_en"`
-	NameAr     string  `json:"name_ar"`
 	FullNameEn string  `json:"full_name_en"`
-	FullNameAr string  `json:"full_name_ar"`
+	Names      []byte  `json:"names"`
+	FullNames  []byte  `json:"full_names"`
 }
 
 type Theme struct {

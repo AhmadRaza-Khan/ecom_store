@@ -1,0 +1,17 @@
+{
+ "po.title": "Purchase order",
+ "po.status": "Status",
+ "po.created": "Date",
+ "po.expected": "Expected",
+ "po.supplier": "Supplier",
+ "po.ship_to": "Ship to",
+ "po.terms": "Payment terms",
+ "po.reference": "Reference",
+ "po.product": "Product",
+ "po.qty": "Qty",
+ "po.cost": "Unit cost",
+ "po.total": "Total",
+ "po.subtotal": "Subtotal",
+ "po.shipping": "Shipping",
+ "po.notes": "Notes"
+}

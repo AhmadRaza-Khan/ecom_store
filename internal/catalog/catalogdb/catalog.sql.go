@@ -779,7 +779,7 @@ func (q *Queries) GetProductForUpdate(ctx context.Context, id uuid.UUID) (Produc
 }
 
 const getTaxonomyCategory = `-- name: GetTaxonomyCategory :one
-SELECT id, parent_id, level, position, name_en, name_ar, full_name_en, full_name_ar FROM taxonomy_categories WHERE id = $1
+SELECT id, parent_id, level, position, name_en, full_name_en, names, full_names FROM taxonomy_categories WHERE id = $1
 `
 
 func (q *Queries) GetTaxonomyCategory(ctx context.Context, id string) (TaxonomyCategory, error) {
@@ -791,9 +791,9 @@ func (q *Queries) GetTaxonomyCategory(ctx context.Context, id string) (TaxonomyC
 		&i.Level,
 		&i.Position,
 		&i.NameEn,
-		&i.NameAr,
 		&i.FullNameEn,
-		&i.FullNameAr,
+		&i.Names,
+		&i.FullNames,
 	)
 	return i, err
 }
@@ -2142,7 +2142,7 @@ func (q *Queries) TagsOfProducts(ctx context.Context, ids []uuid.UUID) ([]TagsOf
 }
 
 const taxonomyChildren = `-- name: TaxonomyChildren :many
-SELECT id, parent_id, level, position, name_en, name_ar, full_name_en, full_name_ar FROM taxonomy_categories WHERE parent_id IS NOT DISTINCT FROM $1::text ORDER BY position, name_en
+SELECT id, parent_id, level, position, name_en, full_name_en, names, full_names FROM taxonomy_categories WHERE parent_id IS NOT DISTINCT FROM $1::text ORDER BY position, name_en
 `
 
 func (q *Queries) TaxonomyChildren(ctx context.Context, parentID *string) ([]TaxonomyCategory, error) {
@@ -2160,9 +2160,9 @@ func (q *Queries) TaxonomyChildren(ctx context.Context, parentID *string) ([]Tax
 			&i.Level,
 			&i.Position,
 			&i.NameEn,
-			&i.NameAr,
 			&i.FullNameEn,
-			&i.FullNameAr,
+			&i.Names,
+			&i.FullNames,
 		); err != nil {
 			return nil, err
 		}
@@ -2176,12 +2176,15 @@ func (q *Queries) TaxonomyChildren(ctx context.Context, parentID *string) ([]Tax
 
 const taxonomySearch = `-- name: TaxonomySearch :many
 
-SELECT id, parent_id, level, position, name_en, name_ar, full_name_en, full_name_ar FROM taxonomy_categories
-WHERE lower(full_name_en) LIKE '%' || lower($1::text) || '%' OR full_name_ar LIKE '%' || $1::text || '%'
+SELECT id, parent_id, level, position, name_en, full_name_en, names, full_names FROM taxonomy_categories
+WHERE lower(full_name_en) LIKE '%' || lower($1::text) || '%'
+  OR (full_names::text ILIKE '%' || $1::text || '%'
+    AND EXISTS (SELECT 1 FROM jsonb_each_text(full_names) f WHERE f.value ILIKE '%' || $1::text || '%'))
 ORDER BY
   CASE
-    WHEN lower(name_en) = lower($1::text) OR name_ar = $1::text THEN 0
-    WHEN lower(name_en) LIKE lower($1::text) || '%' OR name_ar LIKE $1::text || '%' THEN 1
+    WHEN lower(name_en) = lower($1::text) OR EXISTS (SELECT 1 FROM jsonb_each_text(names) n WHERE lower(n.value) = lower($1::text)) THEN 0
+    WHEN lower(name_en) LIKE lower($1::text) || '%'
+      OR EXISTS (SELECT 1 FROM jsonb_each_text(names) n WHERE lower(n.value) LIKE lower($1::text) || '%') THEN 1
     WHEN lower(name_en) ~ ('\m' || regexp_replace(lower($1::text), '([^a-z0-9 ])', '\\\1', 'g')) THEN 2
     WHEN lower(name_en) LIKE '%' || lower($1::text) || '%' THEN 3
     ELSE 4
@@ -2193,6 +2196,7 @@ LIMIT 50
 // ---------- taxonomy ----------
 // Ranked: exact name, then name starting with q, then a word in the name
 // starting with q, then anywhere in the path; shallower categories first.
+// Searches English and every translation.
 func (q *Queries) TaxonomySearch(ctx context.Context, q_ string) ([]TaxonomyCategory, error) {
 	rows, err := q.db.Query(ctx, taxonomySearch, q_)
 	if err != nil {
@@ -2208,9 +2212,9 @@ func (q *Queries) TaxonomySearch(ctx context.Context, q_ string) ([]TaxonomyCate
 			&i.Level,
 			&i.Position,
 			&i.NameEn,
-			&i.NameAr,
 			&i.FullNameEn,
-			&i.FullNameAr,
+			&i.Names,
+			&i.FullNames,
 		); err != nil {
 			return nil, err
 		}

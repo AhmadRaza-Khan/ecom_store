@@ -41,7 +41,7 @@
   <div class="seller">
     <strong>{% for l in seller.name_lines %}{{ l }}<br>{% endfor %}</strong>
     {% for l in seller.address %}<div>{{ l }}</div>{% endfor %}
-    {% if seller.tax_number != "" %}<div>{{ en.tax_number }}{% if bilingual %} / <span class="ar">{{ ar.tax_number }}</span>{% endif %}: <strong>{{ seller.tax_number }}</strong></div>{% endif %}
+    {% if seller.tax_number != "" %}<div>{{ labels.tax_number }}{% if bilingual %} / <span class="ar">{{ ar.tax_number }}</span>{% endif %}: <strong>{{ seller.tax_number }}</strong></div>{% endif %}
     {% if seller.email != "" %}<div class="muted">{{ seller.email }}{% if seller.phone != "" %} · {{ seller.phone }}{% endif %}</div>{% endif %}
   </div>
   <h1>{{ invoice.title }}{% if bilingual %}<span class="ar">{{ invoice.title_ar }}</span>{% endif %}</h1>
@@ -49,21 +49,21 @@
 
 <div class="meta">
   <div class="box">
-    <h2>{{ en.buyer }}{% if bilingual %} <span class="ar">{{ ar.buyer }}</span>{% endif %}</h2>
+    <h2>{{ labels.buyer }}{% if bilingual %} <span class="ar">{{ ar.buyer }}</span>{% endif %}</h2>
     {% for l in buyer.name_lines %}<strong>{{ l }}</strong><br>{% endfor %}
     {% for l in buyer.address %}<div>{{ l }}</div>{% endfor %}
-    {% if buyer.tax_number != "" %}<div>{{ en.tax_number }}: <strong>{{ buyer.tax_number }}</strong></div>{% endif %}
+    {% if buyer.tax_number != "" %}<div>{{ labels.tax_number }}: <strong>{{ buyer.tax_number }}</strong></div>{% endif %}
     {% if buyer.email != "" %}<div class="muted">{{ buyer.email }}</div>{% endif %}
     {% if buyer.phone != "" %}<div class="muted">{{ buyer.phone }}</div>{% endif %}
   </div>
   <div class="box">
     <dl>
-      <dt>{{ en.number }}{% if bilingual %} / <span class="ar">{{ ar.number }}</span>{% endif %}</dt><dd>{{ invoice.number }}</dd>
-      <dt>{{ en.issue_date }}{% if bilingual %} / <span class="ar">{{ ar.issue_date }}</span>{% endif %}</dt><dd>{{ invoice.issue_date }}</dd>
-      <dt>{{ en.supply_date }}{% if bilingual %} / <span class="ar">{{ ar.supply_date }}</span>{% endif %}</dt><dd>{{ invoice.supply_date }}</dd>
-      <dt>{{ en.order }}{% if bilingual %} / <span class="ar">{{ ar.order }}</span>{% endif %}</dt><dd>{{ invoice.order_name }}</dd>
-      {% if invoice.is_credit_note %}<dt>{{ en.original_invoice }}{% if bilingual %} / <span class="ar">{{ ar.original_invoice }}</span>{% endif %}</dt><dd>{{ invoice.original_number }}</dd>{% endif %}
-      <dt>{{ en.currency }}{% if bilingual %} / <span class="ar">{{ ar.currency }}</span>{% endif %}</dt><dd>{{ invoice.currency }}</dd>
+      <dt>{{ labels.number }}{% if bilingual %} / <span class="ar">{{ ar.number }}</span>{% endif %}</dt><dd>{{ invoice.number }}</dd>
+      <dt>{{ labels.issue_date }}{% if bilingual %} / <span class="ar">{{ ar.issue_date }}</span>{% endif %}</dt><dd>{{ invoice.issue_date }}</dd>
+      <dt>{{ labels.supply_date }}{% if bilingual %} / <span class="ar">{{ ar.supply_date }}</span>{% endif %}</dt><dd>{{ invoice.supply_date }}</dd>
+      <dt>{{ labels.order }}{% if bilingual %} / <span class="ar">{{ ar.order }}</span>{% endif %}</dt><dd>{{ invoice.order_name }}</dd>
+      {% if invoice.is_credit_note %}<dt>{{ labels.original_invoice }}{% if bilingual %} / <span class="ar">{{ ar.original_invoice }}</span>{% endif %}</dt><dd>{{ invoice.original_number }}</dd>{% endif %}
+      <dt>{{ labels.currency }}{% if bilingual %} / <span class="ar">{{ ar.currency }}</span>{% endif %}</dt><dd>{{ invoice.currency }}</dd>
     </dl>
   </div>
 </div>
@@ -71,14 +71,14 @@
 <table>
   <thead>
     <tr>
-      <th>{{ en.item }}{% if bilingual %}<span class="ar">{{ ar.item }}</span>{% endif %}</th>
-      <th class="num">{{ en.quantity }}{% if bilingual %}<span class="ar">{{ ar.quantity }}</span>{% endif %}</th>
-      <th class="num">{{ en.unit_price }}{% if bilingual %}<span class="ar">{{ ar.unit_price }}</span>{% endif %}</th>
-      <th class="num">{{ en.discount }}{% if bilingual %}<span class="ar">{{ ar.discount }}</span>{% endif %}</th>
-      <th class="num">{{ en.net }}{% if bilingual %}<span class="ar">{{ ar.net }}</span>{% endif %}</th>
-      <th class="num">{{ en.tax_rate }}{% if bilingual %}<span class="ar">{{ ar.tax_rate }}</span>{% endif %}</th>
-      <th class="num">{{ en.tax }}{% if bilingual %}<span class="ar">{{ ar.tax }}</span>{% endif %}</th>
-      <th class="num">{{ en.line_total }}{% if bilingual %}<span class="ar">{{ ar.line_total }}</span>{% endif %}</th>
+      <th>{{ labels.item }}{% if bilingual %}<span class="ar">{{ ar.item }}</span>{% endif %}</th>
+      <th class="num">{{ labels.quantity }}{% if bilingual %}<span class="ar">{{ ar.quantity }}</span>{% endif %}</th>
+      <th class="num">{{ labels.unit_price }}{% if bilingual %}<span class="ar">{{ ar.unit_price }}</span>{% endif %}</th>
+      <th class="num">{{ labels.discount }}{% if bilingual %}<span class="ar">{{ ar.discount }}</span>{% endif %}</th>
+      <th class="num">{{ labels.net }}{% if bilingual %}<span class="ar">{{ ar.net }}</span>{% endif %}</th>
+      <th class="num">{{ labels.tax_rate }}{% if bilingual %}<span class="ar">{{ ar.tax_rate }}</span>{% endif %}</th>
+      <th class="num">{{ labels.tax }}{% if bilingual %}<span class="ar">{{ ar.tax }}</span>{% endif %}</th>
+      <th class="num">{{ labels.line_total }}{% if bilingual %}<span class="ar">{{ ar.line_total }}</span>{% endif %}</th>
     </tr>
   </thead>
   <tbody>
@@ -98,23 +98,23 @@
 </table>
 
 <table class="totals">
-  <tr><td>{{ en.total_net }}{% if bilingual %} / <span class="ar">{{ ar.total_net }}</span>{% endif %}</td><td class="num">{{ totals.net }}</td></tr>
-  <tr><td>{{ en.total_tax }}{% if bilingual %} / <span class="ar">{{ ar.total_tax }}</span>{% endif %}</td><td class="num">{{ totals.tax }}</td></tr>
+  <tr><td>{{ labels.total_net }}{% if bilingual %} / <span class="ar">{{ ar.total_net }}</span>{% endif %}</td><td class="num">{{ totals.net }}</td></tr>
+  <tr><td>{{ labels.total_tax }}{% if bilingual %} / <span class="ar">{{ ar.total_tax }}</span>{% endif %}</td><td class="num">{{ totals.tax }}</td></tr>
   <tr class="grand">
-    <td>{% if invoice.is_credit_note %}{{ en.total_credited }}{% if bilingual %} / <span class="ar">{{ ar.total_credited }}</span>{% endif %}{% else %}{{ en.total_gross }}{% if bilingual %} / <span class="ar">{{ ar.total_gross }}</span>{% endif %}{% endif %}</td>
+    <td>{% if invoice.is_credit_note %}{{ labels.total_credited }}{% if bilingual %} / <span class="ar">{{ ar.total_credited }}</span>{% endif %}{% else %}{{ labels.total_gross }}{% if bilingual %} / <span class="ar">{{ ar.total_gross }}</span>{% endif %}{% endif %}</td>
     <td class="num">{{ invoice.currency }} {{ totals.gross }}</td>
   </tr>
   {% unless invoice.is_credit_note %}
-  <tr><td class="muted">{{ en.paid }}{% if bilingual %} / <span class="ar">{{ ar.paid }}</span>{% endif %}</td><td class="num muted">{{ totals.paid }}</td></tr>
-  {% if totals.has_due %}<tr><td>{{ en.due }}{% if bilingual %} / <span class="ar">{{ ar.due }}</span>{% endif %}</td><td class="num">{{ totals.due }}</td></tr>{% endif %}
+  <tr><td class="muted">{{ labels.paid }}{% if bilingual %} / <span class="ar">{{ ar.paid }}</span>{% endif %}</td><td class="num muted">{{ totals.paid }}</td></tr>
+  {% if totals.has_due %}<tr><td>{{ labels.due }}{% if bilingual %} / <span class="ar">{{ ar.due }}</span>{% endif %}</td><td class="num">{{ totals.due }}</td></tr>{% endif %}
   {% endunless %}
 </table>
 
 <div class="bottom">
   <div class="box" style="flex:1">
-    <h2>{{ en.tax_summary }}{% if bilingual %} <span class="ar">{{ ar.tax_summary }}</span>{% endif %}</h2>
+    <h2>{{ labels.tax_summary }}{% if bilingual %} <span class="ar">{{ ar.tax_summary }}</span>{% endif %}</h2>
     <table style="margin:0">
-      <tr><th>{{ en.rate }}</th><th class="num">{{ en.taxable }}</th><th class="num">{{ en.tax }}</th></tr>
+      <tr><th>{{ labels.rate }}</th><th class="num">{{ labels.taxable }}</th><th class="num">{{ labels.tax }}</th></tr>
       {% for r in totals.by_rate %}<tr><td>{{ r.rate }}%</td><td class="num">{{ r.net }}</td><td class="num">{{ r.tax }}</td></tr>{% endfor %}
     </table>
   </div>
@@ -124,7 +124,7 @@
 {% if invoice.notes != "" %}<div class="box notes" style="margin-top:16px">{{ invoice.notes }}</div>{% endif %}
 
 <footer class="small muted">
-  {{ en.page_note }}{% if bilingual %} <span class="ar">{{ ar.page_note }}</span>{% endif %}
+  {{ labels.page_note }}{% if bilingual %} <span class="ar">{{ ar.page_note }}</span>{% endif %}
 </footer>
 </body>
 </html>

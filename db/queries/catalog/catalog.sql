@@ -355,12 +355,16 @@ DELETE FROM metaobjects WHERE id = $1;
 -- name: TaxonomySearch :many
 -- Ranked: exact name, then name starting with q, then a word in the name
 -- starting with q, then anywhere in the path; shallower categories first.
+-- Searches English and every translation.
 SELECT * FROM taxonomy_categories
-WHERE lower(full_name_en) LIKE '%' || lower(sqlc.arg(q)::text) || '%' OR full_name_ar LIKE '%' || sqlc.arg(q)::text || '%'
+WHERE lower(full_name_en) LIKE '%' || lower(sqlc.arg(q)::text) || '%'
+  OR (full_names::text ILIKE '%' || sqlc.arg(q)::text || '%'
+    AND EXISTS (SELECT 1 FROM jsonb_each_text(full_names) f WHERE f.value ILIKE '%' || sqlc.arg(q)::text || '%'))
 ORDER BY
   CASE
-    WHEN lower(name_en) = lower(sqlc.arg(q)::text) OR name_ar = sqlc.arg(q)::text THEN 0
-    WHEN lower(name_en) LIKE lower(sqlc.arg(q)::text) || '%' OR name_ar LIKE sqlc.arg(q)::text || '%' THEN 1
+    WHEN lower(name_en) = lower(sqlc.arg(q)::text) OR EXISTS (SELECT 1 FROM jsonb_each_text(names) n WHERE lower(n.value) = lower(sqlc.arg(q)::text)) THEN 0
+    WHEN lower(name_en) LIKE lower(sqlc.arg(q)::text) || '%'
+      OR EXISTS (SELECT 1 FROM jsonb_each_text(names) n WHERE lower(n.value) LIKE lower(sqlc.arg(q)::text) || '%') THEN 1
     WHEN lower(name_en) ~ ('\m' || regexp_replace(lower(sqlc.arg(q)::text), '([^a-z0-9 ])', '\\\1', 'g')) THEN 2
     WHEN lower(name_en) LIKE '%' || lower(sqlc.arg(q)::text) || '%' THEN 3
     ELSE 4

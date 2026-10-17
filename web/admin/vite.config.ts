@@ -12,6 +12,8 @@ export default defineConfig({
     strictPort: true,
     allowedHosts: ["admin.sooquna.test"],
     hmr: { host: "admin.sooquna.test", clientPort: 8443, protocol: "wss" },
+    // The language registry is shared with the Go platform (one file).
+    fs: { allow: [".", "../../internal/platform/i18n"] },
   },
   build: { target: "es2022", sourcemap: true },
 });

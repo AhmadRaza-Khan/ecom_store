@@ -302,12 +302,13 @@ func cacheForever(next http.Handler) http.Handler {
 
 type localeKey struct{}
 
-// locale picks en/ar: ?lang= (remembered in a cookie) > cookie > English.
-// The browser's languages aren't used: Arabic only when someone chooses it.
+// locale picks a platform language: ?lang= (remembered in a cookie) >
+// cookie > English. The browser's languages aren't used: another language
+// only when someone chooses it.
 func (h *Handler) locale(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		pref := ""
-		if l := r.URL.Query().Get("lang"); l == "en" || l == "ar" {
+		if l := r.URL.Query().Get("lang"); i18n.Known(l) {
 			pref = l
 			setCookie(w, cookieLang, l, 365*24*time.Hour, http.SameSiteLaxMode)
 		} else if c, err := r.Cookie(cookieLang); err == nil {

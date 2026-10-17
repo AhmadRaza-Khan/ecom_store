@@ -3,8 +3,8 @@ import { Shirt, ShoppingBasket, Smartphone, Sparkles } from "lucide-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, storePath } from "../lib/api";
-import { useI18n } from "../lib/i18n";
-import { countries, currencies } from "../lib/countries";
+import { languages, useI18n } from "../lib/i18n";
+import { countries, countryName, currencies } from "../lib/countries";
 import { useStoreEvents } from "../lib/realtime";
 import { TopBar } from "../components/Shell";
 import { Banner, Button, Card, cx, Field, fieldError, Input, Select, Skeleton, Spinner } from "../components/ui";
@@ -31,7 +31,8 @@ export function CreateStore() {
   const pickCountry = (code: string) => {
     setCountry(code);
     const c = countries.find((x) => x.code === code);
-    if (c) { setCurrency(c.currency); setLocales(c.locales); }
+    // The country's languages the platform speaks (languages.json).
+    if (c) { setCurrency(c.currency); setLocales(c.locales.filter((l) => languages.some((x) => x.code === l))); }
   };
 
   const create = useMutation({
@@ -72,7 +73,7 @@ export function CreateStore() {
               <>
                 <Field label={t("create.country")}>
                   <Select value={country} onChange={(e) => pickCountry(e.target.value)}>
-                    {countries.map((c) => <option key={c.code} value={c.code}>{c[locale]}</option>)}
+                    {countries.map((c) => <option key={c.code} value={c.code}>{countryName(c, locale)}</option>)}
                   </Select>
                 </Field>
                 <Field label={t("create.currency")} hint={t("create.currency_hint")}>
@@ -80,7 +81,7 @@ export function CreateStore() {
                 </Field>
                 <fieldset className="space-y-2">
                   <legend className="text-sm font-medium">{t("create.languages")}</legend>
-                  {[["en", "English"], ["ar", "العربية"]].map(([code, label]) => (
+                  {languages.map(({ code, endonym: label }) => (
                     <label key={code} className="flex items-center gap-2 text-sm">
                       <input type="checkbox" checked={locales.includes(code)}
                         onChange={(e) => setLocales(e.target.checked ? [...locales, code] : locales.length > 1 ? locales.filter((l) => l !== code) : locales)} />

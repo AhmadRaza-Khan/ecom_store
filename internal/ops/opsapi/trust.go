@@ -2,6 +2,7 @@ package opsapi
 
 import (
 	"context"
+	"embed"
 	"encoding/json"
 	"net/http"
 	"net/netip"
@@ -11,38 +12,37 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
-// noticeTemplates are the standard AUP notices (the operator can edit the
-// text before sending); keyed by template, then locale.
-var noticeTemplates = map[string]map[string]string{
-	"counterfeit": {
-		"en": "Your store lists products that appear to be counterfeit or to infringe a brand's trademark.",
-		"ar": "يعرض متجرك منتجات تبدو مقلّدة أو تنتهك العلامة التجارية لعلامة أخرى.",
-	},
-	"prohibited_products": {
-		"en": "Your store sells products that aren't allowed on Sooquna (see the prohibited products list in our acceptable use policy).",
-		"ar": "يبيع متجرك منتجات غير مسموح بها في سوقنا (راجع قائمة المنتجات المحظورة في سياسة الاستخدام المقبول).",
-	},
-	"phishing": {
-		"en": "Your store was reported for imitating another business or collecting payment or login details under false pretenses.",
-		"ar": "أُبلغ عن متجرك لانتحاله صفة نشاط تجاري آخر أو جمعه بيانات الدفع أو الدخول بطرق مضللة.",
-	},
-	"fraud": {
-		"en": "We've seen signs of fraudulent orders or payments on your store.",
-		"ar": "رصدنا مؤشرات على طلبات أو مدفوعات احتيالية في متجرك.",
-	},
-	"chargebacks": {
-		"en": "Your store's chargeback rate is above what payment providers allow.",
-		"ar": "نسبة المبالغ المستردة القسرية في متجرك أعلى مما يسمح به مزودو الدفع.",
-	},
-	"other": {"en": "", "ar": ""},
+// The standard AUP notices (the operator can edit the text before it goes
+// out), in every platform language that has them: notices/<code>.json.
+//
+//go:embed notices
+var noticesFS embed.FS
+
+var notices = i18n.MustLoad(noticesFS, "notices")
+
+var noticeKeys = []string{"counterfeit", "prohibited_products", "phishing", "fraud", "chargebacks", "other"}
+
+// noticeTemplates: template -> language -> text.
+func noticeTemplates() map[string]map[string]string {
+	out := map[string]map[string]string{}
+	for _, k := range noticeKeys {
+		out[k] = map[string]string{}
+		for _, l := range i18n.Supported {
+			if l == i18n.Default || notices.Has(l, k) {
+				out[k][l] = notices.T(l, k)
+			}
+		}
+	}
+	return out
 }
 
 func (s *Service) httpNoticeTemplates(_ http.ResponseWriter, _ *http.Request, _ Operator) (any, error) {
-	return map[string]any{"data": noticeTemplates}, nil
+	return map[string]any{"data": noticeTemplates()}, nil
 }
 
 func (s *Service) httpTrustFlags(_ http.ResponseWriter, r *http.Request, _ Operator) (any, error) {
@@ -92,7 +92,7 @@ type enforcementInput struct {
 
 // enforce records the enforcement and notifies the owner in their language.
 func (s *Service) enforce(ctx context.Context, o Operator, storeID uuid.UUID, action string, in enforcementInput) (uuid.UUID, error) {
-	tmpl, ok := noticeTemplates[in.Template]
+	tmpl, ok := noticeTemplates()[in.Template]
 	if !ok {
 		return uuid.Nil, errs.Invalid("invalid_template", "Pick a notice template.")
 	}
@@ -101,10 +101,7 @@ func (s *Service) enforce(ctx context.Context, o Operator, storeID uuid.UUID, ac
 	_ = s.d.Platform.QueryRow(ctx, `SELECT u.locale FROM store_members m JOIN users u ON u.id = m.user_id
 		WHERE m.store_id = $1 AND m.kind = 'owner'`, storeID).Scan(&locale)
 	if notice == "" {
-		notice = tmpl[locale]
-		if notice == "" {
-			notice = tmpl["en"]
-		}
+		notice = i18n.Text(tmpl).Get(locale)
 	}
 	if notice == "" {
 		return uuid.Nil, errs.Invalid("notice_required", "Write the notice for the merchant.")
@@ -144,7 +141,7 @@ func (s *Service) httpTakedown(_ http.ResponseWriter, r *http.Request, o Operato
 	if err := readJSON(r, &in); err != nil {
 		return nil, err
 	}
-	if _, ok := noticeTemplates[in.Template]; !ok {
+	if _, ok := noticeTemplates()[in.Template]; !ok {
 		return nil, errs.Invalid("invalid_template", "Pick a notice template.")
 	}
 	sc, err := s.loadStore(ctx, id)

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog/catalogdb"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
 type CategoryView struct {
@@ -22,17 +24,13 @@ type CategoryView struct {
 	NameEn   string  `json:"name_en"`
 }
 
+// categoryView names the category in locale (English where untranslated).
 func categoryView(c catalogdb.TaxonomyCategory, locale string) CategoryView {
-	v := CategoryView{ID: c.ID, ParentID: c.ParentID, Level: c.Level, Name: c.NameEn, FullName: c.FullNameEn, NameEn: c.NameEn}
-	if locale == "ar" {
-		if c.NameAr != "" {
-			v.Name = c.NameAr
-		}
-		if c.FullNameAr != "" {
-			v.FullName = c.FullNameAr
-		}
-	}
-	return v
+	names, fulls := i18n.Text{}, i18n.Text{}
+	_ = json.Unmarshal(c.Names, &names)
+	_ = json.Unmarshal(c.FullNames, &fulls)
+	names[i18n.Default], fulls[i18n.Default] = c.NameEn, c.FullNameEn
+	return CategoryView{ID: c.ID, ParentID: c.ParentID, Level: c.Level, Name: names.Get(locale), FullName: fulls.Get(locale), NameEn: c.NameEn}
 }
 
 // Taxonomy searches categories (q) or lists a level (parent, "" = roots).

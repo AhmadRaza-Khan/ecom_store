@@ -29,6 +29,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/mailer"
@@ -394,27 +395,17 @@ h1{font-size:20px;margin:0 0 8px}p{color:#57534e;margin:0 0 20px}button,a.b{font
 </head><body><main><h1>{{.Title}}</h1><p>{{.Body}}</p>
 {{if .Form}}<form method="post"><button type="submit">{{.Button}}</button></form>{{else}}<a class="b" href="/">{{.Back}}</a>{{end}}</main></body></html>`))
 
-var unsubscribeWords = map[string]map[string]string{
-	"en": {"title": "Unsubscribe from {store}?", "body": "You'll stop getting marketing emails from {store} at {email}. Order updates still arrive.",
-		"button": "Unsubscribe", "done_title": "You're unsubscribed", "done_body": "{email} won't get marketing emails from {store} anymore.",
-		"back": "Back to the store", "missing": "This link is no longer valid."},
-	"ar": {"title": "إلغاء الاشتراك في {store}؟", "body": "لن تصلك رسائل التسويق من {store} على {email}. تحديثات الطلبات ستصلك كالمعتاد.",
-		"button": "إلغاء الاشتراك", "done_title": "تم إلغاء اشتراكك", "done_body": "لن تصل رسائل التسويق من {store} إلى {email} بعد الآن.",
-		"back": "العودة إلى المتجر", "missing": "هذا الرابط لم يعد صالحاً."},
-}
+var unsubscribeKeys = []string{"title", "body", "button", "done_title", "done_body", "back", "missing"}
 
 func (s *Service) unsubscribeView(w http.ResponseWriter, r *http.Request, m trackedMessage, done bool, found bool) {
-	loc := baseLang(m.Locale)
-	ws, ok := unsubscribeWords[loc]
-	if !ok {
-		ws, loc = unsubscribeWords["en"], "en"
+	loc := i18n.Negotiate(m.Locale, "")
+	ws := map[string]string{}
+	for _, k := range unsubscribeKeys {
+		ws[k] = msgs.T(loc, "unsubscribe."+k)
 	}
 	store := current(r.Context()).Name
 	rep := strings.NewReplacer("{store}", store, "{email}", m.Email)
-	d := map[string]any{"Lang": loc, "Dir": "ltr", "Store": store, "Back": ws["back"]}
-	if loc == "ar" {
-		d["Dir"] = "rtl"
-	}
+	d := map[string]any{"Lang": loc, "Dir": i18n.Dir(loc), "Store": store, "Back": ws["back"]}
 	switch {
 	case !found:
 		d["Title"], d["Body"] = store, ws["missing"]

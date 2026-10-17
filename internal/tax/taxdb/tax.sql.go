@@ -13,7 +13,7 @@ import (
 )
 
 const allRates = `-- name: AllRates :many
-SELECT id, country, region, rate, name, name_ar, effective_from, effective_to FROM tax_rates ORDER BY country, region, effective_from DESC
+SELECT id, country, region, rate, name, effective_from, effective_to, names FROM tax_rates ORDER BY country, region, effective_from DESC
 `
 
 func (q *Queries) AllRates(ctx context.Context) ([]TaxRate, error) {
@@ -31,9 +31,9 @@ func (q *Queries) AllRates(ctx context.Context) ([]TaxRate, error) {
 			&i.Region,
 			&i.Rate,
 			&i.Name,
-			&i.NameAr,
 			&i.EffectiveFrom,
 			&i.EffectiveTo,
+			&i.Names,
 		); err != nil {
 			return nil, err
 		}
@@ -295,7 +295,7 @@ func (q *Queries) ListRegistrations(ctx context.Context) ([]TaxRegistration, err
 }
 
 const ratesOn = `-- name: RatesOn :many
-SELECT id, country, region, rate, name, name_ar, effective_from, effective_to FROM tax_rates
+SELECT id, country, region, rate, name, effective_from, effective_to, names FROM tax_rates
 WHERE effective_from <= $1::date AND (effective_to IS NULL OR effective_to > $1::date)
 ORDER BY country, region
 `
@@ -316,9 +316,9 @@ func (q *Queries) RatesOn(ctx context.Context, day pgtype.Date) ([]TaxRate, erro
 			&i.Region,
 			&i.Rate,
 			&i.Name,
-			&i.NameAr,
 			&i.EffectiveFrom,
 			&i.EffectiveTo,
+			&i.Names,
 		); err != nil {
 			return nil, err
 		}
