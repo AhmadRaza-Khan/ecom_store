@@ -337,8 +337,8 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 		if rest > 0 {
 			txnID := ids.New()
 			if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
-				actor, idempotency_key) VALUES ($1, $2, $3, 'refund', 'success', 'manual', $4, $5, $6, $7, $8)`,
-				tx.StoreID(), txnID, o.ID, method, rest, o.Currency, actorName(ctx), "refund:"+id.String()); err != nil {
+				actor, idempotency_key, test) VALUES ($1, $2, $3, 'refund', 'success', $9, $4, $5, $6, $7, $8, $10)`,
+				tx.StoreID(), txnID, o.ID, method, rest, o.Currency, actorName(ctx), "refund:"+id.String(), manualProvider(o.Summary), o.Sample); err != nil {
 				return err
 			}
 			if err := s.emitData(ctx, tx, "order_transaction.created", o.ID, map[string]any{"transaction_id": txnID}); err != nil {

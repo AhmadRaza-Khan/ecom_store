@@ -219,6 +219,9 @@ func run() error {
 	river.AddWorker(workers, &apps.BulkWorker{Apps: svc.Apps})
 	river.AddWorker(workers, &apps.MaintenanceWorker{Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &controls.KeywordScanWorker{Controls: svc.Controls})
+	// Sample data (32): pictures are drawn as SVG and rasterized here.
+	svc.Sample.SetRasterizer(func(svg []byte) ([]byte, error) { return mediaproc.RasterizeSVG(svg, 86) })
+	svc.Sample.Register(workers)
 	river.AddWorker(workers, &giftcards.SendWorker{GiftCards: svc.GiftCards, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 

@@ -226,7 +226,7 @@ func (s *Service) httpStore(_ http.ResponseWriter, r *http.Request, _ Operator) 
 	}
 	gmv := func(where string) ([]gmvLine, error) {
 		rows, err := pool.Query(ctx, `SELECT currency, coalesce(sum(total), 0), count(*) FROM orders
-			WHERE store_id = $1 AND cancelled_at IS NULL `+where+` GROUP BY currency ORDER BY 2 DESC`, id)
+			WHERE store_id = $1 AND cancelled_at IS NULL AND NOT is_sample `+where+` GROUP BY currency ORDER BY 2 DESC`, id)
 		if err != nil {
 			return nil, err
 		}
@@ -267,9 +267,9 @@ func (s *Service) httpStore(_ http.ResponseWriter, r *http.Request, _ Operator) 
 		p.Deletion = d[0]
 	}
 	for k, q := range map[string]string{
-		"products":  `SELECT count(*) FROM products WHERE store_id = $1 AND deleted_at IS NULL`,
-		"orders":    `SELECT count(*) FROM orders WHERE store_id = $1`,
-		"customers": `SELECT count(*) FROM customers WHERE store_id = $1`,
+		"products":  `SELECT count(*) FROM products WHERE store_id = $1 AND deleted_at IS NULL AND NOT is_sample`,
+		"orders":    `SELECT count(*) FROM orders WHERE store_id = $1 AND NOT is_sample`,
+		"customers": `SELECT count(*) FROM customers WHERE store_id = $1 AND NOT is_sample`,
 		"staff":     `SELECT count(*) FROM store_members WHERE store_id = $1 AND status = 'active'`,
 		"notes":     `SELECT count(*) FROM store_notes WHERE store_id = $1`,
 	} {

@@ -25,6 +25,7 @@ import marketingEn from "./marketing.en";
 import giftCardsEn from "./giftcards.en";
 import appsEn from "./apps.en";
 import platformEn from "./platform.en";
+import sampleEn from "./sample.en";
 
 const en = {
   ...catalogEn,
@@ -41,6 +42,7 @@ const en = {
   ...whatsappEn,
   ...appsEn,
   ...platformEn,
+  ...sampleEn,
   ...engageEn,
   ...analyticsEn,
   ...marketingEn,

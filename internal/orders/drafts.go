@@ -681,94 +681,10 @@ func (s *Service) CompleteDraft(ctx context.Context, id uuid.UUID, in CompleteDr
 		if d.status == "completed" {
 			return ErrDraftCompleted
 		}
-		if len(d.in.Lines) == 0 {
-			return fieldErr("lines", "required", "Add at least one item.")
-		}
-		p, err := s.priceDraft(ctx, tx, d.currency, d.in)
+		orderID, err = s.place(ctx, tx, placement{in: d.in, currency: d.currency, customerID: d.customerID, draftID: &d.id,
+			source: "draft", method: "manual", provider: "manual", pending: in.PaymentPending, idempotency: "draft:" + d.id.String()})
 		if err != nil {
 			return err
-		}
-		for i, l := range p.lines {
-			if l.in.VariantID != nil && l.variant == nil {
-				return fieldErr(fmt.Sprintf("lines[%d].variant_id", i), "missing", "A product on this draft was deleted. Remove it first.")
-			}
-		}
-		orderID = ids.New()
-		// Stock first: the engine picks each line's location.
-		var stock []inventory.Line
-		var stockIdx []int
-		for i, l := range p.lines {
-			if l.variant != nil && l.variant.InventoryItemID != nil {
-				stock = append(stock, inventory.Line{ItemID: *l.variant.InventoryItemID, Qty: int(l.in.Quantity)})
-				stockIdx = append(stockIdx, i)
-			}
-		}
-		locs := map[int]uuid.UUID{}
-		if len(stock) > 0 {
-			committed, err := s.inventory.CommitDirect(ctx, tx, orderID, stock)
-			if err != nil {
-				return err
-			}
-			for j, l := range committed {
-				locs[stockIdx[j]] = l.LocationID
-			}
-		}
-		o := newOrder{ID: orderID, DraftID: &d.id, Email: d.in.Email, Phone: d.in.Phone, Currency: d.currency, Locale: current(ctx).PrimaryLocale,
-			Source: "draft", PaymentMethod: "manual", Subtotal: p.subtotal, OrderDiscount: p.orderDiscount, Shipping: p.shipping, Tax: p.tax,
-			TaxesIncluded: p.taxesIncluded, Total: p.total, ShippingAddr: d.in.ShippingAddress, BillingAddr: d.in.BillingAddress,
-			TaxLines: p.taxLines, Note: d.in.Note, Tags: d.in.Tags, DeliveryMethod: "none"}
-		if o.BillingAddr == nil {
-			o.BillingAddr = o.ShippingAddr
-		}
-		o.Buyer = customers.OrderBuyer{CustomerID: d.customerID, Email: d.in.Email, Phone: d.in.Phone, Address: d.in.ShippingAddress}
-		if a := o.BillingAddr; a != nil {
-			o.Buyer.FirstName, o.Buyer.LastName = a.FirstName, a.LastName
-		}
-		if p.needsShipping {
-			o.DeliveryMethod = "shipping"
-		}
-		if d.in.Shipping != nil {
-			o.ShippingLine = map[string]any{"title": clean(d.in.Shipping.Title, 255), "price": p.shipping, "kind": "shipping", "final": p.shipping}
-		}
-		var lineDiscounts int64
-		for i, l := range p.lines {
-			nl := newLine{Title: l.title, Quantity: l.in.Quantity, Price: l.price, OriginalPrice: l.price, Discount: l.allDisc, Tax: l.tax,
-				TaxLines: l.taxLines, RequiresShipping: l.shipping, Taxable: l.taxable, WeightGrams: l.weight}
-			lineDiscounts += l.lineDisc
-			if l.in.Discount != nil && l.lineDisc > 0 {
-				nl.Allocations = append(nl.Allocations, checkout.DiscountAllocation{Title: l.in.Discount.Title, Class: pricing.ClassProduct, Amount: l.lineDisc})
-			}
-			if l.allDisc > l.lineDisc {
-				nl.Allocations = append(nl.Allocations, checkout.DiscountAllocation{Title: d.in.Discount.Title, Class: pricing.ClassOrder,
-					Amount: l.allDisc - l.lineDisc})
-			}
-			if v := l.variant; v != nil {
-				vid, pid := v.VariantID, v.ProductID
-				nl.VariantID, nl.ProductID, nl.InventoryItemID = &vid, &pid, v.InventoryItemID
-				nl.VariantTitle, nl.SKU, nl.Vendor, nl.Image, nl.GiftCard = v.VariantTitle, v.SKU, v.Vendor, v.Image, v.GiftCard
-				if v.CompareAt > v.Price {
-					nl.OriginalPrice = v.CompareAt
-				}
-			}
-			if loc, ok := locs[i]; ok {
-				nl.LocationID = &loc
-			}
-			o.Lines = append(o.Lines, nl)
-		}
-		o.TotalDiscounts = lineDiscounts + p.orderDiscount
-		if !in.PaymentPending {
-			o.Received = p.total
-			o.PaymentEvent = "A " + display(p.total, d.currency) + " payment was manually marked as paid."
-		}
-		if _, err := s.insertOrder(ctx, tx, o); err != nil {
-			return err
-		}
-		if !in.PaymentPending && p.total > 0 {
-			if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
-				actor, idempotency_key) VALUES ($1, $2, $3, 'sale', 'success', 'manual', 'manual', $4, $5, $6, $7)`,
-				tx.StoreID(), ids.New(), orderID, p.total, d.currency, actorName(ctx), "draft:"+d.id.String()); err != nil {
-				return err
-			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE draft_orders SET status = 'completed', order_id = $2, completed_at = now(), version = version + 1 WHERE id = $1`,
 			d.id, orderID); err != nil {
@@ -781,6 +697,134 @@ func (s *Service) CompleteDraft(ctx context.Context, id uuid.UUID, in CompleteDr
 		return Order{}, err
 	}
 	return s.Get(ctx, orderID)
+}
+
+// placement is what turns priced lines into an order: a completed draft, or
+// a sample order (specs 32) with its own source and payment method.
+type placement struct {
+	in          DraftInput
+	currency    string
+	customerID  *uuid.UUID
+	draftID     *uuid.UUID
+	source      string // draft | sample
+	method      string // payment_method: manual | card | cod
+	provider    string // payment transaction provider
+	pending     bool   // the buyer pays later
+	sample      bool
+	codes       []string
+	applied     []checkout.AppliedDiscount
+	locale      string
+	paidEvent   string // timeline line for the payment ("" = marked as paid)
+	idempotency string
+}
+
+// place prices the lines, commits stock and inserts the order (with its
+// payment when paid), in tx.
+func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid.UUID, error) {
+	if len(pl.in.Lines) == 0 {
+		return uuid.Nil, fieldErr("lines", "required", "Add at least one item.")
+	}
+	p, err := s.priceDraft(ctx, tx, pl.currency, pl.in)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	for i, l := range p.lines {
+		if l.in.VariantID != nil && l.variant == nil {
+			return uuid.Nil, fieldErr(fmt.Sprintf("lines[%d].variant_id", i), "missing", "A product on this draft was deleted. Remove it first.")
+		}
+	}
+	orderID := ids.New()
+	// Stock first: the engine picks each line's location.
+	var stock []inventory.Line
+	var stockIdx []int
+	for i, l := range p.lines {
+		if l.variant != nil && l.variant.InventoryItemID != nil {
+			stock = append(stock, inventory.Line{ItemID: *l.variant.InventoryItemID, Qty: int(l.in.Quantity)})
+			stockIdx = append(stockIdx, i)
+		}
+	}
+	locs := map[int]uuid.UUID{}
+	if len(stock) > 0 {
+		committed, err := s.inventory.CommitDirect(ctx, tx, orderID, stock)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		for j, l := range committed {
+			locs[stockIdx[j]] = l.LocationID
+		}
+	}
+	locale := pl.locale
+	if locale == "" {
+		locale = current(ctx).PrimaryLocale
+	}
+	o := newOrder{ID: orderID, DraftID: pl.draftID, Email: pl.in.Email, Phone: pl.in.Phone, Currency: pl.currency, Locale: locale,
+		Source: pl.source, PaymentMethod: pl.method, Sample: pl.sample, Codes: pl.codes, DiscountApps: pl.applied,
+		Subtotal: p.subtotal, OrderDiscount: p.orderDiscount, Shipping: p.shipping, Tax: p.tax,
+		TaxesIncluded: p.taxesIncluded, Total: p.total, ShippingAddr: pl.in.ShippingAddress, BillingAddr: pl.in.BillingAddress,
+		TaxLines: p.taxLines, Note: pl.in.Note, Tags: pl.in.Tags, DeliveryMethod: "none"}
+	if o.BillingAddr == nil {
+		o.BillingAddr = o.ShippingAddr
+	}
+	o.Buyer = customers.OrderBuyer{CustomerID: pl.customerID, Email: pl.in.Email, Phone: pl.in.Phone, Address: pl.in.ShippingAddress}
+	if a := o.BillingAddr; a != nil {
+		o.Buyer.FirstName, o.Buyer.LastName = a.FirstName, a.LastName
+	}
+	if p.needsShipping {
+		o.DeliveryMethod = "shipping"
+	}
+	if pl.in.Shipping != nil {
+		o.ShippingLine = map[string]any{"title": clean(pl.in.Shipping.Title, 255), "price": p.shipping, "kind": "shipping", "final": p.shipping}
+	}
+	var lineDiscounts int64
+	for i, l := range p.lines {
+		nl := newLine{Title: l.title, Quantity: l.in.Quantity, Price: l.price, OriginalPrice: l.price, Discount: l.allDisc, Tax: l.tax,
+			TaxLines: l.taxLines, RequiresShipping: l.shipping, Taxable: l.taxable, WeightGrams: l.weight}
+		lineDiscounts += l.lineDisc
+		if l.in.Discount != nil && l.lineDisc > 0 {
+			nl.Allocations = append(nl.Allocations, checkout.DiscountAllocation{Title: l.in.Discount.Title, Class: pricing.ClassProduct, Amount: l.lineDisc})
+		}
+		if l.allDisc > l.lineDisc {
+			nl.Allocations = append(nl.Allocations, checkout.DiscountAllocation{Title: pl.in.Discount.Title, Class: pricing.ClassOrder,
+				Amount: l.allDisc - l.lineDisc})
+		}
+		if v := l.variant; v != nil {
+			vid, pid := v.VariantID, v.ProductID
+			nl.VariantID, nl.ProductID, nl.InventoryItemID = &vid, &pid, v.InventoryItemID
+			nl.VariantTitle, nl.SKU, nl.Vendor, nl.Image, nl.GiftCard = v.VariantTitle, v.SKU, v.Vendor, v.Image, v.GiftCard
+			if v.CompareAt > v.Price {
+				nl.OriginalPrice = v.CompareAt
+			}
+		}
+		if loc, ok := locs[i]; ok {
+			nl.LocationID = &loc
+		}
+		o.Lines = append(o.Lines, nl)
+	}
+	o.TotalDiscounts = lineDiscounts + p.orderDiscount
+	for i := range o.DiscountApps {
+		if o.DiscountApps[i].Amount == 0 {
+			o.DiscountApps[i].Amount = p.orderDiscount
+		}
+	}
+	if !pl.pending {
+		o.Received = p.total
+		o.PaymentEvent = "A " + display(p.total, pl.currency) + " payment was manually marked as paid."
+		if pl.paidEvent != "" {
+			o.PaymentEvent = pl.paidEvent
+		}
+	}
+	if _, err := s.insertOrder(ctx, tx, o); err != nil {
+		return uuid.Nil, err
+	}
+	if !pl.pending && p.total > 0 {
+		// Sample payments are test transactions: no gateway volume.
+		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
+			actor, idempotency_key, test) VALUES ($1, $2, $3, 'sale', 'success', $8, $9, $4, $5, $6, $7, $10)`,
+			tx.StoreID(), ids.New(), orderID, p.total, pl.currency, actorName(ctx), pl.idempotency, pl.provider, pl.method, pl.sample); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	return orderID, nil
 }
 
 // DuplicateAsDraft starts a draft from an order (Shopify "Duplicate").

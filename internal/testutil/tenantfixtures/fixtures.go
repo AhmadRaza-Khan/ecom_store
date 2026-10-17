@@ -154,6 +154,9 @@ var Before = map[string]Prereq{
 	},
 	"stock_notifications": variantPrereq,
 	"return_requests":     orderPrereq,
+	"seed_records": func(s uuid.UUID, n int) []Row {
+		return []Row{{"seed_batches", seedBatchRow(s, n)}}
+	},
 	"fact_order_lines": func(s uuid.UUID, n int) []Row {
 		return []Row{{"fact_orders", factOrderRow(s, n, fixedID(s, n, "fact_order"))}}
 	},
@@ -240,6 +243,10 @@ var Rows = map[string]RowFunc{
 	},
 	"return_requests": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "name": fmt.Sprintf("#R%d", n), "lines": "[]"}
+	},
+	"seed_batches": seedBatchRow,
+	"seed_records": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "batch_id": fixedID(s, n, "seed_batch"), "resource_type": "product", "resource_id": uuid.New()}
 	},
 	"product_sales_ranks": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "product_id": uuid.New(), "units": 1, "rank": n + 1}
@@ -778,4 +785,9 @@ func appRow(s, id uuid.UUID) map[string]any {
 
 func appPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"apps", appRow(s, fixedID(s, n, "app"))}}
+}
+
+// seedBatchRow: a finished batch (only one live batch per store is allowed).
+func seedBatchRow(s uuid.UUID, n int) map[string]any {
+	return map[string]any{"store_id": s, "id": fixedID(s, n, "seed_batch"), "kind": "merchant", "industry": "fashion", "status": "removed"}
 }

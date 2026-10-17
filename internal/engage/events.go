@@ -22,6 +22,9 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 		if err != nil {
 			return nil //nolint:nilerr // not a resource id we handle
 		}
+		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
+			return err // sample data has no outside effects (specs 32)
+		}
 		ctx, err = s.forStore(ctx, e.StoreID)
 		if err != nil {
 			return err
@@ -32,6 +35,9 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {
 			return nil //nolint:nilerr // not a resource id we handle
+		}
+		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
+			return err // sample data has no outside effects (specs 32)
 		}
 		return s.scheduleReviewRequest(ctx, tx, id)
 	})

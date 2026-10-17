@@ -88,7 +88,7 @@ func (q *Queries) GetStore(ctx context.Context, id uuid.UUID) (Store, error) {
 
 const getStoreSettings = `-- name: GetStoreSettings :one
 
-SELECT store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version, localization FROM store_settings WHERE store_id = $1
+SELECT store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version, localization, support_access, sample_in_reports FROM store_settings WHERE store_id = $1
 `
 
 // ---------- tenant (store context) ----------
@@ -117,6 +117,8 @@ func (q *Queries) GetStoreSettings(ctx context.Context, storeID uuid.UUID) (Stor
 		&i.UpdatedAt,
 		&i.Version,
 		&i.Localization,
+		&i.SupportAccess,
+		&i.SampleInReports,
 	)
 	return i, err
 }
@@ -398,7 +400,7 @@ UPDATE store_settings
 SET legal_name = $2, tax_registration_no = $3, address = $4, contact_email = $5, sender_email_name = $6,
     support_phone = $7, order_prefix = $8, order_suffix = $9, brand = $10, version = version + 1
 WHERE store_id = $1 AND version = $11
-RETURNING store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version, localization
+RETURNING store_id, legal_name, tax_registration_no, address, contact_email, sender_email_name, support_phone, order_prefix, order_suffix, next_order_number, industry, sells, brand, password_protected, storefront_password_hash, customer_accounts, setup_guide_dismissed, created_at, updated_at, version, localization, support_access, sample_in_reports
 `
 
 type UpdateStoreSettingsParams struct {
@@ -452,6 +454,8 @@ func (q *Queries) UpdateStoreSettings(ctx context.Context, arg UpdateStoreSettin
 		&i.UpdatedAt,
 		&i.Version,
 		&i.Localization,
+		&i.SupportAccess,
+		&i.SampleInReports,
 	)
 	return i, err
 }

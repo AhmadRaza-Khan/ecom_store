@@ -186,3 +186,26 @@ func WidthsFor(original int) []int {
 	}
 	return out
 }
+
+// RasterizeSVG renders an SVG (platform-drawn pictures: sample data,
+// specs 32) to a JPEG at its own size, on white.
+func RasterizeSVG(svg []byte, quality int) ([]byte, error) {
+	if err := StartVips(); err != nil {
+		return nil, err
+	}
+	img, err := vips.NewImageFromBuffer(svg)
+	if err != nil {
+		return nil, err
+	}
+	defer img.Close()
+	if img.HasAlpha() {
+		if err := img.Flatten(&vips.Color{R: 255, G: 255, B: 255}); err != nil {
+			return nil, err
+		}
+	}
+	if err := img.ToColorSpace(vips.InterpretationSRGB); err != nil {
+		return nil, err
+	}
+	out, _, err := img.ExportJpeg(&vips.JpegExportParams{StripMetadata: true, Quality: quality, Interlace: true, OptimizeCoding: true})
+	return out, err
+}

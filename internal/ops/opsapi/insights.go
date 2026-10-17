@@ -88,10 +88,10 @@ func (s *Service) httpMetrics(_ http.ResponseWriter, r *http.Request, _ Operator
 			count(*) FILTER (WHERE su.status IN ('active', 'past_due')) AS active
 			FROM subscriptions su JOIN stores st ON st.id = su.store_id WHERE NOT st.is_development`},
 		{"gmv", `SELECT currency, sum(total) AS gmv_minor, count(*) AS orders, count(DISTINCT store_id) AS stores FROM orders
-			WHERE cancelled_at IS NULL AND processed_at > now() - $1::interval GROUP BY currency ORDER BY 2 DESC`},
+			WHERE cancelled_at IS NULL AND NOT is_sample AND processed_at > now() - $1::interval GROUP BY currency ORDER BY 2 DESC`},
 		{"gmv_daily", `SELECT date_trunc('day', processed_at)::date AS day, currency, sum(total) AS gmv_minor, count(*) AS orders FROM orders
-			WHERE cancelled_at IS NULL AND processed_at > now() - $1::interval GROUP BY 1, 2 ORDER BY 1`},
-		{"active_stores", `SELECT count(DISTINCT store_id) AS with_orders FROM orders WHERE processed_at > now() - $1::interval`},
+			WHERE cancelled_at IS NULL AND NOT is_sample AND processed_at > now() - $1::interval GROUP BY 1, 2 ORDER BY 1`},
+		{"active_stores", `SELECT count(DISTINCT store_id) AS with_orders FROM orders WHERE NOT is_sample AND processed_at > now() - $1::interval`},
 		{"stores_by_status", `SELECT status::text AS status, count(*) AS stores FROM stores WHERE $1::interval IS NOT NULL GROUP BY status ORDER BY status`},
 		{"payments_by_gateway", `SELECT provider, currency, sum(amount) FILTER (WHERE kind IN ('sale', 'capture') AND status = 'success') AS volume_minor,
 			count(*) FILTER (WHERE kind IN ('sale', 'capture') AND status = 'success') AS payments,

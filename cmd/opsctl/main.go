@@ -8,6 +8,9 @@
 //	opsctl bootstrap --email E --name N --csr device.csr [--device-name D] [--out device.crt]
 //	opsctl devices                           list devices
 //	opsctl approve-device ID [--out device.crt]
+//	opsctl add-device --email E --csr device.csr [--device-name D] [--out device.crt]
+//	                                         enroll a device for an existing operator (lost laptop)
+//	opsctl setup-code --email E              a new setup code to register a security key (lost key)
 //	opsctl revoke-device ID                  revoke a device and end its sessions
 //	opsctl revoke-all-sessions               end every operator session now
 //	opsctl audit-verify                      check the audit hash chain
@@ -21,6 +24,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -53,7 +57,7 @@ var (
 )
 
 func usage() error {
-	return errors.New("usage: opsctl ca init|ca server-cert|bootstrap|devices|approve-device|revoke-device|revoke-all-sessions|audit-verify")
+	return errors.New("usage: opsctl ca init|ca server-cert|bootstrap|devices|approve-device|add-device|setup-code|revoke-device|revoke-all-sessions|audit-verify")
 }
 
 func run(ctx context.Context, args []string) error {
@@ -97,6 +101,25 @@ func run(ctx context.Context, args []string) error {
 			return errors.New("approve-device needs the device id")
 		}
 		return approve(ctx, pool, record, id, *out)
+	case "add-device":
+		return addDevice(ctx, pool, record, args[1:])
+	case "setup-code":
+		fs := flag.NewFlagSet("setup-code", flag.ExitOnError)
+		email := fs.String("email", "", "operator email")
+		_ = fs.Parse(args[1:])
+		id, err := operatorID(ctx, pool, *email)
+		if err != nil {
+			return err
+		}
+		if err := record("operators.setup_code", "operator", id.String(), nil); err != nil {
+			return err
+		}
+		code, err := opsapi.IssueSetupCode(ctx, pool, id)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "Setup code for %s (valid 24 hours, shown once):\n\n    %s\n\n", *email, code)
+		return nil
 	case "revoke-device":
 		id, err := uuid.Parse(argAt(args, 1))
 		if err != nil {
@@ -238,6 +261,54 @@ func bootstrap(ctx context.Context, pool *pgxpool.Pool, record func(string, stri
 	fmt.Fprintf(os.Stderr, "\nSuperadmin %s created. Setup code (valid 24 hours, shown once):\n\n    %s\n\n", *email, code)
 	fmt.Fprintln(os.Stderr, "Import the certificate in the desktop app, then register your security key with this code.")
 	return nil
+}
+
+func operatorID(ctx context.Context, pool *pgxpool.Pool, email string) (uuid.UUID, error) {
+	var id uuid.UUID
+	err := pool.QueryRow(ctx, `SELECT id FROM ops_users WHERE email = lower($1) AND status <> 'disabled'`, strings.TrimSpace(email)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return id, errors.New("no active operator with that --email")
+	}
+	return id, err
+}
+
+// addDevice enrolls a device for an existing operator from the server's
+// shell: the recovery path when no other superadmin can approve it.
+func addDevice(ctx context.Context, pool *pgxpool.Pool, record func(string, string, string, map[string]any) error, args []string) error {
+	fs := flag.NewFlagSet("add-device", flag.ExitOnError)
+	email := fs.String("email", "", "operator email")
+	csrPath := fs.String("csr", "", "the device's certificate request (from the desktop app)")
+	devName := fs.String("device-name", "Ops device", "device name")
+	out := fs.String("out", "", "write the device certificate here (default: stdout)")
+	_ = fs.Parse(args)
+	csrPEM, err := os.ReadFile(filepath.Clean(*csrPath))
+	if err != nil {
+		return fmt.Errorf("--csr: %w", err)
+	}
+	ca, err := pki.LoadCA(tlsDir)
+	if err != nil {
+		return err
+	}
+	userID, err := operatorID(ctx, pool, *email)
+	if err != nil {
+		return err
+	}
+	var certPEM string
+	var deviceID uuid.UUID
+	if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		var err error
+		if deviceID, _, err = opsapi.RequestDevice(ctx, tx, userID, *devName, "", string(csrPEM)); err != nil {
+			return err
+		}
+		certPEM, err = signDevice(ctx, tx, ca, deviceID)
+		return err
+	}); err != nil {
+		return err
+	}
+	if err := record("devices.approve", "device", deviceID.String(), map[string]any{"operator": *email, "via": "add-device"}); err != nil {
+		return err
+	}
+	return writeCert(*out, certPEM, ca)
 }
 
 func signDevice(ctx context.Context, tx pgx.Tx, ca *pki.CA, id uuid.UUID) (string, error) {

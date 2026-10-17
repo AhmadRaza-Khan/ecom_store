@@ -59,6 +59,7 @@ type newOrder struct {
 	MarketingEmail bool
 	ShipFrom       *uuid.UUID // pickup / local delivery location
 	PaymentEvent   string     // timeline line for the payment
+	Sample         bool       // sample data (specs 32)
 }
 
 type newLine struct {
@@ -258,13 +259,13 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	if _, err := tx.Exec(ctx, `INSERT INTO orders (store_id, id, number, name, token, checkout_id, draft_order_id, customer_id, email, phone, currency,
 		locale, source, financial_status, delivery_method, payment_method, subtotal, order_discount, total_discounts, total_shipping, total_tax,
 		taxes_included, tip, payment_fee, total, total_received, shipping_address, billing_address, shipping_line, discount_applications,
-		discount_codes, tax_lines, note, attributes, marketing_email)
+		discount_codes, tax_lines, note, attributes, marketing_email, is_sample)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, nullif($9, ''), nullif($10, ''), $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
-		  $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35)`,
+		  $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36)`,
 		tx.StoreID(), id, number, name, o.Token, o.CheckoutID, o.DraftID, customerID, o.Email, o.Phone, o.Currency, o.Locale, o.Source, fin,
 		o.DeliveryMethod, o.PaymentMethod, o.Subtotal, o.OrderDiscount, o.TotalDiscounts, o.Shipping, o.Tax, o.TaxesIncluded, o.Tip, o.Fee,
 		o.Total, o.Received, js(o.ShippingAddr), js(o.BillingAddr), js(o.ShippingLine), apps, o.Codes, taxLines, o.Note, attrs,
-		o.MarketingEmail); err != nil {
+		o.MarketingEmail, o.Sample); err != nil {
 		return uuid.Nil, err
 	}
 
@@ -377,8 +378,11 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 		return uuid.Nil, err
 	}
 	placed := "Order placed on the online store."
-	if o.Source == "draft" {
+	switch o.Source {
+	case "draft":
 		placed = "Order created from a draft order."
+	case "sample":
+		placed = "Sample order, added with the store's sample data."
 	}
 	if err := event(ctx, tx, id, "placed", placed, nil); err != nil {
 		return uuid.Nil, err

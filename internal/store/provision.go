@@ -34,6 +34,7 @@ type ProvisionParams struct {
 	Color       string     `json:"color"`
 	LogoAssetID *uuid.UUID `json:"logo_asset_id"`
 	SeedDemo    bool       `json:"seed_demo"`
+	Industry    string     `json:"industry"` // the sample data set (specs 32)
 	Plan        string     `json:"plan"`
 	Development bool       `json:"development"`
 }

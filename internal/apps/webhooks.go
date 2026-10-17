@@ -663,6 +663,10 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 		if len(topics) == 0 {
 			return nil
 		}
+		// Sample data never reaches apps (specs 32).
+		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
+			return err
+		}
 		ctx, err := s.forStore(ctx, e.StoreID)
 		if err != nil {
 			return err

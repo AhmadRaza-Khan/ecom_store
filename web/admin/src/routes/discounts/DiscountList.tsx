@@ -12,6 +12,7 @@ import { FilterPill } from "../../components/FilterPill";
 import { useDebounced } from "../products/ProductList";
 import { summarize } from "./summary";
 import type { Key } from "../../locales/en";
+import { SampleBadge, useSampleIds } from "../../components/SampleData";
 
 export const statusTone = (s: string) => (s === "active" ? "success" : s === "scheduled" ? "info" : "neutral") as "success";
 
@@ -44,6 +45,7 @@ export function CreateDiscountModal({ onClose }: { onClose: () => void }) {
 export function DiscountList() {
   const { t, num, money, date } = useI18n();
   const { id, handle, can } = useStore();
+  const sampleIds = useSampleIds("discount");
   const navigate = useNavigate();
   const [status, setStatus] = useState("");
   const [method, setMethod] = useState("");
@@ -108,7 +110,8 @@ export function DiscountList() {
                     <tr key={d.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/discounts/$discountId", params: { handle, discountId: d.id } })}>
                       <td className="px-4 py-2.5">
                         <div className="font-medium">{d.method === "code" ? d.code || d.title : d.title}
-                          {d.codes_count > 1 && <span className="ms-2 text-xs font-normal text-stone-500">{t("disc.more_codes", { n: num(d.codes_count - 1) })}</span>}</div>
+                          {d.codes_count > 1 && <span className="ms-2 text-xs font-normal text-stone-500">{t("disc.more_codes", { n: num(d.codes_count - 1) })}</span>}
+                          {sampleIds.has(d.id) && <span className="ms-2"><SampleBadge show /></span>}</div>
                         <div className="truncate text-xs text-stone-500">{summarize(d, t, money, (x) => date(x)).slice(0, 2).join(" · ")}</div>
                       </td>
                       <td className="hidden px-3 py-2.5 md:table-cell"><Badge tone={statusTone(d.status)}>{t(`disc.status.${d.status}` as Key)}</Badge></td>

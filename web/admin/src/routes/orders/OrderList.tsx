@@ -11,6 +11,7 @@ import { Badge, Button, SegmentedViews, Card, cx, EmptyState, ErrorState, Input,
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { useDebounced } from "../products/ProductList";
 import type { Key } from "../../locales/en";
+import { SampleBadge } from "../../components/SampleData";
 
 const tabs = ["all", "unfulfilled", "unpaid", "open", "archived", "cod"] as const;
 const sorts = ["-processed_at", "processed_at", "-total", "total", "-number", "number"] as const;
@@ -115,6 +116,7 @@ export function OrderList() {
                       onClick={() => navigate({ to: "/store/$handle/orders/$orderId", params: { handle, orderId: r.id } })}>
                       <td className="px-4 py-2.5 font-semibold" dir="ltr">
                         <span className={cx("font-mono", r.state === "cancelled" && "line-through")}>{r.name}</span>
+                        {r.sample && <span className="ms-2 font-sans"><SampleBadge show /></span>}
                         {/* phones: everything in one cell */}
                         <div className="mt-1 flex flex-wrap gap-1 font-normal md:hidden">
                           <PaymentBadge s={r.financial_status} /><FulfillmentBadge s={r.fulfillment_status} />

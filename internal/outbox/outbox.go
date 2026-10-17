@@ -24,6 +24,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/sample"
 )
 
 type Actor struct {
@@ -45,6 +46,18 @@ type Event struct {
 	Actor      Actor           `json:"actor"`
 	Resource   Resource        `json:"resource"`
 	Data       json.RawMessage `json:"data,omitempty"`
+	// Sample: emitted while sample data was seeded or removed (specs 32).
+	Sample bool `json:"sample,omitempty"`
+}
+
+// SampleWork reports whether the event concerns sample data: emitted during
+// sample work, or about a row flagged as sample. Subscribers with outside
+// effects (webhooks, emails, invoices, marketing, pixels) skip those.
+func (e Event) SampleWork(ctx context.Context, tx db.TenantTx) (bool, error) {
+	if e.Sample {
+		return true, nil
+	}
+	return sample.Row(ctx, tx, e.Resource.Type, e.Resource.ID)
 }
 
 // DispatchArgs is the outbox row.
@@ -99,7 +112,7 @@ func (e Emitter) Emit(ctx context.Context, tx db.TenantTx, typ string, res Resou
 func (Emitter) event(ctx context.Context, tx db.TenantTx, typ string, res Resource, raw json.RawMessage) Event {
 	a := audit.ActorFrom(ctx)
 	return Event{ID: ids.New(), Type: typ, StoreID: tx.StoreID(), OccurredAt: time.Now().UTC(),
-		Actor: Actor{Type: a.Type, ID: a.ID}, Resource: res}.withData(raw)
+		Actor: Actor{Type: a.Type, ID: a.ID}, Resource: res, Sample: sample.Is(ctx)}.withData(raw)
 }
 
 func (e Event) withData(raw json.RawMessage) Event { e.Data = raw; return e }

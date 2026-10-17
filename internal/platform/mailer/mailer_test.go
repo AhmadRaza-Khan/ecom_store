@@ -31,22 +31,22 @@ func TestSMTP2GO(t *testing.T) {
 	m.URL = srv.URL
 	ctx := context.Background()
 
-	id, err := m.Send(ctx, Message{To: "Sara <sara@example.com>", Subject: "مرحبا", Text: "t", HTML: "<p>h</p>",
+	id, err := m.Send(ctx, Message{To: "Sara <sara@mail.sooquna.com>", Subject: "مرحبا", Text: "t", HTML: "<p>h</p>",
 		Headers: map[string]string{"Reply-To": "help@example.com"}})
 	require.NoError(t, err)
 	assert.Equal(t, "e1", id, "provider id returned for webhook matching")
 	assert.Equal(t, `"Sooquna-shop" <noreply@example.com>`, got.Sender)
-	assert.Equal(t, []string{`"Sara" <sara@example.com>`}, got.To)
+	assert.Equal(t, []string{`"Sara" <sara@mail.sooquna.com>`}, got.To)
 	assert.Equal(t, "مرحبا", got.Subject)
 	assert.Equal(t, []smtp2goHeader{{"Reply-To", "help@example.com"}}, got.CustomHeaders)
 
 	status, resp = http.StatusBadRequest, `{"request_id":"r2","data":{"error":"Sender not verified","error_code":"E_ApiResponseCodes.NON_VERIFIED_SENDER"}}`
-	_, err = m.Send(ctx, Message{To: "a@example.com", Subject: "s", Text: "t"})
+	_, err = m.Send(ctx, Message{To: "a@mail.sooquna.com", Subject: "s", Text: "t"})
 	assert.True(t, errors.Is(err, ErrPermanent), "%v", err)
 	assert.Contains(t, err.Error(), "Sender not verified")
 
 	status, resp = http.StatusServiceUnavailable, `{}`
-	_, err = m.Send(ctx, Message{To: "a@example.com", Subject: "s", Text: "t"})
+	_, err = m.Send(ctx, Message{To: "a@mail.sooquna.com", Subject: "s", Text: "t"})
 	assert.Error(t, err)
 	assert.False(t, errors.Is(err, ErrPermanent), "5xx is retried")
 

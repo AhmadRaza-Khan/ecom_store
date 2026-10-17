@@ -208,7 +208,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Customer, PageInfo, err
 			err := r.Scan(&c.StoreID, &c.ID, &c.Email, &c.Phone, &c.FirstName, &c.LastName, &c.Locale, &c.State, &c.Note, &c.TaxExempt,
 				&c.TaxExemptions, &c.EmailMarketingState, &c.EmailOptInLevel, &c.EmailConsentUpdatedAt, &c.SmsMarketingState, &c.SmsOptInLevel,
 				&c.SmsConsentUpdatedAt, &c.OrdersCount, &c.TotalSpent, &c.Currency, &c.FirstOrderAt, &c.LastOrderAt, &c.MergedIntoID, &c.ErasedAt,
-				&c.CreatedAt, &c.UpdatedAt, &c.DeletedAt, &c.Version, &c.SearchText, &key)
+				&c.CreatedAt, &c.UpdatedAt, &c.DeletedAt, &c.Version, &c.SearchText, &c.IsSample, &key)
 			keys = append(keys, key)
 			return c, err
 		})

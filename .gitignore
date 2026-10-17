@@ -17,6 +17,7 @@ dist/
 /ops-api
 /ops-decoy
 /opsctl
+/seed
 /velora-commerce-local-source/
 # Ops desktop app (spec 31): the operator's signed exe and its UI stay off
 # git. The ops backend (cmd/ops-api, internal/ops, deploy/ops) is tracked.

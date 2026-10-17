@@ -11,6 +11,7 @@ import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorS
 import { TagsInput } from "../../components/TagsInput";
 import { useDebounced } from "../products/ProductList";
 import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "./shared";
+import { SampleBadge, useSampleIds } from "../../components/SampleData";
 
 const RichText = lazy(() => import("../../components/RichText"));
 
@@ -23,6 +24,7 @@ const useBlogs = () => {
 export function ArticleList() {
   const { t, relative } = useI18n();
   const { id, handle } = useStore();
+  const sampleIds = useSampleIds("article");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -89,7 +91,7 @@ export function ArticleList() {
                     <tr key={a.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/blog/$articleId", params: { handle, articleId: a.id } })}>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={a.title} checked={sel.has(a.id)} onChange={() => sel.toggle(a.id)} /></td>
                       <td className="py-3">
-                        <div className="flex items-center gap-2"><span className="font-medium">{a.title}</span>
+                        <div className="flex items-center gap-2"><span className="font-medium">{a.title}</span><SampleBadge show={sampleIds.has(a.id)} />
                           {v !== "visible" && <Badge tone={v === "scheduled" ? "info" : "neutral"}>{t(`vis.${v}`)}</Badge>}
                           {a.comments_count > 0 && <span className="flex items-center gap-0.5 text-xs text-stone-500"><MessageSquare className="size-3" />{a.comments_count}</span>}</div>
                       </td>

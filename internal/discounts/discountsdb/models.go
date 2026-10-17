@@ -2396,6 +2396,93 @@ type AnalyticsSetting struct {
 	Version       int32     `json:"version"`
 }
 
+type Announcement struct {
+	ID          uuid.UUID  `json:"id"`
+	Title       string     `json:"title"`
+	Body        string     `json:"body"`
+	LinkUrl     string     `json:"link_url"`
+	LinkLabel   string     `json:"link_label"`
+	Tone        string     `json:"tone"`
+	Placement   string     `json:"placement"`
+	Audience    []byte     `json:"audience"`
+	StartsAt    time.Time  `json:"starts_at"`
+	EndsAt      *time.Time `json:"ends_at"`
+	Dismissible bool       `json:"dismissible"`
+	CreatedBy   string     `json:"created_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	Version     int32      `json:"version"`
+}
+
+type AnnouncementDismissal struct {
+	AnnouncementID uuid.UUID `json:"announcement_id"`
+	UserID         uuid.UUID `json:"user_id"`
+	DismissedAt    time.Time `json:"dismissed_at"`
+}
+
+type ApiRequestLog struct {
+	StoreID    uuid.UUID   `json:"store_id"`
+	CreatedAt  time.Time   `json:"created_at"`
+	ID         uuid.UUID   `json:"id"`
+	AppID      *uuid.UUID  `json:"app_id"`
+	Surface    string      `json:"surface"`
+	ApiVersion string      `json:"api_version"`
+	Method     string      `json:"method"`
+	Path       string      `json:"path"`
+	Status     int32       `json:"status"`
+	LatencyMs  int32       `json:"latency_ms"`
+	Ip         *netip.Addr `json:"ip"`
+}
+
+type ApiToken struct {
+	StoreID    uuid.UUID   `json:"store_id"`
+	ID         uuid.UUID   `json:"id"`
+	AppID      uuid.UUID   `json:"app_id"`
+	Kind       string      `json:"kind"`
+	Prefix     string      `json:"prefix"`
+	TokenHash  []byte      `json:"token_hash"`
+	Last4      string      `json:"last4"`
+	Scopes     []string    `json:"scopes"`
+	CreatedBy  string      `json:"created_by"`
+	CreatedAt  time.Time   `json:"created_at"`
+	LastUsedAt *time.Time  `json:"last_used_at"`
+	LastUsedIp *netip.Addr `json:"last_used_ip"`
+	RevokedAt  *time.Time  `json:"revoked_at"`
+}
+
+type App struct {
+	StoreID         uuid.UUID  `json:"store_id"`
+	ID              uuid.UUID  `json:"id"`
+	Kind            string     `json:"kind"`
+	PartnerAppID    *uuid.UUID `json:"partner_app_id"`
+	Name            string     `json:"name"`
+	DeveloperEmail  *string    `json:"developer_email"`
+	Scopes          []string   `json:"scopes"`
+	ApiVersion      string     `json:"api_version"`
+	ClientID        string     `json:"client_id"`
+	ClientSecretEnc []byte     `json:"client_secret_enc"`
+	Status          string     `json:"status"`
+	InstalledBy     *uuid.UUID `json:"installed_by"`
+	InstalledAt     time.Time  `json:"installed_at"`
+	UninstalledAt   *time.Time `json:"uninstalled_at"`
+	CreatedBy       string     `json:"created_by"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	Version         int32      `json:"version"`
+}
+
+type AppAuthorizationCode struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	CodeHash     []byte     `json:"code_hash"`
+	PartnerAppID uuid.UUID  `json:"partner_app_id"`
+	AppID        uuid.UUID  `json:"app_id"`
+	Scopes       []string   `json:"scopes"`
+	RedirectUri  string     `json:"redirect_uri"`
+	ExpiresAt    time.Time  `json:"expires_at"`
+	UsedAt       *time.Time `json:"used_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+}
+
 type Article struct {
 	StoreID        uuid.UUID  `json:"store_id"`
 	ID             uuid.UUID  `json:"id"`
@@ -2416,6 +2503,7 @@ type Article struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 	Version        int32      `json:"version"`
+	IsSample       bool       `json:"is_sample"`
 }
 
 type Asset struct {
@@ -2474,6 +2562,17 @@ type AuditEvent struct {
 	Metadata          []byte      `json:"metadata"`
 }
 
+type AupEnforcement struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	ID        uuid.UUID  `json:"id"`
+	Action    string     `json:"action"`
+	Template  string     `json:"template"`
+	Notice    string     `json:"notice"`
+	FlagID    *uuid.UUID `json:"flag_id"`
+	OpsUserID uuid.UUID  `json:"ops_user_id"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
 type AuthToken struct {
 	ID        uuid.UUID        `json:"id"`
 	UserID    *uuid.UUID       `json:"user_id"`
@@ -2483,6 +2582,28 @@ type AuthToken struct {
 	ExpiresAt time.Time        `json:"expires_at"`
 	UsedAt    *time.Time       `json:"used_at"`
 	CreatedAt time.Time        `json:"created_at"`
+}
+
+type BillingCredit struct {
+	ID          uuid.UUID  `json:"id"`
+	OrgID       uuid.UUID  `json:"org_id"`
+	StoreID     *uuid.UUID `json:"store_id"`
+	AmountMinor int64      `json:"amount_minor"`
+	UsedMinor   int64      `json:"used_minor"`
+	Currency    string     `json:"currency"`
+	Reason      string     `json:"reason"`
+	ExpiresAt   *time.Time `json:"expires_at"`
+	CreatedBy   string     `json:"created_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+}
+
+type BlocklistEntry struct {
+	ID        uuid.UUID `json:"id"`
+	Kind      string    `json:"kind"`
+	Value     string    `json:"value"`
+	Reason    string    `json:"reason"`
+	CreatedBy string    `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type Blog struct {
@@ -2512,6 +2633,21 @@ type BulkJob struct {
 	CreatedBy  *uuid.UUID    `json:"created_by"`
 	CreatedAt  time.Time     `json:"created_at"`
 	FinishedAt *time.Time    `json:"finished_at"`
+}
+
+type BulkOperation struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	ID          uuid.UUID  `json:"id"`
+	AppID       *uuid.UUID `json:"app_id"`
+	Resource    string     `json:"resource"`
+	Query       []byte     `json:"query"`
+	Status      string     `json:"status"`
+	ObjectCount int32      `json:"object_count"`
+	FileKey     *string    `json:"file_key"`
+	FileSize    *int64     `json:"file_size"`
+	Error       string     `json:"error"`
+	CreatedAt   time.Time  `json:"created_at"`
+	CompletedAt *time.Time `json:"completed_at"`
 }
 
 type Campaign struct {
@@ -2683,6 +2819,7 @@ type Collection struct {
 	CreatedAt      time.Time      `json:"created_at"`
 	UpdatedAt      time.Time      `json:"updated_at"`
 	Version        int32          `json:"version"`
+	IsSample       bool           `json:"is_sample"`
 }
 
 type CollectionProduct struct {
@@ -2776,6 +2913,7 @@ type Customer struct {
 	DeletedAt             *time.Time    `json:"deleted_at"`
 	Version               int32         `json:"version"`
 	SearchText            *string       `json:"search_text"`
+	IsSample              bool          `json:"is_sample"`
 }
 
 type CustomerAddress struct {
@@ -2948,6 +3086,7 @@ type Discount struct {
 	UpdatedAt           time.Time      `json:"updated_at"`
 	Version             int32          `json:"version"`
 	SystemKey           *string        `json:"system_key"`
+	IsSample            bool           `json:"is_sample"`
 }
 
 type DiscountCode struct {
@@ -3126,6 +3265,17 @@ type FactRefund struct {
 	Units    int32       `json:"units"`
 }
 
+type FeatureFlag struct {
+	Key         string    `json:"key"`
+	Description string    `json:"description"`
+	Enabled     bool      `json:"enabled"`
+	Rules       []byte    `json:"rules"`
+	UpdatedBy   string    `json:"updated_by"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	Version     int32     `json:"version"`
+}
+
 type Feed struct {
 	StoreID     uuid.UUID  `json:"store_id"`
 	ID          uuid.UUID  `json:"id"`
@@ -3248,6 +3398,26 @@ type IdempotencyKey struct {
 	ResponseBody []byte    `json:"response_body"`
 	CreatedAt    time.Time `json:"created_at"`
 	ExpiresAt    time.Time `json:"expires_at"`
+}
+
+type ImpersonationSession struct {
+	ID            uuid.UUID  `json:"id"`
+	OpsUserID     uuid.UUID  `json:"ops_user_id"`
+	DeviceID      uuid.UUID  `json:"device_id"`
+	StoreID       uuid.UUID  `json:"store_id"`
+	UserID        uuid.UUID  `json:"user_id"`
+	Reason        string     `json:"reason"`
+	TicketRef     string     `json:"ticket_ref"`
+	RequestedMode string     `json:"requested_mode"`
+	Mode          string     `json:"mode"`
+	Status        string     `json:"status"`
+	ApprovedBy    *uuid.UUID `json:"approved_by"`
+	ApprovedAt    *time.Time `json:"approved_at"`
+	StartedAt     *time.Time `json:"started_at"`
+	ExpiresAt     *time.Time `json:"expires_at"`
+	EndedAt       *time.Time `json:"ended_at"`
+	EndedReason   string     `json:"ended_reason"`
+	CreatedAt     time.Time  `json:"created_at"`
 }
 
 type InventoryAdjustment struct {
@@ -3720,6 +3890,96 @@ type OnlineStorePref struct {
 	VerificationTags  []byte     `json:"verification_tags"`
 }
 
+type OpsAuditEvent struct {
+	Seq        int64      `json:"seq"`
+	ID         uuid.UUID  `json:"id"`
+	OccurredAt time.Time  `json:"occurred_at"`
+	OpsUserID  *uuid.UUID `json:"ops_user_id"`
+	DeviceID   *uuid.UUID `json:"device_id"`
+	SessionID  *uuid.UUID `json:"session_id"`
+	Action     string     `json:"action"`
+	Outcome    string     `json:"outcome"`
+	TargetType string     `json:"target_type"`
+	TargetID   string     `json:"target_id"`
+	Reason     string     `json:"reason"`
+	TicketRef  string     `json:"ticket_ref"`
+	Ip         string     `json:"ip"`
+	Details    []byte     `json:"details"`
+	PrevHash   []byte     `json:"prev_hash"`
+	Hash       []byte     `json:"hash"`
+}
+
+type OpsCannedResponse struct {
+	ID        uuid.UUID  `json:"id"`
+	Title     string     `json:"title"`
+	Category  string     `json:"category"`
+	Body      string     `json:"body"`
+	CreatedBy *uuid.UUID `json:"created_by"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type OpsDevice struct {
+	ID                uuid.UUID  `json:"id"`
+	OpsUserID         uuid.UUID  `json:"ops_user_id"`
+	Name              string     `json:"name"`
+	DeviceFingerprint string     `json:"device_fingerprint"`
+	CsrPem            string     `json:"csr_pem"`
+	ClientCertSerial  *string    `json:"client_cert_serial"`
+	CertNotAfter      *time.Time `json:"cert_not_after"`
+	Os                string     `json:"os"`
+	Status            string     `json:"status"`
+	RequestedAt       time.Time  `json:"requested_at"`
+	EnrolledBy        *uuid.UUID `json:"enrolled_by"`
+	EnrolledAt        *time.Time `json:"enrolled_at"`
+	RevokedBy         *uuid.UUID `json:"revoked_by"`
+	RevokedAt         *time.Time `json:"revoked_at"`
+	LastSeenAt        *time.Time `json:"last_seen_at"`
+	Version           int32      `json:"version"`
+}
+
+type OpsReauthToken struct {
+	TokenHash []byte     `json:"token_hash"`
+	SessionID uuid.UUID  `json:"session_id"`
+	Action    string     `json:"action"`
+	CreatedAt time.Time  `json:"created_at"`
+	ExpiresAt time.Time  `json:"expires_at"`
+	UsedAt    *time.Time `json:"used_at"`
+}
+
+type OpsSession struct {
+	ID         uuid.UUID  `json:"id"`
+	TokenHash  []byte     `json:"token_hash"`
+	OpsUserID  uuid.UUID  `json:"ops_user_id"`
+	DeviceID   uuid.UUID  `json:"device_id"`
+	CreatedAt  time.Time  `json:"created_at"`
+	ExpiresAt  time.Time  `json:"expires_at"`
+	LastSeenAt time.Time  `json:"last_seen_at"`
+	RevokedAt  *time.Time `json:"revoked_at"`
+}
+
+type OpsUser struct {
+	ID             uuid.UUID  `json:"id"`
+	Email          string     `json:"email"`
+	Name           string     `json:"name"`
+	Role           string     `json:"role"`
+	Status         string     `json:"status"`
+	SetupCodeHash  []byte     `json:"setup_code_hash"`
+	SetupExpiresAt *time.Time `json:"setup_expires_at"`
+	CreatedBy      *uuid.UUID `json:"created_by"`
+	CreatedAt      time.Time  `json:"created_at"`
+	LastLoginAt    *time.Time `json:"last_login_at"`
+	Version        int32      `json:"version"`
+}
+
+type OpsWebauthnCredential struct {
+	ID         string     `json:"id"`
+	OpsUserID  uuid.UUID  `json:"ops_user_id"`
+	Name       string     `json:"name"`
+	Credential []byte     `json:"credential"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+}
+
 type Order struct {
 	StoreID              uuid.UUID              `json:"store_id"`
 	ID                   uuid.UUID              `json:"id"`
@@ -3773,6 +4033,7 @@ type Order struct {
 	CodRemindedAt        *time.Time             `json:"cod_reminded_at"`
 	Gift                 bool                   `json:"gift"`
 	GiftMessage          string                 `json:"gift_message"`
+	IsSample             bool                   `json:"is_sample"`
 }
 
 type OrderEvent struct {
@@ -3888,6 +4149,24 @@ type Page struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 	DeletedAt      *time.Time `json:"deleted_at"`
 	Version        int32      `json:"version"`
+	IsSample       bool       `json:"is_sample"`
+}
+
+type PartnerApp struct {
+	ID              uuid.UUID  `json:"id"`
+	OrgID           uuid.UUID  `json:"org_id"`
+	Name            string     `json:"name"`
+	DeveloperEmail  string     `json:"developer_email"`
+	AppUrl          string     `json:"app_url"`
+	ClientID        string     `json:"client_id"`
+	ClientSecretEnc []byte     `json:"client_secret_enc"`
+	RedirectUrls    []string   `json:"redirect_urls"`
+	Scopes          []string   `json:"scopes"`
+	ApiVersion      string     `json:"api_version"`
+	CreatedBy       *uuid.UUID `json:"created_by"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	Version         int32      `json:"version"`
 }
 
 type PartnerEarning struct {
@@ -4007,6 +4286,8 @@ type Plan struct {
 	VisiblePublic bool      `json:"visible_public"`
 	Sort          int32     `json:"sort"`
 	CreatedAt     time.Time `json:"created_at"`
+	Family        string    `json:"family"`
+	PlanVersion   int32     `json:"plan_version"`
 }
 
 type PlatformAuditEvent struct {
@@ -4022,6 +4303,13 @@ type PlatformAuditEvent struct {
 	ResourceID   string      `json:"resource_id"`
 	Metadata     []byte      `json:"metadata"`
 	Security     bool        `json:"security"`
+}
+
+type PlatformSetting struct {
+	Key       string    `json:"key"`
+	Value     []byte    `json:"value"`
+	UpdatedBy string    `json:"updated_by"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Policy struct {
@@ -4069,6 +4357,7 @@ type Product struct {
 	Version        int32          `json:"version"`
 	Rating         pgtype.Numeric `json:"rating"`
 	RatingCount    int32          `json:"rating_count"`
+	IsSample       bool           `json:"is_sample"`
 }
 
 type ProductMedium struct {
@@ -4138,6 +4427,19 @@ type ProductTag struct {
 	StoreID   uuid.UUID `json:"store_id"`
 	ProductID uuid.UUID `json:"product_id"`
 	Tag       string    `json:"tag"`
+}
+
+type PromoCode struct {
+	Code           string     `json:"code"`
+	Description    string     `json:"description"`
+	Rules          []byte     `json:"rules"`
+	MaxRedemptions *int32     `json:"max_redemptions"`
+	Redemptions    int32      `json:"redemptions"`
+	ExpiresAt      *time.Time `json:"expires_at"`
+	Active         bool       `json:"active"`
+	CreatedBy      string     `json:"created_by"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
 type Publication struct {
@@ -4370,6 +4672,31 @@ type SearchTerm struct {
 	Clicks   int32       `json:"clicks"`
 }
 
+type SeedBatch struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	Kind       string     `json:"kind"`
+	Industry   string     `json:"industry"`
+	Status     string     `json:"status"`
+	Counts     []byte     `json:"counts"`
+	Kept       []byte     `json:"kept"`
+	Error      *string    `json:"error"`
+	CreatedBy  *uuid.UUID `json:"created_by"`
+	CreatedAt  time.Time  `json:"created_at"`
+	FinishedAt *time.Time `json:"finished_at"`
+	RemovedAt  *time.Time `json:"removed_at"`
+	Version    int32      `json:"version"`
+}
+
+type SeedRecord struct {
+	StoreID       uuid.UUID `json:"store_id"`
+	BatchID       uuid.UUID `json:"batch_id"`
+	ResourceType  string    `json:"resource_type"`
+	ResourceID    uuid.UUID `json:"resource_id"`
+	VersionAtSeed *int32    `json:"version_at_seed"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
 type Segment struct {
 	StoreID        uuid.UUID  `json:"store_id"`
 	ID             uuid.UUID  `json:"id"`
@@ -4571,6 +4898,20 @@ type StoreCounter struct {
 	Value   int64     `json:"value"`
 }
 
+type StoreDeletion struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	Status      string     `json:"status"`
+	PurgeAfter  time.Time  `json:"purge_after"`
+	ExportKey   string     `json:"export_key"`
+	ExportBytes int64      `json:"export_bytes"`
+	Report      []byte     `json:"report"`
+	Error       string     `json:"error"`
+	RequestedBy *uuid.UUID `json:"requested_by"`
+	ApprovedBy  *uuid.UUID `json:"approved_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+}
+
 type StoreFeature struct {
 	StoreID      uuid.UUID  `json:"store_id"`
 	Key          string     `json:"key"`
@@ -4625,6 +4966,15 @@ type StoreMember struct {
 	Version     int32        `json:"version"`
 }
 
+type StoreNote struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	OpsUserID uuid.UUID `json:"ops_user_id"`
+	Body      string    `json:"body"`
+	Pinned    bool      `json:"pinned"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type StoreProvisioning struct {
 	StoreID    uuid.UUID  `json:"store_id"`
 	Steps      []byte     `json:"steps"`
@@ -4656,6 +5006,8 @@ type StoreSetting struct {
 	UpdatedAt              time.Time `json:"updated_at"`
 	Version                int32     `json:"version"`
 	Localization           []byte    `json:"localization"`
+	SupportAccess          string    `json:"support_access"`
+	SampleInReports        bool      `json:"sample_in_reports"`
 }
 
 type StoreTaxOverride struct {
@@ -4846,6 +5198,19 @@ type Translation struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
+type TrustFlag struct {
+	ID         uuid.UUID  `json:"id"`
+	StoreID    uuid.UUID  `json:"store_id"`
+	Source     string     `json:"source"`
+	Score      int32      `json:"score"`
+	Details    []byte     `json:"details"`
+	Status     string     `json:"status"`
+	ReviewedBy string     `json:"reviewed_by"`
+	ReviewedAt *time.Time `json:"reviewed_at"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
 type Upload struct {
 	StoreID     uuid.UUID    `json:"store_id"`
 	ID          uuid.UUID    `json:"id"`
@@ -4982,6 +5347,49 @@ type Variant struct {
 	CreatedAt        time.Time       `json:"created_at"`
 	UpdatedAt        time.Time       `json:"updated_at"`
 	Version          int32           `json:"version"`
+}
+
+type WebhookDelivery struct {
+	StoreID        uuid.UUID `json:"store_id"`
+	CreatedAt      time.Time `json:"created_at"`
+	ID             uuid.UUID `json:"id"`
+	SubscriptionID uuid.UUID `json:"subscription_id"`
+	WebhookID      uuid.UUID `json:"webhook_id"`
+	EventID        uuid.UUID `json:"event_id"`
+	Topic          string    `json:"topic"`
+	Attempt        int32     `json:"attempt"`
+	StatusCode     *int32    `json:"status_code"`
+	LatencyMs      *int32    `json:"latency_ms"`
+	RequestHeaders []byte    `json:"request_headers"`
+	RequestBody    string    `json:"request_body"`
+	ResponseBody   string    `json:"response_body"`
+	Error          string    `json:"error"`
+	Success        bool      `json:"success"`
+	Manual         bool      `json:"manual"`
+}
+
+type WebhookSigningKey struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	SecretEnc []byte     `json:"secret_enc"`
+	CreatedAt time.Time  `json:"created_at"`
+	RotatedAt *time.Time `json:"rotated_at"`
+}
+
+type WebhookSubscription struct {
+	StoreID             uuid.UUID  `json:"store_id"`
+	ID                  uuid.UUID  `json:"id"`
+	AppID               *uuid.UUID `json:"app_id"`
+	Topic               string     `json:"topic"`
+	Endpoint            string     `json:"endpoint"`
+	ApiVersion          string     `json:"api_version"`
+	Fields              []string   `json:"fields"`
+	MetafieldNamespaces []string   `json:"metafield_namespaces"`
+	Status              string     `json:"status"`
+	FailureSince        *time.Time `json:"failure_since"`
+	DisabledAt          *time.Time `json:"disabled_at"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
+	Version             int32      `json:"version"`
 }
 
 type WhatsappSetting struct {

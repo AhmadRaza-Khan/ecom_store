@@ -49,6 +49,8 @@ type Summary struct {
 	ItemCount         int64        `json:"item_count"`
 	Tags              []string     `json:"tags"`
 	CancelledAt       *time.Time   `json:"cancelled_at"`
+	// Sample: sample data (specs 32), shown with a badge, never emailed.
+	Sample bool `json:"sample"`
 }
 
 type Line struct {
@@ -365,7 +367,7 @@ const summaryCols = `o.id, o.name, o.number, o.processed_at, o.customer_id, coal
 	o.total, o.total_received, o.financial_status::text, o.fulfillment_status::text, o.state::text, o.delivery_method, coalesce(o.shipping_line->>'title', ''),
 	o.payment_method, o.cancelled_at,
 	(SELECT coalesce(sum(l.quantity), 0) FROM order_lines l WHERE l.store_id = o.store_id AND l.order_id = o.id),
-	coalesce((SELECT array_agg(t.tag ORDER BY t.tag) FROM order_tags t WHERE t.store_id = o.store_id AND t.order_id = o.id), '{}')`
+	coalesce((SELECT array_agg(t.tag ORDER BY t.tag) FROM order_tags t WHERE t.store_id = o.store_id AND t.order_id = o.id), '{}'), o.is_sample`
 
 func scanSummary(r pgx.Row, extra ...any) (Summary, *uuid.UUID, error) {
 	var s Summary
@@ -374,7 +376,7 @@ func scanSummary(r pgx.Row, extra ...any) (Summary, *uuid.UUID, error) {
 	dest := make([]any, 0, 20+len(extra))
 	dest = append(dest, &s.ID, &s.Name, &s.Number, &s.ProcessedAt, &cust, &s.Email, &s.Phone, &s.Source, &s.Currency, &total, &received,
 		&s.FinancialStatus, &s.FulfillmentStatus, &s.State, &s.DeliveryMethod, &s.DeliveryTitle, &s.PaymentMethod, &s.CancelledAt,
-		&s.ItemCount, &s.Tags)
+		&s.ItemCount, &s.Tags, &s.Sample)
 	if err := r.Scan(append(dest, extra...)...); err != nil {
 		return s, nil, err
 	}

@@ -95,5 +95,5 @@ func ServiceDeps(svc *app.Services) Deps {
 		Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers,
 		Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards,
 		Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing,
-		Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner}
+		Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample}
 }

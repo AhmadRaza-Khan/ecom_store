@@ -12,6 +12,7 @@ import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { BulkTagsModal, useDebounced } from "../products/ProductList";
 import { CustomerExportDialog, CustomerImportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
+import { SampleBadge, useSampleIds } from "../../components/SampleData";
 
 const sorts = ["-created_at", "created_at", "-updated_at", "name", "-amount_spent", "-orders_count"] as const;
 
@@ -40,6 +41,7 @@ export function SubscriptionBadge({ c }: { c: Customer }) {
 export function CustomerList() {
   const { t, money, num, locale } = useI18n();
   const { id, handle, can } = useStore();
+  const sampleIds = useSampleIds("customer");
   const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { segment?: string };
   const [f, setF] = useState<Filter>({ q: "", tag: "", email_marketing: "", state: "", sort: "-created_at", segment_id: search.segment ?? "" });
@@ -201,6 +203,7 @@ export function CustomerList() {
                           <div className="flex items-center gap-2 truncate font-medium">
                             {c.display_name || t("cust.no_name")}
                             {c.state !== "enabled" && <Badge tone={c.state === "disabled" ? "critical" : "info"}>{t(`cust.state.${c.state}` as Key)}</Badge>}
+                            <SampleBadge show={sampleIds.has(c.id)} />
                           </div>
                           <div className="truncate text-xs text-stone-500" dir="ltr">{c.email ?? c.phone}</div>
                         </div>

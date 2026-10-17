@@ -23,6 +23,9 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 		if e.Resource.Type != "order" {
 			return nil
 		}
+		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
+			return err // sample data has no outside effects (specs 32)
+		}
 		id, perr := uuid.Parse(e.Resource.ID)
 		if perr != nil {
 			return nil //nolint:nilerr // not an order id: nothing to invoice

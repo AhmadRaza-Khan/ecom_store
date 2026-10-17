@@ -10,6 +10,7 @@ import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState,
 import { useDebounced } from "./ProductList";
 import { CategoryPicker } from "./CategoryPicker";
 import type { Key } from "../../locales/en";
+import { SampleBadge, useSampleIds } from "../../components/SampleData";
 
 const RichText = lazy(() => import("../../components/RichText"));
 
@@ -24,6 +25,7 @@ const sortOrders = ["manual", "best_selling", "title_asc", "title_desc", "price_
 export function CollectionList() {
   const { t } = useI18n();
   const { id, handle, can } = useStore();
+  const sampleIds = useSampleIds("collection");
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const q = useDebounced(search);
@@ -49,7 +51,7 @@ export function CollectionList() {
                   <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-stone-50"
                     onClick={() => navigate({ to: "/store/$handle/collections/$collectionId", params: { handle, collectionId: c.id } })}>
                     <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{c.title}</div>
+                      <div className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{c.title}</span><SampleBadge show={sampleIds.has(c.id)} /></div>
                       <div className="text-xs text-stone-500">{c.kind === "smart" ? `${t("collections.smart")} · ${c.rules.length} ${t("collections.col.conditions")}` : t("collections.manual")}</div>
                     </div>
                     <span className="text-sm text-stone-600">{c.products_count} {t("collections.col.products")}</span>

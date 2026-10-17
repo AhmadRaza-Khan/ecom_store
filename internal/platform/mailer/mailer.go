@@ -16,6 +16,7 @@ import (
 	"net/smtp"
 	"net/textproto"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/sooquna/sooquna/internal/platform/crypto"
@@ -207,4 +208,27 @@ type Recorder struct {
 func (r *Recorder) Send(_ context.Context, m Message) (string, error) {
 	r.Sent = append(r.Sent, m)
 	return fmt.Sprintf("rec-%d", len(r.Sent)), nil
+}
+
+// Reserved reports whether an address is on a domain reserved for examples
+// and testing (RFC 2606 / RFC 6761): example.com/.net/.org and the .test,
+// .example, .invalid and .localhost TLDs. Sample customers and seeded dev
+// users live there; a real provider must never be asked to deliver to them.
+func Reserved(addr string) bool {
+	at := strings.LastIndexByte(addr, '@')
+	if at < 0 {
+		return false
+	}
+	d := strings.TrimSuffix(strings.ToLower(addr[at+1:]), ".")
+	for _, r := range []string{"example.com", "example.net", "example.org"} {
+		if d == r || strings.HasSuffix(d, "."+r) {
+			return true
+		}
+	}
+	for _, tld := range []string{".test", ".example", ".invalid", ".localhost"} {
+		if strings.HasSuffix(d, tld) || d == strings.TrimPrefix(tld, ".") {
+			return true
+		}
+	}
+	return false
 }

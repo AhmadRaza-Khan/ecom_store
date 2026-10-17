@@ -99,6 +99,7 @@ export function OrderDetail() {
       </span>}>
       <p className="-mt-3 text-sm text-stone-600">{date(o.processed_at, { dateStyle: "long", timeStyle: "short" })} · {t(`ord.source.${o.source}` as Key)}</p>
       {cancelled && <Banner tone="warning">{t("ord.cancelled_banner", { reason: t(`ord.reason.${o.cancel_reason || "other"}` as Key) })}</Banner>}
+      {o.sample && <Banner tone="info">{t("sample.order_banner")}</Banner>}
       <CODBanner o={o} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">

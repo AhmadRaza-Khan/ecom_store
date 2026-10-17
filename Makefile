@@ -67,6 +67,10 @@ psql: ## psql into the local database as sooquna_owner
 migrate: .env ## Apply migrations
 	go run ./cmd/migrate up
 
+.PHONY: seed
+seed: .env ## Seed dev stores with sample data (ARGS="--stores 4 --industry mixed"; refuses production)
+	go run ./cmd/seed $(ARGS)
+
 .PHONY: migrate-status
 migrate-status: .env ## Show migration status
 	go run ./cmd/migrate status
@@ -116,7 +120,7 @@ LDFLAGS := -s -w -X github.com/sooquna/sooquna/internal/platform/buildinfo.Versi
 BINS    := api storefront worker migrate sooqunactl
 
 STATIC_BINS := api migrate sooqunactl ops-api ops-decoy opsctl
-VIPS_BINS   := storefront worker
+VIPS_BINS   := storefront worker seed
 
 .PHONY: build
 build: ## Build all binaries into ./bin (storefront/worker need libvips-dev)

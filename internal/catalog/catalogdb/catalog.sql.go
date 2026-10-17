@@ -238,7 +238,7 @@ func (q *Queries) DefinitionFor(ctx context.Context, arg DefinitionForParams) (M
 }
 
 const deleteCollection = `-- name: DeleteCollection :one
-DELETE FROM collections WHERE id = $1 RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version
+DELETE FROM collections WHERE id = $1 RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample
 `
 
 func (q *Queries) DeleteCollection(ctx context.Context, id uuid.UUID) (Collection, error) {
@@ -263,6 +263,7 @@ func (q *Queries) DeleteCollection(ctx context.Context, id uuid.UUID) (Collectio
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -515,7 +516,7 @@ func (q *Queries) FirstMediaOfProducts(ctx context.Context, ids []uuid.UUID) ([]
 }
 
 const getCollection = `-- name: GetCollection :one
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version FROM collections WHERE id = $1
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections WHERE id = $1
 `
 
 func (q *Queries) GetCollection(ctx context.Context, id uuid.UUID) (Collection, error) {
@@ -540,12 +541,13 @@ func (q *Queries) GetCollection(ctx context.Context, id uuid.UUID) (Collection, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.IsSample,
 	)
 	return i, err
 }
 
 const getCollectionForUpdate = `-- name: GetCollectionForUpdate :one
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version FROM collections WHERE id = $1 FOR UPDATE
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetCollectionForUpdate(ctx context.Context, id uuid.UUID) (Collection, error) {
@@ -570,6 +572,7 @@ func (q *Queries) GetCollectionForUpdate(ctx context.Context, id uuid.UUID) (Col
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -671,7 +674,7 @@ func (q *Queries) GetMetaobjectDefinitionByType(ctx context.Context, type_ strin
 }
 
 const getProduct = `-- name: GetProduct :one
-SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count FROM products WHERE id = $1 AND deleted_at IS NULL
+SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample FROM products WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -700,12 +703,13 @@ func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error)
 		&i.Version,
 		&i.Rating,
 		&i.RatingCount,
+		&i.IsSample,
 	)
 	return i, err
 }
 
 const getProductByHandle = `-- name: GetProductByHandle :one
-SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count FROM products WHERE handle = $1 AND deleted_at IS NULL
+SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample FROM products WHERE handle = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetProductByHandle(ctx context.Context, handle string) (Product, error) {
@@ -734,12 +738,13 @@ func (q *Queries) GetProductByHandle(ctx context.Context, handle string) (Produc
 		&i.Version,
 		&i.Rating,
 		&i.RatingCount,
+		&i.IsSample,
 	)
 	return i, err
 }
 
 const getProductForUpdate = `-- name: GetProductForUpdate :one
-SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count FROM products WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample FROM products WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetProductForUpdate(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -768,6 +773,7 @@ func (q *Queries) GetProductForUpdate(ctx context.Context, id uuid.UUID) (Produc
 		&i.Version,
 		&i.Rating,
 		&i.RatingCount,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -851,7 +857,7 @@ const insertCollection = `-- name: InsertCollection :one
 INSERT INTO collections (store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive,
   template_suffix, seo_title, seo_description, published_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version
+RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample
 `
 
 type InsertCollectionParams struct {
@@ -909,6 +915,7 @@ func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -1114,7 +1121,7 @@ const insertProduct = `-- name: InsertProduct :one
 INSERT INTO products (store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix,
   seo_title, seo_description, published_at, publish_at, gift_card, options)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count
+RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample
 `
 
 type InsertProductParams struct {
@@ -1180,6 +1187,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (P
 		&i.Version,
 		&i.Rating,
 		&i.RatingCount,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -1317,7 +1325,7 @@ func (q *Queries) InsertVariant(ctx context.Context, arg InsertVariantParams) (V
 }
 
 const listCollections = `-- name: ListCollections :many
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version FROM collections
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections
 WHERE ($1::text IS NULL OR lower(title) LIKE '%' || lower($1) || '%')
   AND ($2::collection_kind IS NULL OR kind = $2)
   AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3, $4::uuid))
@@ -1367,6 +1375,7 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Version,
+			&i.IsSample,
 		); err != nil {
 			return nil, err
 		}
@@ -1992,7 +2001,7 @@ func (q *Queries) SetVariantInventoryItem(ctx context.Context, arg SetVariantInv
 }
 
 const smartCollections = `-- name: SmartCollections :many
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version FROM collections WHERE kind = 'smart' ORDER BY id
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections WHERE kind = 'smart' ORDER BY id
 `
 
 func (q *Queries) SmartCollections(ctx context.Context) ([]Collection, error) {
@@ -2023,6 +2032,7 @@ func (q *Queries) SmartCollections(ctx context.Context) ([]Collection, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Version,
+			&i.IsSample,
 		); err != nil {
 			return nil, err
 		}
@@ -2038,7 +2048,7 @@ const softDeleteProduct = `-- name: SoftDeleteProduct :one
 UPDATE products SET deleted_at = now(), status = 'archived', handle = handle || '-deleted-' || substr(md5(id::text), 1, 8),
   version = version + 1
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count
+RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample
 `
 
 // The handle is freed (renamed) so a new product can take it.
@@ -2068,6 +2078,7 @@ func (q *Queries) SoftDeleteProduct(ctx context.Context, id uuid.UUID) (Product,
 		&i.Version,
 		&i.Rating,
 		&i.RatingCount,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -2233,7 +2244,7 @@ const updateCollection = `-- name: UpdateCollection :one
 UPDATE collections SET title = $2, handle = $3, body_html = $4, image_asset_id = $5, sort_order = $6, rules = $7,
   disjunctive = $8, template_suffix = $9, seo_title = $10, seo_description = $11, published_at = $12, version = version + 1
 WHERE id = $1 AND version = $13
-RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version
+RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample
 `
 
 type UpdateCollectionParams struct {
@@ -2288,6 +2299,7 @@ func (q *Queries) UpdateCollection(ctx context.Context, arg UpdateCollectionPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.IsSample,
 	)
 	return i, err
 }
@@ -2429,7 +2441,7 @@ UPDATE products SET title = $2, handle = $3, body_html = $4, status = $5, produc
   category_id = $8, template_suffix = $9, seo_title = $10, seo_description = $11, published_at = $12, publish_at = $13,
   gift_card = $14, options = $15, version = version + 1
 WHERE id = $1 AND version = $16 AND deleted_at IS NULL
-RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count
+RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample
 `
 
 type UpdateProductParams struct {
@@ -2494,6 +2506,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.Version,
 		&i.Rating,
 		&i.RatingCount,
+		&i.IsSample,
 	)
 	return i, err
 }

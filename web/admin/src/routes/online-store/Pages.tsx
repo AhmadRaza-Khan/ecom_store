@@ -9,6 +9,7 @@ import { visibilityOf, type ContentPage } from "../../lib/content";
 import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Page, SaveBar, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import { useDebounced } from "../products/ProductList";
 import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "../content/shared";
+import { SampleBadge, useSampleIds } from "../../components/SampleData";
 
 const RichText = lazy(() => import("../../components/RichText"));
 
@@ -16,6 +17,7 @@ const RichText = lazy(() => import("../../components/RichText"));
 export function PageList() {
   const { t, relative } = useI18n();
   const { id, handle } = useStore();
+  const sampleIds = useSampleIds("page");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -70,7 +72,7 @@ export function PageList() {
                     <tr key={p.id} className="cursor-pointer hover:bg-stone-50" onClick={() => navigate({ to: "/store/$handle/storefront/pages/$pageId", params: { handle, pageId: p.id } })}>
                       <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={p.title} checked={sel.has(p.id)} onChange={() => sel.toggle(p.id)} /></td>
                       <td className="py-3">
-                        <div className="flex items-center gap-2"><span className="font-medium">{p.title}</span>
+                        <div className="flex items-center gap-2"><span className="font-medium">{p.title}</span><SampleBadge show={sampleIds.has(p.id)} />
                           {v !== "visible" && <Badge tone={v === "scheduled" ? "info" : "neutral"}>{t(`vis.${v}`)}</Badge>}</div>
                         <div className="text-xs text-stone-500" dir="ltr">/pages/{p.handle}</div>
                       </td>

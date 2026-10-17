@@ -217,7 +217,7 @@ func (s *Service) Create(ctx context.Context, user identity.User, in CreateInput
 	}
 
 	params, _ := json.Marshal(map[string]any{"theme_key": in.ThemeKey, "color": in.Color, "logo_asset_id": in.LogoAssetID,
-		"seed_demo": in.SeedDemo, "plan": in.Plan, "development": in.Development})
+		"seed_demo": in.SeedDemo, "industry": in.Industry, "plan": in.Plan, "development": in.Development})
 	brand, _ := json.Marshal(map[string]any{"primary_color": cmpOr(in.Color, "#1c1917"), "logo_asset_id": in.LogoAssetID})
 	storeID := ids.New()
 	// The address comes from the name when that's valid and free

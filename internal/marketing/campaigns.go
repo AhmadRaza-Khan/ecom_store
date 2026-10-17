@@ -414,7 +414,8 @@ func (s *Service) CancelCampaign(ctx context.Context, id uuid.UUID) (Campaign, e
 // audienceWhere selects subscribed customers with an email, in the
 // segment, leaving out recent buyers.
 func (s *Service) audienceWhere(ctx context.Context, tx db.TenantTx, segmentID *uuid.UUID, excludeDays int) (string, []any, error) {
-	where := `c.deleted_at IS NULL AND c.erased_at IS NULL AND c.merged_into_id IS NULL AND c.email IS NOT NULL AND c.email_marketing_state = 'subscribed'`
+	where := `c.deleted_at IS NULL AND c.erased_at IS NULL AND c.merged_into_id IS NULL AND NOT c.is_sample AND c.email IS NOT NULL
+		AND c.email_marketing_state = 'subscribed'`
 	var args []any
 	if segmentID != nil {
 		members, err := s.customers.SegmentMemberIDs(ctx, tx, *segmentID)

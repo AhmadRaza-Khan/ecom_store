@@ -2,6 +2,7 @@ package analytics
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -42,9 +43,17 @@ func (s *Service) SyncOrder(ctx context.Context, tx db.TenantTx, orderID uuid.UU
 	if tz == "" {
 		tz = "UTC"
 	}
-	var exists bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1)`, orderID).Scan(&exists); err != nil || !exists {
+	var exists, hidden bool
+	if err := tx.QueryRow(ctx, `SELECT true, o.is_sample AND NOT coalesce((SELECT sample_in_reports FROM store_settings), false)
+		FROM orders o WHERE o.id = $1`, orderID).Scan(&exists, &hidden); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
+	}
+	if !exists {
+		return dropOrderFacts(ctx, tx, orderID) // deleted (sample data removal)
+	}
+	// Sample orders stay out of reports unless the store shows them (specs 32).
+	if hidden {
+		return dropOrderFacts(ctx, tx, orderID)
 	}
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO fact_orders (store_id, order_id, processed_at, day, name, source, customer_id, first_order, currency, gross, discounts, returns, net,
@@ -60,7 +69,7 @@ func (s *Service) SyncOrder(ctx context.Context, tx db.TenantTx, orderID uuid.UU
 		  (SELECT min(f.created_at) FROM fulfillments f WHERE f.order_id = o.id AND f.status = 'success'),
 		  (SELECT max(f.updated_at) FROM fulfillments f WHERE f.order_id = o.id AND f.status = 'success' AND f.shipment_status = 'delivered'),
 		  o.cancelled_at IS NOT NULL, coalesce(o.shipping_address->>'country_code', o.billing_address->>'country_code', ''),
-		  coalesce(o.shipping_address->>'city', ''), a.id, coalesce(a.channel, CASE o.source WHEN 'web' THEN 'direct' ELSE o.source END),
+		  coalesce(o.shipping_address->>'city', ''), a.id, coalesce(a.channel, CASE WHEN o.source IN ('web', 'sample') THEN 'direct' ELSE o.source END),
 		  coalesce(a.utm_source, ''), coalesce(a.utm_medium, ''), coalesce(a.utm_campaign, ''), o.discount_codes,
 		  coalesce((SELECT e.author_name FROM order_events e WHERE e.order_id = o.id AND e.kind = 'placed' AND e.author_type = 'user' LIMIT 1), ''),
 		  coalesce((SELECT sh.carrier FROM shipments sh WHERE sh.order_id = o.id ORDER BY sh.created_at LIMIT 1), ''), now()
@@ -126,6 +135,56 @@ func (s *Service) SyncOrder(ctx context.Context, tx db.TenantTx, orderID uuid.UU
 			return err
 		}
 		if err := rollupProductSales(ctx, tx, d); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// dropOrderFacts removes an order's facts and rebuilds the days they counted in.
+func dropOrderFacts(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) error {
+	rows, err := tx.Query(ctx, `SELECT day FROM fact_orders WHERE order_id = $1 UNION SELECT day FROM fact_refunds WHERE order_id = $1`, orderID)
+	if err != nil {
+		return err
+	}
+	days, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	if err != nil || len(days) == 0 {
+		return err
+	}
+	for _, q := range []string{`DELETE FROM fact_order_lines WHERE order_id = $1`, `DELETE FROM fact_refunds WHERE order_id = $1`,
+		`DELETE FROM fact_orders WHERE order_id = $1`} {
+		if _, err := tx.Exec(ctx, q, orderID); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(ctx, `UPDATE analytics_sessions SET converted = false, order_id = NULL WHERE order_id = $1`, orderID); err != nil {
+		return err
+	}
+	for _, d := range days {
+		if err := rollupSales(ctx, tx, d); err != nil {
+			return err
+		}
+		if err := rollupProductSales(ctx, tx, d); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// SyncSampleOrders re-applies the "show sample data in reports" choice to
+// every sample order (after the setting changes, or sample orders were
+// backdated).
+func (s *Service) SyncSampleOrders(ctx context.Context, tx db.TenantTx) error {
+	rows, err := tx.Query(ctx, `SELECT id FROM orders WHERE is_sample ORDER BY processed_at`)
+	if err != nil {
+		return err
+	}
+	list, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	for _, id := range list {
+		if err := s.SyncOrder(ctx, tx, id); err != nil {
 			return err
 		}
 	}

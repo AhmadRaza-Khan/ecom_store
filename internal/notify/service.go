@@ -30,6 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/mailer"
+	"github.com/sooquna/sooquna/internal/platform/sample"
 )
 
 //go:embed locales/*.json
@@ -136,6 +137,10 @@ func (SendArgs) InsertOpts() river.InsertOpts {
 // Send logs and queues an email inside tx. It is idempotent per
 // (event, type, recipient) and respects the store's per-type switch.
 func (s *Service) Send(ctx context.Context, tx db.TenantTx, e Email) error {
+	// Nothing is ever sent about sample data (specs 32), whoever acts on it.
+	if isSample, err := sample.Of(ctx, tx, e.RelatedType, e.RelatedID); err != nil || isSample {
+		return err
+	}
 	if err := s.queueWhatsApp(ctx, tx, e); err != nil {
 		return err
 	}
@@ -242,6 +247,9 @@ type AdminNotification struct {
 
 // Notify adds an in-app notification in tx and pushes it to open admins.
 func (s *Service) Notify(ctx context.Context, tx db.TenantTx, n AdminNotification) error {
+	if sample.Is(ctx) {
+		return nil // seeding sample orders doesn't page the staff
+	}
 	return s.addAdmin(ctx, tx, n)
 }
 

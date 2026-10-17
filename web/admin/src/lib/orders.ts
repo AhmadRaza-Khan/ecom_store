@@ -7,7 +7,7 @@ export type OrderSummary = {
   source: "web" | "draft" | "api" | "pos"; currency: string; total: string; total_outstanding: string;
   financial_status: FinancialStatus; fulfillment_status: FulfillmentStatus; state: "open" | "archived" | "cancelled";
   delivery_method: "shipping" | "local_delivery" | "pickup" | "none"; delivery_title: string; payment_method: string;
-  item_count: number; tags: string[]; cancelled_at: string | null;
+  item_count: number; tags: string[]; cancelled_at: string | null; sample?: boolean;
 };
 
 export type FinancialStatus = "pending" | "authorized" | "partially_paid" | "paid" | "partially_refunded" | "refunded" | "voided";

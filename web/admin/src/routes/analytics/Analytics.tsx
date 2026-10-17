@@ -11,6 +11,7 @@ import { useStoreEvents } from "../../lib/realtime";
 import { Badge, Banner, Button, Card, ErrorState, Field, Input, Modal, Page, Select, Skeleton, cx, useToast } from "../../components/ui";
 import { BarList, Funnel, LineChart } from "../../components/charts";
 import type { Key } from "../../locales/en";
+import { SampleReportsNotice } from "../../components/SampleData";
 
 type Metric = { value: number; compare: number | null; change: number | null };
 type Row = { key: string; label?: string; count: number; value: number };
@@ -122,6 +123,7 @@ export function AnalyticsDashboard() {
       <Link to="/store/$handle/analytics/reports" params={{ handle }}><Button>{t("an.reports")}</Button></Link>
     </div>}>
       <RangePicker value={range} onChange={setRange} />
+      <SampleReportsNotice />
       {q.isError ? <ErrorState error={q.error} retry={() => q.refetch()} /> : !d ? <Card><Skeleton lines={8} /></Card> : <>
         <p className="-mt-2 text-xs text-ink-muted">{t("an.compared", { from: i.date(d.compare.from), to: i.date(d.compare.to) })}</p>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -238,6 +240,7 @@ export function ReportView() {
       <Button onClick={() => void exportAs("csv")}><Download className="size-4" />CSV</Button>
       <Button onClick={() => void exportAs("xlsx")}><Download className="size-4" />Excel</Button>
     </div>}>
+      <SampleReportsNotice />
       <div className="flex flex-wrap items-center gap-2">
         <RangePicker value={range} onChange={setRange} />
         {res?.report.group_by && (

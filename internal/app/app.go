@@ -6,6 +6,7 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
@@ -43,6 +44,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/sample"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
@@ -129,6 +131,7 @@ type Services struct {
 	Domains       *domains.Service
 	Search        *search.Service
 	Localize      *localize.Service
+	Sample        *sample.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -236,6 +239,17 @@ func Build(c Config, d Deps) *Services {
 	loc := localize.NewService(d.Tenant, d.Platform, d.Cache, d.Resolver, bill, mt, d.Log)
 	loc.RegisterSeeder(content.SeedTranslations)
 	st.RegisterStep(loc.ProvisioningStep())
-	return &Services{Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+	smp := sample.NewService(d.Tenant, d.Platform, d.Cache, d.Jobs, d.Resolver, sample.Deps{Catalog: cat, Inventory: inv, Customers: cust,
+		Discounts: disc, Content: cont, Media: ms, Orders: ord, Localize: loc, Shipping: sh, Analytics: an}, d.Log)
+	st.RegisterStep(smp.ProvisioningStep()) // last: it needs the location, menus and languages
+	// "Remove sample data" leads the guide while sample data is there; the
+	// item is done once it's gone.
+	st.RegisterGuideItem(store.GuideItem{Key: "remove_sample_data", Path: "",
+		Shows: smp.HasSampleData,
+		Check: func(ctx context.Context, id uuid.UUID) (bool, error) {
+			has, err := smp.HasSampleData(ctx, id)
+			return !has, err
+		}}, true)
+	return &Services{Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

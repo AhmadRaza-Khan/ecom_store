@@ -300,12 +300,12 @@ func (s *Service) ProductFacets(ctx context.Context) (Facets, error) {
 }
 
 // HasProducts is the setup guide's "add your first product" check (06).
+// HasProducts: the setup guide's "Add your first product" (sample products
+// don't count, specs 32).
 func (s *Service) HasProducts(ctx context.Context, storeID uuid.UUID) (bool, error) {
-	var n int64
+	var has bool
 	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
-		var err error
-		n, err = catalogdb.New(tx).CountProducts(ctx)
-		return err
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM products WHERE deleted_at IS NULL AND NOT is_sample)`).Scan(&has)
 	})
-	return n > 0, err
+	return has, err
 }

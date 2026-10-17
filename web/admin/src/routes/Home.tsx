@@ -6,6 +6,8 @@ import { meQuery, useStore, useStoreQuery } from "../lib/store";
 import { Badge, Button, Card, cx, Page, Skeleton } from "../components/ui";
 import type { Key } from "../locales/en";
 import { NewsCard } from "../components/PlatformBanners";
+import { ExploreCard, RemoveDialog, SampleBanner, useSampleData } from "../components/SampleData";
+import { useState } from "react";
 
 type Guide = { dismissed: boolean; completed: number; total: number; items: { key: string; path: string; status: "done" | "todo" | "coming_soon" }[] };
 
@@ -22,10 +24,14 @@ export function Home() {
   const s = summary.data!;
   const g = guide.data;
   const canEdit = s.me.permissions.includes("settings.general");
+  const sample = useSampleData();
+  const [removing, setRemoving] = useState(false);
 
   return (
     <Page title={t("home.greeting", { name: me.data?.name?.split(" ")[0] ?? "" })}>
       <NewsCard />
+      <SampleBanner />
+      <ExploreCard />
       {guide.isPending ? <Card><Skeleton /></Card> : g && !g.dismissed && g.completed < g.total ? (
         <Card title={t("home.guide")} actions={canEdit && <Button variant="plain" onClick={() => dismiss.mutate(true)}>{t("home.guide_dismiss")}</Button>}>
           <p className="mb-2 text-sm text-stone-600">{t("home.guide_progress", { done: g.completed, total: g.total })}</p>
@@ -39,7 +45,9 @@ export function Home() {
                   i.status === "done" ? "border-emerald-600 bg-emerald-600 text-white" : "border-dashed border-stone-400")}>{i.status === "done" && "✓"}</span>
                 <span className={cx("flex-1 text-sm", i.status === "done" && "text-stone-500 line-through")}>{t(`home.guide.${i.key}` as Key)}</span>
                 {i.status === "coming_soon" ? <Badge>{t("common.coming_soon")}</Badge> : i.status === "todo" && (
-                  <Link to={`/store/$handle${i.path}`} params={{ handle }}><Button>{t("common.continue")}</Button></Link>
+                  i.key === "remove_sample_data"
+                    ? canEdit && sample.data?.present && <Button onClick={() => setRemoving(true)}>{t("sample.remove")}</Button>
+                    : <Link to={`/store/$handle${i.path}`} params={{ handle }}><Button>{t("common.continue")}</Button></Link>
                 )}
               </li>
             ))}
@@ -56,6 +64,7 @@ export function Home() {
         </Card>
         <Card title={t("nav.analytics")}><p className="text-sm text-stone-600">{t("home.kpis_soon")}</p></Card>
       </div>
+      {removing && sample.data && <RemoveDialog status={sample.data} onClose={() => setRemoving(false)} />}
     </Page>
   );
 }

@@ -327,6 +327,9 @@ func (s *Service) SubscribeConversions(bus *outbox.Bus) {
 		if err != nil {
 			return nil //nolint:nilerr // not an order id: nothing to send
 		}
+		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
+			return err // sample data has no outside effects (specs 32)
+		}
 		rows, err := tx.Query(ctx, `SELECT provider FROM customer_event_integrations WHERE enabled AND credentials IS NOT NULL`)
 		if err != nil {
 			return err

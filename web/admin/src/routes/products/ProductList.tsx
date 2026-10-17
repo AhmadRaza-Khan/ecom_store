@@ -10,6 +10,7 @@ import { TagsInput } from "../../components/TagsInput";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { ImportDialog, ExportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
+import { SampleBadge, useSampleIds } from "../../components/SampleData";
 
 const tabs = ["", "active", "draft", "archived"] as const;
 // the product index sorts.
@@ -38,6 +39,7 @@ function query(f: ListFilter, after = "") {
 export function ProductList() {
   const { t, num, locale } = useI18n();
   const { id, handle, can } = useStore();
+  const sampleIds = useSampleIds("product");
   const navigate = useNavigate();
   const qc = useQueryClient();
   const toast = useToast();
@@ -215,7 +217,7 @@ export function ProductList() {
                           {p.image && <img src={p.image} alt={p.image_alt ?? ""} className="size-full object-cover" loading="lazy" />}
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate font-medium">{p.title}</div>
+                          <div className="flex min-w-0 items-center gap-2"><span className="truncate font-medium">{p.title}</span><SampleBadge show={sampleIds.has(p.id)} /></div>
                           <div className="flex flex-wrap items-center gap-1 text-xs md:hidden"><Badge tone={statusTone(p.status)}>{t(`status.${p.status}` as Key)}</Badge>{inventory(p)}</div>
                         </div>
                       </div>

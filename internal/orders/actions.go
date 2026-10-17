@@ -80,8 +80,9 @@ func (s *Service) MarkAsPaid(ctx context.Context, id uuid.UUID) (Order, error) {
 			ORDER BY created_at DESC LIMIT 1`, id).Scan(&parent)
 		txnID := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, parent_id, kind, status, provider, method, amount,
-			currency, actor, idempotency_key) VALUES ($1, $2, $3, $4, 'sale', 'success', 'manual', $5, $6, $7, $8, $9)`,
-			tx.StoreID(), txnID, id, parent, method, due, o.Currency, actorName(ctx), "mark_paid:"+id.String()+":"+itoa(o.received)); err != nil {
+			currency, actor, idempotency_key, test) VALUES ($1, $2, $3, $4, 'sale', 'success', $10, $5, $6, $7, $8, $9, $11)`,
+			tx.StoreID(), txnID, id, parent, method, due, o.Currency, actorName(ctx), "mark_paid:"+id.String()+":"+itoa(o.received),
+			manualProvider(o.Summary), o.Sample); err != nil {
 			return err
 		}
 		if err := s.emitData(ctx, tx, "order_transaction.created", id, map[string]any{"transaction_id": txnID}); err != nil {

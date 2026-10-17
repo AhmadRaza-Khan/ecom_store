@@ -207,16 +207,28 @@ func (s *Service) httpSetupCode(_ http.ResponseWriter, r *http.Request, _ Operat
 	if err != nil {
 		return nil, err
 	}
-	code, hash := newSetupCode()
-	tag, err := s.d.Platform.Exec(r.Context(), `UPDATE ops_users SET setup_code_hash = $2, setup_expires_at = now() + interval '24 hours'
-		WHERE id = $1 AND status <> 'disabled'`, id, hash)
+	code, err := IssueSetupCode(r.Context(), s.d.Platform, id)
 	if err != nil {
 		return nil, err
 	}
-	if tag.RowsAffected() == 0 {
-		return nil, errs.NotFound("not_found", "Operator not found.")
-	}
 	return map[string]any{"setup_code": code, "setup_code_expires_in": 86400}, nil
+}
+
+// IssueSetupCode replaces an operator's setup code (another security key, or
+// a lost one); opsctl uses it when no superadmin can sign in.
+func IssueSetupCode(ctx context.Context, q interface {
+	Exec(context.Context, string, ...any) (pgconn.CommandTag, error)
+}, userID uuid.UUID) (string, error) {
+	code, hash := newSetupCode()
+	tag, err := q.Exec(ctx, `UPDATE ops_users SET setup_code_hash = $2, setup_expires_at = now() + interval '24 hours'
+		WHERE id = $1 AND status <> 'disabled'`, userID, hash)
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() == 0 {
+		return "", errs.NotFound("not_found", "Operator not found.")
+	}
+	return code, nil
 }
 
 // ---------- devices ----------

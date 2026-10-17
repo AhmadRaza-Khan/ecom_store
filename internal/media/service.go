@@ -3,6 +3,7 @@
 package media
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -269,6 +270,75 @@ func (s *Service) CompleteUpload(ctx context.Context, uploadID uuid.UUID) (Asset
 			Metadata: map[string]any{"filename": out.Filename, "content_type": sniffed, "size": up.SizeBytes, "purpose": p.Key}})
 	})
 	if err != nil {
+		return Asset{}, err
+	}
+	return s.view(out), nil
+}
+
+// ImportBytes stores a file the platform supplies (sample data images,
+// specs 32) as a new asset, under the same checks as an upload: allowed
+// type for the purpose (by content), size and storage quota. Processing
+// (sanitizing, renditions) runs in the background as for uploads.
+func (s *Service) ImportBytes(ctx context.Context, purpose, filename string, data []byte) (Asset, error) {
+	p, ok := Purposes[purpose]
+	if !ok {
+		return Asset{}, errs.Invalid("invalid_purpose", "Unknown upload purpose.")
+	}
+	if err := authz.Require(ctx, p.Permission); err != nil {
+		return Asset{}, err
+	}
+	sniffed := Sniff(data[:min(len(data), sniffBytes)])
+	kind := KindOf(sniffed)
+	if sniffed == "" || !p.Types[sniffed] || !p.Kinds[kind] {
+		return Asset{}, errs.Invalid("type_not_allowed", "This file type is not allowed here.")
+	}
+	size := int64(len(data))
+	if size == 0 || size > p.MaxBytes[kind] {
+		return Asset{}, errs.Invalid("file_too_large", fmt.Sprintf("Files of this type can be at most %d MB.", p.MaxBytes[kind]/mb))
+	}
+	storeID, err := storeOf(ctx)
+	if err != nil {
+		return Asset{}, err
+	}
+	limit, err := s.quota(ctx, storeID)
+	if err != nil {
+		return Asset{}, errs.Internal(err)
+	}
+	key := storage.StoreKey(storeID, "uploads", ids.New().String())
+	if err := s.store.Put(ctx, false, key, bytes.NewReader(data), size, storage.PutOptions{ContentType: sniffed}); err != nil {
+		return Asset{}, err
+	}
+	var by *uuid.UUID
+	if e, ok := authz.FromContext(ctx); ok && e.UserID != uuid.Nil {
+		by = &e.UserID
+	}
+	var out mediadb.Asset
+	err = s.inStore(ctx, func(tx db.TenantTx, q *mediadb.Queries) error {
+		used, err := q.GetUsage(ctx, storeID)
+		if err != nil {
+			return err
+		}
+		if used+size > limit {
+			return errs.Forbidden("storage_quota_exceeded", "Storage limit reached. Delete files or upgrade your plan.")
+		}
+		out, err = q.InsertAsset(ctx, mediadb.InsertAssetParams{
+			StoreID: tx.StoreID(), ID: ids.New(), Kind: kind, Purpose: p.Key, Filename: cleanFilename(filename),
+			ContentType: sniffed, SizeBytes: size, Public: p.Public, StagingKey: &key, Status: mediadb.AssetStatusProcessing, CreatedBy: by,
+		})
+		if err != nil {
+			return err
+		}
+		if err := q.AddUsage(ctx, mediadb.AddUsageParams{StoreID: tx.StoreID(), Delta: size}); err != nil {
+			return err
+		}
+		if _, err := jobs.InsertForStore(ctx, s.jobs, tx, ProcessArgs{Store: jobs.Store{ID: tx.StoreID()}, AssetID: out.ID}, nil); err != nil {
+			return err
+		}
+		return audit.Write(ctx, tx, audit.Entry{Action: "asset.created", ResourceType: "asset", ResourceID: out.ID.String(),
+			Metadata: map[string]any{"filename": out.Filename, "content_type": sniffed, "size": size, "purpose": p.Key}})
+	})
+	if err != nil {
+		_ = s.store.Delete(ctx, false, key)
 		return Asset{}, err
 	}
 	return s.view(out), nil

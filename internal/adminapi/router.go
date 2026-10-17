@@ -37,6 +37,7 @@ import (
 	"github.com/sooquna/sooquna/internal/payments"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/sample"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/shipping"
@@ -79,6 +80,7 @@ type Deps struct {
 	GiftCards    *giftcards.Service
 	Apps         *apps.Service
 	Controls     *controls.Service
+	Sample       *sample.Service
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -186,6 +188,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Apps != nil {
 		d.Apps.StoreRoutes(store)
+	}
+	if d.Sample != nil {
+		d.Sample.StoreRoutes(store)
 	}
 	if d.Controls != nil {
 		d.Controls.StoreRoutes(store)

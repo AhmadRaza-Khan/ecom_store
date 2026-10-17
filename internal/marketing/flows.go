@@ -550,7 +550,7 @@ func (s *Service) dailyTriggers(ctx context.Context, tx db.TenantTx) error {
 			// crossed the threshold in the last week: one run per last order
 			q = `INSERT INTO marketing_flow_runs (store_id, id, flow_id, customer_id, trigger_ref, context)
 				SELECT c.store_id, gen_random_uuid(), $1, c.id, 'win_back:' || to_char(c.last_order_at, 'YYYY-MM-DD'), jsonb_build_object('started_at', now())
-				FROM customers c WHERE c.deleted_at IS NULL AND c.orders_count > 0 AND c.email IS NOT NULL
+				FROM customers c WHERE c.deleted_at IS NULL AND NOT c.is_sample AND c.orders_count > 0 AND c.email IS NOT NULL
 				  AND c.last_order_at < now() - make_interval(days => $2) AND c.last_order_at > now() - make_interval(days => $2 + 7)
 				ON CONFLICT DO NOTHING`
 			args = []any{f.id, f.t.Days}
@@ -559,7 +559,7 @@ func (s *Service) dailyTriggers(ctx context.Context, tx db.TenantTx) error {
 				SELECT c.store_id, gen_random_uuid(), $1, c.id, 'birthday:' || to_char(now() AT TIME ZONE $2, 'YYYY'), jsonb_build_object('started_at', now())
 				FROM customers c JOIN metafields m ON m.store_id = c.store_id AND m.owner_type = 'customer' AND m.owner_id = c.id
 				  AND m.namespace = 'facts' AND m.key = 'birth_date'
-				WHERE c.deleted_at IS NULL AND c.email IS NOT NULL AND jsonb_typeof(m.value) = 'string'
+				WHERE c.deleted_at IS NULL AND NOT c.is_sample AND c.email IS NOT NULL AND jsonb_typeof(m.value) = 'string'
 				  AND (m.value #>> '{}') ~ '^\d{4}-\d{2}-\d{2}'
 				  AND substr(m.value #>> '{}', 6, 5) = to_char(now() AT TIME ZONE $2, 'MM-DD')
 				ON CONFLICT DO NOTHING`
@@ -663,7 +663,7 @@ func (s *Service) advance(ctx context.Context, tx db.TenantTx, f Flow, r run) er
 		Spent                             int64
 	}
 	err := tx.QueryRow(ctx, `SELECT coalesce(email::text, ''), first_name, locale, email_marketing_state, orders_count, total_spent
-		FROM customers WHERE id = $1 AND deleted_at IS NULL AND erased_at IS NULL`, r.CustomerID).
+		FROM customers WHERE id = $1 AND deleted_at IS NULL AND erased_at IS NULL AND NOT is_sample`, r.CustomerID).
 		Scan(&cu.Email, &cu.FirstName, &cu.Locale, &cu.Consent, &cu.Orders, &cu.Spent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		_, err = tx.Exec(ctx, `UPDATE marketing_flow_runs SET status = 'stopped', error = 'customer deleted' WHERE id = $1`, r.ID)

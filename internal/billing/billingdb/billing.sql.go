@@ -73,7 +73,7 @@ func (q *Queries) CountActiveTrialsOfOrg(ctx context.Context, orgID *uuid.UUID) 
 }
 
 const getPlan = `-- name: GetPlan :one
-SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at FROM plans WHERE id = $1
+SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at, family, plan_version FROM plans WHERE id = $1
 `
 
 func (q *Queries) GetPlan(ctx context.Context, id uuid.UUID) (Plan, error) {
@@ -92,13 +92,15 @@ func (q *Queries) GetPlan(ctx context.Context, id uuid.UUID) (Plan, error) {
 		&i.VisiblePublic,
 		&i.Sort,
 		&i.CreatedAt,
+		&i.Family,
+		&i.PlanVersion,
 	)
 	return i, err
 }
 
 const getPlanByKey = `-- name: GetPlanByKey :one
 
-SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at FROM plans WHERE key = $1
+SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at, family, plan_version FROM plans WHERE key = $1
 `
 
 // Platform billing (sooquna_platform pool).
@@ -118,6 +120,8 @@ func (q *Queries) GetPlanByKey(ctx context.Context, key string) (Plan, error) {
 		&i.VisiblePublic,
 		&i.Sort,
 		&i.CreatedAt,
+		&i.Family,
+		&i.PlanVersion,
 	)
 	return i, err
 }
@@ -196,7 +200,7 @@ func (q *Queries) InsertSubscription(ctx context.Context, arg InsertSubscription
 }
 
 const listPublicPlans = `-- name: ListPublicPlans :many
-SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at FROM plans WHERE active AND visible_public ORDER BY sort
+SELECT id, key, name, interval, price_minor, currency, features, limits, active, visible_public, sort, created_at, family, plan_version FROM plans WHERE active AND visible_public ORDER BY sort
 `
 
 func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
@@ -221,6 +225,8 @@ func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
 			&i.VisiblePublic,
 			&i.Sort,
 			&i.CreatedAt,
+			&i.Family,
+			&i.PlanVersion,
 		); err != nil {
 			return nil, err
 		}

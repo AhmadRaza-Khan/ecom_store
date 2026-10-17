@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Shirt, ShoppingBasket, Smartphone, Sparkles } from "lucide-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { api, storePath } from "../lib/api";
@@ -12,6 +13,7 @@ type Created = { store_id: string; handle: string };
 type Provisioning = { finished: boolean; steps: { name: string; state: "pending" | "done" | "failed" }[] };
 
 const colors = ["#1c1917", "#9f1239", "#0f766e", "#1d4ed8", "#a16207", "#6d28d9"];
+const industryIcons = { fashion: Shirt, electronics: Smartphone, grocery: ShoppingBasket, beauty: Sparkles } as const;
 
 export function CreateStore() {
   const { t, locale } = useI18n();
@@ -22,6 +24,8 @@ export function CreateStore() {
   const [currency, setCurrency] = useState("QAR");
   const [locales, setLocales] = useState<string[]>(["en", "ar"]);
   const [color, setColor] = useState(colors[0]);
+  const [industry, setIndustry] = useState("fashion");
+  const [seedDemo, setSeedDemo] = useState(true);
   const [created, setCreated] = useState<Created | null>(null);
 
   const pickCountry = (code: string) => {
@@ -33,7 +37,7 @@ export function CreateStore() {
   const create = useMutation({
     mutationFn: () => api<Created>(org ? `/admin/v1/partners/${org}/development-stores` : "/admin/v1/stores", {
       // The address comes from the name when it's free, else a random one (server side).
-      body: { name, country, currency, locales, color },
+      body: { name, country, currency, locales, color, industry, seed_demo: seedDemo },
     }),
     onSuccess: setCreated,
   });
@@ -87,14 +91,37 @@ export function CreateStore() {
               </>
             )}
             {step === 3 && (
-              <Field label={t("create.look")} hint={t("create.look_hint")}>
-                <div className="flex flex-wrap gap-3 pt-1">
-                  {colors.map((c) => (
-                    <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)}
-                      className={cx("size-10 rounded-full ring-offset-2", color === c && "ring-2 ring-brand")} style={{ background: c }} />
-                  ))}
-                </div>
-              </Field>
+              <>
+                <Field label={t("sample.industry")}>
+                  <div role="radiogroup" aria-label={t("sample.industry")} className="grid grid-cols-2 gap-2 pt-1">
+                    {(["fashion", "electronics", "grocery", "beauty"] as const).map((k) => {
+                      const Icon = industryIcons[k];
+                      return (
+                        <button key={k} type="button" role="radio" aria-checked={industry === k} onClick={() => setIndustry(k)}
+                          className={cx("flex items-center gap-2 rounded-xl px-3 py-2.5 text-start text-sm ring-1 transition",
+                            industry === k ? "bg-brand-tint font-medium ring-brand" : "ring-line hover:bg-muted")}>
+                          <Icon className="size-4 shrink-0 text-ink-muted" />{t(`sample.industry.${k}`)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </Field>
+                <label className="flex items-start gap-3 rounded-xl bg-muted p-3 text-sm">
+                  <input type="checkbox" className="mt-0.5" checked={seedDemo} onChange={(e) => setSeedDemo(e.target.checked)} />
+                  <span>
+                    <span className="block font-medium">{t("sample.wizard_title")}</span>
+                    <span className="block text-[13px] text-ink-muted">{t("sample.wizard_hint")}</span>
+                  </span>
+                </label>
+                <Field label={t("create.look")} hint={t("create.look_hint")}>
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    {colors.map((c) => (
+                      <button type="button" key={c} aria-label={c} aria-pressed={color === c} onClick={() => setColor(c)}
+                        className={cx("size-10 rounded-full ring-offset-2", color === c && "ring-2 ring-brand")} style={{ background: c }} />
+                    ))}
+                  </div>
+                </Field>
+              </>
             )}
           </div>
         </Card>
@@ -124,7 +151,8 @@ function ProvisioningScreen({ created, name }: { created: Created; name: string 
     }
   }, [done, navigate, created.handle]);
 
-  const label = (n: string) => (["domain", "subscription", "activate"].includes(n) ? t(`create.step.${n}` as "create.step.domain") : t("create.step.other"));
+  const label = (n: string) => (["domain", "subscription", "activate"].includes(n) ? t(`create.step.${n}` as "create.step.domain")
+    : n === "sample_data" ? t("sample.wizard_title") : t("create.step.other"));
   return (
     <div className="min-h-full">
       <TopBar />

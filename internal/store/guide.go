@@ -22,6 +22,9 @@ type GuideItem struct {
 	Key   string
 	Path  string // admin route, relative to /store/{handle}
 	Check func(ctx context.Context, storeID uuid.UUID) (bool, error)
+	// Shows reports whether the item applies to this store now (nil:
+	// always); hidden items don't count towards the total.
+	Shows func(ctx context.Context, storeID uuid.UUID) (bool, error)
 }
 
 // LaunchCheck is a blocking precondition for removing the store password.
@@ -67,6 +70,15 @@ func (s *Service) RegisterGuideCheck(key string, check func(ctx context.Context,
 			s.guide[i].Check = check
 		}
 	}
+}
+
+// RegisterGuideItem adds an item a module owns; first puts it at the top.
+func (s *Service) RegisterGuideItem(item GuideItem, first bool) {
+	if first {
+		s.guide = append([]GuideItem{item}, s.guide...)
+		return
+	}
+	s.guide = append(s.guide, item)
 }
 
 // RegisterLaunchCheck attaches a launch precondition (payments, shipping, ...).
@@ -118,8 +130,16 @@ func (s *Service) SetupGuide(ctx context.Context) (GuideView, error) {
 	if err != nil {
 		return GuideView{}, wrap(err)
 	}
-	out := GuideView{Dismissed: set.SetupGuideDismissed, Total: len(s.guide)}
+	out := GuideView{Dismissed: set.SetupGuideDismissed}
 	for _, item := range s.guide {
+		if item.Shows != nil {
+			if shows, err := item.Shows(ctx, id); err != nil {
+				return GuideView{}, wrap(err)
+			} else if !shows {
+				continue
+			}
+		}
+		out.Total++
 		v := GuideItemView{Key: item.Key, Path: item.Path, Status: "coming_soon"}
 		if item.Check != nil {
 			ok, err := item.Check(ctx, id)

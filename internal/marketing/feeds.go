@@ -287,7 +287,7 @@ func (s *Service) feedItems(ctx context.Context, tx db.TenantTx, f Feed) ([]Feed
 		  AND tr_title.resource_id = p.id::text AND tr_title.locale = $2 AND tr_title.key = 'title'
 		LEFT JOIN translations tr_body ON $1 AND tr_body.store_id = p.store_id AND tr_body.resource_type = 'product'
 		  AND tr_body.resource_id = p.id::text AND tr_body.locale = $2 AND tr_body.key = 'body_html'
-		WHERE p.deleted_at IS NULL AND p.status = 'active' AND NOT p.gift_card AND EXISTS (SELECT 1 FROM publications pub
+		WHERE p.deleted_at IS NULL AND p.status = 'active' AND NOT p.gift_card AND NOT p.is_sample AND EXISTS (SELECT 1 FROM publications pub
 		  WHERE pub.store_id = p.store_id AND pub.resource_type = 'product' AND pub.resource_id = p.id AND pub.channel = 'online_store')
 		ORDER BY p.created_at`, translate, f.Locale)
 	if err != nil {

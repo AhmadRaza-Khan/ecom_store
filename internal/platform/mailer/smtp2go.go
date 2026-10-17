@@ -62,6 +62,10 @@ func (s *SMTP2GO) Send(ctx context.Context, m Message) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%w: recipient: %w", ErrPermanent, err)
 	}
+	if Reserved(to.Address) {
+		// Sample data, seeded dev users and tests: never leaves the building.
+		return "", fmt.Errorf("%w: %s is a reserved address (RFC 2606), not sent", ErrPermanent, to.Address)
+	}
 	sender := s.from
 	if m.FromName != "" {
 		sender = &mail.Address{Name: m.FromName, Address: s.from.Address}
