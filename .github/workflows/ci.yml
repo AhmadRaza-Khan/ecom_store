@@ -39,6 +39,9 @@ jobs:
 
   # The public website (module 04): types, copy rules and claims, build
   # (development prices), internal links. Deploys: .github/workflows/marketing.yml.
+  # The build also generates the theme docs' reference from internal/theme/spec;
+  # the Go test job checks that spec against the renderer (TestLiquidSpec*,
+  # TestSpecExamples) and runs the docs' custom page tutorial.
   marketing:
     runs-on: ubuntu-latest
     defaults:
@@ -51,6 +54,11 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run check:dist
+      # The API reference's code samples send exactly their examples' requests
+      # (languages missing on the runner are skipped and reported).
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - run: pip install requests && node scripts/check-api-snippets.mjs
 
   test:
     runs-on: ubuntu-latest

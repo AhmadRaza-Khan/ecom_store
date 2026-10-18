@@ -38,7 +38,8 @@ const list = (...xs) => xs.flat().filter(Boolean).join(" ");
 
 const csp = [
   "default-src 'self'",
-  `script-src ${list("'self'", [...hashes].sort(), turnstile, cf[0], ga[0])}`,
+  // 'wasm-unsafe-eval': the docs search (Pagefind) runs WebAssembly.
+  `script-src ${list("'self'", "'wasm-unsafe-eval'", [...hashes].sort(), turnstile, cf[0], ga[0])}`,
   // Style attributes (chart bars, swatches) and Astro's small inlined styles.
   "style-src 'self' 'unsafe-inline'",
   `img-src ${list("'self'", "data:", ga.length ? ["https://*.google-analytics.com", "https://*.googletagmanager.com"] : [])}`,

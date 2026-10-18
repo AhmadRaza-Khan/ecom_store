@@ -1005,7 +1005,8 @@ func (r *Renderer) httpContact(w http.ResponseWriter, req *http.Request) {
 		http.Redirect(w, req, back+q, http.StatusSeeOther) //nolint:gosec // same-host path only
 		return
 	}
-	if typ != "customer" || r.customers == nil {
+	// Newsletter sign-ups: {% form 'customer' %} (Shopify's) or {% form 'newsletter' %}.
+	if (typ != "customer" && typ != "newsletter") || r.customers == nil {
 		http.Redirect(w, req, back, http.StatusSeeOther) //nolint:gosec // same-host path only
 		return
 	}
@@ -1021,9 +1022,9 @@ func (r *Renderer) httpContact(w http.ResponseWriter, req *http.Request) {
 	err := r.tdb.WithStore(ctx, sc.ID, func(tx db.TenantTx) error {
 		return r.customers.NewsletterSignup(ctx, tx, req.PostForm.Get("contact[email]"), tags)
 	})
-	q := "?form_type=customer&contact_posted=true"
+	q := "?form_type=" + typ + "&contact_posted=true"
 	if err != nil {
-		q = "?form_type=customer&contact_error=email"
+		q = "?form_type=" + typ + "&contact_error=email"
 	}
 	http.Redirect(w, req, back+q, http.StatusSeeOther) //nolint:gosec // same-host path only
 }

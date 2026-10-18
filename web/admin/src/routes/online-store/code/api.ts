@@ -11,7 +11,7 @@ export type Reference = { path?: string; line?: number; page?: string; text: str
 export type Snapshot = { id: string; name: string; automatic: boolean; files: number; author: string; created_at: string };
 export type Editor = { user_id: string; name: string; file: string; at: string };
 export type Theme = { id: string; name: string; role: "main" | "unpublished" | "development"; version: number };
-export type SpecItem = { name: string; summary: string; syntax?: string };
+export type SpecItem = { name: string; summary: string; syntax?: string; deprecated?: string };
 export type LiquidSpec = { tags: SpecItem[]; filters: SpecItem[]; objects: { name: string; summary: string; properties?: SpecItem[] }[] };
 
 // Conflict: someone saved the file after it was opened here.

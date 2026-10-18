@@ -70,6 +70,7 @@ const ar: Dict = {
     about: "من نحن",
     contact: "تواصل معنا",
     help: "المساعدة",
+    docs: "وثائق المطوّرين",
     partners: "برنامج الشركاء",
     status: "حالة الخدمة",
     rights: "© {year} سوقنا",

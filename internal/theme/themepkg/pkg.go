@@ -165,6 +165,17 @@ var settingTypes = map[string]bool{
 	"header": true, "paragraph": true,
 }
 
+// SettingTypes lists the input setting types schemas can use (the docs
+// reference must cover each, internal/render TestLiquidSpecCoversSettings).
+func SettingTypes() []string {
+	out := make([]string, 0, len(settingTypes))
+	for t := range settingTypes {
+		out = append(out, t)
+	}
+	sort.Strings(out)
+	return out
+}
+
 var idRe = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 
 // Problem is one theme-check finding (file + line).

@@ -20,6 +20,7 @@ import (
 	"github.com/sooquna/sooquna/internal/couriers"
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/docsfeedback"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/engage"
 	"github.com/sooquna/sooquna/internal/features"
@@ -58,6 +59,8 @@ const (
 
 type Deps struct {
 	Leads *leads.Service // the marketing site's contact form (04); nil: not mounted
+	// DocsFeedback counts "Was this page helpful?" on sooquna.com/docs (33); nil: not mounted
+	DocsFeedback *docsfeedback.Service
 	// Authenticate validates the bearer token and puts the oauth.Principal in
 	// the context (oauth.Verifier.Authenticate in production).
 	Authenticate func(scopes ...string) func(http.Handler) http.Handler
@@ -108,6 +111,10 @@ func NewRouter(d Deps) chi.Router {
 		if d.Leads != nil {
 			public.Post("/leads", authz.Decl{Public: true, NoAudit: true,
 				Why: "marketing contact form: emails sales, changes no account or store"}, d.Leads.Handler)
+		}
+		if d.DocsFeedback != nil {
+			public.Post("/docs-feedback", authz.Decl{Public: true, NoAudit: true,
+				Why: "docs page votes: anonymous counters, changes no account or store"}, d.DocsFeedback.Handler)
 		}
 	})
 	if d.Apps != nil {

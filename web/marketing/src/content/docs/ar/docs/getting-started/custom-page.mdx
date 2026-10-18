@@ -1,0 +1,92 @@
+---
+title: أنشئ صفحة مخصصة
+description: ابنِ صفحة هبوط لعروض رمضان لها رابطها الخاص، واربطها بصفحة في المتجر، وأضفها إلى القائمة.
+translated: 2026-10-18
+---
+
+{/* NEEDS NATIVE REVIEW: translated from docs/getting-started/custom-page.mdx */}
+
+import { Steps } from "@astrojs/starlight/components";
+
+**الهدف:** صفحة هبوط «عروض رمضان» على الرابط `/custom/ramadan-offers`، ثم التصميم نفسه على صفحة في المتجر يحرّرها التاجر ويترجمها.
+
+**ما تحتاجه:** متجر فيه بعض المنتجات، والثيم المنشور (أو نسخة منه) مفتوحاً في محرر الشيفرة.
+
+الصفحات المخصصة ملفات Liquid في المجلد `custom_pages/` من الثيم. كل ملف صفحة قائمة بذاتها تُرسم داخل تخطيط الثيم، ويستطيع التاجر اختياره تصميماً لأي صفحة في **واجهة المتجر › الصفحات**. اقرأ [الصفحات المخصصة](/ar/docs/architecture/custom-pages) لمعرفة كل ما تستطيع فعله.
+
+<Steps>
+
+1. **أضف الملف.** في شجرة الملفات، افتح إجراءات المجلد `custom_pages` واختر **إضافة ملف**، واكتب `ramadan-offers` ثم اختر **إنشاء الملف**.
+
+2. **استبدل المحتوى المبدئي بهذه الصفحة.**
+
+   ```liquid title="custom_pages/ramadan-offers.liquid"
+   <section class="page-width ramadan-offers">
+     <h1>{{ custom_page.title }}</h1>
+     {%- if custom_page.settings.intro != blank -%}
+       <div class="rte">{{ custom_page.settings.intro }}</div>
+     {%- endif -%}
+     {%- if page -%}
+       <div class="rte">{{ page.content }}</div>
+     {%- endif -%}
+
+     <ul class="ramadan-offers__grid" role="list">
+       {%- for product in collections.all.products limit: custom_page.settings.limit -%}
+         <li>
+           <a href="{{ product.url }}">
+             {%- if product.featured_image -%}
+               {{ product.featured_image | image_url: width: 600 | image_tag: sizes: '(min-width: 750px) 25vw, 50vw' }}
+             {%- endif -%}
+             <span class="ramadan-offers__title">{{ product.title }}</span>
+           </a>
+           <span class="ramadan-offers__price">{{ product.price | money }}</span>
+         </li>
+       {%- endfor -%}
+     </ul>
+   </section>
+
+   {% stylesheet %}
+     .ramadan-offers__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; padding: 0; list-style: none; }
+     .ramadan-offers__grid img { width: 100%; height: auto; border-radius: 8px; }
+     .ramadan-offers__title { display: block; margin-block-start: .5rem; }
+   {% endstylesheet %}
+
+   {% schema %}
+   {
+     "name": "Ramadan offers",
+     "layout": "theme",
+     "seo": { "title": "Ramadan offers", "description": "Our picks for Ramadan, delivered before Iftar." },
+     "settings": [
+       { "type": "richtext", "id": "intro", "label": "Introduction", "default": "<p>Our picks for Ramadan, delivered before Iftar.</p>" },
+       { "type": "range", "id": "limit", "label": "Products", "min": 2, "max": 12, "step": 1, "default": 8 }
+     ]
+   }
+   {% endschema %}
+   ```
+
+   - الكائن [`custom_page`](/ar/docs/liquid/objects/custom_page) فيه عنوان الصفحة والإعدادات المعرّفة في مخططها.
+   - المتغيّر `page` لا يُعيَّن إلا حين تستخدم صفحةٌ من صفحات المتجر هذا الملف (الخطوة 5)، فيظهر نصها هناك.
+   - `"layout": "theme"` يرسم الصفحة داخل `layout/theme.liquid` مع الرأس والتذييل. استخدم `"none"` لصفحة بلا تخطيط.
+   - `seo` يحدّد عنوان `/custom/ramadan-offers` ووصفها.
+
+3. **احفظ** بالضغط على <kbd>Ctrl</kbd> + <kbd>S</kbd>.
+
+4. **افتح الصفحة.** زُر `https://<your-store>/custom/ramadan-offers` أو اختر **معاينة** في المحرر. سترى العنوان «Ramadan offers» والمقدمة وحتى ثمانية منتجات بأسعارها. وتُضاف الصفحة أيضاً إلى خريطة الموقع.
+
+5. **اربطها بصفحة في المتجر.** من لوحة الإدارة افتح **واجهة المتجر › الصفحات** واختر **إضافة صفحة**. اكتب العنوان *رمضان* ونصاً مثل *نشحن صناديق الإفطار يومياً حتى آخر ليلة من رمضان.* ومن **قالب السمة** اختر **صفحة مخصصة: ramadan-offers**، واجعل الصفحة ظاهرة واحفظها.
+
+   زُر رابط الصفحة. يظهر التصميم نفسه، وعنوان الصفحة في الأعلى ونصها تحت المقدمة. صفحة المتجر تمنح التاجر عنواناً ورابطاً قابلين للترجمة، وحقول تحسين محركات البحث، وتواريخ الظهور، بينما يبقى التصميم في الثيم.
+
+6. **أضفها إلى القائمة.** في **واجهة المتجر › قوائم التنقل** افتح القائمة الرئيسية وأضف رابطاً. في منتقي الروابط يعرض قسم **الصفحات المخصصة** كل ملفات `custom_pages/`؛ اختر **Ramadan offers**. يُحفظ الرابط بالاسم، فيبقى صحيحاً إن انتقل المتجر إلى نطاق آخر أو لغة أخرى.
+
+</Steps>
+
+## النتيجة
+
+- `/custom/ramadan-offers`: صفحة الهبوط بالقيم الافتراضية لإعداداتها.
+- صفحة المتجر: التصميم نفسه بعنوان التاجر ونصه، في كل لغة منشورة.
+
+## الخطوات التالية
+
+- أضف قسماً إلى الصفحة: الوسم `{% section 'newsletter' %}` يعرض ملف قسم في مكانه.
+- اقرأ [الصفحات المخصصة](/ar/docs/architecture/custom-pages) لمعرفة التوجيه والروابط وما يحدث عند إعادة تسمية الملف أو حذفه.

@@ -1,0 +1,116 @@
+---
+// Starlight's footer, plus "Was this page helpful?" (specs 33 §1): one
+// anonymous yes/no per page and browser, counted by the API
+// (POST /public/v1/docs-feedback, internal/docsfeedback).
+import Default from "@astrojs/starlight/components/Footer.astro";
+import { API_URL } from "../../lib/env";
+
+const route = Astro.locals.starlightRoute;
+const ar = route.locale === "ar";
+const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/docs";
+const t = ar
+  ? { q: "هل كانت هذه الصفحة مفيدة؟", yes: "نعم", no: "لا", thanks: "شكراً على ملاحظتك.", failed: "تعذّر الإرسال. حاول لاحقاً." }
+  : { q: "Was this page helpful?", yes: "Yes", no: "No", thanks: "Thanks for the feedback.", failed: "Couldn't send. Try again later." };
+---
+
+<section class="sq-feedback" data-pagefind-ignore data-api={API_URL} data-path={path} data-locale={ar ? "ar" : "en"} data-thanks={t.thanks} data-failed={t.failed}>
+  <p class="sq-q" id="sq-feedback-q">{t.q}</p>
+  <div class="sq-actions" role="group" aria-labelledby="sq-feedback-q">
+    <button type="button" data-helpful="true">{t.yes}</button>
+    <button type="button" data-helpful="false">{t.no}</button>
+  </div>
+  <p class="sq-status" role="status" aria-live="polite"></p>
+</section>
+<Default />
+
+<script>
+  const box = document.querySelector<HTMLElement>(".sq-feedback");
+  if (box) {
+    const d = box.dataset;
+    const [api, path, locale, thanks, failed] = [d.api ?? "", d.path ?? "", d.locale ?? "en", d.thanks ?? "", d.failed ?? ""];
+    const key = `sooquna.docs.feedback:${path}`;
+    const status = box.querySelector<HTMLElement>(".sq-status")!;
+    const done = (msg: string) => {
+      box.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      status.textContent = msg;
+    };
+    let voted = false;
+    try {
+      voted = localStorage.getItem(key) !== null;
+    } catch {}
+    if (voted) done(thanks);
+    box.querySelectorAll<HTMLButtonElement>("button[data-helpful]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const helpful = b.dataset.helpful === "true";
+        b.setAttribute("aria-pressed", "true");
+        try {
+          const r = await fetch(`${api}/public/v1/docs-feedback`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path, locale, helpful }),
+          });
+          if (!r.ok && r.status !== 429) throw new Error(String(r.status));
+          try {
+            localStorage.setItem(key, helpful ? "1" : "0");
+          } catch {}
+          done(thanks);
+        } catch {
+          b.removeAttribute("aria-pressed");
+          status.textContent = failed;
+        }
+      }),
+    );
+  }
+</script>
+
+<style>
+  .sq-feedback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    margin-block-start: 3rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 12px;
+    background: var(--sl-color-bg-nav);
+  }
+  .sq-q {
+    margin: 0;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+  .sq-actions {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .sq-actions button {
+    min-width: 4.5rem;
+    min-height: 2.5rem;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 8px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-white);
+    font: inherit;
+    cursor: pointer;
+  }
+  .sq-actions button:hover:not(:disabled),
+  .sq-actions button[aria-pressed="true"] {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-text-accent);
+  }
+  .sq-actions button:disabled {
+    cursor: default;
+    opacity: 0.7;
+  }
+  .sq-status {
+    margin: 0;
+    flex-basis: 100%;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .sq-status:empty {
+    display: none;
+  }
+</style>

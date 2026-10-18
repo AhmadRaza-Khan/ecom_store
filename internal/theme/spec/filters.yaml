@@ -1,0 +1,1087 @@
+# Liquid filters (specs 18, 33). Every filter the renderer registers must be
+# listed (internal/render TestLiquidSpecCoversFilters). Examples render with
+# sample data; outputs are in testdata/examples.golden.json.
+# Categories: string, math, array, html, url, media, money, date, color,
+# font, localization, format, hash.
+
+# ---------- string ----------
+- name: append
+  category: string
+  summary: Adds a string to the end.
+  syntax: "string | append: string"
+  returns: string
+  params: [{ name: string, type: string, description: Text to add., required: true }]
+  examples: [{ liquid: "{{ 'linen-abaya' | append: '.jpg' }}" }]
+  related: [prepend]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: prepend
+  category: string
+  summary: Adds a string to the start.
+  syntax: "string | prepend: string"
+  returns: string
+  params: [{ name: string, type: string, description: Text to add., required: true }]
+  examples: [{ liquid: "{{ 'abayas' | prepend: '/collections/' }}" }]
+  related: [append]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: capitalize
+  category: string
+  summary: Upper-cases the first character, lower-cases the rest.
+  syntax: "string | capitalize"
+  returns: string
+  examples: [{ liquid: "{{ 'eID collection' | capitalize }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: downcase
+  category: string
+  summary: Lower-cases a string.
+  syntax: "string | downcase"
+  returns: string
+  examples: [{ liquid: "{{ 'Royal OUD' | downcase }}" }]
+  related: [upcase]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: upcase
+  category: string
+  summary: Upper-cases a string.
+  syntax: "string | upcase"
+  returns: string
+  examples: [{ liquid: "{{ 'new in' | upcase }}" }]
+  related: [downcase]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: remove
+  category: string
+  summary: Removes every occurrence of a string.
+  syntax: "string | remove: string"
+  returns: string
+  examples: [{ liquid: "{{ 'Sale! Sale! Sale!' | remove: 'Sale! ' }}" }]
+  related: [remove_first, remove_last, replace]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: remove_first
+  category: string
+  summary: Removes the first occurrence of a string.
+  syntax: "string | remove_first: string"
+  returns: string
+  examples: [{ liquid: "{{ 'a-b-c' | remove_first: '-' }}" }]
+  related: [remove]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: remove_last
+  category: string
+  summary: Removes the last occurrence of a string.
+  syntax: "string | remove_last: string"
+  returns: string
+  examples: [{ liquid: "{{ 'a-b-c' | remove_last: '-' }}" }]
+  related: [remove]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: replace
+  category: string
+  summary: Replaces every occurrence of a string.
+  syntax: "string | replace: find, replace_with"
+  returns: string
+  params:
+    - { name: find, type: string, description: Text to look for., required: true }
+    - { name: replace_with, type: string, description: Replacement., required: true }
+  examples: [{ liquid: "{{ 'Free delivery in Doha' | replace: 'Doha', 'Qatar' }}" }]
+  related: [replace_first, replace_last, remove]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: replace_first
+  category: string
+  summary: Replaces the first occurrence of a string.
+  syntax: "string | replace_first: find, replace_with"
+  returns: string
+  examples: [{ liquid: "{{ '1-2-3' | replace_first: '-', '/' }}" }]
+  related: [replace]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: replace_last
+  category: string
+  summary: Replaces the last occurrence of a string.
+  syntax: "string | replace_last: find, replace_with"
+  returns: string
+  examples: [{ liquid: "{{ '1-2-3' | replace_last: '-', '/' }}" }]
+  related: [replace]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: slice
+  category: string
+  summary: Part of a string or array, from an index and a length.
+  description: Negative indexes count from the end. The length defaults to 1.
+  syntax: "string | slice: start, length"
+  returns: string or array
+  params:
+    - { name: start, type: number, description: First index (0-based; negative from the end)., required: true }
+    - { name: length, type: number, description: How many characters or items (default 1). }
+  examples: [{ liquid: "{{ 'Sooquna' | slice: 0, 4 }} {{ 'Sooquna' | slice: -3, 3 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: split
+  category: string
+  summary: Splits a string into an array.
+  syntax: "string | split: separator"
+  returns: array
+  examples: [{ liquid: "{% assign sizes = 'S,M,L' | split: ',' %}{{ sizes | size }} sizes, first {{ sizes | first }}" }]
+  related: [join]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: strip
+  category: string
+  summary: Removes whitespace at both ends.
+  syntax: "string | strip"
+  returns: string
+  examples: [{ liquid: "[{{ '   Oud   ' | strip }}]" }]
+  related: [lstrip, rstrip]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: lstrip
+  category: string
+  summary: Removes whitespace at the start.
+  syntax: "string | lstrip"
+  returns: string
+  examples: [{ liquid: "[{{ '   Oud   ' | lstrip }}]" }]
+  related: [strip]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: rstrip
+  category: string
+  summary: Removes whitespace at the end.
+  syntax: "string | rstrip"
+  returns: string
+  examples: [{ liquid: "[{{ '   Oud   ' | rstrip }}]" }]
+  related: [strip]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: strip_newlines
+  category: string
+  summary: Removes line breaks.
+  syntax: "string | strip_newlines"
+  returns: string
+  examples: [{ liquid: "{% capture text %}One\nTwo{% endcapture %}{{ text | strip_newlines }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: truncate
+  category: string
+  summary: Shortens a string to a number of characters.
+  description: The ellipsis (default "...") counts towards the length.
+  syntax: "string | truncate: length, ellipsis"
+  returns: string
+  params:
+    - { name: length, type: number, description: Maximum length., required: true }
+    - { name: ellipsis, type: string, description: "Text added at the end (default \"...\")." }
+  examples: [{ liquid: "{{ 'Hand-embroidered linen abaya' | truncate: 15 }} · {{ 'Hand-embroidered linen abaya' | truncate: 15, '…' }}" }]
+  related: [truncatewords]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: truncatewords
+  category: string
+  summary: Shortens a string to a number of words.
+  syntax: "string | truncatewords: words, ellipsis"
+  returns: string
+  examples: [{ liquid: "{{ 'Soft linen for warm evenings in Doha' | truncatewords: 3 }}" }]
+  related: [truncate]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: size
+  category: string
+  summary: Number of characters in a string or items in an array.
+  syntax: "value | size"
+  returns: number
+  examples: [{ liquid: "{{ 'Sooquna' | size }} · {{ product.variants | size }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: default
+  category: string
+  summary: A fallback for nil, false or empty values.
+  description: allow_false keeps false as a value.
+  syntax: "value | default: fallback"
+  returns: any
+  params:
+    - { name: fallback, type: any, description: Value to use instead., required: true }
+    - { name: "allow_false", type: boolean, description: Treat false as a value. }
+  examples: [{ liquid: "{{ product.metafields.custom.subtitle | default: 'Made in Doha' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: inspect
+  category: string
+  summary: Shows a value as JSON-like text, for debugging.
+  syntax: "value | inspect"
+  returns: string
+  examples: [{ liquid: "{{ 'S,M' | split: ',' | inspect }}" }]
+  related: [json]
+  since: "1.0"
+  shopify: { status: sooquna, note: "Not in Shopify Liquid. Use while developing; output isn't stable." }
+
+- name: type
+  category: string
+  summary: The type of a value (string, int, array…), for debugging.
+  syntax: "value | type"
+  returns: string
+  examples: [{ liquid: "{{ 'abc' | type }} {{ 3 | type }}" }]
+  since: "1.0"
+  shopify: { status: sooquna, note: "Not in Shopify Liquid." }
+
+# ---------- math ----------
+- name: abs
+  category: math
+  summary: Absolute value.
+  syntax: "number | abs"
+  returns: number
+  examples: [{ liquid: "{{ -12 | abs }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: plus
+  category: math
+  summary: Adds a number.
+  syntax: "number | plus: number"
+  returns: number
+  examples: [{ liquid: "{{ 4 | plus: 2 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: minus
+  category: math
+  summary: Subtracts a number.
+  syntax: "number | minus: number"
+  returns: number
+  examples: [{ liquid: "{{ product.compare_at_price | minus: product.price | money }} off" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: times
+  category: math
+  summary: Multiplies by a number.
+  syntax: "number | times: number"
+  returns: number
+  examples: [{ liquid: "{{ 3 | times: 4 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: divided_by
+  category: math
+  summary: Divides by a number.
+  description: Dividing integers gives an integer (rounded down). Divide by a decimal (100.0) for a decimal result.
+  syntax: "number | divided_by: number"
+  returns: number
+  examples: [{ liquid: "{{ 10 | divided_by: 4 }} · {{ 10 | divided_by: 4.0 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: modulo
+  category: math
+  summary: Remainder of a division.
+  syntax: "number | modulo: number"
+  returns: number
+  examples: [{ liquid: "{{ 7 | modulo: 3 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: round
+  category: math
+  summary: Rounds to a number of decimals (default 0).
+  syntax: "number | round: decimals"
+  returns: number
+  examples: [{ liquid: "{{ 4.56 | round }} · {{ 4.56 | round: 1 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: ceil
+  category: math
+  summary: Rounds up to an integer.
+  syntax: "number | ceil"
+  returns: number
+  examples: [{ liquid: "{{ 4.2 | ceil }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: floor
+  category: math
+  summary: Rounds down to an integer.
+  syntax: "number | floor"
+  returns: number
+  examples: [{ liquid: "{{ 4.8 | floor }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: at_least
+  category: math
+  summary: Limits a number to a minimum.
+  syntax: "number | at_least: number"
+  returns: number
+  examples: [{ liquid: "{{ 3 | at_least: 5 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: at_most
+  category: math
+  summary: Limits a number to a maximum.
+  syntax: "number | at_most: number"
+  returns: number
+  examples: [{ liquid: "{{ 8 | at_most: 5 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- array ----------
+- name: join
+  category: array
+  summary: Joins array items with a separator (default a space).
+  syntax: "array | join: separator"
+  returns: string
+  examples: [{ liquid: "{{ product.tags | join: ', ' }}" }]
+  related: [split]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: first
+  category: array
+  summary: First item of an array.
+  syntax: "array | first"
+  returns: any
+  examples: [{ liquid: "{{ product.variants | first | map: 'title' }}{{ product.tags | first }}" }]
+  related: [last]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: last
+  category: array
+  summary: Last item of an array.
+  syntax: "array | last"
+  returns: any
+  examples: [{ liquid: "{{ product.tags | last }}" }]
+  related: [first]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: map
+  category: array
+  summary: Takes one property from every item.
+  syntax: "array | map: property"
+  returns: array
+  examples: [{ liquid: "{{ product.variants | map: 'title' | join: ' / ' }}" }]
+  related: [where]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: where
+  category: array
+  summary: Items whose property equals a value (or is truthy, without a value).
+  syntax: "array | where: property, value"
+  returns: array
+  examples: [{ liquid: "{{ product.variants | where: 'available' | map: 'title' | join: ', ' }}" }]
+  related: [map]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sort
+  category: array
+  summary: Sorts an array, case-sensitively; by a property when given.
+  syntax: "array | sort: property"
+  returns: array
+  examples: [{ liquid: "{{ 'b,C,a' | split: ',' | sort | join: '' }}" }]
+  related: [sort_natural, reverse]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sort_natural
+  category: array
+  summary: Sorts an array case-insensitively; by a property when given.
+  syntax: "array | sort_natural: property"
+  returns: array
+  examples: [{ liquid: "{{ 'b,C,a' | split: ',' | sort_natural | join: '' }}" }]
+  related: [sort]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: reverse
+  category: array
+  summary: Reverses an array.
+  syntax: "array | reverse"
+  returns: array
+  examples: [{ liquid: "{{ '1,2,3' | split: ',' | reverse | join: '' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: uniq
+  category: array
+  summary: Removes duplicate items.
+  syntax: "array | uniq"
+  returns: array
+  examples: [{ liquid: "{{ 'a,b,a' | split: ',' | uniq | join: ',' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: compact
+  category: array
+  summary: Removes nil items.
+  syntax: "array | compact"
+  returns: array
+  examples: [{ liquid: "{{ product.variants | map: 'barcode' | compact | size }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: concat
+  category: array
+  summary: Joins two arrays.
+  syntax: "array | concat: array"
+  returns: array
+  examples: [{ liquid: "{% assign a = 'S,M' | split: ',' %}{% assign b = 'L' | split: ',' %}{{ a | concat: b | join: ' ' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sum
+  category: array
+  summary: Adds up numbers in an array, or a property of its items.
+  syntax: "array | sum: property"
+  returns: number
+  examples: [{ liquid: "{{ cart.items | sum: 'quantity' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- html ----------
+- name: escape
+  category: html
+  summary: Escapes HTML characters.
+  description: Output is escaped automatically (see "Auto-escaping"), so you rarely need this; it's kept so ported themes work. Text is escaped once either way.
+  syntax: "string | escape"
+  returns: string
+  examples: [{ liquid: "<img alt=\"{{ 'Oud & musk \"gift\" set' | escape }}\">" }]
+  related: [escape_once, strip_html]
+  since: "1.0"
+  shopify: { status: partial, note: "Sooquna escapes all output automatically, so escape is optional; it never escapes twice." }
+
+- name: escape_once
+  category: html
+  summary: Escapes HTML without escaping existing entities twice.
+  syntax: "string | escape_once"
+  returns: string
+  examples: [{ liquid: "{{ '1 &lt; 2 & 3' | escape_once }}" }]
+  related: [escape]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: safe
+  category: html
+  summary: Kept for compatibility; output is still escaped unless it's already trusted HTML.
+  description: Values Sooquna builds as HTML (product.description, image_tag…) are never escaped twice. safe can't turn other text into HTML.
+  syntax: "value | safe"
+  returns: any
+  examples: [{ liquid: "{{ '<b>x</b>' | safe }}" }]
+  since: "1.0"
+  shopify: { status: sooquna, note: "Not a Shopify filter; it doesn't disable escaping." }
+
+- name: strip_html
+  category: html
+  summary: Removes HTML tags.
+  syntax: "string | strip_html"
+  returns: string
+  examples: [{ liquid: "{{ product.description | strip_html }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: newline_to_br
+  category: html
+  summary: Turns line breaks into <br>.
+  syntax: "string | newline_to_br"
+  returns: string
+  examples: [{ liquid: "{% capture text %}Line 1\nLine 2{% endcapture %}{{ text | newline_to_br }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: highlight
+  category: html
+  summary: Wraps search terms in <strong class="highlight">.
+  syntax: "string | highlight: terms"
+  returns: html
+  examples: [{ liquid: "{{ 'Royal oud gift set' | highlight: 'oud' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: link_to
+  category: html
+  summary: An <a> tag.
+  syntax: "text | link_to: url, title"
+  returns: html
+  params:
+    - { name: url, type: string, description: Link target., required: true }
+    - { name: title, type: string, description: title attribute. }
+  examples: [{ liquid: "{{ 'Shop abayas' | link_to: '/collections/abayas' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: link_to_type
+  category: html
+  summary: Link to the collection of a product type.
+  syntax: "type | link_to_type"
+  returns: html
+  examples: [{ liquid: "{{ product.type | link_to_type }}" }]
+  related: [url_for_type]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: link_to_vendor
+  category: html
+  summary: Link to the collection of a vendor.
+  syntax: "vendor | link_to_vendor"
+  returns: html
+  examples: [{ liquid: "{{ product.vendor | link_to_vendor }}" }]
+  related: [url_for_vendor]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: stylesheet_tag
+  category: html
+  summary: A <link rel="stylesheet"> for a URL.
+  syntax: "url | stylesheet_tag: media: 'print'"
+  returns: html
+  examples: [{ liquid: "{{ 'base.css' | asset_url | stylesheet_tag }}" }]
+  related: [asset_url, preload_tag]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: script_tag
+  category: html
+  summary: A deferred <script> tag for a URL.
+  syntax: "url | script_tag"
+  returns: html
+  examples: [{ liquid: "{{ 'cart.js' | asset_url | script_tag }}" }]
+  related: [asset_url]
+  since: "1.0"
+  shopify: { status: partial, note: "Adds defer, so scripts never block rendering." }
+
+- name: preload_tag
+  category: html
+  summary: A <link rel="preload"> for a file.
+  syntax: "url | preload_tag: as: 'style'"
+  returns: html
+  params: [{ name: as, type: string, description: "Resource type: style, script, font or image.", required: true }]
+  examples: [{ liquid: "{{ 'base.css' | asset_url | preload_tag: as: 'style' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: time_tag
+  category: html
+  summary: A <time> tag with a formatted date.
+  syntax: "date | time_tag: format"
+  returns: html
+  params: [{ name: format, type: string, description: "strftime format (default \"%b %d, %Y\")." }]
+  examples:
+    - liquid: "{{ article.published_at | time_tag: '%d %B %Y' }}"
+    - liquid: "{{ article.published_at | time_tag: '%d %B %Y' }}"
+      lang: ar
+  related: [date]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: placeholder_svg_tag
+  category: html
+  summary: A placeholder illustration for missing images.
+  syntax: "name | placeholder_svg_tag: class"
+  returns: html
+  examples: [{ liquid: "{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "One neutral illustration whatever the name; it takes the text color." }
+
+- name: payment_type_svg_tag
+  category: html
+  summary: An icon for a payment method.
+  description: "Knows cod, visa, mastercard, american_express, apple_pay, mada, skipcash, tabby, tamara and paylater; others show their name. Loop over shop.enabled_payment_types."
+  syntax: "type | payment_type_svg_tag: class: 'icon'"
+  returns: html
+  examples: [{ liquid: "{% for type in shop.enabled_payment_types %}{{ type | payment_type_svg_tag: class: 'pay' }}{% endfor %}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "Draws a labelled badge rather than brand artwork." }
+
+- name: format_address
+  category: html
+  summary: An address as HTML lines.
+  syntax: "address | format_address"
+  returns: html
+  examples: [{ liquid: "{{ customer_address | format_address }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: structured_data
+  category: html
+  summary: JSON-LD for a product or article.
+  description: "Products include offers per variant with price, currency and availability, and review ratings while the reviews feature is on. Output it in a <script type=\"application/ld+json\"> tag."
+  syntax: "product | structured_data"
+  returns: html
+  since: "1.0"
+  shopify: { status: same }
+
+- name: default_pagination
+  category: html
+  summary: Pagination links for a paginate block.
+  syntax: "paginate | default_pagination"
+  returns: html
+  related: [paginate]
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- url ----------
+- name: asset_url
+  category: url
+  summary: URL of a file in the theme's assets/ folder.
+  description: The URL includes a version, so browsers cache it until the file changes.
+  syntax: "'file' | asset_url"
+  returns: string
+  examples: [{ liquid: "{{ 'base.css' | asset_url }}" }]
+  related: [stylesheet_tag, script_tag]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: asset_img_url
+  category: url
+  summary: URL of an image in assets/.
+  syntax: "'file' | asset_img_url"
+  returns: string
+  examples: [{ liquid: "{{ 'base.css' | asset_img_url: '300x' }}" }]
+  related: [asset_url]
+  since: "1.0"
+  shopify: { status: partial, note: "The size argument is ignored: the file's URL is returned. Use image_url with images from settings to resize." }
+
+- name: global_asset_url
+  category: url
+  summary: URL of a shared asset (compatibility).
+  syntax: "'file' | global_asset_url"
+  returns: string
+  since: "1.0"
+  shopify: { status: partial, note: "Resolves to the theme's assets/ folder: ship the file with your theme." }
+
+- name: shopify_asset_url
+  category: url
+  summary: Platform asset URL (compatibility alias).
+  syntax: "'file' | shopify_asset_url"
+  returns: string
+  since: "1.0"
+  deprecated: asset_url
+  shopify: { status: partial, note: "Resolves to the theme's assets/ folder." }
+
+- name: file_url
+  category: url
+  summary: URL of a file uploaded in the theme's assets.
+  syntax: "'file' | file_url"
+  returns: string
+  since: "1.0"
+  shopify: { status: partial, note: "Resolves files in assets/; for merchant uploads use an image_picker or url setting." }
+
+- name: file_img_url
+  category: url
+  summary: Image URL of a file (compatibility).
+  syntax: "'file' | file_img_url"
+  returns: string
+  since: "1.0"
+  shopify: { status: partial, note: "Size argument ignored." }
+
+- name: within
+  category: url
+  summary: A product URL inside a collection (/collections/x/products/y).
+  syntax: "product.url | within: collection"
+  returns: string
+  examples: [{ liquid: "{{ product.url | within: collection }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: url_for_type
+  category: url
+  summary: URL of the collection of a product type.
+  syntax: "type | url_for_type"
+  returns: string
+  examples: [{ liquid: "{{ 'Abayas' | url_for_type }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: url_for_vendor
+  category: url
+  summary: URL of the collection of a vendor.
+  syntax: "vendor | url_for_vendor"
+  returns: string
+  examples: [{ liquid: "{{ 'Layla' | url_for_vendor }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sort_by
+  category: url
+  summary: A collection URL with a sort order.
+  syntax: "url | sort_by: order"
+  returns: string
+  examples: [{ liquid: "{{ collection.url | sort_by: 'price-ascending' }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: url_encode
+  category: url
+  summary: Encodes a string for a URL (spaces become +).
+  syntax: "string | url_encode"
+  returns: string
+  examples: [{ liquid: "{{ 'oud & musk' | url_encode }}" }]
+  related: [url_decode, url_param_escape]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: url_decode
+  category: url
+  summary: Decodes a URL-encoded string.
+  syntax: "string | url_decode"
+  returns: string
+  examples: [{ liquid: "{{ 'oud+%26+musk' | url_decode }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: url_param_escape
+  category: url
+  summary: Escapes a string for a query parameter.
+  syntax: "string | url_param_escape"
+  returns: string
+  examples: [{ liquid: "/search?q={{ 'oud & musk' | url_param_escape }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: url_escape
+  category: url
+  summary: Escapes a string for a URL path (keeps /).
+  syntax: "string | url_escape"
+  returns: string
+  examples: [{ liquid: "{{ 'gift sets/oud' | url_escape }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: handle
+  category: url
+  summary: Turns a string into a handle (lowercase, dashes).
+  description: Arabic letters are kept, so Arabic titles get readable handles.
+  syntax: "string | handle"
+  returns: string
+  examples: [{ liquid: "{{ 'Royal Oud – Gift Set!' | handle }} · {{ 'عود ملكي' | handle }}" }]
+  related: [handleize]
+  since: "1.0"
+  shopify: { status: partial, note: "Keeps Arabic and other non-Latin letters instead of dropping them." }
+
+- name: handleize
+  category: url
+  summary: Same as handle.
+  syntax: "string | handleize"
+  returns: string
+  examples: [{ liquid: "{{ 'New In' | handleize }}" }]
+  related: [handle]
+  since: "1.0"
+  shopify: { status: partial, note: "Keeps Arabic and other non-Latin letters." }
+
+# ---------- media ----------
+- name: image_url
+  category: media
+  summary: URL of an image at a size, served as WebP from the CDN.
+  description: Pass an image, or a product, variant, collection or line item (its first image). width alone returns the smallest pre-generated size at least that wide; height or crop return a signed, resized copy. Chain image_tag to get a responsive <img>.
+  syntax: "image | image_url: width: 800, height: 600, crop: 'center'"
+  returns: string
+  params:
+    - { name: width, type: number, description: Width in pixels. }
+    - { name: height, type: number, description: Height in pixels. }
+    - { name: crop, type: string, description: "center, top, bottom, left or right (with height or square)." }
+  examples: [{ liquid: "{{ product.featured_image | image_url: width: 720 }}" }]
+  related: [image_tag]
+  since: "1.0"
+  shopify: { status: partial, note: "Always WebP; format and pad_color aren't supported." }
+
+- name: image_tag
+  category: media
+  summary: A responsive <img> with srcset, width, height and lazy loading.
+  description: "Use after image_url. srcset covers standard widths up to twice the displayed width. Images below the fold load lazily; pass preload: true for the main image (it then gets fetchpriority=high). Also takes alt, sizes, widths ('360,720'), class, id, style and loading."
+  syntax: "image | image_url: width: 800 | image_tag: sizes: '50vw', preload: true"
+  returns: html
+  params:
+    - { name: alt, type: string, description: Alt text (default the image's). }
+    - { name: sizes, type: string, description: sizes attribute. }
+    - { name: widths, type: string, description: "Comma-separated srcset widths." }
+    - { name: preload, type: boolean, description: "Eager loading with fetchpriority=high." }
+    - { name: loading, type: string, description: "lazy (default) or eager." }
+    - { name: "class, id, style", type: string, description: Attributes. }
+  examples: [{ liquid: "{{ product.featured_image | image_url: width: 360 | image_tag: sizes: '50vw', class: 'card__img' }}" }]
+  related: [image_url]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: img_url
+  category: media
+  summary: Image URL at a size ('400x', '400x300', 'master').
+  syntax: "image | img_url: '600x'"
+  returns: string
+  examples: [{ liquid: "{{ product.featured_image | img_url: '360x' }}" }]
+  related: [image_url]
+  since: "1.0"
+  deprecated: image_url
+  shopify: { status: same }
+
+- name: product_img_url
+  category: media
+  summary: Product image URL at a size (older form).
+  syntax: "image | product_img_url: '600x'"
+  returns: string
+  since: "1.0"
+  deprecated: image_url
+  shopify: { status: same }
+
+- name: img_tag
+  category: media
+  summary: A plain lazy <img> tag (older form).
+  syntax: "url | img_tag: alt"
+  returns: html
+  examples: [{ liquid: "{{ '/logo.png' | img_tag: 'Logo' }}" }]
+  since: "1.0"
+  deprecated: image_tag
+  shopify: { status: partial, note: "Takes alt only; use image_tag for srcset and sizes." }
+
+# ---------- money ----------
+- name: money
+  category: money
+  summary: A price in the store's currency.
+  description: Prices are in minor units (fils, halalas, cents). The currency's own decimals are used (3 for KWD, BHD, OMR).
+  syntax: "price | money"
+  returns: string
+  examples: [{ liquid: "{{ product.price | money }} · {{ 1500 | money }}" }]
+  related: [money_with_currency, money_without_trailing_zeros, money_without_currency]
+  since: "1.0"
+  shopify: { status: partial, note: "Shows the currency code before the amount (QAR 15.00); the format isn't editable per store." }
+
+- name: money_with_currency
+  category: money
+  summary: A price with the currency code.
+  syntax: "price | money_with_currency"
+  returns: string
+  examples: [{ liquid: "{{ 1234567 | money_with_currency }}" }]
+  related: [money]
+  since: "1.0"
+  shopify: { status: partial, note: "Same output as money: the code is always shown." }
+
+- name: money_without_trailing_zeros
+  category: money
+  summary: A price without .00 for whole amounts.
+  syntax: "price | money_without_trailing_zeros"
+  returns: string
+  examples: [{ liquid: "{{ 1500 | money_without_trailing_zeros }} · {{ 1550 | money_without_trailing_zeros }}" }]
+  related: [money]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: money_without_currency
+  category: money
+  summary: A price as a plain number.
+  syntax: "price | money_without_currency"
+  returns: string
+  examples: [{ liquid: "{{ 1500 | money_without_currency }}" }]
+  related: [money]
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- date ----------
+- name: date
+  category: date
+  summary: Formats a date in the store's time zone.
+  description: "Takes a strftime format, or format: with a named format (abbreviated_date, basic, date, on_date, long, short). On Arabic pages month and day names are Arabic, and calendar: 'hijri' gives the Hijri date. 'now' is the current time."
+  syntax: "date | date: '%d %b %Y' · date | date: format: 'long' · date | date: calendar: 'hijri'"
+  returns: string
+  params:
+    - { name: format, type: string, description: "strftime format (default \"%b %d, %Y\")." }
+    - { name: calendar, type: string, description: "hijri or gregorian." }
+  examples:
+    - liquid: "{{ article.published_at | date: '%d %B %Y' }} · {{ article.published_at | date: format: 'basic' }}"
+    - title: Arabic page
+      liquid: "{{ article.published_at | date: '%d %B %Y' }} · {{ article.published_at | date: calendar: 'hijri' }}"
+      lang: ar
+  related: [time_tag]
+  since: "1.0"
+  shopify: { status: partial, note: "Adds Arabic month names and the Hijri calendar." }
+
+# ---------- color ----------
+- name: color_to_rgb
+  category: color
+  summary: A color as rgb().
+  syntax: "color | color_to_rgb"
+  returns: string
+  examples: [{ liquid: "{{ '#8A1538' | color_to_rgb }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: color_brightness
+  category: color
+  summary: Perceived brightness of a color (0–255).
+  description: Above about 128 the color is light, so dark text reads on it.
+  syntax: "color | color_brightness"
+  returns: number
+  examples: [{ liquid: "{% assign b = '#8A1538' | color_brightness %}{{ b | round }}{% if b > 128 %} dark text{% else %} light text{% endif %}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: color_modify
+  category: color
+  summary: Changes one channel of a color.
+  syntax: "color | color_modify: 'alpha', 0.5"
+  returns: string
+  params:
+    - { name: channel, type: string, description: "red, green, blue, alpha, hue, saturation or lightness.", required: true }
+    - { name: value, type: number, description: New value., required: true }
+  examples: [{ liquid: "{{ '#8A1538' | color_modify: 'alpha', 0.5 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: color_mix
+  category: color
+  summary: Mixes two colors (weight 0–100 is the first color's share).
+  syntax: "color | color_mix: other, weight"
+  returns: string
+  examples: [{ liquid: "{{ '#8A1538' | color_mix: '#ffffff', 50 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: color_lighten
+  category: color
+  summary: Lightens a color by a percentage.
+  syntax: "color | color_lighten: amount"
+  returns: string
+  examples: [{ liquid: "{{ '#8A1538' | color_lighten: 20 }}" }]
+  related: [color_darken]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: color_darken
+  category: color
+  summary: Darkens a color by a percentage.
+  syntax: "color | color_darken: amount"
+  returns: string
+  examples: [{ liquid: "{{ '#8A1538' | color_darken: 20 }}" }]
+  related: [color_lighten]
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- font ----------
+- name: font_face
+  category: font
+  summary: "@font-face rule for a font setting (compatibility)."
+  description: Outputs nothing. Self-host your fonts in assets/ with @font-face rules in your CSS; see the fonts guide for Arabic font choices.
+  syntax: "settings.heading_font | font_face"
+  returns: html
+  since: "1.0"
+  shopify: { status: stub, note: "Sooquna has no hosted font library yet: outputs nothing so ported themes still render." }
+
+- name: font_url
+  category: font
+  summary: URL of a font file (compatibility).
+  syntax: "font | font_url"
+  returns: string
+  since: "1.0"
+  shopify: { status: stub, note: "Returns an empty string." }
+
+- name: font_modify
+  category: font
+  summary: A font setting at another weight or style (compatibility).
+  syntax: "font | font_modify: 'weight', 'bold'"
+  returns: font
+  since: "1.0"
+  shopify: { status: stub, note: "Returns the font unchanged." }
+
+# ---------- localization ----------
+- name: t
+  category: localization
+  summary: A translation from the theme's locale files.
+  description: "Keys are dotted paths in locales/<language>.json. Pass variables as key: value; count picks the plural form (Arabic has zero, one, two, few, many and other). Keys ending in _html may contain markup; other values are escaped. Missing keys fall back to the default locale, then to the key itself."
+  syntax: "'section.key' | t: name: value, count: n"
+  returns: string
+  examples:
+    - liquid: "{{ 'cart.count' | t: count: 3 }}"
+      files:
+        locales/en.default.json: "{\"cart\":{\"count\":{\"one\":\"{{ count }} item\",\"other\":\"{{ count }} items\"}}}"
+        locales/ar.json: "{\"cart\":{\"count\":{\"zero\":\"لا منتجات\",\"one\":\"منتج واحد\",\"two\":\"منتجان\",\"few\":\"{{ count }} منتجات\",\"many\":\"{{ count }} منتجاً\",\"other\":\"{{ count }} منتج\"}}}"
+    - title: Arabic plural forms
+      liquid: "{{ 'cart.count' | t: count: 2 }} · {{ 'cart.count' | t: count: 3 }} · {{ 'cart.count' | t: count: 11 }}"
+      lang: ar
+      files:
+        locales/en.default.json: "{\"cart\":{\"count\":{\"one\":\"{{ count }} item\",\"other\":\"{{ count }} items\"}}}"
+        locales/ar.json: "{\"cart\":{\"count\":{\"zero\":\"لا منتجات\",\"one\":\"منتج واحد\",\"two\":\"منتجان\",\"few\":\"{{ count }} منتجات\",\"many\":\"{{ count }} منتجاً\",\"other\":\"{{ count }} منتج\"}}}"
+  related: [pluralize]
+  since: "1.0"
+  shopify: { status: partial, note: "Adds CLDR plural forms beyond one/other, which Arabic needs." }
+
+- name: pluralize
+  category: localization
+  summary: Picks a singular or plural word for a count (English-style).
+  description: For translated text use t with count, which knows every language's plural rules.
+  syntax: "count | pluralize: 'item', 'items'"
+  returns: string
+  examples: [{ liquid: "{{ cart.item_count }} {{ cart.item_count | pluralize: 'item', 'items' }}" }]
+  related: [t]
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- format ----------
+- name: json
+  category: format
+  summary: A value as JSON.
+  description: "<, > and & are escaped (\\u003c…), so the output is safe inside <script> tags."
+  syntax: "value | json"
+  returns: string
+  examples: [{ liquid: "{{ product.tags | json }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: weight_with_unit
+  category: format
+  summary: A weight in grams, shown in kg (default), g, lb or oz.
+  syntax: "grams | weight_with_unit: unit"
+  returns: string
+  examples: [{ liquid: "{{ 1250 | weight_with_unit }} · {{ 1250 | weight_with_unit: 'lb' }}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "Takes the unit as an argument instead of the store's setting." }
+
+# ---------- hash ----------
+- name: md5
+  category: hash
+  summary: MD5 hash (hex).
+  syntax: "string | md5"
+  returns: string
+  examples: [{ liquid: "{{ 'sooquna' | md5 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sha1
+  category: hash
+  summary: SHA-1 hash (hex).
+  syntax: "string | sha1"
+  returns: string
+  examples: [{ liquid: "{{ 'sooquna' | sha1 }}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sha256
+  category: hash
+  summary: SHA-256 hash (hex).
+  syntax: "string | sha256"
+  returns: string
+  examples: [{ liquid: "{{ 'sooquna' | sha256 }}" }]
+  since: "1.0"
+  shopify: { status: same }

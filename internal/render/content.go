@@ -338,7 +338,7 @@ func (r *Renderer) prepPage(st *state, w http.ResponseWriter) (int, error) {
 	st.globals["page"] = p
 	st.templateSuffix = p.Str("template_suffix")
 	if custom != "" && st.c.has("custom_pages/"+custom+".liquid") {
-		st.templateName = "custom_pages/" + custom // 18 §6: a page shown through a custom page
+		st.templateName = "custom_pages/" + custom + ".liquid" // 18 §6: a page shown through a custom page
 		st.globals["custom_page"] = newObj("custom_page", p.Str("title"), map[string]any{"name": custom, "title": p.Str("title"),
 			"url": p.Str("url"), "settings": st.l.settingsObj(st.c.schema("custom_pages/"+custom+".liquid").Settings, nil)})
 	}

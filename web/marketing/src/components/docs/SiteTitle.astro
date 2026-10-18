@@ -1,0 +1,29 @@
+---
+// The Sooquna lockup and "Docs", linking to the docs home of the page's
+// language; the lockup switches with the colour theme.
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+const ar = Astro.locals.starlightRoute.locale === "ar";
+---
+
+<div class="sq-title">
+  <Default />
+  <span class="sq-docs" aria-hidden="true">{ar ? "الوثائق" : "Docs"}</span>
+</div>
+
+<style>
+  .sq-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+  .sq-docs {
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-text-accent);
+    font-size: var(--sl-text-xs);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+</style>

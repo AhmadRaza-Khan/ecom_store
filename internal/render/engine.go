@@ -103,7 +103,10 @@ func isObj(v any) bool {
 
 type wrappedDict struct{ e *liquid.Engine }
 
-func (d wrappedDict) AddFilter(name string, fn any) { d.e.RegisterFilter(name, wrapFilter(fn)) }
+func (d wrappedDict) AddFilter(name string, fn any) {
+	registeredFilters.Store(name, true)
+	d.e.RegisterFilter(name, wrapFilter(fn))
+}
 
 var engine *liquid.Engine
 
@@ -121,6 +124,7 @@ func newEngine() *liquid.Engine {
 	addTags(e)
 	// `safe` would let themes print unescaped data: it only passes through
 	// output that is already trusted.
+	registeredFilters.Store("safe", true)
 	e.RegisterFilter("safe", func(v any) any { return v })
 	return e
 }
@@ -138,13 +142,19 @@ var (
 	liquidTagRe = regexp.MustCompile(`(?s)\{%(-?)\s*liquid\b(.*?)(-?)%\}`)
 	echoTagRe   = regexp.MustCompile(`(?s)\{%(-?)\s*echo\b(.*?)(-?)%\}`)
 	stripRe     = regexp.MustCompile(`(?s)\{%-?\s*(schema|doc)\s*-?%\}.*?\{%-?\s*end(schema|doc)\s*-?%\}`)
+	// {% # an inline comment %} (Shopify's), possibly over several lines.
+	inlineCommentRe = regexp.MustCompile(`(?s)\{%(-?)\s*#.*?(-?)%\}`)
 )
 
 // preprocess rewrites tags the parser doesn't know into ones it does:
 // `{% liquid %}` blocks become one tag per line, `echo` becomes output, and
-// {% schema %}/{% doc %} are removed (line numbers are kept).
+// {% schema %}/{% doc %} and inline comments are removed (line numbers are kept).
 func preprocess(src string) string {
 	src = stripRe.ReplaceAllStringFunc(src, func(m string) string { return strings.Repeat("\n", strings.Count(m, "\n")) })
+	src = inlineCommentRe.ReplaceAllStringFunc(src, func(m string) string {
+		sm := inlineCommentRe.FindStringSubmatch(m)
+		return "{%" + sm[1] + " comment %}" + strings.Repeat("\n", strings.Count(m, "\n")) + "{% endcomment " + sm[2] + "%}"
+	})
 	src = liquidTagRe.ReplaceAllStringFunc(src, func(m string) string {
 		sm := liquidTagRe.FindStringSubmatch(m)
 		var b strings.Builder

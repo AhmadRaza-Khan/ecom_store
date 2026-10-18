@@ -50,6 +50,14 @@ for await (const f of walk(join(root, "src"))) {
 for (const f of ["src/i18n/ar.ts", "src/i18n/accents.ts", "src/i18n/storefront.ts"]) {
   if (!(await readFile(join(root, f), "utf8")).includes("NEEDS NATIVE REVIEW")) fail(`${f}: missing "// NEEDS NATIVE REVIEW"`);
 }
+// The Arabic docs (specs 33) carry the marker too, and say when they were
+// translated (the "translation pending" banner compares it with the English).
+for await (const f of walk(join(root, "src/content/docs/ar"))) {
+  const rel = relative(root, f);
+  const text = await readFile(f, "utf8");
+  if (!text.includes("NEEDS NATIVE REVIEW")) fail(`${rel}: missing a NEEDS NATIVE REVIEW comment`);
+  if (!/^translated: \d{4}-\d{2}-\d{2}$/m.test(text)) fail(`${rel}: missing "translated: <date>" in the front matter`);
+}
 
 // 4. Facts the copy states, against the code that makes them true.
 const go = (p) => readFile(join(repo, p), "utf8");

@@ -89,7 +89,7 @@ var renderWithRe = regexp.MustCompile(`^(with|for)\s+(.+?)(?:\s+as\s+(\w+))?\s*(
 func addTags(e *liquid.Engine) {
 	// {% render 'snippet', key: value %} | with x as y | for list as item
 	// Isolated scope: the snippet sees globals and its parameters only.
-	e.RegisterTag("render", func(ctx render.Context) (string, error) {
+	registerTag(e, "render", func(ctx render.Context) (string, error) {
 		st, err := stateFrom(ctx)
 		if err != nil {
 			return "", err
@@ -146,7 +146,7 @@ func addTags(e *liquid.Engine) {
 
 	// {% section 'name' %}: a static section (settings from its defaults or
 	// the theme's settings_data "sections" entry).
-	e.RegisterTag("section", func(ctx render.Context) (string, error) {
+	registerTag(e, "section", func(ctx render.Context) (string, error) {
 		st, err := stateFrom(ctx)
 		if err != nil {
 			return "", err
@@ -159,7 +159,7 @@ func addTags(e *liquid.Engine) {
 	})
 
 	// {% sections 'header-group' %}
-	e.RegisterTag("sections", func(ctx render.Context) (string, error) {
+	registerTag(e, "sections", func(ctx render.Context) (string, error) {
 		st, err := stateFrom(ctx)
 		if err != nil {
 			return "", err
@@ -173,7 +173,7 @@ func addTags(e *liquid.Engine) {
 
 	// {% content_for 'blocks' %} renders the current section's (or block's)
 	// theme blocks; {% content_for 'block', type: 'x', id: 'y' %} a static one.
-	e.RegisterTag("content_for", func(ctx render.Context) (string, error) {
+	registerTag(e, "content_for", func(ctx render.Context) (string, error) {
 		st, err := stateFrom(ctx)
 		if err != nil {
 			return "", err
@@ -249,7 +249,7 @@ func addTags(e *liquid.Engine) {
 	// {% form 'product', product, class: 'x' %}…{% endform %}
 	// capture: as the standard tag, and remember the text as this render's
 	// own output (see __captured).
-	e.RegisterBlock("__capture", func(ctx render.Context) (string, error) {
+	registerBlock(e, "__capture", func(ctx render.Context) (string, error) {
 		name := strings.TrimSpace(ctx.TagArgs())
 		s, err := ctx.InnerString()
 		if err != nil {
@@ -264,7 +264,7 @@ func addTags(e *liquid.Engine) {
 		}
 		return "", nil
 	})
-	e.RegisterBlock("form", func(ctx render.Context) (string, error) {
+	registerBlock(e, "form", func(ctx render.Context) (string, error) {
 		args := splitArgs(ctx.TagArgs())
 		if len(args) == 0 {
 			return "", ctx.Errorf("form needs a type")
@@ -337,7 +337,7 @@ func addTags(e *liquid.Engine) {
 	})
 
 	// {% paginate collection.products by 12 %}…{% endpaginate %}
-	e.RegisterBlock("paginate", func(ctx render.Context) (string, error) {
+	registerBlock(e, "paginate", func(ctx render.Context) (string, error) {
 		st, err := stateFrom(ctx)
 		if err != nil {
 			return "", err
@@ -369,9 +369,9 @@ func addTags(e *liquid.Engine) {
 	})
 
 	// {% style %}: section-scoped CSS that stays live in the editor.
-	e.RegisterBlock("style", func(ctx render.Context) (string, error) {
+	registerBlock(e, "style", func(ctx render.Context) (string, error) {
 		inner, err := ctx.InnerString()
-		return `<style data-Sooquna>` + strings.ReplaceAll(inner, "</style", `<\/style`) + `</style>`, err
+		return `<style data-sooquna>` + strings.ReplaceAll(inner, "</style", `<\/style`) + `</style>`, err
 	})
 	// {% stylesheet %} / {% javascript %}: once per page, whatever renders them.
 	once := func(open, close string) func(ctx render.Context) (string, error) {
@@ -389,11 +389,11 @@ func addTags(e *liquid.Engine) {
 			return open + strings.ReplaceAll(inner, "</", `<\/`) + close, nil
 		}
 	}
-	e.RegisterBlock("stylesheet", once("<style>", "</style>"))
-	e.RegisterBlock("javascript", once(`<script>`, "</script>"))
+	registerBlock(e, "stylesheet", once("<style>", "</style>"))
+	registerBlock(e, "javascript", once(`<script>`, "</script>"))
 
 	// {% layout none %} / {% layout 'alternate' %}
-	e.RegisterTag("layout", func(ctx render.Context) (string, error) {
+	registerTag(e, "layout", func(ctx render.Context) (string, error) {
 		st, err := stateFrom(ctx)
 		if err != nil {
 			return "", err
@@ -426,8 +426,8 @@ func addTags(e *liquid.Engine) {
 			return strconv.Itoa(v), nil
 		}
 	}
-	e.RegisterTag("increment", counter(1))
-	e.RegisterTag("decrement", counter(-1))
+	registerTag(e, "increment", counter(1))
+	registerTag(e, "decrement", counter(-1))
 }
 
 var (

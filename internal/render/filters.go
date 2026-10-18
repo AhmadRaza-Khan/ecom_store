@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"math"
 	"net/url"
+	"reflect"
 	"regexp"
 	"sort"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/osteele/liquid"
+	"github.com/osteele/liquid/values"
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
 
@@ -518,8 +520,20 @@ func addFilters(e *liquid.Engine) {
 		}
 		return html(safeJSON(b))
 	})
-	reg("escape_once", func(v any) string {
-		return esc(template.HTMLEscapeString(htmlUnescape(str(v))))
+	// escape and escape_once return trusted output: escaped once, not
+	// again by autoescaping ({{ title | escape }} in attributes is common).
+	reg("escape", func(v any) any { return html(esc(str(v))) })
+	reg("escape_once", func(v any) any { return html(esc(htmlUnescape(str(v)))) })
+	// newline_to_br adds <br /> to escaped text, or to trusted HTML as is
+	// (unwrapped by hand: reg's wrapper would hide which it is).
+	registeredFilters.Store("newline_to_br", true)
+	e.RegisterFilter("newline_to_br", func(v any) any {
+		_, trusted := v.(values.SafeValue)
+		text := str(unsafe(v))
+		if !trusted {
+			text = esc(text)
+		}
+		return html(strings.ReplaceAll(text, "\n", "<br />\n"))
 	})
 	reg("highlight", func(v any, term any) any {
 		s, t := esc(str(v)), esc(str(term))
@@ -710,7 +724,7 @@ func addFilters(e *liquid.Engine) {
 		return html(b.String())
 	})
 	reg("sort_natural", func(v any, args ...any) []any { // keep stable natural order for objects too
-		arr, _ := unsafe(v).([]any)
+		arr := toAnySlice(unsafe(v)) // split gives []string
 		_, pos := kwargs(args)
 		out := append([]any{}, arr...)
 		key := ""
@@ -722,6 +736,22 @@ func addFilters(e *liquid.Engine) {
 		})
 		return out
 	})
+}
+
+// toAnySlice is v's items as []any (nil when v isn't a list).
+func toAnySlice(v any) []any {
+	if a, ok := v.([]any); ok {
+		return a
+	}
+	rv := reflect.ValueOf(v)
+	if rv.Kind() != reflect.Slice && rv.Kind() != reflect.Array {
+		return nil
+	}
+	out := make([]any, rv.Len())
+	for i := range out {
+		out[i] = rv.Index(i).Interface()
+	}
+	return out
 }
 
 func propStr(v any, key string) string {

@@ -1,0 +1,45 @@
+---
+// Starlight's banner, plus "translation pending" on an Arabic page whose
+// English source changed after it was translated (specs 33 §1): English
+// pages carry `updated`, their Arabic copies `translated`. Pages with no
+// Arabic copy at all get Starlight's own fallback notice instead.
+import Default from "@astrojs/starlight/components/Banner.astro";
+import { getEntry } from "astro:content";
+
+const route = Astro.locals.starlightRoute;
+let outdated = false;
+let source = "";
+if (route.locale === "ar" && !route.isFallback) {
+  const id = route.entry.id.replace(/^ar\//, "");
+  const en = await getEntry("docs", id);
+  const updated = en?.data.updated;
+  const translated = route.entry.data.translated;
+  outdated = !!updated && (!translated || translated < updated);
+  source = "/" + id;
+}
+---
+
+{
+  outdated && (
+    <div class="sq-pending" role="note" data-pagefind-ignore>
+      الترجمة قيد التحديث: تغيّرت النسخة الإنجليزية من هذه الصفحة بعد ترجمتها. <a href={source} hreflang="en" lang="en">Read the English page</a>
+    </div>
+  )
+}
+<Default />
+
+<style>
+  .sq-pending {
+    padding: 0.6rem var(--sl-nav-pad-x);
+    background: var(--sq-warning-bg);
+    color: var(--sq-warning);
+    border-block-end: 1px solid var(--sl-color-hairline);
+    font-size: var(--sl-text-sm);
+    text-align: center;
+  }
+  .sq-pending a {
+    color: inherit;
+    font-weight: 600;
+    margin-inline-start: 0.5rem;
+  }
+</style>

@@ -11,7 +11,8 @@ name: marketing
 on:
   push:
     branches: [main]
-    paths: ["web/marketing/**", ".github/workflows/marketing.yml", "deploy/marketing/**"]
+    # The docs (specs 33) are generated from the theme spec and the API snapshot too.
+    paths: ["web/marketing/**", ".github/workflows/marketing.yml", "deploy/marketing/**", "internal/theme/spec/**", "api/**"]
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
@@ -38,6 +39,7 @@ jobs:
       PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
       PUBLIC_GA4_ID: ${{ vars.PUBLIC_GA4_ID }}
       PUBLIC_STATUS_URL: ${{ vars.PUBLIC_STATUS_URL }}
+      PUBLIC_DOCS_EDIT_URL: ${{ vars.PUBLIC_DOCS_EDIT_URL }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

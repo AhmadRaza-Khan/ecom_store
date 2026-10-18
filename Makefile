@@ -36,7 +36,7 @@ admin-build: ## Type-check and build the admin SPA into web/admin/dist
 admin-check: ## Type-check the admin SPA
 	@npm --prefix web/admin run typecheck
 
-.PHONY: marketing-dev marketing-build marketing-check
+.PHONY: marketing-dev marketing-build marketing-check docs-examples api-examples api-snippets
 # The public website (module 04): local hosts from .env, Arabic shown, prices
 # from the dev fixture (PLANS_SOURCE=https://... to read a running API).
 MARKETING_ENV_LOCAL = PUBLIC_SITE_URL=$(MARKETING_URL) PUBLIC_ADMIN_URL=$(ADMIN_URL) PUBLIC_API_URL=$(API_URL) PUBLIC_ENABLE_AR=true
@@ -49,6 +49,15 @@ marketing-build: ## Build the website into web/marketing/dist (+ build/headers.c
 
 marketing-check: ## Type-check the website, its copy and claims, then build and check links
 	@npm --prefix web/marketing run typecheck && $(MARKETING_ENV_LOCAL) npm --prefix web/marketing run build && npm --prefix web/marketing run check:dist
+
+docs-examples: ## Re-record the outputs of the Liquid reference's examples (internal/theme/spec)
+	go test ./internal/render -run 'TestSpecExamples|TestLiquidSpec' -update
+
+api-examples: ## Run the Admin API docs' examples against a test store and re-record their responses (api/examples)
+	go test ./internal/adminapi -run 'TestAPIDocsExamples' -update
+
+api-snippets: ## Run the Admin API docs' code samples (cURL, Node, Python, PHP, Go, C#) against a recording server
+	node web/marketing/scripts/check-api-snippets.mjs
 
 # Output also goes to tmp/logs/<service>.log for later inspection.
 dev-%:

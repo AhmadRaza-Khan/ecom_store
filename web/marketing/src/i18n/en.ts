@@ -69,6 +69,7 @@ const en = {
     about: "About",
     contact: "Contact",
     help: "Help",
+    docs: "Developer docs",
     partners: "Partner program",
     status: "Status",
     rights: "© {year} Sooquna",

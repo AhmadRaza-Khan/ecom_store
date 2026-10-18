@@ -27,14 +27,30 @@ export type ThemeContext = {
   translationKeys: string[];    // locales/*.default.json → 'key' | t
 };
 
-const info = (summary: string, syntax?: string) => () => {
+// The full reference on sooquna.com/docs (specs 33), generated from the same spec.
+const DOCS = "https://sooquna.com/docs/liquid";
+
+const info = (summary: string, syntax?: string, docs?: string, deprecated?: string) => () => {
   const el = document.createElement("div");
   el.className = "cm-doc";
   el.textContent = summary;
+  if (deprecated) {
+    const d = document.createElement("strong");
+    d.textContent = ` Deprecated: use ${deprecated}.`;
+    el.appendChild(d);
+  }
   if (syntax) {
     const code = document.createElement("code");
     code.textContent = syntax;
     el.appendChild(code);
+  }
+  if (docs) {
+    const a = document.createElement("a");
+    a.href = docs;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Docs ↗";
+    el.appendChild(a);
   }
   return el;
 };
@@ -56,9 +72,9 @@ function liquidSupport(spec: LiquidSpec | undefined, ctx: () => ThemeContext) {
   const objects = new Map((spec?.objects ?? []).map((o) => [o.name, o]));
   return liquid({
     base: html({ autoCloseTags: true, matchClosingTags: true }),
-    tags: (spec?.tags ?? []).map((t) => ({ label: t.name, type: "keyword", info: info(t.summary, t.syntax) })),
-    filters: (spec?.filters ?? []).map((f) => ({ label: f.name, type: "function", info: info(f.summary, f.syntax) })),
-    variables: (spec?.objects ?? []).map((o) => ({ label: o.name, type: "variable", info: info(o.summary) })),
+    tags: (spec?.tags ?? []).map((t) => ({ label: t.name, type: "keyword", info: info(t.summary, t.syntax, `${DOCS}/tags/${t.name}`, t.deprecated) })),
+    filters: (spec?.filters ?? []).map((f) => ({ label: f.name, type: "function", info: info(f.summary, f.syntax, `${DOCS}/filters/${f.name}`, f.deprecated) })),
+    variables: (spec?.objects ?? []).map((o) => ({ label: o.name, type: "variable", info: info(o.summary, undefined, `${DOCS}/objects/${o.name}`) })),
     properties: (path, state) => {
       const src = state.doc.toString();
       const prop = (label: string, detail?: string): Completion => ({ label, type: "property", detail });
@@ -119,6 +135,7 @@ const lightTheme = EditorView.theme({
   ".cm-tooltip-autocomplete ul li[aria-selected]": { backgroundColor: "var(--brand)", color: "white" },
   ".cm-doc": { maxWidth: "360px", padding: "6px 8px", fontFamily: "var(--font-sans)", fontSize: "12px" },
   ".cm-doc code": { display: "block", marginTop: "4px", fontFamily: "var(--font-mono)", color: "var(--text-muted)" },
+  ".cm-doc a": { display: "inline-block", marginTop: "4px", color: "var(--brand)" },
   ".cm-panels": { backgroundColor: "var(--surface-subtle)", borderColor: "var(--border)" },
 }, { dark: false });
 const darkExtras = EditorView.theme({
@@ -126,6 +143,7 @@ const darkExtras = EditorView.theme({
   ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "1.6" },
   ".cm-doc": { maxWidth: "360px", padding: "6px 8px", fontFamily: "var(--font-sans)", fontSize: "12px" },
   ".cm-doc code": { display: "block", marginTop: "4px", fontFamily: "var(--font-mono)", opacity: 0.75 },
+  ".cm-doc a": { display: "inline-block", marginTop: "4px", color: "inherit", textDecoration: "underline" },
 }, { dark: true });
 
 export const themeExt = (dark: boolean): Extension => (dark ? [oneDark, darkExtras] : [lightTheme, syntaxHighlighting(defaultHighlightStyle, { fallback: true })]);

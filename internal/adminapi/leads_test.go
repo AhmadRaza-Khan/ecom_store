@@ -121,3 +121,42 @@ func TestStorePlanFromSignup(t *testing.T) {
 	assert.Equal(t, "advanced", sub["plan"].(map[string]any)["key"])
 	assert.Equal(t, "trialing", sub["status"])
 }
+
+// "Was this page helpful?" on the docs (specs 33 §1): anonymous counters
+// per page and language.
+func TestDocsFeedback(t *testing.T) {
+	e := newEnv(t)
+	post := func(ip string, body map[string]any) int {
+		raw, _ := json.Marshal(body)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/public/v1/docs-feedback", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		req.RemoteAddr = ip + ":5555"
+		rec := httptest.NewRecorder()
+		e.router.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	page := "/docs/liquid/filters/money"
+	assert.Equal(t, http.StatusAccepted, post("198.51.100.1", map[string]any{"path": page, "locale": "en", "helpful": true}))
+	assert.Equal(t, http.StatusAccepted, post("198.51.100.2", map[string]any{"path": page, "locale": "en", "helpful": true}))
+	assert.Equal(t, http.StatusAccepted, post("198.51.100.3", map[string]any{"path": page, "locale": "en", "helpful": false}))
+	assert.Equal(t, http.StatusAccepted, post("198.51.100.3", map[string]any{"path": "/ar" + page, "locale": "ar", "helpful": false}))
+	for _, bad := range []map[string]any{
+		{"path": "/pricing", "locale": "en", "helpful": true},       // not a docs page
+		{"path": "/docs/<script>", "locale": "en", "helpful": true}, // not a path
+		{"path": page, "locale": "fr", "helpful": true},
+		{"path": page, "locale": "en"},
+	} {
+		assert.Equal(t, http.StatusUnprocessableEntity, post("198.51.100.4", bad), "%v", bad)
+	}
+	var yes, no int64
+	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT helpful, not_helpful FROM docs_feedback WHERE path = $1 AND locale = 'en'`, page).Scan(&yes, &no))
+	assert.Equal(t, [2]int64{2, 1}, [2]int64{yes, no})
+
+	// One reader can't flood a page.
+	codes := map[int]int{}
+	for range 40 {
+		codes[post("198.51.100.9", map[string]any{"path": page, "locale": "en", "helpful": true})]++
+	}
+	assert.Equal(t, 30, codes[http.StatusAccepted])
+	assert.Equal(t, 10, codes[http.StatusTooManyRequests])
+}

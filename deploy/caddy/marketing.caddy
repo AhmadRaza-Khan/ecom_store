@@ -25,6 +25,11 @@ sooquna.com {
 	@og path /og/*
 	header @og Cache-Control "public, max-age=86400"
 
+	# Docs search results link to /docs/x.html (Starlight with file
+	# output): one clean URL per page.
+	@docshtml path_regexp docshtml ^(/(?:ar/)?docs(?:/.*)?)\.html$
+	redir @docshtml {re.docshtml.1} permanent
+
 	# Old URLs end without a slash: /pricing/ -> /pricing.
 	@trailing path_regexp trailing ^(.+)/$
 	redir @trailing {re.trailing.1} permanent

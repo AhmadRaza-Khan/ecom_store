@@ -24,6 +24,7 @@ import (
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/auth"
 	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/docsfeedback"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/notify"
@@ -202,7 +203,8 @@ func run() error {
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
 		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
-		Partner: svc.Partner, Sample: svc.Sample, Leads: contact, Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
+		Partner: svc.Partner, Sample: svc.Sample, Leads: contact,
+		DocsFeedback: docsfeedback.NewService(platformPool, ratelimit.New(b.Cache), c.ClientIPSource), Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))
 

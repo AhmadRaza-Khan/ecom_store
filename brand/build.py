@@ -314,6 +314,9 @@ def main():
     save(horizontal_dark, site, "logo-horizontal-on-dark.png")
     save(stacked, site, "logo-stacked.png")
     save(h(horizontal_dark, 168), site, "og-lockup-on-dark.png")  # share images (84px tall, 2x)
+    # The docs header (Starlight shows its logo as is, at 40px: 2x).
+    save(h(horizontal, 80), site, "docs-logo.png")
+    save(h(horizontal_dark, 80), site, "docs-logo-on-dark.png")
 
 
 if __name__ == "__main__":

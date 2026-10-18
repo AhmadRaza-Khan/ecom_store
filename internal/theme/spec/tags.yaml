@@ -1,0 +1,327 @@
+# Liquid tags themes can use (specs 18, 33). Examples render in the test
+# theme with sample data (internal/render/spec_examples_test.go); their
+# output is recorded in testdata/examples.golden.json.
+# Categories: variable, control, iteration, theme, html, utility.
+
+- name: assign
+  category: variable
+  summary: Creates a variable.
+  description: The value can be any expression, including filters. Variables live until the end of the file (snippets rendered with render get their own scope).
+  syntax: "{% assign name = value %}"
+  params:
+    - { name: name, type: string, description: Variable name., required: true }
+    - { name: value, type: any, description: Value or expression., required: true }
+  examples:
+    - liquid: "{% assign greeting = 'Marhaba' | append: ', Noora' %}{{ greeting }}"
+  related: [capture, increment]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: capture
+  category: variable
+  summary: Captures rendered content into a variable.
+  syntax: "{% capture name %}…{% endcapture %}"
+  params:
+    - { name: name, type: string, description: Variable that receives the text., required: true }
+  examples:
+    - liquid: "{% capture label %}{{ product.title }} · {{ product.vendor }}{% endcapture %}{{ label | upcase }}"
+  related: [assign]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: increment
+  category: variable
+  summary: Outputs a counter, then adds one to it.
+  description: Counters are separate from variables made with assign and start at 0.
+  syntax: "{% increment name %}"
+  examples:
+    - liquid: "{% increment cards %}{% increment cards %}{% increment cards %}"
+  related: [decrement]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: decrement
+  category: variable
+  summary: Subtracts one from a counter, then outputs it.
+  syntax: "{% decrement name %}"
+  examples:
+    - liquid: "{% decrement stock %} {% decrement stock %}"
+  related: [increment]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: if
+  category: control
+  summary: Renders a block when a condition is true.
+  description: Combine conditions with and / or (evaluated right to left, no parentheses). Compare with ==, !=, >, <, >=, <= and contains. Only false and nil are falsy; empty strings and 0 are truthy, so test for emptiness with blank or empty.
+  syntax: "{% if condition %}…{% elsif other %}…{% else %}…{% endif %}"
+  examples:
+    - liquid: "{% if product.available %}In stock{% else %}Sold out{% endif %}"
+    - title: Testing for empty values
+      liquid: "{% if product.description != blank %}Has a description{% endif %}{% if cart.items == empty %} · empty cart{% else %} · {{ cart.item_count }} items{% endif %}"
+  related: [unless, case]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: unless
+  category: control
+  summary: Renders a block when a condition is false.
+  syntax: "{% unless condition %}…{% endunless %}"
+  examples:
+    - liquid: "{% unless product.tags contains 'final-sale' %}Free returns{% endunless %}"
+  related: [if]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: case
+  category: control
+  summary: Chooses a branch by value.
+  syntax: "{% case value %}{% when a, b %}…{% else %}…{% endcase %}"
+  examples:
+    - liquid: "{% case product.type %}{% when 'Abayas', 'Kaftans' %}Modest wear{% when 'Fragrance' %}Oud and perfume{% else %}Other{% endcase %}"
+  related: [if]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: for
+  category: iteration
+  summary: Repeats a block for each item.
+  description: Inside the loop, forloop gives the position. limit and offset take part of the array, reversed walks it backwards, and else renders when the array is empty. Loops stop after 10,000 iterations per render.
+  syntax: "{% for item in array limit: 4 offset: 0 reversed %}…{% else %}…{% endfor %}"
+  params:
+    - { name: limit, type: number, description: Most items to loop over. }
+    - { name: offset, type: number, description: Items to skip first. }
+    - { name: reversed, type: flag, description: Loop from the end. }
+  examples:
+    - liquid: "{% for variant in product.variants %}{{ forloop.index }}. {{ variant.title }}{% unless forloop.last %}, {% endunless %}{% endfor %}"
+    - title: Ranges and else
+      liquid: "{% for i in (1..3) %}{{ i }}{% endfor %} {% for item in cart.discounts %}{{ item }}{% else %}No discounts{% endfor %}"
+  related: [break, continue, cycle, tablerow, paginate]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: break
+  category: iteration
+  summary: Stops a for loop.
+  syntax: "{% break %}"
+  examples:
+    - liquid: "{% for i in (1..10) %}{% if i > 3 %}{% break %}{% endif %}{{ i }}{% endfor %}"
+  related: [for, continue]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: continue
+  category: iteration
+  summary: Skips to the next iteration of a for loop.
+  syntax: "{% continue %}"
+  examples:
+    - liquid: "{% for i in (1..5) %}{% if i == 3 %}{% continue %}{% endif %}{{ i }}{% endfor %}"
+  related: [for, break]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: cycle
+  category: iteration
+  summary: Outputs the next of a list of strings on each call.
+  syntax: "{% cycle 'odd', 'even' %}"
+  examples:
+    - liquid: "{% for i in (1..4) %}{% cycle 'odd', 'even' %} {% endfor %}"
+  related: [for]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: tablerow
+  category: iteration
+  summary: Generates table rows and cells for each item.
+  description: Outputs <tr> and <td> elements; cols sets the cells per row. Wrap it in a <table>.
+  syntax: "{% tablerow item in array cols: 3 %}…{% endtablerow %}"
+  params:
+    - { name: cols, type: number, description: Cells per row. }
+    - { name: limit, type: number, description: Most items. }
+    - { name: offset, type: number, description: Items to skip. }
+  examples:
+    - liquid: "<table>{% tablerow i in (1..4) cols: 2 %}{{ i }}{% endtablerow %}</table>"
+  related: [for]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: comment
+  category: utility
+  summary: Text that isn't rendered.
+  description: "{% # text %} is a one-tag comment; inside {% liquid %}, lines starting with # are comments."
+  syntax: "{% comment %}…{% endcomment %} · {% # note %}"
+  examples:
+    - liquid: "Shown{% comment %} Not shown {{ product.title }}{% endcomment %}"
+    - title: Inline comment
+      liquid: "Shown{% # not shown %}{%- liquid\n  # a comment line\n  echo ' too'\n-%}"
+  since: "1.0"
+  shopify: { status: same }
+
+- name: doc
+  category: utility
+  summary: Documents a snippet or block for the code editor; it isn't rendered.
+  syntax: "{% doc %}@param {product} product - The product to show{% enddoc %}"
+  examples:
+    - liquid: "Card{% doc %}@param {string} title{% enddoc %}"
+  since: "1.0"
+  shopify: { status: partial, note: "Accepted and removed; the editor doesn't read @param types yet." }
+
+- name: raw
+  category: utility
+  summary: Outputs Liquid code without running it.
+  syntax: "{% raw %}…{% endraw %}"
+  examples:
+    - liquid: "{% raw %}{{ product.title }}{% endraw %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- name: liquid
+  category: utility
+  summary: Several tags in one block, one per line, without delimiters.
+  description: Use echo to output inside it.
+  syntax: "{% liquid … %}"
+  examples:
+    - liquid: |-
+        {%- liquid
+          assign count = product.variants | size
+          if count > 1
+            echo count | append: ' options'
+          else
+            echo 'One option'
+          endif
+        -%}
+  related: [echo]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: echo
+  category: utility
+  summary: Outputs an expression (useful inside liquid tags).
+  syntax: "{% echo value %}"
+  examples:
+    - liquid: "{% echo product.title | upcase %}"
+  related: [liquid]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: render
+  category: theme
+  summary: Renders a snippet in its own scope.
+  description: The snippet sees global objects and the parameters you pass, not the caller's variables. "with x as name" passes one value; "for list as item" renders once per item, with forloop. Errors in a snippet show a marker in the theme editor and are hidden from shoppers.
+  syntax: "{% render 'snippet', key: value %} · {% render 'card' with product as item %} · {% render 'card' for products as item %}"
+  params:
+    - { name: snippet, type: string, description: "File name in snippets/, without .liquid.", required: true }
+    - { name: "key: value", type: any, description: Variables the snippet receives. }
+  examples:
+    - liquid: "{% render 'badge', label: 'New' %}{% render 'badge' for product.tags as label %}"
+      files:
+        snippets/badge.liquid: "<span class=\"badge\">{{ label }}</span>"
+  related: [section]
+  since: "1.0"
+  shopify: { status: partial, note: "As in Shopify. The older include tag isn't supported: use render." }
+
+- name: section
+  category: theme
+  summary: Renders a section statically.
+  description: Its settings come from the section's schema defaults or the theme's settings_data. Use it in layouts and custom pages; templates list their sections in JSON instead.
+  syntax: "{% section 'name' %}"
+  examples:
+    - liquid: "{% section 'promo' %}"
+      files:
+        sections/promo.liquid: "<p class=\"promo\">{{ section.settings.text }}</p>{% schema %}{\"name\":\"Promo\",\"settings\":[{\"type\":\"text\",\"id\":\"text\",\"label\":\"Text\",\"default\":\"Eid sale: 20% off\"}]}{% endschema %}"
+  related: [sections, render]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: sections
+  category: theme
+  summary: Renders a section group, such as the header or footer.
+  description: Groups are JSON files in sections/ (header-group.json). Merchants add and reorder their sections in the visual editor.
+  syntax: "{% sections 'header-group' %}"
+  related: [section]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: content_for
+  category: theme
+  summary: Renders theme blocks.
+  description: "'blocks' renders the current section's (or block's) theme blocks in their saved order. 'block' renders one static block with a fixed type and id. closest.product: value hands an object to every block below."
+  syntax: "{% content_for 'blocks' %} · {% content_for 'block', type: 'price', id: 'main-price' %}"
+  params:
+    - { name: "'blocks' | 'block'", type: string, description: All theme blocks, or one static block., required: true }
+    - { name: type, type: string, description: Block file in blocks/ (static block)., }
+    - { name: id, type: string, description: Stable id of the static block., }
+  related: [section, render]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: layout
+  category: theme
+  summary: Picks the layout of a template.
+  description: Layouts are files in layout/; theme.liquid is the default. none renders the template without a layout.
+  syntax: "{% layout 'alternate' %} · {% layout none %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- name: form
+  category: html
+  summary: Renders an HTML form for a storefront action.
+  description: "Outputs <form> with the right action and hidden fields. Supported types: product, cart, contact, customer, newsletter, customer_login, create_customer, recover_customer_password, reset_customer_password, activate_customer_password, customer_address, guest_login, localization, storefront_password, currency, new_comment. Inside, form gives errors and posted_successfully?. Other parameters become attributes; return_to sets where to go after."
+  syntax: "{% form 'product', product, class: 'product-form' %}…{% endform %}"
+  params:
+    - { name: type, type: string, description: Form type., required: true }
+    - { name: object, type: object, description: "The product (product form), article (new_comment) or address.", }
+    - { name: return_to, type: string, description: Path to redirect to after a successful post. }
+  examples:
+    - liquid: "{% form 'contact', class: 'contact' %}<input name=\"contact[email]\">{% endform %}"
+  related: [form]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: paginate
+  category: iteration
+  summary: Splits a list into pages.
+  description: "Works on paginated lists (collection.products, blog.articles, search.results, collections, customer.orders). Page size 1 to 250; the page comes from ?page=. Inside, paginate has the page links; pass it to default_pagination for ready-made links."
+  syntax: "{% paginate collection.products by 24 %}…{% endpaginate %}"
+  params:
+    - { name: list, type: array, description: A paginated list., required: true }
+    - { name: by, type: number, description: Items per page (1 to 250)., required: true }
+  related: [default_pagination, paginate]
+  since: "1.0"
+  shopify: { status: partial, note: "window_size is accepted and ignored." }
+
+- name: schema
+  category: theme
+  summary: A section's or block's settings, blocks and presets (JSON).
+  description: Never rendered. The visual editor builds its forms from it. See the section schema guide.
+  syntax: "{% schema %}{ \"name\": \"Hero\", \"settings\": […] }{% endschema %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- name: style
+  category: html
+  summary: CSS that updates live in the visual editor.
+  description: Wraps the content in a <style> tag. Settings used inside update as the merchant edits.
+  syntax: "{% style %}…{% endstyle %}"
+  examples:
+    - liquid: "{% style %}.price { color: {{ '#8A1538' }}; }{% endstyle %}"
+  related: [stylesheet]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: stylesheet
+  category: html
+  summary: CSS of a section or block, output once per page.
+  description: However many times the section renders, its stylesheet appears once. Liquid isn't processed inside.
+  syntax: "{% stylesheet %}…{% endstylesheet %}"
+  related: [javascript, style]
+  since: "1.0"
+  shopify: { status: partial, note: "Output inline once per page rather than bundled into one file." }
+
+- name: javascript
+  category: html
+  summary: JavaScript of a section or block, output once per page.
+  syntax: "{% javascript %}…{% endjavascript %}"
+  related: [stylesheet]
+  since: "1.0"
+  shopify: { status: partial, note: "Output inline once per page rather than bundled into one file." }

@@ -1,0 +1,927 @@
+# Liquid objects (specs 18, 33): global variables and the types of value
+# themes read. Every global the renderer sets and every object kind it builds
+# must be listed (internal/render TestLiquidSpecCoversObjects).
+# Categories: global (every template), template (one template type),
+# resource (a type of value reached through others), theme (sections and
+# blocks), form (inside tags).
+
+# ---------- global ----------
+- name: shop
+  category: global
+  summary: The store.
+  access: Every template.
+  properties:
+    - { name: name, type: string, summary: Store name. }
+    - { name: id, type: string, summary: Store ID. }
+    - { name: email, type: string, summary: Contact email. }
+    - { name: phone, type: string, summary: Support phone. }
+    - { name: url, type: string, summary: "Storefront origin (https://…)." }
+    - { name: secure_url, type: string, summary: Same as url. }
+    - { name: domain, type: string, summary: Host of the current request. }
+    - { name: permanent_domain, type: string, summary: Same as domain. }
+    - { name: currency, type: string, summary: "Store currency code (QAR, SAR…)." }
+    - { name: money_format, type: string, summary: "Money format ({{amount}} QAR)." }
+    - { name: money_with_currency_format, type: string, summary: Same as money_format. }
+    - { name: locale, type: string, summary: Current language code. }
+    - { name: published_locales, type: array, summary: Language codes the store publishes. }
+    - { name: brand, type: object, summary: "Brand assets from Settings > Brand (logo, colors, slogan)." }
+    - { name: description, type: string, summary: Store description. }
+    - { name: enabled_payment_types, type: array, summary: "Payment methods shown at checkout (cod, visa, skipcash…); pair with payment_type_svg_tag." }
+    - { name: policies, type: array of policy, summary: Store policies that have content. }
+    - { name: privacy_policy, type: policy, summary: Privacy policy. }
+    - { name: refund_policy, type: policy, summary: Refund policy. }
+    - { name: shipping_policy, type: policy, summary: Shipping policy. }
+    - { name: terms_of_service, type: policy, summary: Terms of service. }
+    - { name: contact_information, type: policy, summary: Contact information. }
+    - { name: legal_notice, type: policy, summary: Legal notice. }
+    - { name: metafields, type: object, summary: "Store custom fields (shop.metafields.namespace.key)." }
+    - { name: customer_accounts_enabled, type: boolean, summary: Always true. }
+    - { name: customer_accounts_optional, type: boolean, summary: Always true (guest checkout). }
+    - { name: password_message, type: string, summary: Message for the password page. }
+  examples: [{ liquid: "{{ shop.name }} · {{ shop.currency }}" }]
+  related: [localization, request]
+  since: "1.0"
+  shopify: { status: partial, note: "products_count, collections_count, types and vendors aren't available; use collections['all']." }
+
+- name: settings
+  category: global
+  summary: Theme settings (config/settings_schema.json).
+  description: Values follow each setting's type; see Settings. Section and block settings are on section.settings and block.settings.
+  access: Every template.
+  examples: [{ liquid: "{{ settings.brand_color }}" }]
+  related: [section, block]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: request
+  category: global
+  summary: The current request.
+  access: Every template.
+  properties:
+    - { name: host, type: string, summary: Host name. }
+    - { name: path, type: string, summary: Path. }
+    - { name: origin, type: string, summary: "Scheme and host (https://…)." }
+    - { name: locale, type: object, summary: "Current language: iso_code, name, endonym_name, primary, root_url, direction (ltr or rtl)." }
+    - { name: page_type, type: string, summary: "Template type (index, product, collection…)." }
+    - { name: design_mode, type: boolean, summary: True in the theme editor. }
+    - { name: visual_preview_mode, type: boolean, summary: True in an editor preview. }
+  examples: [{ liquid: "<html dir=\"{{ request.locale.direction }}\" lang=\"{{ request.locale.iso_code }}\">" }]
+  since: "1.0"
+  shopify: { status: partial, note: "request.locale.direction is Sooquna's: use it for dir= on RTL languages." }
+
+- name: routes
+  category: global
+  summary: Storefront URLs, with the language prefix where needed.
+  access: Every template.
+  properties:
+    - { name: root_url, type: string, summary: Home. }
+    - { name: cart_url, type: string, summary: Cart page. }
+    - { name: cart_add_url, type: string, summary: "Add to cart (POST, or /cart/add.js)." }
+    - { name: cart_change_url, type: string, summary: Change a line. }
+    - { name: cart_update_url, type: string, summary: Update quantities, note and attributes. }
+    - { name: cart_clear_url, type: string, summary: Empty the cart. }
+    - { name: account_url, type: string, summary: Customer account. }
+    - { name: account_login_url, type: string, summary: Sign in. }
+    - { name: account_logout_url, type: string, summary: Sign out. }
+    - { name: account_register_url, type: string, summary: Create an account. }
+    - { name: account_addresses_url, type: string, summary: Addresses. }
+    - { name: account_recover_url, type: string, summary: Reset password. }
+    - { name: collections_url, type: string, summary: All collections. }
+    - { name: all_products_collection_url, type: string, summary: All products. }
+    - { name: search_url, type: string, summary: Search. }
+    - { name: predictive_search_url, type: string, summary: "Predictive search (JSON with ?q=, or HTML with section_id=)." }
+    - { name: product_recommendations_url, type: string, summary: Product recommendations. }
+  examples: [{ liquid: "<a href=\"{{ routes.cart_url }}\">Cart</a>" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: localization
+  category: global
+  summary: Languages and countries, for the language selector.
+  access: Every template.
+  properties:
+    - { name: language, type: object, summary: "Current language (iso_code, name, endonym_name, primary, root_url, direction)." }
+    - { name: available_languages, type: array, summary: Published languages. }
+    - { name: country, type: object, summary: "Store country (iso_code, name, currency.iso_code)." }
+    - { name: available_countries, type: array, summary: Countries. }
+  examples: [{ liquid: "{% for l in localization.available_languages %}{{ l.endonym_name }} {% endfor %}" }]
+  related: [form]
+  since: "1.0"
+  shopify: { status: partial, note: "One country, the store's: prices are in its currency." }
+
+- name: cart
+  category: global
+  summary: The shopper's cart.
+  access: Every template.
+  properties:
+    - { name: item_count, type: number, summary: Number of items. }
+    - { name: items, type: array of line_item, summary: Lines. }
+    - { name: total_price, type: number, summary: Total after discounts (minor units). }
+    - { name: items_subtotal_price, type: number, summary: Items total. }
+    - { name: original_total_price, type: number, summary: Total before discounts. }
+    - { name: total_discount, type: number, summary: Discounts. }
+    - { name: total_weight, type: number, summary: Weight in grams. }
+    - { name: note, type: string, summary: Order note. }
+    - { name: attributes, type: object, summary: Cart attributes. }
+    - { name: currency, type: object, summary: Currency. }
+    - { name: requires_shipping, type: boolean, summary: Has items that ship. }
+    - { name: cart_level_discount_applications, type: array, summary: Order discounts. }
+    - { name: discount_codes, type: array, summary: "Codes entered (code, applicable)." }
+    - { name: free_shipping_threshold, type: number, summary: "Order total for free shipping, nil when none (Sooquna)." }
+    - { name: "empty?", type: boolean, summary: True when empty. }
+  examples: [{ liquid: "{{ cart.item_count }} · {{ cart.total_price | money }}" }]
+  related: [line_item]
+  since: "1.0"
+  shopify: { status: partial, note: "Adds free_shipping_threshold for progress bars." }
+
+- name: customer
+  category: global
+  summary: The signed-in customer, nil for guests.
+  description: Order history and addresses are on the account pages, which Sooquna draws for the theme.
+  access: Every template.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: name, type: string, summary: Full name. }
+    - { name: first_name, type: string, summary: First name. }
+    - { name: last_name, type: string, summary: Last name. }
+    - { name: email, type: string, summary: Email. }
+    - { name: orders_count, type: number, summary: Number of orders. }
+    - { name: has_account, type: boolean, summary: Always true when signed in. }
+  examples: [{ liquid: "{% if customer %}Hi {{ customer.first_name }}{% else %}<a href=\"{{ routes.account_login_url }}\">Sign in</a>{% endif %}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "No orders, addresses or tags: customer account pages are drawn by Sooquna, not by templates/customers." }
+
+- name: collections
+  category: global
+  summary: "Collections by handle: collections['sale'], collections.all."
+  description: Looping gives up to 250 collections.
+  access: Every template.
+  examples: [{ liquid: "{{ collections.all.products_count }} products" }]
+  related: [collection]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: all_products
+  category: global
+  summary: "Products by handle: all_products['linen-abaya']."
+  access: Every template.
+  related: [product]
+  since: "1.0"
+  shopify: { status: partial, note: "Lookup only: it can't be looped." }
+
+- name: pages
+  category: global
+  summary: "Pages by handle: pages['about'].content."
+  access: Every template.
+  related: [page]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: blogs
+  category: global
+  summary: "Blogs by handle: blogs['news'].articles."
+  access: Every template.
+  related: [blog]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: linklists
+  category: global
+  summary: "Navigation menus by handle: linklists['main-menu'].links."
+  access: Every template.
+  examples: [{ liquid: "{% for link in linklists.main-menu.links %}{{ link.title }} {% endfor %}" }]
+  related: [linklist, link]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: features
+  category: global
+  summary: "Store features that are on (Features in admin): features.wishlist, features.reviews…"
+  description: Every feature key in admin works (unknown keys are nil); the common ones are below. Sections, blocks and settings groups with "capability" in their schema render only while that feature is on, so a theme can ship them all.
+  access: Every template.
+  properties:
+    - { name: wishlist, type: boolean, summary: Wishlist. }
+    - { name: reviews, type: boolean, summary: Product reviews. }
+    - { name: back_in_stock, type: boolean, summary: Back-in-stock alerts. }
+    - { name: back_in_stock_whatsapp, type: boolean, summary: Back-in-stock alerts can go to WhatsApp. }
+    - { name: quick_view, type: boolean, summary: Quick view. }
+    - { name: image_zoom, type: boolean, summary: Image zoom. }
+    - { name: product_badges, type: boolean, summary: Product badges. }
+    - { name: stock_status, type: boolean, summary: Stock status. }
+    - { name: order_tracking, type: boolean, summary: "Order lookup (/orders/lookup)." }
+    - { name: size_guide, type: boolean, summary: Size guide. }
+    - { name: related_products, type: boolean, summary: Related products. }
+    - { name: whatsapp_share, type: boolean, summary: Share on WhatsApp. }
+    - { name: announcement_bar, type: boolean, summary: Announcement bar. }
+    - { name: newsletter_capture, type: boolean, summary: Newsletter sign-up. }
+    - { name: gift_message, type: boolean, summary: Gift message at checkout. }
+  examples: [{ liquid: "{% if features.wishlist %}<a href=\"/wishlist\">Saved</a>{% endif %}" }]
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna's built-in storefront features; Shopify uses apps." }
+
+- name: recently_viewed
+  category: global
+  summary: Products the shopper viewed (from ?recent_ids=, sent by a recently-viewed section).
+  access: Every template.
+  properties:
+    - { name: products, type: array of product, summary: Products. }
+    - { name: size, type: number, summary: How many. }
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna only." }
+
+- name: theme
+  category: global
+  summary: The theme being rendered.
+  access: Every template.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: name, type: string, summary: Name. }
+    - { name: role, type: string, summary: "main, or unpublished in previews." }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: template
+  category: global
+  summary: The current template.
+  access: Every template.
+  properties:
+    - { name: name, type: string, summary: "Type (product, collection…)." }
+    - { name: suffix, type: string, summary: "Alternate template suffix, nil for the default." }
+    - { name: directory, type: string, summary: Always nil. }
+  examples: [{ liquid: "<body class=\"template-{{ template.name }}\">" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: page_title
+  category: global
+  summary: SEO title of the current page.
+  access: Every template.
+  examples: [{ liquid: "<title>{{ page_title }} – {{ shop.name }}</title>" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: page_description
+  category: global
+  summary: SEO description of the current page (empty when none).
+  access: Every template.
+  since: "1.0"
+  shopify: { status: same }
+
+- name: page_image
+  category: global
+  summary: Share image of the current page (the store's share image by default).
+  access: Every template.
+  since: "1.0"
+  shopify: { status: same }
+
+- name: canonical_url
+  category: global
+  summary: Canonical URL of the current page (includes ?page= after page 1).
+  access: Every template.
+  since: "1.0"
+  shopify: { status: same }
+
+- name: current_page
+  category: global
+  summary: The ?page= number (1 by default).
+  access: Every template.
+  since: "1.0"
+  shopify: { status: same }
+
+- name: powered_by_link
+  category: global
+  summary: A "Powered by Sooquna" link.
+  access: Every template.
+  since: "1.0"
+  shopify: { status: partial, note: "Links to Sooquna." }
+
+- name: content_for_header
+  category: global
+  summary: "Required in the layout's <head>: meta, scripts and styles the platform adds."
+  access: Layouts.
+  since: "1.0"
+  shopify: { status: same }
+
+- name: content_for_layout
+  category: global
+  summary: "Required in the layout's <body>: the template's content."
+  access: Layouts.
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- template ----------
+- name: product
+  category: template
+  summary: A product.
+  access: "Product template; also loops (collection.products, search results) and all_products."
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: title, type: string, summary: Title (in the current language). }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: url, type: string, summary: URL. }
+    - { name: description, type: html, summary: Description. }
+    - { name: content, type: html, summary: Same as description. }
+    - { name: vendor, type: string, summary: Vendor. }
+    - { name: type, type: string, summary: Product type. }
+    - { name: tags, type: array, summary: Tags. }
+    - { name: price, type: number, summary: Lowest variant price (minor units). }
+    - { name: price_min, type: number, summary: Lowest price. }
+    - { name: price_max, type: number, summary: Highest price. }
+    - { name: price_varies, type: boolean, summary: Variants differ in price. }
+    - { name: compare_at_price, type: number, summary: Compare-at price. }
+    - { name: compare_at_price_max, type: number, summary: Highest compare-at price. }
+    - { name: available, type: boolean, summary: A variant can be bought. }
+    - { name: featured_image, type: image, summary: First image. }
+    - { name: featured_media, type: image, summary: First media. }
+    - { name: images, type: array of image, summary: Images. }
+    - { name: media, type: array, summary: "Images and external videos." }
+    - { name: options, type: array, summary: Option names. }
+    - { name: options_with_values, type: array of product_option, summary: Options with values. }
+    - { name: variants, type: array of variant, summary: Variants. }
+    - { name: selected_variant, type: variant, summary: "Variant from ?variant=." }
+    - { name: selected_or_first_available_variant, type: variant, summary: Selected, else first available. }
+    - { name: first_available_variant, type: variant, summary: First available variant. }
+    - { name: has_only_default_variant, type: boolean, summary: No options. }
+    - { name: collections, type: array of collection, summary: Collections it's in. }
+    - { name: metafields, type: object, summary: "Custom fields (product.metafields.custom.key)." }
+    - { name: "gift_card?", type: boolean, summary: A gift card product. }
+    - { name: published_at, type: date, summary: Publish date. }
+    - { name: created_at, type: date, summary: Created. }
+    - { name: updated_at, type: date, summary: Updated. }
+    - { name: template_suffix, type: string, summary: Alternate template. }
+    - { name: rating, type: number, summary: "Average published review rating to 1 decimal (reviews feature; nil without reviews)." }
+    - { name: rating_count, type: number, summary: Published reviews. }
+    - { name: reviews, type: reviews, summary: "Reviews (reviews feature)." }
+    - { name: bestseller, type: boolean, summary: "One of the store's top sellers (product_badges feature)." }
+  examples:
+    - liquid: "{{ product.title }} – {{ product.price | money }}{% if product.compare_at_price > product.price %} (was {{ product.compare_at_price | money }}){% endif %}"
+    - title: Arabic page
+      liquid: "{{ product.title }} – {{ product.price | money }}"
+      lang: ar
+  related: [variant, image, product_option, reviews]
+  since: "1.0"
+  shopify: { status: partial, note: "Adds rating, reviews and bestseller; selling plans are empty." }
+
+- name: collection
+  category: template
+  summary: A collection.
+  access: "Collection template; also collections['handle']."
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: title, type: string, summary: Title. }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: url, type: string, summary: URL. }
+    - { name: description, type: html, summary: Description. }
+    - { name: image, type: image, summary: Image. }
+    - { name: products, type: array of product, summary: "Products (use paginate for more than 50)." }
+    - { name: products_count, type: number, summary: Products after filters. }
+    - { name: all_products_count, type: number, summary: All products. }
+    - { name: filters, type: array, summary: Storefront filters. }
+    - { name: sort_by, type: string, summary: Current sort order. }
+    - { name: sort_options, type: array, summary: "Sort orders (name, value)." }
+    - { name: default_sort_by, type: string, summary: Default sort order. }
+    - { name: current_type, type: string, summary: "Type, on /collections/types?q=." }
+    - { name: current_vendor, type: string, summary: "Vendor, on /collections/vendors?q=." }
+    - { name: template_suffix, type: string, summary: Alternate template. }
+  examples: [{ liquid: "{{ collection.title }}: {% for p in collection.products limit: 2 %}{{ p.title }}{% unless forloop.last %}, {% endunless %}{% endfor %}" }]
+  related: [product, paginate]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: page
+  category: template
+  summary: A content page.
+  access: "Page template; also pages['handle']."
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: title, type: string, summary: Title. }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: url, type: string, summary: URL. }
+    - { name: content, type: html, summary: Content. }
+    - { name: author, type: string, summary: Author. }
+    - { name: published_at, type: date, summary: Publish date. }
+    - { name: template_suffix, type: string, summary: Alternate template. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: blog
+  category: template
+  summary: A blog.
+  access: "Blog and article templates; also blogs['handle']."
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: title, type: string, summary: Title. }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: url, type: string, summary: URL. }
+    - { name: articles, type: array of article, summary: Articles on this page. }
+    - { name: articles_count, type: number, summary: Number of articles. }
+    - { name: all_tags, type: array, summary: Tags its articles use. }
+    - { name: "comments_enabled?", type: boolean, summary: Comments allowed. }
+  related: [article, current_tags]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: article
+  category: template
+  summary: A blog post.
+  access: Article template; blog.articles.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: title, type: string, summary: Title. }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: url, type: string, summary: URL. }
+    - { name: content, type: html, summary: Content. }
+    - { name: excerpt, type: html, summary: Summary. }
+    - { name: excerpt_or_content, type: html, summary: Summary, else content. }
+    - { name: author, type: string, summary: Author. }
+    - { name: image, type: image, summary: Image. }
+    - { name: tags, type: array, summary: Tags. }
+    - { name: published_at, type: date, summary: Publish date. }
+    - { name: comments, type: array of comment, summary: Published comments. }
+    - { name: comments_count, type: number, summary: Number of comments. }
+    - { name: comment_post_url, type: string, summary: Comment form URL. }
+  examples: [{ liquid: "{{ article.title }} · {{ article.published_at | date: '%d %b %Y' }}" }]
+  related: [blog, comment]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: current_tags
+  category: template
+  summary: "Tags filtering a blog (/blogs/news/tagged/x)."
+  access: Blog template.
+  since: "1.0"
+  shopify: { status: same }
+
+- name: search
+  category: template
+  summary: Search results.
+  access: Search template.
+  properties:
+    - { name: performed, type: boolean, summary: A search ran. }
+    - { name: terms, type: string, summary: Query. }
+    - { name: results, type: array, summary: "Results (products, pages, articles); check item.object_type." }
+    - { name: results_count, type: number, summary: Number of results. }
+    - { name: filters, type: array, summary: Filters. }
+    - { name: sort_by, type: string, summary: Sort order. }
+    - { name: sort_options, type: array, summary: Sort orders. }
+    - { name: types, type: array, summary: Resource types searched. }
+  related: [predictive_search]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: predictive_search
+  category: template
+  summary: Suggestions for a predictive-search section (rendered with section_id=).
+  access: "Sections rendered by routes.predictive_search_url."
+  properties:
+    - { name: performed, type: boolean, summary: A query was given. }
+    - { name: terms, type: string, summary: Query. }
+    - { name: resources, type: object, summary: "products, collections, pages, articles and queries." }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: recommendations
+  category: template
+  summary: Product recommendations for a section (rendered with product_id= and section_id=).
+  access: "Product template, and sections rendered by routes.product_recommendations_url."
+  properties:
+    - { name: performed, type: boolean, summary: Recommendations were computed. }
+    - { name: intent, type: string, summary: "related or complementary." }
+    - { name: products, type: array of product, summary: Recommended products. }
+    - { name: products_count, type: number, summary: How many. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: wishlist
+  category: template
+  summary: The wishlist page (/wishlist).
+  access: "Wishlist template (wishlist feature)."
+  properties:
+    - { name: products, type: array of product, summary: Saved products. }
+    - { name: count, type: number, summary: How many. }
+    - { name: signed_in, type: boolean, summary: It's the customer's account list (not this browser's). }
+    - { name: api_url, type: string, summary: JSON endpoint for the list. }
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna's built-in wishlist." }
+
+- name: custom_page
+  category: template
+  summary: A custom landing page (custom_pages/<name>.liquid, at /custom/<name>).
+  access: Custom page templates.
+  properties:
+    - { name: name, type: string, summary: File name. }
+    - { name: title, type: string, summary: Title. }
+    - { name: url, type: string, summary: URL. }
+    - { name: settings, type: object, summary: "Settings from the file's {% schema %}." }
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna only; see the custom page tutorial." }
+
+- name: metaobject
+  category: template
+  summary: An entry of a custom content type, on its own page.
+  access: "Metaobject templates (templates/metaobject/<type>.json)."
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: type, type: string, summary: Type. }
+    - { name: url, type: string, summary: URL. }
+  description: Fields are read by key (metaobject.author.value).
+  related: [metaobject_field]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: robots
+  category: template
+  summary: Default robots.txt rules, for templates/robots.txt.liquid.
+  access: robots.txt.liquid.
+  properties:
+    - { name: default, type: string, summary: The default rules. }
+    - { name: sitemap, type: string, summary: Sitemap URL. }
+  examples: [{ liquid: "{{ robots.sitemap }}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "default is the rules as text, not groups." }
+
+- name: form_error
+  category: template
+  summary: The wrong-password message on the password page.
+  access: Password template.
+  since: "1.0"
+  shopify: { status: sooquna, note: "Shopify uses form.errors." }
+
+# ---------- resource ----------
+- name: variant
+  category: resource
+  summary: A product variant.
+  access: product.variants, product.selected_variant…
+  properties:
+    - { name: id, type: string, summary: ID (send as id to /cart/add). }
+    - { name: title, type: string, summary: "Title (S / Black)." }
+    - { name: sku, type: string, summary: SKU. }
+    - { name: barcode, type: string, summary: Barcode. }
+    - { name: price, type: number, summary: Price. }
+    - { name: compare_at_price, type: number, summary: Compare-at price. }
+    - { name: available, type: boolean, summary: Can be bought. }
+    - { name: inventory_management, type: string, summary: "Whether stock is tracked." }
+    - { name: inventory_policy, type: string, summary: "continue or deny when sold out." }
+    - { name: option1, type: string, summary: First option value. }
+    - { name: option2, type: string, summary: Second option value. }
+    - { name: option3, type: string, summary: Third option value. }
+    - { name: options, type: array, summary: Option values. }
+    - { name: featured_image, type: image, summary: Image. }
+    - { name: weight, type: number, summary: Weight in grams. }
+    - { name: weight_unit, type: string, summary: Weight unit. }
+    - { name: requires_shipping, type: boolean, summary: Ships. }
+    - { name: taxable, type: boolean, summary: Taxed. }
+    - { name: quantity_rule, type: object, summary: "min, max and increment." }
+    - { name: url, type: string, summary: "Product URL with ?variant=." }
+    - { name: product, type: product, summary: The product. }
+  examples: [{ liquid: "{% for v in product.variants %}{{ v.title }}{% unless v.available %} (sold out){% endunless %}{% unless forloop.last %}, {% endunless %}{% endfor %}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "inventory_quantity isn't exposed; use available." }
+
+- name: product_option
+  category: resource
+  summary: An option with its values (product.options_with_values).
+  access: product.options_with_values.
+  properties:
+    - { name: name, type: string, summary: Name. }
+    - { name: position, type: number, summary: 1-based position. }
+    - { name: selected_value, type: string, summary: Value of the selected variant. }
+    - { name: values, type: array of product_option_value, summary: Values. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: product_option_value
+  category: resource
+  summary: One value of an option.
+  access: product_option.values.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: name, type: string, summary: Value. }
+    - { name: available, type: boolean, summary: A variant with it can be bought. }
+    - { name: selected, type: boolean, summary: The selected variant has it. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: line_item
+  category: resource
+  summary: A cart line.
+  access: cart.items.
+  properties:
+    - { name: id, type: string, summary: Line key. }
+    - { name: key, type: string, summary: Line key (for /cart/change). }
+    - { name: title, type: string, summary: Product and variant title. }
+    - { name: product_title, type: string, summary: Product title. }
+    - { name: variant_title, type: string, summary: Variant title. }
+    - { name: quantity, type: number, summary: Quantity. }
+    - { name: sku, type: string, summary: SKU. }
+    - { name: vendor, type: string, summary: Vendor. }
+    - { name: price, type: number, summary: Unit price. }
+    - { name: original_price, type: number, summary: Unit price before discounts. }
+    - { name: final_price, type: number, summary: Unit price after discounts. }
+    - { name: line_price, type: number, summary: Line total. }
+    - { name: original_line_price, type: number, summary: Line total before discounts. }
+    - { name: final_line_price, type: number, summary: Line total after discounts. }
+    - { name: total_discount, type: number, summary: Discount on the line. }
+    - { name: line_level_discount_allocations, type: array, summary: Discounts on the line. }
+    - { name: product, type: object, summary: "Product (id, title, url, handle, vendor, featured_image)." }
+    - { name: variant, type: object, summary: "Variant (id, title, image)." }
+    - { name: image, type: image, summary: Image. }
+    - { name: url, type: string, summary: Variant URL. }
+    - { name: properties, type: object, summary: Line properties. }
+    - { name: requires_shipping, type: boolean, summary: Ships. }
+    - { name: gift_card, type: boolean, summary: A gift card. }
+  examples: [{ liquid: "{% for item in cart.items %}{{ item.quantity }} × {{ item.title }} = {{ item.final_line_price | money }}{% endfor %}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "product and variant carry a few fields only; look up all_products[item.product.handle] for more." }
+
+- name: image
+  category: resource
+  summary: An image.
+  description: Pass it to image_url to get a resized URL.
+  access: product.images, collection.image, image_picker settings…
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: src, type: string, summary: Original URL. }
+    - { name: url, type: string, summary: Same as src. }
+    - { name: alt, type: string, summary: Alt text. }
+    - { name: width, type: number, summary: Width. }
+    - { name: height, type: number, summary: Height. }
+    - { name: aspect_ratio, type: number, summary: Width ÷ height. }
+    - { name: position, type: number, summary: Position among the product's media. }
+    - { name: media_type, type: string, summary: "image." }
+    - { name: presentation, type: object, summary: "presentation.focal_point, as CSS object-position." }
+  examples: [{ liquid: "{{ product.featured_image.alt }} {{ product.featured_image.width }}×{{ product.featured_image.height }}" }]
+  related: [image_url, image_tag]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: external_video
+  category: resource
+  summary: A YouTube or Vimeo video among a product's media.
+  access: product.media.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: media_type, type: string, summary: "external_video." }
+    - { name: host, type: string, summary: "youtube or vimeo." }
+    - { name: external_id, type: string, summary: Video ID on the host. }
+    - { name: alt, type: string, summary: Alt text. }
+    - { name: position, type: number, summary: Position. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: filter
+  category: resource
+  summary: A storefront filter of a collection or search page (collection.filters, search.filters).
+  description: "Merchants choose the filters in Storefront › Search & discovery. Each filter adds its param_name to the URL; the page reloads (or re-renders the section) with the filtered products."
+  access: collection.filters, search.filters.
+  properties:
+    - { name: label, type: string, summary: "Name, in the visitor's language." }
+    - { name: type, type: string, summary: "list, price_range or boolean." }
+    - { name: param_name, type: string, summary: "URL parameter (filter.v.price, filter.p.vendor, filter.v.option.color…)." }
+    - { name: presentation, type: string, summary: "swatch for colour options, else text." }
+    - { name: values, type: array of filter_value, summary: "Values (list and boolean filters)." }
+    - { name: active_values, type: array of filter_value, summary: Values in use. }
+    - { name: inactive_values, type: array of filter_value, summary: Values not in use. }
+    - { name: min_value, type: object, summary: "price_range: param_name and value of the minimum." }
+    - { name: max_value, type: object, summary: "price_range: param_name and value of the maximum." }
+    - { name: range_min, type: number, summary: "price_range: lowest price in the list." }
+    - { name: range_max, type: number, summary: "price_range: highest price in the list." }
+    - { name: url_to_remove, type: string, summary: The current URL without this filter. }
+  related: [filter_value, collection]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: filter_value
+  category: resource
+  summary: One value of a filter.
+  access: filter.values.
+  properties:
+    - { name: label, type: string, summary: Label. }
+    - { name: value, type: string, summary: Value in the URL. }
+    - { name: count, type: number, summary: Products with it. }
+    - { name: active, type: boolean, summary: In use. }
+    - { name: param_name, type: string, summary: The filter's URL parameter. }
+    - { name: url_to_add, type: string, summary: The current URL with this value added. }
+    - { name: url_to_remove, type: string, summary: The current URL without it. }
+    - { name: swatch, type: object, summary: "swatch.color for colour values." }
+  related: [filter]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: metafield
+  category: resource
+  summary: A custom field.
+  description: "Reach one as resource.metafields.namespace.key; output it directly, or read .value."
+  access: product.metafields, collection.metafields, shop.metafields…
+  properties:
+    - { name: value, type: any, summary: The value, typed. }
+    - { name: type, type: string, summary: "Type (single_line_text_field, rating…)." }
+    - { name: namespace, type: string, summary: Namespace. }
+    - { name: key, type: string, summary: Key. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: metaobject_field
+  category: resource
+  summary: A field of a metaobject entry.
+  access: metaobject.<field>.
+  properties:
+    - { name: value, type: any, summary: The value. }
+    - { name: type, type: string, summary: Type. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: policy
+  category: resource
+  summary: A store policy.
+  access: shop.policies, shop.refund_policy…
+  properties:
+    - { name: title, type: string, summary: Title. }
+    - { name: body, type: html, summary: Content. }
+    - { name: url, type: string, summary: URL. }
+    - { name: handle, type: string, summary: Handle. }
+    - { name: kind, type: string, summary: "refund, privacy, terms, shipping, contact or legal." }
+  examples: [{ liquid: "{% for p in shop.policies %}<a href=\"{{ p.url }}\">{{ p.title }}</a> {% endfor %}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "kind is Sooquna's." }
+
+- name: linklist
+  category: resource
+  summary: A navigation menu.
+  access: linklists, link_list settings.
+  properties:
+    - { name: handle, type: string, summary: Handle. }
+    - { name: title, type: string, summary: Title. }
+    - { name: links, type: array of link, summary: Top-level links. }
+    - { name: levels, type: number, summary: Nesting depth. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: link
+  category: resource
+  summary: A menu link.
+  access: linklist.links, link.links.
+  properties:
+    - { name: title, type: string, summary: Title. }
+    - { name: url, type: string, summary: URL. }
+    - { name: active, type: boolean, summary: Current page. }
+    - { name: child_active, type: boolean, summary: A child is the current page. }
+    - { name: current, type: boolean, summary: Same as active. }
+    - { name: links, type: array of link, summary: Child links. }
+    - { name: type, type: string, summary: "Link type (collection_link, http_link…)." }
+    - { name: handle, type: string, summary: Handle of the title. }
+    - { name: object, type: object, summary: Linked resource. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: comment
+  category: resource
+  summary: A blog comment.
+  access: article.comments.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: author, type: string, summary: Author. }
+    - { name: content, type: string, summary: Comment. }
+    - { name: created_at, type: date, summary: Posted. }
+    - { name: status, type: string, summary: "published." }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: reviews
+  category: resource
+  summary: A product's reviews (reviews feature).
+  access: product.reviews.
+  properties:
+    - { name: count, type: number, summary: Published reviews. }
+    - { name: summary, type: object, summary: "average, count and histogram (5 → count)." }
+    - { name: items, type: array of review, summary: "Reviews on this page (?reviews_page=, ?reviews_sort=)." }
+    - { name: page, type: number, summary: Current page. }
+    - { name: pages, type: number, summary: Number of pages. }
+    - { name: per_page, type: number, summary: Reviews per page. }
+    - { name: sort, type: string, summary: "newest, highest, lowest or helpful." }
+    - { name: form_url, type: string, summary: Where the review form posts. }
+  related: [review]
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna's built-in reviews." }
+
+- name: review
+  category: resource
+  summary: A product review.
+  access: product.reviews.items.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: author, type: string, summary: Reviewer's display name. }
+    - { name: rating, type: number, summary: 1–5. }
+    - { name: title, type: string, summary: Title. }
+    - { name: body, type: string, summary: Review. }
+    - { name: verified_buyer, type: boolean, summary: Bought the product. }
+    - { name: created_at, type: date, summary: Posted. }
+    - { name: reply, type: string, summary: The store's reply. }
+    - { name: replied_at, type: date, summary: Replied. }
+    - { name: helpful_count, type: number, summary: Helpful votes. }
+    - { name: vote_url, type: string, summary: "POST here to vote helpful." }
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna's built-in reviews." }
+
+# ---------- theme ----------
+- name: section
+  category: theme
+  summary: The current section.
+  access: Section files.
+  properties:
+    - { name: id, type: string, summary: "Section ID (unique on the page; use in element IDs)." }
+    - { name: settings, type: object, summary: "Settings from its {% schema %}." }
+    - { name: blocks, type: array of block, summary: Blocks. }
+    - { name: index, type: number, summary: "1-based position on the page (lazy-load from 3 on)." }
+    - { name: location, type: string, summary: Section group or template. }
+  examples: [{ liquid: "{{ section.settings.heading }}" }]
+  related: [block, schema]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: block
+  category: theme
+  summary: The current block.
+  access: Section files (loops over section.blocks) and blocks/.
+  properties:
+    - { name: id, type: string, summary: Block ID. }
+    - { name: type, type: string, summary: Block type. }
+    - { name: settings, type: object, summary: Block settings. }
+    - { name: shopify_attributes, type: string, summary: "Attributes the editor needs; output them on the block's wrapper." }
+  examples: [{ liquid: "{% for block in section.blocks %}<div {{ block.shopify_attributes }}>{{ block.settings.text }}</div>{% endfor %}" }]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: closest
+  category: theme
+  summary: Objects a section hands down to every theme block inside it.
+  description: "A section passes them with {% content_for 'blocks', closest.product: product %}; any block below, however deep, reads closest.product. Use it so one block (a price, a buy button) works in every section that shows a product."
+  access: Theme blocks.
+  properties:
+    - { name: product, type: product, summary: The product the section is about (when it passes one). }
+  examples: [{ liquid: "{{ closest.product.title | default: 'No product here' }}" }]
+  related: [block, content_for]
+  since: "1.0"
+  shopify: { status: partial, note: "Set explicitly with content_for 'blocks', closest.<name>: …; Shopify also infers it from the template." }
+
+# ---------- form ----------
+- name: forloop
+  category: form
+  summary: Loop state inside for.
+  access: Inside for.
+  properties:
+    - { name: index, type: number, summary: 1-based index. }
+    - { name: index0, type: number, summary: 0-based index. }
+    - { name: rindex, type: number, summary: Index from the end (1-based). }
+    - { name: rindex0, type: number, summary: Index from the end (0-based). }
+    - { name: first, type: boolean, summary: First iteration. }
+    - { name: last, type: boolean, summary: Last iteration. }
+    - { name: length, type: number, summary: Number of iterations. }
+  examples: [{ liquid: "{% for i in (1..3) %}{{ forloop.index }}{% if forloop.last %}!{% endif %}{% endfor %}" }]
+  since: "1.0"
+  shopify: { status: partial, note: "forloop.parentloop isn't available." }
+
+- name: tablerowloop
+  category: form
+  summary: Loop state inside tablerow.
+  access: Inside tablerow.
+  properties:
+    - { name: col, type: number, summary: 1-based column. }
+    - { name: row, type: number, summary: 1-based row. }
+    - { name: col_first, type: boolean, summary: First column. }
+    - { name: col_last, type: boolean, summary: Last column. }
+    - { name: index, type: number, summary: 1-based index. }
+  since: "1.0"
+  shopify: { status: same }
+
+- name: paginate
+  category: form
+  summary: Pagination state inside paginate.
+  access: Inside paginate.
+  properties:
+    - { name: current_page, type: number, summary: Current page. }
+    - { name: current_offset, type: number, summary: Items before this page. }
+    - { name: pages, type: number, summary: Number of pages. }
+    - { name: items, type: number, summary: Number of items. }
+    - { name: page_size, type: number, summary: Items per page. }
+    - { name: page_param, type: string, summary: "Query parameter (page)." }
+    - { name: previous, type: object, summary: "Previous page link (title, url, is_link)." }
+    - { name: next, type: object, summary: Next page link. }
+    - { name: parts, type: array, summary: Page links. }
+  related: [paginate, default_pagination]
+  since: "1.0"
+  shopify: { status: same }
+
+- name: form
+  category: form
+  summary: Form state inside form.
+  access: Inside form.
+  properties:
+    - { name: "posted_successfully?", type: boolean, summary: Submitted without errors. }
+    - { name: errors, type: array, summary: Errors. }
+    - { name: email, type: string, summary: Submitted email. }
+    - { name: body, type: string, summary: Submitted message. }
+  related: [form]
+  since: "1.0"
+  shopify: { status: same }

@@ -83,11 +83,14 @@ export function starter(path: string, paths: Set<string>): string {
 `;
     case "custom_pages":
       return `<section class="page-width">
-  <h1>{{ page.title }}</h1>
-  {%- if page.settings.intro != blank -%}
-    <div class="rte">{{ page.settings.intro }}</div>
+  <h1>{{ custom_page.title }}</h1>
+  {%- if custom_page.settings.intro != blank -%}
+    <div class="rte">{{ custom_page.settings.intro }}</div>
   {%- endif -%}
-  <div class="rte">{{ page.content }}</div>
+  {%- comment -%} When a page in Storefront › Pages uses this file, its text is page.content. {%- endcomment -%}
+  {%- if page -%}
+    <div class="rte">{{ page.content }}</div>
+  {%- endif -%}
 </section>
 
 {% schema %}

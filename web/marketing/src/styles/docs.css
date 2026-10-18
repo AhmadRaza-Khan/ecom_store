@@ -1,0 +1,118 @@
+/* The docs (Starlight) in Sooquna's colours: every value comes from
+   tokens.css (loaded first). Maroon accent and warm neutrals in light
+   mode; the same hues on a deep plum ground in dark mode. */
+
+/* Dark (Starlight's default) */
+:root {
+  --sl-color-accent-low: var(--dark-accent-low);
+  --sl-color-accent: var(--dark-accent);
+  --sl-color-accent-high: var(--dark-accent-high);
+  --sl-color-white: var(--dark-ink);
+  --sl-color-gray-1: var(--dark-ink-1);
+  --sl-color-gray-2: var(--dark-ink-2);
+  --sl-color-gray-3: var(--dark-ink-3);
+  --sl-color-gray-4: var(--dark-ink-4);
+  --sl-color-gray-5: var(--dark-line);
+  --sl-color-gray-6: var(--dark-surface);
+  --sl-color-black: var(--dark-bg);
+  --sq-warning: var(--dark-warning);
+  --sq-warning-bg: var(--dark-warning-bg);
+
+  --sl-font: var(--font-body);
+  /* Arabic in code (strings, comments) needs a shaping font: the Arabic
+     subset comes first and only covers Arabic letters. */
+  --sl-font-mono: "IBM Plex Sans Arabic", var(--font-mono);
+  --sl-content-width: 46rem;
+
+  /* Calmer headings than Starlight's defaults. */
+  --sl-text-h1: 2.1rem;
+  --sl-text-h2: 1.55rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.08rem;
+}
+
+/* Light */
+:root[data-theme="light"] {
+  --sl-color-accent-low: var(--tint-1);
+  --sl-color-accent: var(--brand);
+  --sl-color-accent-high: var(--brand-deep);
+  --sl-color-white: var(--ink);
+  --sl-color-gray-1: var(--ink);
+  --sl-color-gray-2: var(--ink-strong);
+  --sl-color-gray-3: var(--ink-muted);
+  --sl-color-gray-4: var(--ink-subtle);
+  --sl-color-gray-5: var(--line-strong);
+  --sl-color-gray-6: var(--surface-warm);
+  --sl-color-gray-7: var(--bg);
+  --sl-color-black: var(--surface);
+  --sq-warning: var(--warning);
+  --sq-warning-bg: var(--warning-bg);
+}
+
+:root[data-theme="light"] .sidebar-pane,
+:root[data-theme="light"] header.header {
+  background-color: var(--bg);
+}
+
+/* Cards in the brand colours (Starlight rotates through a rainbow). */
+.card.card {
+  --sl-card-border: var(--sl-color-accent);
+  --sl-card-bg: var(--sl-color-accent-low);
+  border-radius: 12px;
+}
+
+/* Arabic pages read better a touch looser. */
+:root[dir="rtl"] {
+  --sl-font: var(--font-arabic);
+}
+:root[dir="rtl"] .sl-markdown-content {
+  line-height: 1.85;
+}
+
+h1,
+.sl-markdown-content :is(h2, h3) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+:root[dir="rtl"] :is(h1, .sl-markdown-content h2, .sl-markdown-content h3) {
+  font-family: var(--font-arabic);
+  letter-spacing: 0;
+}
+
+/* Code stays left-to-right inside Arabic text. */
+.sl-markdown-content :is(code, pre) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Reference tables: names don't wrap mid-word. */
+.sl-markdown-content td:first-child code {
+  white-space: nowrap;
+}
+
+/* API reference: HTTP method badges. */
+.sl-markdown-content code.sq-method {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--surface);
+}
+.sq-get { background: var(--success); }
+.sq-post { background: var(--brand); }
+.sq-put,
+.sq-patch { background: var(--warning); }
+.sq-delete { background: var(--danger); }
+
+/* Recorded responses: collapsed, scroll when long. */
+.sl-markdown-content details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--sl-color-gray-2);
+}
+.sl-markdown-content details .expressive-code pre {
+  max-height: 28rem;
+}

@@ -1,0 +1,51 @@
+---
+title: وثائق ثيمات سوقنا
+description: ابنِ ثيمات واجهات متاجر سوقنا وخصّصها باستخدام Liquid والأقسام والكتل والإعدادات.
+translated: 2026-10-18
+tableOfContents: false
+---
+
+{/* NEEDS NATIVE REVIEW: translated from docs/index.mdx */}
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+ثيم سوقنا مجلد من قوالب Liquid والأقسام والكتل وملفات CSS وJavaScript، يرسم واجهة المتجر التي يراها المتسوّق. إن سبق لك بناء ثيم لـ Shopify Online Store 2.0 فأنت تعرف معظمه: المجلدات نفسها، وقوالب JSON نفسها، وكائنات Liquid ومرشحاتها نفسها. أما الفروق المهمة ففي صفحة [الانتقال من Shopify](/ar/docs/migrating).
+
+يبدأ كل متجر بثيم **ساحل**، ثيمنا الأول. صُمّم بالعربية أولاً، ويعمل من اليمين إلى اليسار، وسريع، لذا فهو أفضل مكان لترى كيف تتكامل الأجزاء.
+
+<CardGrid>
+  <Card title="عدّل ثيماً في خمس دقائق" icon="pencil">
+    غيّر قسماً في ساحل من محرر الشيفرة وشاهد النتيجة. [بداية سريعة](/ar/docs/getting-started/quick-start)
+  </Card>
+  <Card title="كيف تُرسم الصفحة" icon="open-book">
+    الطلب، ثم التخطيط، ثم القالب، ثم الأقسام والكتل. [كيف تُعرض الصفحات](/ar/docs/getting-started/how-rendering-works)
+  </Card>
+  <Card title="مرجع Liquid" icon="puzzle">
+    كل وسم ومرشح وكائن، مع أمثلة مُختبرة على محرك العرض. [المرشحات](/ar/docs/liquid/filters)
+  </Card>
+  <Card title="العربية والاتجاه من اليمين لليسار" icon="translate">
+    ثيم واحد للاتجاهين: CSS منطقي، ونصوص مختلطة سليمة، وصيغ الجمع العربية. [دليل RTL](/ar/docs/best-practices/rtl-arabic)
+  </Card>
+</CardGrid>
+
+## مكوّنات الثيم
+
+| المجلد | محتواه |
+| --- | --- |
+| `layout/` | إطار الصفحة: ‏`<html>` و`<head>` ومجموعتا الرأس والتذييل. |
+| `templates/` | قالب لكل نوع صفحة (منتج، مجموعة…)، وغالباً بصيغة JSON تسرد الأقسام. |
+| `sections/` | أجزاء قابلة لإعادة الاستخدام يرتّبها التاجر، ولكل منها مخطط إعدادات. |
+| `blocks/` | كتل الثيم التي تحتويها الأقسام (والكتل الأخرى). |
+| `snippets/` | مقتطفات Liquid تُعرض بالوسم `render`. |
+| `custom_pages/` | صفحات مستقلة مثل دليل المقاسات، على الرابط `/custom/<name>`. |
+| `assets/` | ملفات CSS وJavaScript والخطوط والصور. |
+| `config/` | إعدادات الثيم وقيمها الحالية. |
+| `locales/` | ترجمات الواجهة والمحرر. |
+
+اقرأ [بنية المجلدات](/ar/docs/architecture/directory-structure) لمعرفة قواعد كل مجلد.
+
+## الخطوة التالية
+
+<LinkCard title="أنشئ أول قسم" href="/ar/docs/getting-started/first-section" description="قسم بإعدادات وكتل وإعداد مسبق، يُرتَّب في المحرر المرئي." />
+<LinkCard title="أنشئ صفحة مخصصة" href="/ar/docs/getting-started/custom-page" description="صفحة هبوط لها رابطها الخاص، تُربط بصفحة في المتجر وتُضاف إلى القائمة." />
+<LinkCard title="الترميز التلقائي" href="/ar/docs/liquid/autoescape" description="يرمّز سوقنا كل المخرجات افتراضياً. اقرأ هذه الصفحة قبل نقل أي ثيم." />

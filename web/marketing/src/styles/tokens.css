@@ -74,6 +74,22 @@
   --bloom-ink: #26162B;
   --bloom-accent: #C2416B;
 
+  /* Docs dark theme (Starlight, src/styles/docs.css): the brand hues on a
+     deep plum ground; text pairs pass WCAG AA on --dark-bg. */
+  --dark-bg: #1B1417;
+  --dark-surface: #2D2226;
+  --dark-line: #4A3A40;
+  --dark-ink: #FAF5F6;
+  --dark-ink-1: #EEE3E6;
+  --dark-ink-2: #CFBEC4;
+  --dark-ink-3: #A9959C;
+  --dark-ink-4: #75626A;
+  --dark-accent: #D9849F;
+  --dark-accent-low: #3A0F1F;
+  --dark-accent-high: #F3D3DD;
+  --dark-warning: #F1D9A6;
+  --dark-warning-bg: #3B2F17;
+
   /* Type */
   --font-display: "Manrope", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-body: "DM Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;

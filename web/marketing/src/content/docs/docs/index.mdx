@@ -1,0 +1,53 @@
+---
+title: Sooquna theme docs
+description: Build and customise Sooquna storefront themes with Liquid, sections, blocks and settings.
+updated: 2026-10-18
+tableOfContents: false
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+A Sooquna theme is a folder of Liquid templates, sections, blocks, CSS and JavaScript that draws a store's storefront. If you've built a Shopify Online Store 2.0 theme, you already know most of it: the same folders, the same JSON templates, the same Liquid objects and filters. The differences that matter are listed in [Migrating from Shopify](/docs/migrating).
+
+Every store starts with **Sahil**, our first-party theme. It's Arabic-first, right-to-left ready and fast, so it's the best place to see how things fit together.
+
+<CardGrid>
+  <Card title="Edit a theme in five minutes" icon="pencil">
+    Change a section of Sahil in the code editor and see it live. [Quick start](/docs/getting-started/quick-start)
+  </Card>
+  <Card title="How a page is drawn" icon="open-book">
+    Request, layout, template, sections, blocks. [How rendering works](/docs/getting-started/how-rendering-works)
+  </Card>
+  <Card title="Liquid reference" icon="puzzle">
+    Every tag, filter and object, with examples that are tested against the renderer. [Filters](/docs/liquid/filters)
+  </Card>
+  <Card title="Arabic and RTL" icon="translate">
+    One theme for both directions: logical CSS, bidi-safe text, Arabic plurals. [RTL guide](/docs/best-practices/rtl-arabic)
+  </Card>
+</CardGrid>
+
+## What's in a theme
+
+| Folder | What it holds |
+| --- | --- |
+| `layout/` | The page frame: `<html>`, `<head>`, header and footer groups. |
+| `templates/` | One per page type (product, collection…), usually JSON listing sections. |
+| `sections/` | Reusable, merchant-arrangeable parts of a page, each with a schema. |
+| `blocks/` | Theme blocks that sections (and other blocks) can hold. |
+| `snippets/` | Liquid partials you `render`. |
+| `custom_pages/` | Standalone pages such as a size guide, at `/custom/<name>`. |
+| `assets/` | CSS, JavaScript, fonts and images. |
+| `config/` | Theme settings and their current values. |
+| `locales/` | Storefront and editor translations. |
+
+Read [Directory structure](/docs/architecture/directory-structure) for the rules of each folder.
+
+## Where to go next
+
+<LinkCard title="Create your first section" href="/docs/getting-started/first-section" description="A section with settings, blocks and a preset, arranged in the visual editor." />
+<LinkCard title="Create a custom page" href="/docs/getting-started/custom-page" description="A landing page with its own URL, attached to a page and linked from the menu." />
+<LinkCard title="Auto-escaping" href="/docs/liquid/autoescape" description="Sooquna escapes every output by default. Read this before you port a theme." />
+
+:::note[For AI assistants]
+A plain-text index of these docs is at [/llms.txt](/llms.txt), and the whole English docs in one file at [/llms-full.txt](/llms-full.txt). The machine-readable Liquid reference is at [/docs/liquid/spec.json](/docs/liquid/spec.json).
+:::

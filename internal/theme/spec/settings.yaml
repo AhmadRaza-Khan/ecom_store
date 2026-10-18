@@ -1,0 +1,300 @@
+# Input setting types (specs 17, 33) for config/settings_schema.json and
+# section and block {% schema %}. Every type the theme validator accepts
+# (themepkg) must be listed (TestLiquidSpecCoversSettings).
+# Categories: basic, specialized, sidebar (headings and help text, no value).
+
+# ---------- basic ----------
+- type: checkbox
+  category: basic
+  summary: An on/off switch.
+  value: true or false.
+  json: '{ "type": "checkbox", "id": "show_vendor", "label": "Show vendor", "default": false }'
+  liquid: "{% if section.settings.show_vendor %}{{ product.vendor }}{% endif %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: number
+  category: basic
+  summary: A number field.
+  value: A number (whole numbers are integers, so they work as loop limits); nil when empty.
+  json: '{ "type": "number", "id": "products_to_show", "label": "Products", "default": 4 }'
+  liquid: "{% for p in collection.products limit: section.settings.products_to_show %}…{% endfor %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: radio
+  category: basic
+  summary: One choice among a few, shown as radio buttons.
+  value: The chosen option's value.
+  json: '{ "type": "radio", "id": "layout", "label": "Layout", "options": [{ "value": "grid", "label": "Grid" }, { "value": "list", "label": "List" }], "default": "grid" }'
+  liquid: "<div class=\"layout-{{ section.settings.layout }}\">"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: range
+  category: basic
+  summary: A slider between min and max, in steps.
+  description: The saved value stays between min and max.
+  value: A number.
+  json: '{ "type": "range", "id": "columns", "label": "Columns", "min": 2, "max": 5, "step": 1, "default": 4 }'
+  liquid: "grid-template-columns: repeat({{ section.settings.columns }}, 1fr);"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: select
+  category: basic
+  summary: One choice from a dropdown. Options can be grouped with "group".
+  value: The chosen option's value.
+  json: '{ "type": "select", "id": "image_ratio", "label": "Image ratio", "options": [{ "value": "square", "label": "Square" }, { "value": "portrait", "label": "Portrait" }], "default": "square" }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: text
+  category: basic
+  summary: A single line of text.
+  value: A string; nil when empty. Output is escaped.
+  json: '{ "type": "text", "id": "heading", "label": "Heading", "default": "New in" }'
+  liquid: "{{ section.settings.heading }}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: textarea
+  category: basic
+  summary: Several lines of plain text.
+  value: A string. Use newline_to_br to keep line breaks.
+  json: '{ "type": "textarea", "id": "note", "label": "Note" }'
+  liquid: "{{ section.settings.note | newline_to_br }}"
+  since: "1.0"
+  shopify: { status: same }
+
+# ---------- specialized ----------
+- type: article
+  category: specialized
+  summary: Pick a blog post.
+  value: The article's ID as a string; nil when none.
+  json: '{ "type": "article", "id": "featured_article", "label": "Article" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Returns the ID, not the article object." }
+
+- type: blog
+  category: specialized
+  summary: Pick a blog.
+  value: The blog's ID as a string. Read blogs[handle] for its articles.
+  json: '{ "type": "blog", "id": "blog", "label": "Blog" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Returns the ID, not the blog object." }
+
+- type: collection
+  category: specialized
+  summary: Pick a collection.
+  value: The collection object; nil when none.
+  json: '{ "type": "collection", "id": "collection", "label": "Collection" }'
+  liquid: "{% assign c = section.settings.collection | default: collections.all %}{{ c.title }}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: collection_list
+  category: specialized
+  summary: Pick several collections. "limit" caps how many.
+  value: An array of collections (empty when none).
+  json: '{ "type": "collection_list", "id": "collections", "label": "Collections", "limit": 8 }'
+  liquid: "{% for c in section.settings.collections %}{{ c.title }}{% endfor %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: color
+  category: specialized
+  summary: A color picker.
+  value: 'A hex string ("#8A1538"). Works with the color_* filters.'
+  json: '{ "type": "color", "id": "brand_color", "label": "Brand color", "default": "#8A1538" }'
+  liquid: "--brand: {{ settings.brand_color }}; --brand-soft: {{ settings.brand_color | color_modify: 'alpha', 0.12 }};"
+  since: "1.0"
+  shopify: { status: partial, note: "The value is the hex string, not a color object (.red, .rgb aren't available); use the color_* filters." }
+
+- type: color_background
+  category: specialized
+  summary: A CSS background (a color or gradient).
+  value: A CSS background string.
+  json: '{ "type": "color_background", "id": "gradient", "label": "Background" }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: color_scheme_group
+  category: specialized
+  summary: "The theme's color schemes (settings_schema.json only): named sets of colors."
+  description: Define the colors each scheme has in "definition"; merchants add schemes in the editor. Output a CSS class per scheme in a snippet.
+  value: An object of schemes by ID; each has settings.<color id>.
+  json: '{ "type": "color_scheme_group", "id": "color_schemes", "definition": [{ "type": "color", "id": "background", "label": "Background", "default": "#FFFFFF" }, { "type": "color", "id": "text", "label": "Text", "default": "#191719" }], "role": { "background": "background", "text": "text" } }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: color_scheme
+  category: specialized
+  summary: Pick one of the theme's color schemes.
+  value: The scheme ID; use it as a class name.
+  json: '{ "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" }'
+  liquid: "<section class=\"scheme-{{ section.settings.color_scheme }}\">"
+  since: "1.0"
+  shopify: { status: partial, note: "The value is the scheme ID, not the scheme object." }
+
+- type: font_picker
+  category: specialized
+  summary: Pick a font (compatibility).
+  description: Sooquna has no hosted font library yet. Ship fonts in assets/ and offer a select of your own font names instead.
+  value: The font name as a string.
+  json: '{ "type": "font_picker", "id": "heading_font", "label": "Heading font", "default": "assistant_n4" }'
+  since: "1.0"
+  shopify: { status: stub, note: "Accepted so ported themes load; font_face outputs nothing." }
+
+- type: html
+  category: specialized
+  summary: HTML the merchant writes.
+  value: Sanitized HTML (scripts and event handlers are removed).
+  json: '{ "type": "html", "id": "custom_html", "label": "Custom HTML" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Scripts are removed." }
+
+- type: image_picker
+  category: specialized
+  summary: Pick or upload an image.
+  value: An image object; nil when none. Pass it to image_url.
+  json: '{ "type": "image_picker", "id": "image", "label": "Image" }'
+  liquid: "{% if section.settings.image %}{{ section.settings.image | image_url: width: 1200 | image_tag: sizes: '100vw' }}{% endif %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: inline_richtext
+  category: specialized
+  summary: Formatted text without paragraphs (bold, italic, links).
+  value: Sanitized HTML.
+  json: '{ "type": "inline_richtext", "id": "caption", "label": "Caption" }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: link_list
+  category: specialized
+  summary: Pick a navigation menu.
+  value: The linklist; nil when none.
+  json: '{ "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" }'
+  liquid: "{% for link in section.settings.menu.links %}<a href=\"{{ link.url }}\">{{ link.title }}</a>{% endfor %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: liquid
+  category: specialized
+  summary: Liquid the merchant writes (compatibility).
+  value: The code as text; it isn't rendered.
+  json: '{ "type": "liquid", "id": "custom_liquid", "label": "Custom Liquid" }'
+  since: "1.0"
+  shopify: { status: partial, note: "The value isn't rendered as Liquid: merchant code doesn't run on the storefront. Use html for markup." }
+
+- type: metaobject
+  category: specialized
+  summary: Pick an entry of a metaobject type ("metaobject_type").
+  value: The entry's ID as a string.
+  json: '{ "type": "metaobject", "id": "author", "label": "Author", "metaobject_type": "author" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Returns the ID, not the entry." }
+
+- type: metaobject_list
+  category: specialized
+  summary: Pick several entries of a metaobject type.
+  value: An array of entry IDs.
+  json: '{ "type": "metaobject_list", "id": "authors", "label": "Authors", "metaobject_type": "author" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Returns IDs, not entries." }
+
+- type: page
+  category: specialized
+  summary: Pick a page.
+  value: The page's ID as a string. Read pages[handle] for its content.
+  json: '{ "type": "page", "id": "page", "label": "Page" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Returns the ID, not the page object." }
+
+- type: product
+  category: specialized
+  summary: Pick a product.
+  value: The product object; nil when none.
+  json: '{ "type": "product", "id": "product", "label": "Product" }'
+  liquid: "{% assign p = section.settings.product %}{% if p %}{{ p.title }} {{ p.price | money }}{% endif %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: product_list
+  category: specialized
+  summary: Pick several products. "limit" caps how many.
+  value: An array of products (empty when none).
+  json: '{ "type": "product_list", "id": "products", "label": "Products", "limit": 12 }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: richtext
+  category: specialized
+  summary: Formatted text with paragraphs and lists.
+  description: 'A default must be wrapped in <p> or <ul>.'
+  value: Sanitized HTML.
+  json: '{ "type": "richtext", "id": "text", "label": "Text", "default": "<p>Hand-made in Doha.</p>" }'
+  liquid: "{{ section.settings.text }}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: text_alignment
+  category: specialized
+  summary: Left, center or right alignment.
+  description: Values are logical (left means the start side), so they flip on Arabic pages when you use text-align start/end in CSS.
+  value: "left, center or right."
+  json: '{ "type": "text_alignment", "id": "alignment", "label": "Alignment", "default": "left" }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: url
+  category: specialized
+  summary: A link to a page of the store or another site.
+  value: The URL as a string, with the language prefix for store pages; nil when empty.
+  json: '{ "type": "url", "id": "button_link", "label": "Button link" }'
+  liquid: "{% if section.settings.button_link %}<a href=\"{{ section.settings.button_link }}\">Shop</a>{% endif %}"
+  since: "1.0"
+  shopify: { status: same }
+
+- type: video
+  category: specialized
+  summary: Pick an uploaded video.
+  value: The video's asset reference as a string.
+  json: '{ "type": "video", "id": "video", "label": "Video" }'
+  since: "1.0"
+  shopify: { status: partial, note: "Returns the reference, not a video object." }
+
+- type: video_url
+  category: specialized
+  summary: A YouTube or Vimeo link ("accept" lists which).
+  value: The URL as a string.
+  json: '{ "type": "video_url", "id": "video_url", "label": "Video", "accept": ["youtube", "vimeo"] }'
+  since: "1.0"
+  shopify: { status: partial, note: "The value is the URL, not an object with .id and .type." }
+
+- type: custom_page
+  category: specialized
+  summary: Pick one of the theme's custom pages (custom_pages/).
+  value: A custom_page (name, url); nil when none.
+  json: '{ "type": "custom_page", "id": "landing", "label": "Landing page" }'
+  liquid: "{% if section.settings.landing %}<a href=\"{{ section.settings.landing.url }}\">Ramadan offers</a>{% endif %}"
+  since: "1.0"
+  shopify: { status: sooquna, note: "Sooquna only." }
+
+# ---------- sidebar ----------
+- type: header
+  category: sidebar
+  summary: A heading that groups the settings after it.
+  value: No value.
+  json: '{ "type": "header", "content": "Colors" }'
+  since: "1.0"
+  shopify: { status: same }
+
+- type: paragraph
+  category: sidebar
+  summary: Help text in the settings panel.
+  value: No value.
+  json: '{ "type": "paragraph", "content": "Shown above the footer on every page." }'
+  since: "1.0"
+  shopify: { status: same }
