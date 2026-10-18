@@ -22,7 +22,7 @@ const num = (n: number) => new Intl.NumberFormat(locale === "ar" ? "ar-QA-u-nu-l
 
 // Plan limits and flags in words (internal/billing plans.limits / features).
 const limitLines: [keyof typeof pr.limits, keyof typeof pr.limits | null][] = [
-  ["staff_seats", "staff_seats_one"], ["locations", "locations_one"], ["locales", null], ["markets", "markets_one"], ["files_gb", null],
+  ["staff_seats", "staff_seats_one"], ["locations", "locations_one"], ["locales", null], ["markets", "markets_one"], ["files_gb", null], ["marketing_emails", null],
 ];
 const bullets = (f: PlanFamily) => [
   ...limitLines.filter(([k]) => typeof f.limits[k] === "number").map(([k, one]) =>
@@ -43,6 +43,7 @@ const flag = (k: string) => (f: PlanFamily) => Boolean(f.features[k]);
 const groups: { title: string; rows: Row[] }[] = [
   { title: pr.groups.team, rows: [{ label: pr.rows.staff_seats, cell: lim("staff_seats") }, { label: pr.rows.custom_roles, cell: flag("custom_roles") }] },
   { title: pr.groups.selling, rows: [{ label: pr.rows.locations, cell: lim("locations") }, { label: pr.rows.locales, cell: lim("locales") }, { label: pr.rows.markets, cell: lim("markets") }] },
+  { title: pr.groups.marketing, rows: [{ label: pr.rows.marketing_emails, cell: lim("marketing_emails") }, { label: pr.rows.gift_cards, cell: flag("gift_cards") }] },
   { title: pr.groups.files, rows: [{ label: pr.rows.files_gb, cell: lim("files_gb", pr.units.gb) }, { label: pr.rows.audit_retention_days, cell: lim("audit_retention_days", pr.units.days) }] },
   { title: pr.groups.reports, rows: [{ label: pr.rows.report_builder, cell: flag("report_builder") }, { label: pr.rows.einvoicing, cell: flag("einvoicing") }] },
   { title: pr.groups.developers, rows: [{ label: pr.rows.api_rate_per_sec, cell: lim("api_rate_per_sec") }] },

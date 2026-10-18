@@ -15,8 +15,10 @@ function niceMax(v: number) {
   return 10 * p;
 }
 
-export function LineChart({ points, format, label, compareLabel, height = H }: {
-  points: LinePoint[]; format: (n: number) => string; label: string; compareLabel?: string; height?: number;
+// axisFormat: shorter numbers for the y-axis (e.g. "1.2K"); format is used
+// in the tooltip.
+export function LineChart({ points, format, axisFormat, label, compareLabel, height = H }: {
+  points: LinePoint[]; format: (n: number) => string; axisFormat?: (n: number) => string; label: string; compareLabel?: string; height?: number;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const ref = useRef<SVGSVGElement>(null);
@@ -50,11 +52,12 @@ export function LineChart({ points, format, label, compareLabel, height = H }: {
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
-            <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" className="fill-ink-subtle text-[10px]">{format(t)}</text>
+            <text x={PAD.left - 6} y={y(t) + 4} textAnchor="end" className="fill-ink-subtle text-[10px]">{(axisFormat ?? format)(t)}</text>
           </g>
         ))}
         {points.map((p, i) => (i % step === 0 || i === points.length - 1) && (
-          <text key={i} x={x(i)} y={height - 6} textAnchor="middle" className="fill-ink-subtle text-[10px]">{p.label}</text>
+          // The edge labels anchor inward so they're never clipped.
+          <text key={i} x={x(i)} y={height - 6} textAnchor={points.length > 1 && i === 0 ? "start" : points.length > 1 && i === points.length - 1 ? "end" : "middle"} className="fill-ink-subtle text-[10px]">{p.label}</text>
         ))}
         {hasCompare && <path d={path((p) => p.compare)} fill="none" strokeWidth={2} strokeDasharray="4 4" className="stroke-ink-subtle" />}
         <path d={path((p) => p.value)} fill="none" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" className="stroke-brand" />
@@ -108,5 +111,23 @@ export function Funnel({ steps, num }: { steps: { label: string; count: number }
         </li>
       ))}
     </ol>
+  );
+}
+
+// Sparkline: a tiny trend line for a KPI tile (no axes, no labels; the
+// tile shows the number). Area fill in the brand tint.
+export function Sparkline({ values, className, label }: { values: number[]; className?: string; label?: string }) {
+  const w = 120, h = 36, pad = 2;
+  if (values.length < 2) return <div className={cx("h-9", className)} aria-hidden />;
+  const max = Math.max(...values), min = Math.min(...values, 0);
+  const span = max - min || 1;
+  const pts = values.map((v, i) => [pad + (i * (w - 2 * pad)) / (values.length - 1), h - pad - ((v - min) / span) * (h - 2 * pad)] as const);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const area = `${line} L${pts[pts.length - 1]![0].toFixed(1)},${h} L${pts[0]![0].toFixed(1)},${h} Z`;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={cx("h-9 w-full rtl:-scale-x-100", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <path d={area} className="fill-brand-tint" />
+      <path d={line} fill="none" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" className="stroke-brand" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }

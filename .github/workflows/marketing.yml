@@ -1,0 +1,67 @@
+name: marketing
+
+# Builds sooquna.com for production and deploys it (specs 04 §2, 35).
+# Prices are read from the live plans API at build time, so the site is
+# rebuilt on every change to web/marketing, daily (plan changes made in the
+# ops console reach the site within a day), and on demand after a plan change.
+# Needs: repository variable MARKETING_DEPLOY=true once the droplet serves
+# sooquna.com, secrets MARKETING_SSH_KEY / MARKETING_SSH_TARGET (user@host)
+# / MARKETING_SSH_KNOWN_HOSTS, and the PUBLIC_* variables below.
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/marketing/**", ".github/workflows/marketing.yml", "deploy/marketing/**"]
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marketing-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: vars.MARKETING_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      MARKETING_ENV: production
+      PUBLIC_SITE_URL: https://sooquna.com
+      PUBLIC_ADMIN_URL: https://admin.sooquna.com
+      PUBLIC_API_URL: https://api.sooquna.com
+      PUBLIC_ENABLE_AR: ${{ vars.PUBLIC_ENABLE_AR || 'false' }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
+      PUBLIC_CF_ANALYTICS_TOKEN: ${{ vars.PUBLIC_CF_ANALYTICS_TOKEN }}
+      PUBLIC_GA4_ID: ${{ vars.PUBLIC_GA4_ID }}
+      PUBLIC_STATUS_URL: ${{ vars.PUBLIC_STATUS_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/marketing/package-lock.json }
+      - run: npm ci
+        working-directory: web/marketing
+      - run: npm run typecheck
+        working-directory: web/marketing
+      # Fails if the plans API can't be read or a TODO(ahmad) placeholder remains.
+      - run: npm run build
+        working-directory: web/marketing
+      - run: npm run check:dist
+        working-directory: web/marketing
+      # Sign-up/sign-in links and the plans API answer in production.
+      - run: node scripts/check-links.mjs --external
+        working-directory: web/marketing
+        env: { PLANS_URL: "https://api.sooquna.com/public/v1/plans" }
+      - name: Deploy
+        env:
+          SSH_KEY: ${{ secrets.MARKETING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.MARKETING_SSH_KNOWN_HOSTS }}
+          TARGET: ${{ secrets.MARKETING_SSH_TARGET }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          deploy/marketing/deploy.sh "$TARGET"

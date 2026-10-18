@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import Accent from "./Accent.astro";
+import mark from "../assets/brand/mark.png";
 import Icon from "./Icon.astro";
 import type { Accent as AccentName } from "../i18n/accents";
 import { pictures } from "../lib/pictures";
@@ -51,7 +52,7 @@ const second = secondary === undefined ? { label: d.common.pricing, href: href(l
               <Image src={pictures[picture]} alt="" widths={[400, 600, 800]} sizes="(max-width: 900px) 92vw, 42vw" loading="eager" />
               {caption && <div class="art-overlay"><span>{caption}</span></div>}
             </>
-          : <div class="page-art-abstract"><span class="glyph" aria-hidden="true">س</span>{caption && <span class="caption">{caption}</span>}</div>}
+          : <div class="page-art-abstract"><Image src={mark} alt="" width={132} densities={[1, 2]} class="glyph" loading="eager" />{caption && <span class="caption">{caption}</span>}</div>}
       </div>
     )}
   </div>

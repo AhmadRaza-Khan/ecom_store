@@ -7,7 +7,7 @@ const m = t(locale).mock;
 const inv = m.inventory;
 ---
 <AdminFrame locale={locale} active="inventory">
-  <h4>{inv.title}<span class="range">{inv.location}</span></h4>
+  <div class="adm-title">{inv.title}<span class="range">{inv.location}</span></div>
   <table class="stock-table">
     <thead><tr><th>{inv.product}</th><th>{inv.doha}</th><th>{inv.warehouse}</th><th>{inv.available}</th></tr></thead>
     <tbody>

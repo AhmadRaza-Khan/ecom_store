@@ -452,3 +452,54 @@ func TestEmptyListsAreArrays(t *testing.T) {
 		}
 	}
 }
+
+// Every setup-guide step and launch check is backed by its module: none shows
+// "coming soon" and launch never waits on a check nobody registered.
+func TestSetupGuideChecks(t *testing.T) {
+	e := newEnv(t)
+	m := e.user("guide@example.com", true)
+	status, out := e.do(plain(m), http.MethodPost, "/admin/v1/stores", map[string]any{"name": "Guide Store", "country": "QA"})
+	require.Equal(t, http.StatusAccepted, status, "%v", out)
+	sid := out["store_id"].(string)
+	e.provision(uuid.MustParse(sid))
+
+	guide := func() map[string]string {
+		status, out := e.do(plain(m), http.MethodGet, storeURL(sid, "/setup-guide"), nil)
+		require.Equal(t, http.StatusOK, status, "%v", out)
+		st := map[string]string{}
+		for _, it := range out["items"].([]any) {
+			i := it.(map[string]any)
+			st[i["key"].(string)] = i["status"].(string)
+		}
+		return st
+	}
+	st := guide()
+	for k, v := range st {
+		assert.NotEqual(t, "coming_soon", v, "%s has no completion check", k)
+	}
+	for _, k := range []string{"customize_theme", "add_domain", "review_policies", "test_order"} {
+		assert.Equal(t, "todo", st[k], "%s on a new store", k)
+	}
+
+	status, out = e.do(plain(m), http.MethodGet, storeURL(sid, "/launch"), nil)
+	require.Equal(t, http.StatusOK, status)
+	for _, b := range out["blockers"].([]any) {
+		assert.NotContains(t, b.(string), "_unavailable")
+		assert.NotEqual(t, "policies", b, "the default policies have text")
+	}
+
+	// Saving a policy is reviewing it.
+	status, out = e.do(plain(m), http.MethodGet, storeURL(sid, "/policies"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	var refund map[string]any
+	for _, p := range out["data"].([]any) {
+		if p.(map[string]any)["kind"] == "refund" {
+			refund = p.(map[string]any)
+		}
+	}
+	require.NotNil(t, refund, "%v", out)
+	status, out = e.do(plain(m), http.MethodPut, storeURL(sid, "/policies/refund"), map[string]any{
+		"version": refund["version"], "title": refund["title"], "body_html": "<p>Returns within 14 days.</p>"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Equal(t, "done", guide()["review_policies"])
+}

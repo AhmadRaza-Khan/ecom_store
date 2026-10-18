@@ -1,0 +1,41 @@
+# sooquna.com (module 04): the static website built from web/marketing.
+# Releases live in /srv/sooquna/marketing/releases/<id>/{public,headers.caddy};
+# /srv/sooquna/marketing/current points at the live one
+# (deploy/marketing/deploy.sh). Include from the main Caddyfile:
+#   import /etc/caddy/sites/marketing.caddy
+
+www.sooquna.com {
+	redir https://sooquna.com{uri} permanent
+}
+
+sooquna.com {
+	root * /srv/sooquna/marketing/current/public
+	encode zstd gzip
+
+	# CSP with the build's inline-script hashes, HSTS, nosniff, referrer…
+	import /srv/sooquna/marketing/current/headers.caddy
+
+	# Hashed build assets never change; pages and feeds always revalidate.
+	@hashed path /_astro/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@fonts path *.woff2
+	header @fonts Access-Control-Allow-Origin "*"
+	@pages not path /_astro/* /og/*
+	header @pages Cache-Control "no-cache"
+	@og path /og/*
+	header @og Cache-Control "public, max-age=86400"
+
+	# Old URLs end without a slash: /pricing/ -> /pricing.
+	@trailing path_regexp trailing ^(.+)/$
+	redir @trailing {re.trailing.1} permanent
+
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	handle_errors 404 {
+		@arabic path /ar /ar/*
+		rewrite @arabic /ar/404.html
+		rewrite * /404.html
+		file_server
+	}
+}

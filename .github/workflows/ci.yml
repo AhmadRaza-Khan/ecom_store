@@ -37,6 +37,21 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
+  # The public website (module 04): types, copy rules and claims, build
+  # (development prices), internal links. Deploys: .github/workflows/marketing.yml.
+  marketing:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: web/marketing }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/marketing/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run check:dist
+
   test:
     runs-on: ubuntu-latest
     steps:

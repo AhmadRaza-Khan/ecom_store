@@ -20,9 +20,9 @@ export default function EditorPreview({ labels, copy, images, startAr }: { label
   const [mobile, setMobile] = useState(false);
   const [ar, setAr] = useState(startAr);
   return (
-    <div class="editor-demo">
+    <div class="editor-frame">
       <aside class="editor-sidebar">
-        <h4>{labels.title}</h4>
+        <div class="editor-title">{labels.title}</div>
         <p>{labels.hint}</p>
         <div class="editor-options" role="group" aria-label={labels.show}>
           {order.map((id) => (

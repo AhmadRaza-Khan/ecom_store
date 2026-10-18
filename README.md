@@ -101,6 +101,7 @@ to clients (the client accepts at `/transfers/accept`). The UI is English/Arabic
 - `internal/notify`: message log + outbox, suppressions, SMTP2GO webhook (`SMTP2GO_WEBHOOK_TOKEN`), in-app notifications.
 - `internal/shell`: event stream (`/stores/{id}/events/stream?ticket=`), saved views, bulk jobs.
 - `web/admin`: Vite + React 19 + TanStack Router/Query + Tailwind v4.
+- `web/marketing`: sooquna.com, static Astro + Preact islands (`make marketing-dev`; notes and claims in `web/marketing/NOTES.md`, `CLAIMS.md`).
 
 ## Catalog (phase 2: module 08)
 

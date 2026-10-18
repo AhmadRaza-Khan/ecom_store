@@ -36,12 +36,12 @@ const breadcrumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList
 
   <section class="section band-tint-2">
     <div class="wrap">
-      <div class="product-demo-card">
-        <div class="product-demo-intro">
+      <div class="showcase-card">
+        <div class="showcase-intro">
           <div><span class="eyebrow">{d.common.origin}</span><h3>{p.mockTitle}</h3></div>
           <p>{p.mockText}</p>
         </div>
-        <div class="product-demo-inner"><FeatureMock locale={locale} mock={f.mock} /></div>
+        <div class="showcase-inner"><FeatureMock locale={locale} mock={f.mock} /></div>
       </div>
       <div class="workflow-steps" aria-label={d.features.stepsTitle}>
         {p.steps.map((s, i) => <div class="workflow-step"><span>{String(i + 1).padStart(2, "0")}</span><strong>{s.title}</strong><p>{s.text}</p></div>)}

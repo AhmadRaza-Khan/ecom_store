@@ -25,7 +25,10 @@
       { "type": "color", "id": "scheme_3_text", "label": "Text", "default": "#FBF8F3" },
       { "type": "color", "id": "scheme_3_accent", "label": "Buttons", "default": "#FBF8F3" },
       { "type": "color", "id": "scheme_3_accent_text", "label": "Button text", "default": "#1F1B16" },
-      { "type": "color", "id": "sale_color", "label": "Sale price and badge", "default": "#B4432F" }
+      { "type": "color", "id": "sale_color", "label": "Sale price and badge", "default": "#B4432F" },
+      { "type": "header", "content": "Brand" },
+      { "type": "color", "id": "brand_color", "label": "Brand color", "info": "Announcement bar and the store name in the header (when there's no logo image).", "default": "#8A1538" },
+      { "type": "color", "id": "brand_text_color", "label": "Text on brand color", "default": "#FFFFFF" }
     ]
   },
   {

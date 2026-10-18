@@ -5,8 +5,8 @@ tmp_dir = "tmp/api"
 [build]
 cmd = "go build -o ./tmp/api/app ./cmd/api"
 entrypoint = ["./tmp/api/app"]
-include_ext = ["go", "sql", "liquid", "json"]
-exclude_dir = ["tmp", "bin", "web", "deploy", "sooquna-specs", "node_modules", ".git"]
+include_ext = ["go", "sql", "liquid", "json", "html", "css", "js", "png", "woff2"]  # templates and static files are embedded in the binary
+exclude_dir = ["tmp", "bin", "web", "deploy", "sooquna-specs", "node_modules", ".git", "brand", "ops-desktop"]
 exclude_regex = ["_test\\.go$"]
 delay = 300
 kill_delay = "2s"

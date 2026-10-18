@@ -34,6 +34,12 @@
     --muted: color-mix(in srgb, var(--fg) 62%, var(--bg)); --line: color-mix(in srgb, var(--fg) 14%, var(--bg));
     --soft: color-mix(in srgb, var(--fg) 5%, var(--bg)); background: var(--bg); color: var(--fg); }
   {%- endfor %}
+  {%- assign brand = settings.brand_color | default: "#8A1538" -%}
+  {%- assign brand_fg = settings.brand_text_color | default: "#FFFFFF" %}
+  :root { --brand: {{ brand }}; --brand-fg: {{ brand_fg }}; }
+  .scheme-brand { --bg: {{ brand }}; --fg: {{ brand_fg }}; --accent: {{ brand_fg }}; --accent-fg: {{ brand }};
+    --muted: color-mix(in srgb, var(--fg) 75%, var(--bg)); --line: color-mix(in srgb, var(--fg) 22%, var(--bg));
+    --soft: color-mix(in srgb, var(--fg) 8%, var(--bg)); background: var(--bg); color: var(--fg); }
   {%- if settings.button_style == 'outline' %}
   .button--primary { background: transparent !important; color: var(--fg) !important; border-color: currentColor !important; }
   {%- endif %}

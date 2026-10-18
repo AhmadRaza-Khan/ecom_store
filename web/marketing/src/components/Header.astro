@@ -31,7 +31,7 @@ const active = (p: string) => path === p || path.startsWith(p + "/");
     } catch (e) {}
   </script>
   <div class="wrap navrow">
-    <Brand locale={locale} label={d.common.home} />
+    <Brand locale={locale} label={d.common.home} eager />
     <nav class="navlinks" aria-label={d.nav.main}>
       <div class="nav-item">
         <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="menu-product" data-menu aria-current={active("/features") ? "page" : undefined}>{d.nav.product}<Icon name="chevron-down" size={14} /></button>

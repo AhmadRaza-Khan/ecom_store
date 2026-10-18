@@ -3,12 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev --host 127.0.0.1 --port 4321",
-    "build": "astro build",
+    "dev": "astro dev",
+    "build": "astro build && node scripts/csp.mjs",
     "preview": "astro preview --host 127.0.0.1 --port 4321",
     "typecheck": "astro check && node scripts/check-content.mjs",
     "check:content": "node scripts/check-content.mjs",
-    "check:links": "node scripts/check-links.mjs"
+    "check:links": "node scripts/check-links.mjs",
+    "check:dist": "node scripts/check-content.mjs --dist && node scripts/check-links.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.0",

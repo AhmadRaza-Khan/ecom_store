@@ -60,9 +60,11 @@ const image = SITE_URL + (og ?? ogPath(locale, path));
     <meta property="og:locale" content={locale === "ar" ? "ar_QA" : "en_US"} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content={colors.brandDeep} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     {schema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
   </head>

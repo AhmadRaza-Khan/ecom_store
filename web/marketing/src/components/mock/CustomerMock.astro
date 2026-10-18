@@ -7,7 +7,7 @@ const c = m.customer;
 ---
 <div class="mock-grid" aria-hidden="true">
   <div class="mock-main">
-    <div class="mock-head"><h3>{m.nav.customers}</h3></div>
+    <div class="mock-head"><div class="mock-title">{m.nav.customers}</div></div>
     <div class="mock-list">
       {c.list.map((p, i) => (
         <div class:list={["mock-row", "person", { on: i === 0 }]}>
@@ -19,7 +19,7 @@ const c = m.customer;
   </div>
   <div class="mock-aside">
     <span class="avatar lg">{c.initials}</span>
-    <h4>{c.name}</h4>
+    <div class="mock-heading">{c.name}</div>
     <span class="status-note">{c.since}</span>
     <div class="stat-trio">
       <div><small>{c.orders}</small><strong>{c.ordersValue}</strong></div>

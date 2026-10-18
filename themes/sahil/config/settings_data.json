@@ -16,7 +16,9 @@
       "scheme_3_accent": "#121212",
       "scheme_3_accent_text": "#F2EFEA",
       "heading_font": "sans",
-      "heading_uppercase": true
+      "heading_uppercase": true,
+      "brand_color": "#D9B88F",
+      "brand_text_color": "#121212"
     },
     "Bloom": {
       "scheme_1_background": "#FFFFFF",

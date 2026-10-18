@@ -35,8 +35,8 @@ type LaunchCheck struct {
 
 var guideOrder = []GuideItem{
 	{Key: "add_product", Path: "/products/new"},
-	{Key: "customize_theme", Path: "/online-store/themes"},
-	{Key: "add_domain", Path: "/online-store/domains"},
+	{Key: "customize_theme", Path: "/storefront/themes"},
+	{Key: "add_domain", Path: "/settings/domains"},
 	{Key: "setup_payments", Path: "/settings/payments"},
 	{Key: "setup_shipping", Path: "/settings/shipping"},
 	{Key: "review_policies", Path: "/settings/policies"},

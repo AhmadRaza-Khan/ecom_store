@@ -148,8 +148,20 @@ function Bell({ storeId }: { storeId: string }) {
   );
 }
 
+// The Sooquna bag mark (brand/build.py): where the store's name sits beside it.
+function Mark() {
+  return <img src="/mark.png" alt="" aria-hidden width={28} height={28} className="size-7 shrink-0" />;
+}
+
+// The Sooquna logo (brand/build.py): the lockup from small tablets up, the
+// bag mark alone on phones.
 function Logo() {
-  return <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand text-[13px] font-bold text-white" aria-hidden>S</span>;
+  return (
+    <>
+      <img src="/mark.png" alt="Sooquna" width={28} height={28} className="size-7 shrink-0 sm:hidden" />
+      <img src="/logo-horizontal.png" alt="Sooquna" height={36} className="hidden h-9 w-auto sm:block" />
+    </>
+  );
 }
 
 // TopBar: pages outside a store (store chooser, onboarding, invitations).
@@ -158,7 +170,6 @@ export function TopBar({ children }: { children?: ReactNode }) {
     <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-line bg-white px-4 sm:px-6">
       <Link to="/stores" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
         <Logo />
-        <span className="hidden sm:inline">Sooquna</span>
       </Link>
       <div className="flex flex-1 items-center gap-1">{children}</div>
       <LanguageSwitch />
@@ -319,7 +330,7 @@ export function StoreLayout() {
     <div className="flex h-full flex-col">
       <div className={cx("flex h-14 shrink-0 items-center gap-2 border-b border-line", rail ? "justify-center px-2" : "px-3")}>
         <Link to="/stores" className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted" title={t("user.stores")}>
-          <Logo />
+          <Mark />
           {!rail && (<>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold text-ink">{s?.name ?? lookup.data?.name ?? "…"}</span>

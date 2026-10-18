@@ -1,13 +1,36 @@
-/* Customer accounts: the checkout's tokens and fields (checkout.css),
-   a centred page with a top bar. Logical properties: RTL needs nothing. */
+/* Customer accounts: the checkout's fields (checkout.css) on Sooquna's
+   palette (web/marketing tokens.css): cream page, white cards, warm greys,
+   maroon accent. A store's own checkout accent (Settings › Checkout)
+   replaces the maroon through /account/brand.css. A centred page with a
+   top bar. Logical properties: RTL needs nothing. */
+:root {
+  --accent: #8A1538; --accent-tint: #F8EEF1; --heading: #4D0B22;
+  --bg: #FAF7F5; --surface: #FFFFFF; --panel: #F7F1EF;
+  --text: #191719; --muted: #66585E; --faint: #6E6066;
+  --border: #DFD2D7; --border-soft: #E8DFE0; --hover: #F7F1EF; --focus: #8A1538;
+  --danger: #A20E34; --danger-bg: #FBEDF0; --danger-line: #F1C4CC;
+  --warn: #735A22; --warn-bg: #F6EFE2; --warn-line: #EBDDBE;
+  --ok: #2F6B3E; --ok-bg: #EDF4ED; --ok-line: #CCDFCE;
+  --shadow: 0 1px 2px rgb(77 11 34 / .04), 0 12px 32px -16px rgb(77 11 34 / .12);
+}
+body { background: var(--bg); }
+::selection { background: var(--accent); color: #FFFFFF; }
+h1, h2 { color: var(--heading); }
+.card { background: var(--surface); border-color: var(--border-soft); border-radius: 12px; box-shadow: var(--shadow); }
+.field input, .field select, .field textarea { background: var(--surface); }
+.field input:focus, .field select:focus, .field textarea:focus { box-shadow: 0 0 0 3px var(--accent-tint), 0 0 0 1px var(--accent); }
+.primary:hover { filter: brightness(.88); }
+.secondary { background: var(--surface); }
+.secondary:hover { border-color: var(--accent); color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .acct-wrap { inline-size: 100%; max-inline-size: 1040px; margin: 0 auto; padding-inline: 24px; }
-.acct-top { border-block-end: 1px solid var(--border-soft); background: var(--bg); }
+.acct-top { border-block-end: 1px solid var(--border-soft); background: var(--surface); }
 .acct-top__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-block-size: 68px; flex-wrap: wrap; }
 .acct-top .brand { margin: 0; }
 .acct-nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
 .acct-nav a { text-decoration: none; color: var(--muted); padding-block: 6px; border-block-end: 2px solid transparent; }
-.acct-nav a:hover { color: var(--text); }
-.acct-nav a[aria-current="page"] { color: var(--text); border-block-end-color: var(--accent); }
+.acct-nav a:hover { color: var(--accent); }
+.acct-nav a[aria-current="page"] { color: var(--accent); border-block-end-color: var(--accent); font-weight: 500; }
 .acct-main { padding-block: 32px 48px; min-block-size: 60vh; }
 .acct-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-block-end: 20px; }
 .acct-head h1 { margin: 0; }
@@ -24,21 +47,23 @@
 .two-col > .card + .card { margin: 0; }
 .link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .danger, .link.danger { color: var(--danger); }
-.secondary.danger { border-color: #f1c4c6; }
+.secondary.danger { border-color: var(--danger-line); }
 .small-btn { min-block-size: 34px; padding: 0 12px; font-size: 13px; margin-inline-start: 8px; text-decoration: none; }
 
 /* sign in */
-.acct-auth .acct-main { display: flex; justify-content: center; }
+.acct-auth .acct-main { display: flex; justify-content: center; align-items: flex-start; }
 .auth-card { inline-size: 100%; max-inline-size: 440px; padding: 28px; }
 .auth-card h1 { margin-block-end: 6px; }
 .auth-card > .muted { margin-block: 0 18px; }
 .auth-alt { text-align: center; margin-block: 16px 0; }
+.auth-card p.auth-alt { margin-block-start: 18px; }
+.auth-card a:not(.primary):not(.secondary), .acct-main .link { color: var(--accent); }
 .auth-forgot { text-align: end; margin: -4px 0 12px; font-size: 13px; }
 
 /* order history */
 .order-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .order-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; text-decoration: none; padding: 12px 16px; }
-.order-row:hover { background: var(--hover); }
+.order-row:hover { background: var(--accent-tint); }
 .order-row__main { display: flex; flex-direction: column; min-inline-size: 0; }
 .order-row__name { font-weight: 600; }
 .order-row__total { font-weight: 500; white-space: nowrap; }
@@ -46,9 +71,9 @@
 
 /* statuses */
 .status { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 500;
-  background: #f1f1f1; color: var(--text); white-space: nowrap; }
-.status--delivered, .status--picked_up { background: #e8f5ec; color: var(--ok); }
-.status--shipped, .status--partially_shipped, .status--out_for_delivery, .status--in_transit, .status--ready_for_pickup { background: #eaf2ff; color: #0b5cd5; }
+  background: var(--panel); color: var(--text); white-space: nowrap; }
+.status--delivered, .status--picked_up { background: var(--ok-bg); color: var(--ok); }
+.status--shipped, .status--partially_shipped, .status--out_for_delivery, .status--in_transit, .status--ready_for_pickup { background: var(--accent-tint); color: var(--accent); }
 .status--cancelled, .status--refunded, .status--failure { background: var(--danger-bg); color: var(--danger); }
 .status--on_hold, .status--attempted_delivery { background: var(--warn-bg); color: var(--warn); }
 
@@ -59,14 +84,14 @@
 .steps { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
 .steps li { position: relative; display: flex; flex-direction: column; gap: 2px; padding-block-start: 18px; color: var(--faint); font-size: 13px; }
 .steps li::before { content: ""; position: absolute; inset-block-start: 5px; inset-inline: 0; block-size: 2px; background: var(--border); }
-.steps .dot { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 12px; block-size: 12px; border-radius: 50%; background: #fff; border: 2px solid var(--border); z-index: 1; }
+.steps .dot { position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 12px; block-size: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--border); z-index: 1; }
 .steps li.done { color: var(--text); font-weight: 500; }
 .steps li.done::before { background: var(--accent); }
 .steps li.done .dot { background: var(--accent); border-color: var(--accent); }
 .status-card--cancelled h2 { color: var(--danger); }
 .status-card--delivered h2, .status-card--picked_up h2 { color: var(--ok); }
-.panel--warning { border-color: #f5dfb5; background: var(--warn-bg); }
-.panel--success { border-color: #bfe3c9; }
+.panel--warning { border-color: var(--warn-line); background: var(--warn-bg); }
+.panel--success { border-color: var(--ok-line); }
 .panel p { margin: 0 0 12px; }
 .panel .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .panel .primary { inline-size: auto; min-block-size: 44px; padding: 0 20px; }
@@ -110,6 +135,6 @@
 .review-item__head h2 { margin: 0; }
 .stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; border: 0; padding: 0; margin: 0 0 12px; }
 .stars input { position: absolute; opacity: 0; pointer-events: none; }
-.stars label { font-size: 28px; line-height: 1; color: #d4d4d4; cursor: pointer; }
+.stars label { font-size: 28px; line-height: 1; color: var(--border); cursor: pointer; }
 .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #f5a623; }
 .stars input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }

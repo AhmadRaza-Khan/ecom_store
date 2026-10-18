@@ -8,7 +8,7 @@ const bars = [42, 60, 49, 75, 65, 88, 72, 95, 58, 79, 68, 100, 73, 84, 57, 91];
 const tone = { ok: "chip-ok", warn: "chip-warn", quiet: "chip-quiet" } as const;
 ---
 <AdminFrame locale={locale} active="overview" class={cls}>
-  <h4>{m.nav.overview}<span class="range">{m.range}</span></h4>
+  <div class="adm-title">{m.nav.overview}<span class="range">{m.range}</span></div>
   <div class="metric-grid">
     <div class="metric"><small>{m.metrics.sales}</small><strong>{m.metrics.salesValue}</strong><em>{m.metrics.salesDelta}</em></div>
     <div class="metric"><small>{m.metrics.orders}</small><strong>{m.metrics.ordersValue}</strong></div>

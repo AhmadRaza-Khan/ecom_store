@@ -22,7 +22,7 @@ export default function CheckoutPreview({ l, eyebrow, thumbs, locale }: { l: Lab
     <div class="checkout-grid">
       <form class="checkout-form" onSubmit={(e) => { e.preventDefault(); setPlaced(true); }}>
         <span class="eyebrow">{eyebrow}</span>
-        <h3>{l.title}</h3>
+        <div class="checkout-title">{l.title}</div>
         <div class="field"><label for="co-contact">{l.contact}</label><input id="co-contact" value={l.contactValue} readOnly /></div>
         <div class="field"><label for="co-name">{l.name}</label><input id="co-name" value={l.nameValue} readOnly /></div>
         <div class="field"><label for="co-address">{l.address}</label><input id="co-address" value={l.addressValue} readOnly /></div>

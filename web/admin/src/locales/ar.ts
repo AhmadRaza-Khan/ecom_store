@@ -27,6 +27,7 @@ import giftCardsAr from "./giftcards.ar";
 import appsAr from "./apps.ar";
 import platformAr from "./platform.ar";
 import sampleAr from "./sample.ar";
+import overviewAr from "./overview.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
@@ -44,6 +45,7 @@ const ar: Record<Key, string> = {
   ...appsAr,
   ...platformAr,
   ...sampleAr,
+  ...overviewAr,
   ...engageAr,
   ...analyticsAr,
   ...marketingAr,

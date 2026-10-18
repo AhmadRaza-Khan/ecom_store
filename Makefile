@@ -36,6 +36,20 @@ admin-build: ## Type-check and build the admin SPA into web/admin/dist
 admin-check: ## Type-check the admin SPA
 	@npm --prefix web/admin run typecheck
 
+.PHONY: marketing-dev marketing-build marketing-check
+# The public website (module 04): local hosts from .env, Arabic shown, prices
+# from the dev fixture (PLANS_SOURCE=https://... to read a running API).
+MARKETING_ENV_LOCAL = PUBLIC_SITE_URL=$(MARKETING_URL) PUBLIC_ADMIN_URL=$(ADMIN_URL) PUBLIC_API_URL=$(API_URL) PUBLIC_ENABLE_AR=true
+
+marketing-dev: ## Run the website dev server (https://sooquna.test:8443 via Caddy)
+	@mkdir -p tmp/logs && $(MARKETING_ENV_LOCAL) npm --prefix web/marketing run dev 2>&1 | tee tmp/logs/marketing.log
+
+marketing-build: ## Build the website into web/marketing/dist (+ build/headers.caddy)
+	@$(MARKETING_ENV_LOCAL) npm --prefix web/marketing run build
+
+marketing-check: ## Type-check the website, its copy and claims, then build and check links
+	@npm --prefix web/marketing run typecheck && $(MARKETING_ENV_LOCAL) npm --prefix web/marketing run build && npm --prefix web/marketing run check:dist
+
 # Output also goes to tmp/logs/<service>.log for later inspection.
 dev-%:
 	@mkdir -p tmp/logs && $(AIR) -c .air/$*.toml 2>&1 | tee tmp/logs/$*.log

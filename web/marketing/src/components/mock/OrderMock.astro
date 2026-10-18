@@ -11,7 +11,7 @@ const tone = { ok: "chip-ok", warn: "chip-warn", quiet: "chip-quiet" } as const;
 ---
 <div class="mock-grid" aria-hidden="true">
   <div class="mock-main">
-    <div class="mock-head"><h3>{m.nav.orders}</h3><span class="chip chip-quiet">{m.range}</span></div>
+    <div class="mock-head"><div class="mock-title">{m.nav.orders}</div><span class="chip chip-quiet">{m.range}</span></div>
     <div class="mock-list">
       {m.orders.map((r, i) => (
         <div class:list={["mock-row", { on: i === 0 }]}>
@@ -24,7 +24,7 @@ const tone = { ok: "chip-ok", warn: "chip-warn", quiet: "chip-quiet" } as const;
   </div>
   <div class="mock-aside">
     <div class="mock-head"><span class="chip chip-ok">{o.paid}</span><span class="chip chip-warn">{o.unfulfilled}</span></div>
-    <h4>{o.title}</h4>
+    <div class="mock-heading">{o.title}</div>
     <span class="status-note">{o.placed}</span>
     <div class="mock-line">
       <span class="thumb"><Image src={pictures.beauty} alt="" width={72} height={80} /></span>

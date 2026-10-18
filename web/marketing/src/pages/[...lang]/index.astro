@@ -51,7 +51,7 @@ const strip = ["SkipCash", "Sadad", d.integrations.names.cod, "Aramex", "DHL", "
 const faqs = [d.faqs.cost, d.faqs.fees, d.faqs.methods, d.faqs.payouts, d.faqs.domain, d.faqs.arabic];
 
 const schema = [
-  { "@context": "https://schema.org", "@type": "Organization", name: "Sooquna", alternateName: "سوقنا", url: SITE_URL, logo: `${SITE_URL}/apple-touch-icon.png`, foundingLocation: { "@type": "Place", name: "Qatar" } },
+  { "@context": "https://schema.org", "@type": "Organization", name: "Sooquna", alternateName: "سوقنا", url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, foundingLocation: { "@type": "Place", name: "Qatar" } },
   { "@context": "https://schema.org", "@type": "WebSite", name: "Sooquna", url: SITE_URL, inLanguage: locale },
   { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Sooquna", applicationCategory: "BusinessApplication", operatingSystem: "Web", description: d.meta.description,
     offers: low ? { "@type": "Offer", price: (low.price_minor / 100).toFixed(2), priceCurrency: low.currency } : undefined },
@@ -105,7 +105,7 @@ const schema = [
     </div>
   </section>
 
-  <section class="section demo-band">
+  <section class="section band-tint-2">
     <div class="wrap">
       <div class="directory-head">
         <SectionHead locale={locale} eyebrow={h.editor.eyebrow} title={h.editor.title} em={h.editor.titleEm} />

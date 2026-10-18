@@ -44,7 +44,9 @@ export function OrderList() {
   const { t, money, date, num } = useI18n();
   const { id, handle, can } = useStore();
   const navigate = useNavigate();
-  const [f, setF] = useState<Filter>({ tab: "all", q: "", financial_status: "", fulfillment_status: "", delivery_method: "", sort: "-processed_at" });
+  // ?tab=unfulfilled|unpaid|cod opens that view (links from the overview).
+  const initialTab = new URLSearchParams(location.search).get("tab");
+  const [f, setF] = useState<Filter>({ tab: initialTab && (tabs as readonly string[]).includes(initialTab) ? initialTab : "all", q: "", financial_status: "", fulfillment_status: "", delivery_method: "", sort: "-processed_at" });
   const [text, setText] = useState("");
   const q = useDebounced(text);
   useEffect(() => setF((x) => ({ ...x, q })), [q]);

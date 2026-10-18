@@ -15,7 +15,7 @@ export const site = {
   contact: {
     email: todo("public contact email, e.g. hello@sooquna.com"),
     /** WhatsApp number in international format, e.g. "+97455555555"; "" hides it. */
-    whatsapp: "",
+    whatsapp: "" as string,
   },
   company: {
     legalName: todo("legal entity name"),

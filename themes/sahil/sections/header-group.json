@@ -9,7 +9,7 @@
         "a2": { "type": "announcement", "settings": { "text": "Free delivery on orders over QAR 200", "link": "/collections/all" } }
       },
       "block_order": ["a1", "a2"],
-      "settings": { "color_scheme": "3", "rotate_seconds": 5 }
+      "settings": { "color_scheme": "brand", "rotate_seconds": 5 }
     },
     "header": { "type": "header", "settings": { "menu": "main-menu", "layout": "left", "sticky": true, "color_scheme": "1" } }
   },

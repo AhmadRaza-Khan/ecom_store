@@ -176,3 +176,25 @@ func publishState(visible bool, publishAt *time.Time, current *time.Time) (publi
 		return nil, nil
 	}
 }
+
+// PoliciesReviewed reports whether the merchant has saved a policy since the
+// defaults were written (each save bumps its version): the setup guide's
+// "Review your policies".
+func (s *Service) PoliciesReviewed(ctx context.Context, storeID uuid.UUID) (bool, error) {
+	var ok bool
+	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM policies WHERE version > 1)`).Scan(&ok)
+	})
+	return ok, err
+}
+
+// HasRequiredPolicies reports whether the refund, privacy and terms policies
+// all have text: a launch precondition (buyers and payment providers expect
+// them).
+func (s *Service) HasRequiredPolicies(ctx context.Context, storeID uuid.UUID) (bool, error) {
+	var n int
+	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		return tx.QueryRow(ctx, `SELECT count(*) FROM policies WHERE kind IN ('refund', 'privacy', 'terms') AND btrim(body_html) <> ''`).Scan(&n)
+	})
+	return n == 3, err
+}

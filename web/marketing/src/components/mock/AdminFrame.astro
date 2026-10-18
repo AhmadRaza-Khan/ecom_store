@@ -1,7 +1,9 @@
 ---
 // The merchant admin's frame (web/admin: sidebar modules, store switcher,
 // search), drawn for illustrations.
+import { Image } from "astro:assets";
 import Icon from "../Icon.astro";
+import mark from "../../assets/brand/mark.png";
 import type { IconName } from "../../lib/icons";
 import { t, type Locale } from "../../lib/i18n";
 interface Props { locale: Locale; active: "overview" | "orders" | "products" | "customers" | "campaigns" | "analytics" | "inventory"; class?: string }
@@ -19,7 +21,7 @@ const items: { id: Props["active"]; icon: IconName; label: string }[] = [
 ---
 <div class:list={["adm", cls]} aria-hidden="true">
   <div class="adm-top">
-    <span class="adm-store"><span class="mark">س</span>{m.store}</span>
+    <span class="adm-store"><Image src={mark} alt="" height={22} densities={[1, 2]} class="mark" />{m.store}</span>
     <span class="adm-search"><Icon name="search" size={13} />{m.search}</span>
     <Icon name="settings" size={15} />
   </div>

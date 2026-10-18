@@ -47,7 +47,7 @@ export default function PricingPlans({ cards, labels, featured, locale }: { card
           return (
             <article class={`price-card${c.key === featured ? " featured" : ""}`} key={c.key}>
               {c.key === featured && <span class="flag">{labels.recommended}</span>}
-              <h3>{c.name}</h3>
+              <h2>{c.name}</h2>
               <p>{c.tagline}</p>
               <div class="price" aria-live="polite">{money}<small>{isYear ? labels.perYear : labels.perMonth}</small></div>
               <div class="price-sub">{shown.exact ? "" : labels.approx.replace("{currency}", c.currency)}</div>

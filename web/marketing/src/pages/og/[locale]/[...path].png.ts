@@ -25,6 +25,10 @@ const loadFonts = () =>
     font("ibm-plex-sans-arabic", "ibm-plex-sans-arabic-arabic-700-normal.woff").then((data) => ({ name: "Plex Arabic", data, weight: 700 as const, style: "normal" as const })),
   ]));
 
+let lockup: Promise<string> | undefined;
+const loadLockup = () =>
+  (lockup ??= readFile(resolve(process.cwd(), "src/assets/brand/og-lockup-on-dark.png")).then((b) => `data:image/png;base64,${b.toString("base64")}`));
+
 type Node = { type: string; props: Record<string, unknown> & { children?: unknown } };
 const h = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
 
@@ -36,10 +40,8 @@ export const GET: APIRoute = async ({ props }) => {
   const tree = h("div", { width: 1200, height: 630, display: "flex", position: "relative", background: colors.brandDeep, color: colors.onBrand, fontFamily: "Manrope" }, [
     h("div", { position: "absolute", right: ar ? undefined : 10, left: ar ? 10 : undefined, bottom: -150, fontSize: 480, fontFamily: "Plex Arabic", color: colors.ghostOnDark, lineHeight: 1 }, "س"),
     h("div", { position: "absolute", top: 64, bottom: 64, left: 72, right: 72, display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: ar ? "flex-end" : "flex-start" }, [
-      h("div", { display: "flex", alignItems: "center", gap: 16 }, [
-        h("div", { width: 52, height: 52, borderRadius: "14px 14px 14px 4px", background: colors.brand, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "Plex Arabic", fontSize: 30, color: colors.onBrand }, "س"),
-        h("div", { fontSize: 42, fontWeight: 800, letterSpacing: "-0.06em" }, "sooquna"),
-      ]),
+      // The lockup (brand/build.py): bag mark, SOOQUNA, سوقنا, drawn at 2x.
+      { type: "img", props: { src: await loadLockup(), width: 366, height: 84, style: {} } },
       h("div", { display: "flex", fontSize: title.length > 48 ? 62 : 74, fontWeight: 800, lineHeight: ar ? 1.3 : 1.05, letterSpacing: ar ? 0 : "-0.05em",
         fontFamily: ar ? "Plex Arabic" : "Manrope", maxWidth: 1000, textAlign: ar ? "right" : "left" }, title),
       h("div", { display: "flex", alignItems: "center", gap: 14, fontSize: 26, color: colors.onDarkMuted, fontFamily: "DM Sans" }, [

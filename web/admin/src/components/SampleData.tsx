@@ -84,7 +84,7 @@ export function SampleBanner() {
           </p>
           {b.error && <p className="text-[13px] text-danger">{t("sample.remove_failed")}</p>}
         </div>
-        {canManage && <div className="flex shrink-0 flex-wrap items-center gap-3">
+        {canManage && <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto sm:shrink-0">
           <ReportsSwitch />
           <Button onClick={() => setRemoving(true)}>{t("sample.remove")}</Button>
         </div>}

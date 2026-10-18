@@ -2,7 +2,7 @@
 <h1>{{.T "mfa.title"}}</h1>
 {{if .HasTOTP}}
 <section data-mfa-panel="totp">
-  <p class="muted">{{.T "mfa.intro"}}</p>
+  <p class="lede">{{.T "mfa.intro"}}</p>
   <form data-api="/api/login/mfa" novalidate>
     <input type="hidden" name="method" value="totp">
     <label>{{.T "mfa.code"}}<input type="text" name="code" inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" required autofocus dir="ltr"></label>
@@ -12,7 +12,7 @@
 </section>
 {{end}}
 <section data-mfa-panel="recovery" {{if or .HasTOTP .HasWebAuthn}}hidden{{end}}>
-  <p class="muted">{{.T "mfa.recovery_intro"}}</p>
+  <p class="lede">{{.T "mfa.recovery_intro"}}</p>
   <form data-api="/api/login/mfa" novalidate>
     <input type="hidden" name="method" value="recovery">
     <label>{{.T "mfa.recovery_code"}}<input type="text" name="code" autocomplete="off" required dir="ltr"></label>

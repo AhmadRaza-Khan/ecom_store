@@ -1108,3 +1108,13 @@ func Served(ctx context.Context, q interface {
 	}
 	return st == "trial" || st == "active" || st == "paused" || st == "frozen", nil
 }
+
+// HasCustomDomain reports whether a domain the merchant owns (connected or
+// bought) is verified: the setup guide's "Add a custom domain".
+func (s *Service) HasCustomDomain(ctx context.Context, storeID uuid.UUID) (bool, error) {
+	var ok bool
+	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM domains WHERE kind IN ('custom', 'purchased') AND verified_at IS NOT NULL)`).Scan(&ok)
+	})
+	return ok, err
+}

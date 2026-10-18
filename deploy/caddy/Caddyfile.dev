@@ -57,6 +57,17 @@ admin.sooquna.test {
 	}
 }
 
+# The public website (module 04, web/marketing): Astro dev server
+# (`make marketing-dev`). Production serves the static build with
+# deploy/caddy/marketing.caddy.
+sooquna.test {
+	reverse_proxy host.docker.internal:4321
+}
+
+www.sooquna.test {
+	redir https://sooquna.test:8443{uri} permanent
+}
+
 # Media CDN (cdn.sooquna-cdn.com in production): on-the-fly transforms are served
 # by the storefront binary; everything else straight from the public bucket.
 cdn.sooquna.test {

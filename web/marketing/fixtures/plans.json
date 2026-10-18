@@ -1,17 +1,105 @@
 {
-  "_comment": "Development only: the plans seeded by db/migrations/202610050007_organizations_billing.sql, in the shape of GET /public/v1/plans. Production builds always read the live API.",
-  "data": [
-    {"id": "01a10000-0000-7000-8000-00000000000a", "key": "starter", "name": "Starter", "interval": "month", "price_minor": 900, "currency": "USD",
-     "features": {"custom_roles": false, "report_builder": false, "einvoicing": false},
-     "limits": {"staff_seats": 1, "locations": 1, "locales": 2, "markets": 1, "files_gb": 2, "api_rate_per_sec": 2, "audit_retention_days": 90, "concurrent_trials": 3}},
-    {"id": "01a10000-0000-7000-8000-00000000000b", "key": "basic", "name": "Basic", "interval": "month", "price_minor": 1900, "currency": "USD",
-     "features": {"custom_roles": false, "report_builder": false, "einvoicing": false},
-     "limits": {"staff_seats": 2, "locations": 2, "locales": 2, "markets": 2, "files_gb": 5, "api_rate_per_sec": 2, "audit_retention_days": 90, "concurrent_trials": 3}},
-    {"id": "01a10000-0000-7000-8000-00000000000c", "key": "grow", "name": "Grow", "interval": "month", "price_minor": 4900, "currency": "USD",
-     "features": {"custom_roles": true, "report_builder": false, "einvoicing": false},
-     "limits": {"staff_seats": 5, "locations": 5, "locales": 5, "markets": 5, "files_gb": 20, "api_rate_per_sec": 4, "audit_retention_days": 365, "concurrent_trials": 3}},
-    {"id": "01a10000-0000-7000-8000-00000000000d", "key": "advanced", "name": "Advanced", "interval": "month", "price_minor": 14900, "currency": "USD",
-     "features": {"custom_roles": true, "report_builder": true, "einvoicing": true},
-     "limits": {"staff_seats": 15, "locations": 10, "locales": 10, "markets": 20, "files_gb": 100, "api_rate_per_sec": 10, "audit_retention_days": 1095, "concurrent_trials": 3}}
-  ]
+ "_comment": "Development only: the public plans as the migrations leave them (db/migrations: 0007 organizations_billing, 0038 store_features, 0045 marketing), in the shape of GET /public/v1/plans. Production builds always read the live API.",
+ "data": [
+  {
+   "id": "01a10000-0000-7000-8000-00000000000a",
+   "key": "starter",
+   "name": "Starter",
+   "interval": "month",
+   "price_minor": 900,
+   "currency": "USD",
+   "features": {
+    "custom_roles": false,
+    "report_builder": false,
+    "einvoicing": false,
+    "gift_cards": false
+   },
+   "limits": {
+    "staff_seats": 1,
+    "locations": 1,
+    "locales": 2,
+    "markets": 1,
+    "files_gb": 2,
+    "api_rate_per_sec": 2,
+    "audit_retention_days": 90,
+    "concurrent_trials": 3,
+    "marketing_emails": 2500
+   }
+  },
+  {
+   "id": "01a10000-0000-7000-8000-00000000000b",
+   "key": "basic",
+   "name": "Basic",
+   "interval": "month",
+   "price_minor": 1900,
+   "currency": "USD",
+   "features": {
+    "custom_roles": false,
+    "report_builder": false,
+    "einvoicing": false,
+    "gift_cards": true
+   },
+   "limits": {
+    "staff_seats": 2,
+    "locations": 2,
+    "locales": 2,
+    "markets": 2,
+    "files_gb": 5,
+    "api_rate_per_sec": 2,
+    "audit_retention_days": 90,
+    "concurrent_trials": 3,
+    "marketing_emails": 10000
+   }
+  },
+  {
+   "id": "01a10000-0000-7000-8000-00000000000c",
+   "key": "grow",
+   "name": "Grow",
+   "interval": "month",
+   "price_minor": 4900,
+   "currency": "USD",
+   "features": {
+    "custom_roles": true,
+    "report_builder": false,
+    "einvoicing": false,
+    "gift_cards": true
+   },
+   "limits": {
+    "staff_seats": 5,
+    "locations": 5,
+    "locales": 5,
+    "markets": 5,
+    "files_gb": 20,
+    "api_rate_per_sec": 4,
+    "audit_retention_days": 365,
+    "concurrent_trials": 3,
+    "marketing_emails": 25000
+   }
+  },
+  {
+   "id": "01a10000-0000-7000-8000-00000000000d",
+   "key": "advanced",
+   "name": "Advanced",
+   "interval": "month",
+   "price_minor": 14900,
+   "currency": "USD",
+   "features": {
+    "custom_roles": true,
+    "report_builder": true,
+    "einvoicing": true,
+    "gift_cards": true
+   },
+   "limits": {
+    "staff_seats": 15,
+    "locations": 10,
+    "locales": 10,
+    "markets": 20,
+    "files_gb": 100,
+    "api_rate_per_sec": 10,
+    "audit_retention_days": 1095,
+    "concurrent_trials": 3,
+    "marketing_emails": 100000
+   }
+  }
+ ]
 }

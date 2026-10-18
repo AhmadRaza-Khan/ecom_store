@@ -4,7 +4,6 @@
 package adminapi
 
 import (
-	"github.com/sooquna/sooquna/internal/leads"
 	"log/slog"
 	"net/http"
 
@@ -28,6 +27,7 @@ import (
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
+	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"

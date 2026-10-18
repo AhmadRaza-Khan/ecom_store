@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="csrf-token" content="{{.CSRF}}">
-<meta name="theme-color" content="#fafafa">
+<meta name="theme-color" content="#FAF7F5">
+<link rel="icon" href="/static/brand/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="/static/brand/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="/static/brand/favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="/static/brand/apple-touch-icon.png">
 {{if .TurnstileSiteKey}}<meta name="turnstile-sitekey" content="{{.TurnstileSiteKey}}">{{end}}
 <title>{{.Title}} · Sooquna</title>
 <link rel="preload" href="/static/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,9 +22,8 @@
       data-msg-captcha="{{.T "common.captcha_required"}}" data-msg-show="{{.T "common.show"}}" data-msg-hide="{{.T "common.hide"}}">
 <div class="shell{{if .Wide}} wide{{end}}">
   <main class="card">
-    <a class="brand" href="/account" aria-label="Sooquna">
-      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6"/><path d="M7.5 9.5h9l-.8 8.2a1.5 1.5 0 0 1-1.5 1.3H9.8a1.5 1.5 0 0 1-1.5-1.3zM9.5 9.5V8a2.5 2.5 0 0 1 5 0v1.5"/></svg>
-      <span>Sooquna</span>
+    <a class="brand" href="/account">
+      <img src="/static/brand/logo-horizontal.png" alt="Sooquna سوقنا" width="174" height="40">
     </a>
 {{template "content" .}}
   </main>

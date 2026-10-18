@@ -20,10 +20,20 @@ export default defineConfig({
   integrations: [
     preact(),
     sitemap({
-      filter: (page) => (arabic || !new URL(page).pathname.startsWith("/ar")) && !new URL(page).pathname.startsWith("/partners/join"),
+      // Out: Arabic before its review, the sign-up forwarder, error pages.
+      filter: (page) => {
+        const path = new URL(page).pathname;
+        return (arabic || !/^\/ar(\/|$)/.test(path)) && !/^(\/ar)?\/(partners\/join|404)/.test(path);
+      },
       i18n: arabic ? { defaultLocale: "en", locales: { en: "en", ar: "ar" } } : undefined,
     }),
   ],
   image: { responsiveStyles: true },
-  vite: { build: { assetsInlineLimit: 2048 } },
+  // `make marketing-dev`: served at https://sooquna.test:8443 through local
+  // Caddy (deploy/caddy/Caddyfile.dev), hot reload over the same host.
+  server: { host: "0.0.0.0", port: 4321 },
+  vite: {
+    build: { assetsInlineLimit: 2048 },
+    server: { strictPort: true, allowedHosts: ["sooquna.test", "www.sooquna.test"], hmr: { host: "sooquna.test", clientPort: 8443, protocol: "wss" } },
+  },
 });

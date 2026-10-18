@@ -27,7 +27,7 @@ export default function StoreSwitcher({ styles, tabsLabel, styleLabel }: { style
       <div class="store-showcase" role="tabpanel" id="style-panel" aria-labelledby={`style-tab-${s.id}`}>
         <div class="store-info">
           <span class="eyebrow">{styleLabel.replace("{style}", s.name)}</span>
-          <h3>{s.copy.name}</h3>
+          <p class="store-name">{s.copy.name}</p>
           <p>{s.text}</p>
           <div class="preset-list" aria-hidden="true">
             <span class="preset-dot" style={{ background: `var(--${s.id}-bg)` }} />

@@ -259,3 +259,13 @@ func (s *Service) OrderName(ctx context.Context, tx db.TenantTx, id uuid.UUID) s
 	_ = tx.QueryRow(ctx, `SELECT name FROM orders WHERE id = $1`, id).Scan(&name)
 	return name
 }
+
+// HasRealOrder reports whether the store has an order that isn't sample data
+// (specs 32): the setup guide's "Place a test order".
+func (s *Service) HasRealOrder(ctx context.Context, storeID uuid.UUID) (bool, error) {
+	var ok bool
+	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE NOT is_sample)`).Scan(&ok)
+	})
+	return ok, err
+}

@@ -185,6 +185,12 @@ func Build(c Config, d Deps) *Services {
 	st.RegisterStep(themes.ProvisioningStep())
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
+	// The rest of the setup guide (specs 06 §4) and the policies launch check.
+	st.RegisterGuideCheck("customize_theme", themes.IsCustomized)
+	st.RegisterGuideCheck("add_domain", dom.HasCustomDomain)
+	st.RegisterGuideCheck("review_policies", cont.PoliciesReviewed)
+	st.RegisterGuideCheck("test_order", ord.HasRealOrder)
+	st.RegisterLaunchCheck("policies", cont.HasRequiredPolicies)
 	cour := couriers.NewService(couriers.Config{APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, ord, d.Resolver, d.Log)
 	cour.SetAvailability(ctl.CourierAllowed)
 	sh.SetQuoter(cour)

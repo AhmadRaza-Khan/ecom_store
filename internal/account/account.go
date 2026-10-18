@@ -15,6 +15,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -350,7 +351,24 @@ func (s *Service) httpBrandCSS(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/css; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, max-age=60")
-	_, _ = fmt.Fprintf(w, ":root{--accent:%s;--radius:%dpx}\n", st.AccentColor, st.ButtonRadius)
+	_, _ = io.WriteString(w, brandCSS(st))
+}
+
+// defaultAccent is the checkout accent every store starts with
+// (checkout.Settings default); left untouched, account pages keep
+// Sooquna's maroon (static/account.css).
+const defaultAccent = "#171717"
+
+// brandCSS turns the store's checkout branding into overrides for the
+// account pages: its accent (with a tint for hovers and badges, and plain
+// headings so they never clash with it) once the merchant has chosen one,
+// and its button corner radius.
+func brandCSS(st checkout.Settings) string {
+	css := fmt.Sprintf(":root{--radius:%dpx}\n", st.ButtonRadius)
+	if st.AccentColor != "" && !strings.EqualFold(st.AccentColor, defaultAccent) {
+		css += fmt.Sprintf(":root{--accent:%[1]s;--focus:%[1]s;--accent-tint:color-mix(in srgb,%[1]s 9%%,#fff);--heading:var(--text)}\n", st.AccentColor)
+	}
+	return css
 }
 
 // formatMoney renders minor units as "QAR 12.50".

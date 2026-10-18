@@ -751,3 +751,14 @@ func (s *Service) ResolvePreview(ctx context.Context, storeID uuid.UUID, token s
 	id, err := uuid.Parse(v)
 	return id, err == nil
 }
+
+// IsCustomized reports whether the live theme has been changed since it was
+// installed (any file edit, editor or code, bumps its version): the setup
+// guide's "Customize your storefront" (specs 06 §4).
+func (s *Service) IsCustomized(ctx context.Context, storeID uuid.UUID) (bool, error) {
+	var ok bool
+	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM themes WHERE role = 'main' AND version > 1)`).Scan(&ok)
+	})
+	return ok, err
+}
