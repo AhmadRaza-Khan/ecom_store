@@ -10,7 +10,7 @@ name: marketing
 
 on:
   push:
-    branches: [main]
+    branches: [master]
     # The docs (specs 33) are generated from the theme spec and the API snapshot too.
     paths: ["web/marketing/**", ".github/workflows/marketing.yml", "deploy/marketing/**", "internal/theme/spec/**", "api/**"]
   schedule:
@@ -40,6 +40,9 @@ jobs:
       PUBLIC_GA4_ID: ${{ vars.PUBLIC_GA4_ID }}
       PUBLIC_STATUS_URL: ${{ vars.PUBLIC_STATUS_URL }}
       PUBLIC_DOCS_EDIT_URL: ${{ vars.PUBLIC_DOCS_EDIT_URL }}
+      # Two sites from one source: sooquna.com and sooquna.qa (deploy/production/Caddyfile).
+      PUBLIC_INTL_SITE_URL: https://sooquna.com
+      PUBLIC_QA_SITE_URL: https://sooquna.qa
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -48,22 +51,26 @@ jobs:
         working-directory: web/marketing
       - run: npm run typecheck
         working-directory: web/marketing
-      # Fails if the plans API can't be read or a TODO(ahmad) placeholder remains.
-      - run: npm run build
-        working-directory: web/marketing
-      - run: npm run check:dist
-        working-directory: web/marketing
-      # Sign-up/sign-in links and the plans API answer in production.
-      - run: node scripts/check-links.mjs --external
-        working-directory: web/marketing
-        env: { PLANS_URL: "https://api.sooquna.com/public/v1/plans" }
-      - name: Deploy
+      - name: SSH key
         env:
           SSH_KEY: ${{ secrets.MARKETING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.MARKETING_SSH_KNOWN_HOSTS }}
-          TARGET: ${{ secrets.MARKETING_SSH_TARGET }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          deploy/marketing/deploy.sh "$TARGET"
+      # sooquna.com, then sooquna.qa. A build fails if the plans API can't be
+      # read or a TODO(ahmad) placeholder remains.
+      - name: Build and deploy sooquna.com
+        working-directory: web/marketing
+        env: { PUBLIC_SITE_URL: "https://sooquna.com", PUBLIC_SITE_REGION: intl }
+        run: |
+          npm run build && npm run check:dist
+          PLANS_URL=https://api.sooquna.com/public/v1/plans node scripts/check-links.mjs --external
+          (cd ../.. && deploy/marketing/deploy.sh "${{ secrets.MARKETING_SSH_TARGET }}" marketing)
+      - name: Build and deploy sooquna.qa
+        working-directory: web/marketing
+        env: { PUBLIC_SITE_URL: "https://sooquna.qa", PUBLIC_SITE_REGION: qa }
+        run: |
+          npm run build && npm run check:dist
+          (cd ../.. && deploy/marketing/deploy.sh "${{ secrets.MARKETING_SSH_TARGET }}" marketing-qa)

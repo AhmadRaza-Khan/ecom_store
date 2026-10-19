@@ -1,0 +1,108 @@
+name: release
+
+# A version tag (git tag v2026.10.19 && git push origin v2026.10.19) builds the
+# platform's images, pushes them to GHCR, builds the admin SPA, and deploys
+# both to the droplet (deploy/production/deploy.sh).
+#
+# Needs, in Settings > Secrets and variables > Actions:
+#   variable  DEPLOY_ENABLED=true            once the droplet is provisioned
+#   secret    DEPLOY_SSH_KEY                 private key of the droplet's deploy user
+#   secret    DEPLOY_HOST                    deploy@<droplet reserved IP>
+#   secret    DEPLOY_KNOWN_HOSTS             ssh-keyscan -t ed25519 <droplet IP>
+#   variables PLATFORM_DOMAIN, STORE_DOMAIN  (default sooquna.com, sooquna.store)
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tag to release again (e.g. v2026.10.19)"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VERSION: ${{ inputs.version || github.ref_name }}
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { bin: api, target: static }
+          - { bin: migrate, target: static }
+          - { bin: sooqunactl, target: static }
+          - { bin: storefront, target: vips, cgo: "1" }
+          - { bin: worker, target: vips, cgo: "1" }
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.VERSION }}" }
+      - id: prefix
+        run: echo "value=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/docker/Dockerfile
+          target: ${{ matrix.target }}
+          build-args: |
+            BIN=${{ matrix.bin }}
+            CGO=${{ matrix.cgo || '0' }}
+            VERSION=${{ env.VERSION }}
+            COMMIT=${{ github.sha }}
+          push: true
+          tags: ${{ steps.prefix.outputs.value }}/sooquna-${{ matrix.bin }}:${{ env.VERSION }}
+          cache-from: type=gha,scope=${{ matrix.bin }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.bin }}
+
+  admin:
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: web/admin }
+    env:
+      VITE_API_URL: https://api.${{ vars.PLATFORM_DOMAIN || 'sooquna.com' }}
+      VITE_ACCOUNTS_URL: https://accounts.${{ vars.PLATFORM_DOMAIN || 'sooquna.com' }}
+      VITE_STOREFRONT_DOMAIN: ${{ vars.STORE_DOMAIN || 'sooquna.store' }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.VERSION }}" }
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/admin/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+      - run: tar -czf "$RUNNER_TEMP/admin-$VERSION.tgz" -C dist .
+      - uses: actions/upload-artifact@v4
+        with: { name: admin, path: "${{ runner.temp }}/admin-${{ env.VERSION }}.tgz" }
+
+  deploy:
+    needs: [images, admin]
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.VERSION }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: admin }
+      - name: SSH key
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+      - name: Upload
+        run: |
+          ssh "${{ secrets.DEPLOY_HOST }}" "mkdir -p /opt/sooquna/incoming"
+          scp "admin-$VERSION.tgz" "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/incoming/"
+          scp deploy/production/docker-compose.yml deploy/production/deploy.sh "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/"
+      - name: Deploy
+        run: ssh "${{ secrets.DEPLOY_HOST }}" "/opt/sooquna/deploy.sh $VERSION"

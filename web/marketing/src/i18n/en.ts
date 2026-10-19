@@ -70,6 +70,8 @@ const en = {
     contact: "Contact",
     help: "Help",
     docs: "Developer docs",
+    regionQa: "Sooquna Qatar",
+    regionIntl: "Sooquna International",
     partners: "Partner program",
     status: "Status",
     rights: "© {year} Sooquna",

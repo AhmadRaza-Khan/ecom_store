@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Deploys a built website (module 04) to the droplet behind Caddy:
-#   deploy/marketing/deploy.sh <user@host>
+#   deploy/marketing/deploy.sh <user@host> [marketing|marketing-qa]
+# marketing = sooquna.com (default), marketing-qa = sooquna.qa: the same site
+# built with PUBLIC_SITE_URL/PUBLIC_SITE_REGION for that domain.
 # Run from the repo root after a production build:
 #   MARKETING_ENV=production PUBLIC_ENABLE_AR=... npm --prefix web/marketing run build
 #   npm --prefix web/marketing run check:dist
@@ -9,9 +11,11 @@
 # releases for a quick rollback (ln -sfn releases/<old> current; reload).
 set -euo pipefail
 
-target=${1:?usage: deploy.sh user@host}
+target=${1:?usage: deploy.sh user@host [marketing|marketing-qa]}
+name=${2:-marketing}
+[[ "$name" == marketing || "$name" == marketing-qa ]] || { echo "unknown site $name" >&2; exit 1; }
 site=web/marketing
-base=/srv/sooquna/marketing
+base=/srv/sooquna/$name
 release=$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD)
 
 test -f "$site/dist/index.html" || { echo "no build in $site/dist" >&2; exit 1; }

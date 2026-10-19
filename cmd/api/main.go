@@ -53,7 +53,8 @@ type cfg struct {
 	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.sooquna.com
 	// MARKETING_URL: the public website (https://sooquna.com), allowed to call
 	// /public/v1 (plans, contact form) from the browser.
-	MarketingURL string `env:"MARKETING_URL"`
+	// The public website's origins (comma-separated: sooquna.com and sooquna.qa).
+	MarketingURLs []string `env:"MARKETING_URL" envSeparator:","`
 	// CONTACT_INBOX: where the website's contact form is emailed; empty
 	// turns the form off (503).
 	ContactInbox string `env:"CONTACT_INBOX"`
@@ -88,7 +89,7 @@ func (c cfg) Validate() error {
 	default:
 		return fmt.Errorf("CLIENT_IP_SOURCE: unknown %q", c.ClientIPSource)
 	}
-	if c.Env == config.EnvProduction && (c.MarketingURL == "" || c.ContactInbox == "") {
+	if c.Env == config.EnvProduction && (len(c.MarketingURLs) == 0 || c.ContactInbox == "") {
 		return errors.New("MARKETING_URL and CONTACT_INBOX: required in production (the website's contact form)")
 	}
 	return nil
@@ -215,8 +216,8 @@ func run() error {
 	// The website reads plans and posts the contact form from the browser:
 	// only /public/v1 is open to its origin.
 	public := http.Handler(api)
-	if c.MarketingURL != "" {
-		public = httpx.CORS(c.MarketingURL)(api)
+	if len(c.MarketingURLs) > 0 {
+		public = httpx.CORS(c.MarketingURLs...)(api)
 	}
 	apiHost := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {

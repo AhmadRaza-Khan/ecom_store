@@ -6,7 +6,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import Consent from "../components/Consent.astro";
 import { dir, href, t, type Locale } from "../lib/i18n";
-import { ARABIC_PUBLIC, CF_ANALYTICS_TOKEN, SITE_URL } from "../lib/env";
+import { ARABIC_PUBLIC, CF_ANALYTICS_TOKEN, INTL_SITE_URL, QA_SITE_URL, SITE_URL } from "../lib/env";
 import { ogPath } from "../lib/routes";
 import { colors } from "../styles/tokens";
 
@@ -41,11 +41,15 @@ const image = SITE_URL + (og ?? ogPath(locale, path));
     <meta name="description" content={desc} />
     <meta name="robots" content={robots} />
     <link rel="canonical" href={canonical} />
-    {ARABIC_PUBLIC && (
+    {/* sooquna.com serves everyone, sooquna.qa the same pages for Qatar: the
+        alternates tell search engines which to show where. */}
+    {(ARABIC_PUBLIC || QA_SITE_URL) && (
       <>
-        <link rel="alternate" hreflang="en" href={SITE_URL + href("en", path)} />
-        <link rel="alternate" hreflang="ar" href={SITE_URL + href("ar", path)} />
-        <link rel="alternate" hreflang="x-default" href={SITE_URL + href("en", path)} />
+        <link rel="alternate" hreflang="en" href={INTL_SITE_URL + href("en", path)} />
+        {ARABIC_PUBLIC && <link rel="alternate" hreflang="ar" href={INTL_SITE_URL + href("ar", path)} />}
+        {QA_SITE_URL && <link rel="alternate" hreflang="en-QA" href={QA_SITE_URL + href("en", path)} />}
+        {QA_SITE_URL && ARABIC_PUBLIC && <link rel="alternate" hreflang="ar-QA" href={QA_SITE_URL + href("ar", path)} />}
+        <link rel="alternate" hreflang="x-default" href={INTL_SITE_URL + href("en", path)} />
       </>
     )}
     <meta property="og:type" content="website" />

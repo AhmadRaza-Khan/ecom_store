@@ -2,7 +2,7 @@
 import Brand from "./Brand.astro";
 import Icon from "./Icon.astro";
 import { fill, href, t, type Locale } from "../lib/i18n";
-import { ARABIC_PUBLIC, GA4_ID, STATUS_URL } from "../lib/env";
+import { ARABIC_PUBLIC, GA4_ID, INTL_SITE_URL, QA_SITE_URL, SITE_REGION, STATUS_URL } from "../lib/env";
 import { audienceSlugs, legalSlugs } from "../content/pages";
 import { accents } from "../i18n/accents";
 
@@ -55,6 +55,15 @@ const cols = [
     </div>
     <div class="footer-bottom">
       <span>{fill(d.footer.rights, { year: new Date().getFullYear() })}</span>
+      {QA_SITE_URL && (
+        // The other region's site. ?region=intl tells sooquna.com not to send a
+        // visitor in Qatar back to sooquna.qa (deploy/production/Caddyfile).
+        SITE_REGION === "qa" ? (
+          <a class="lang-switch" href={`${INTL_SITE_URL}${href(locale, path)}?region=intl`}><Icon name="globe" size={14} />{d.footer.regionIntl}</a>
+        ) : (
+          <a class="lang-switch" href={`${QA_SITE_URL}${href(locale, path)}`}><Icon name="globe" size={14} />{d.footer.regionQa}</a>
+        )
+      )}
       {(ARABIC_PUBLIC || locale === "ar") && (
         <a class="lang-switch" href={href(other, path)} hreflang={other} lang={other}><Icon name="globe" size={14} />{locale === "en" ? d.nav.switchLang : "English"}</a>
       )}

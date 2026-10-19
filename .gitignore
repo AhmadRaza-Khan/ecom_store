@@ -25,3 +25,6 @@ dist/
 # Local keys and data (ops CA, device certs, audit spool, exports).
 /.secrets/
 /.data/
+stack.md
+marketing_site.md
+new_themes.md

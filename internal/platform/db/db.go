@@ -5,6 +5,7 @@ package db
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/exaring/otelpgx"
@@ -31,7 +32,9 @@ func Connect(ctx context.Context, url string, o Options) (*pgxpool.Pool, error) 
 	cfg.MaxConnLifetimeJitter = 5 * time.Minute
 	cfg.MaxConnIdleTime = 5 * time.Minute
 	cfg.HealthCheckPeriod = 30 * time.Second
-	if o.MaxConns > 0 {
+	// pool_max_conns in the URL wins: a managed database allows few
+	// connections, so each binary's share is set where it's deployed.
+	if o.MaxConns > 0 && !strings.Contains(url, "pool_max_conns=") {
 		cfg.MaxConns = o.MaxConns
 	}
 	if o.StatementTimeout > 0 {

@@ -1,0 +1,227 @@
+# Production Caddy for one DigitalOcean droplet (specs 35 §4, adapted for one node).
+# Installed as /etc/caddy/Caddyfile by deploy/production/provision.sh; values come
+# from /etc/caddy/caddy.env (deploy/production/caddy.env.example).
+#
+# Hosts
+#   sooquna.com, sooquna.qa          the website + docs (static, two builds), Qatar visitors -> .qa
+#   admin.sooquna.com                admin SPA (static) + /bff + /api -> api
+#   api.sooquna.com, accounts.…      api binary
+#   *.sooquna.store                  merchants' stores -> storefront
+#   cdn.sooquna.store                image transforms -> storefront
+#   (assets.sooquna.store            original media: an R2 custom domain, never reaches this box)
+#   any other host                   merchants' own domains, on-demand certificates
+#
+# Caddy is built with two plugins (provision.sh downloads the binary):
+#   github.com/caddy-dns/cloudflare        DNS-01 for our own names (wildcard *.sooquna.store)
+#   github.com/WeidiDeng/caddy-cloudflare-ip  Cloudflare's address ranges, kept current
+{
+	email {$ACME_EMAIL}
+	servers {
+		# Proxied (orange-cloud) hosts arrive from Cloudflare: take the visitor's
+		# address from CF-Connecting-IP, and only when the peer is Cloudflare.
+		trusted_proxies cloudflare {
+			interval 12h
+			timeout 15s
+		}
+		client_ip_headers CF-Connecting-IP
+	}
+	# Merchants' own domains: a certificate is issued on the first request,
+	# only for hosts a live store serves (specs 22 §3).
+	on_demand_tls {
+		ask http://127.0.0.1:8080/internal/domain-check
+	}
+}
+
+# ---------- snippets ----------
+
+# Our own names get certificates over DNS (works behind Cloudflare's proxy and
+# for the *.sooquna.store wildcard).
+(platform_tls) {
+	tls {
+		dns cloudflare {$CLOUDFLARE_API_TOKEN}
+		resolvers 1.1.1.1
+	}
+}
+
+# Every app sees the real visitor address as the right-most X-Forwarded-For
+# entry (CLIENT_IP_SOURCE=x-forwarded-for), whether the request came through
+# Cloudflare or straight to a merchant's domain.
+(app) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Request-Id {http.request.uuid}
+	# During a deploy the containers restart: hold requests for a few seconds
+	# instead of failing them.
+	lb_try_duration 20s
+	lb_try_interval 250ms
+}
+
+# Endpoints for Caddy and the box itself, never for the internet.
+(internal_only) {
+	@internal path /internal/* /metrics /metrics/* /debug/*
+	respond @internal 404
+}
+
+(logs) {
+	log {
+		output file /var/log/caddy/{args[0]}.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+		format json
+	}
+}
+
+# ---------- platform ----------
+
+admin.{$PLATFORM_DOMAIN} {
+	import platform_tls
+	import logs admin
+	encode zstd gzip
+	# The BFF (OAuth code flow + refresh-token cookie) lives in the api binary.
+	handle /bff/* {
+		reverse_proxy 127.0.0.1:8081 {
+			import app
+		}
+	}
+	# The Admin API, same-origin for the SPA.
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:8081 {
+			import app
+			header_up Host api.{$PLATFORM_DOMAIN}
+		}
+	}
+	# The built SPA (web/admin/dist), released by deploy.sh.
+	handle {
+		root * /srv/sooquna/admin/current
+		@hashed path /assets/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+api.{$PLATFORM_DOMAIN}, accounts.{$PLATFORM_DOMAIN} {
+	import platform_tls
+	import logs api
+	import internal_only
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8081 {
+		import app
+		# Server-sent events (admin live updates) must not be buffered.
+		flush_interval -1
+	}
+}
+
+www.{$PLATFORM_DOMAIN}, www.{$QA_DOMAIN} {
+	import platform_tls
+	redir https://{labels.1}.{labels.0}{uri} permanent
+}
+
+# ---------- the website: sooquna.com and sooquna.qa ----------
+
+(website) {
+	root * /srv/sooquna/{args[0]}/current/public
+	encode zstd gzip
+	# CSP with the build's inline-script hashes, HSTS, nosniff… (web/marketing scripts/csp.mjs).
+	import /srv/sooquna/{args[0]}/current/headers.caddy
+	@hashed path /_astro/* /pagefind/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	@fonts path *.woff2
+	header @fonts Access-Control-Allow-Origin "*"
+	@pages not path /_astro/* /og/* /pagefind/*
+	header @pages Cache-Control "no-cache"
+	@og path /og/*
+	header @og Cache-Control "public, max-age=86400"
+	# Docs search results link to /docs/x.html: one clean URL per page.
+	@docshtml path_regexp docshtml ^(/(?:ar/)?docs(?:/.*)?)\.html$
+	redir @docshtml {re.docshtml.1} permanent
+	# Old URLs end without a slash: /pricing/ -> /pricing.
+	@trailing path_regexp trailing ^(.+)/$
+	redir @trailing {re.trailing.1} permanent
+	try_files {path} {path}.html {path}/index.html
+	file_server
+	handle_errors 404 {
+		@arabic path /ar /ar/*
+		rewrite @arabic /ar/404.html
+		rewrite * /404.html
+		file_server
+	}
+}
+
+{$PLATFORM_DOMAIN} {
+	import platform_tls
+	import logs website
+	# A visitor in Qatar goes to sooquna.qa, once: following the "Sooquna
+	# International" link (?region=intl) remembers the choice. Search engines,
+	# link previews and test tools are never redirected (hreflang tells search
+	# engines about both sites). Cloudflare adds CF-IPCountry.
+	@chose_intl query region=intl
+	header @chose_intl Set-Cookie "sq_region=intl; Path=/; Max-Age=31536000; SameSite=Lax; Secure"
+	@to_qatar {
+		header CF-IPCountry QA
+		method GET HEAD
+		header Accept *text/html*
+		not header Cookie *sq_region=intl*
+		not query region=intl
+		not header_regexp User-Agent (?i)(bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|lighthouse|headless|pagespeed)
+	}
+	redir @to_qatar https://{$QA_DOMAIN}{uri} 302
+	import website marketing
+}
+
+{$QA_DOMAIN} {
+	import platform_tls
+	import logs website-qa
+	import website marketing-qa
+}
+
+# ---------- merchants' stores ----------
+
+# Media transforms (resized WebP, signed URLs): served by the storefront binary.
+cdn.{$STORE_DOMAIN} {
+	import platform_tls
+	import logs cdn
+	import internal_only
+	reverse_proxy 127.0.0.1:8080 {
+		import app
+	}
+}
+
+{$STORE_DOMAIN} {
+	import platform_tls
+	redir https://{$PLATFORM_DOMAIN} permanent
+}
+
+*.{$STORE_DOMAIN} {
+	import platform_tls
+	import logs stores
+	import internal_only
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		import app
+	}
+}
+
+# Merchants' connected domains (any other host).
+https:// {
+	tls {
+		on_demand
+	}
+	import logs domains
+	import internal_only
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080 {
+		import app
+	}
+}
+
+# Plain HTTP for merchants' domains (their DNS may point here before the
+# first certificate): Caddy redirects our own names to HTTPS automatically.
+http:// {
+	redir https://{host}{uri} permanent
+}
+
+# The ops console's decoy routes (spec 31): deploy/ops/caddy/ops-decoy.caddy,
+# installed by deploy/ops/setup.sh when the ops console is set up.
+import /etc/caddy/sites/*.caddy
