@@ -3,12 +3,7 @@ package mediaproc
 import (
 	"bytes"
 	"context"
-	"crypto/hmac"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"path"
@@ -24,101 +19,21 @@ import (
 	"golang.org/x/sync/singleflight"
 
 	"github.com/sooquna/sooquna/internal/media/mediadb"
+	"github.com/sooquna/sooquna/internal/media/mediaurl"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 )
 
-// Transform parameters (specs 24 §3): width, optional height and crop, bucketed
-// to 10px steps up to 4096 so the cache can't be busted with arbitrary sizes.
-// Off-grid sizes must carry an HMAC signature issued by our own templates.
-type Transform struct {
-	Width  int
-	Height int
-	Crop   string // "" (fit), "c" (centre), "a" (attention / smart)
-	Format string // webp | avif | jpg
-	Sig    string
-}
-
-const maxTransformDim = 4096
-
-var errBadTransform = errors.New("media: invalid transform")
-
-// String is the canonical params segment (without signature).
-func (t Transform) String() string {
-	s := "w" + strconv.Itoa(t.Width)
-	if t.Height > 0 {
-		s += "-h" + strconv.Itoa(t.Height)
-	}
-	if t.Crop != "" {
-		s += "-c" + t.Crop
-	}
-	return s
-}
+// Transform and Signer live in mediaurl (pure Go) so binaries that only
+// build media URLs, like the api, don't link libvips.
+type (
+	Transform = mediaurl.Transform
+	Signer    = mediaurl.Signer
+)
 
 // ParseTransform parses "w600-h600-cc-s<sig>" and the extension.
 func ParseTransform(params, format string) (Transform, error) {
-	t := Transform{Format: format}
-	if format != "webp" && format != "avif" && format != "jpg" {
-		return t, errBadTransform
-	}
-	for _, part := range strings.Split(params, "-") {
-		if len(part) < 2 {
-			return t, errBadTransform
-		}
-		val := part[1:]
-		switch part[0] {
-		case 'w', 'h':
-			n, err := strconv.Atoi(val)
-			if err != nil || n < 1 || n > maxTransformDim {
-				return t, errBadTransform
-			}
-			if part[0] == 'w' {
-				t.Width = n
-			} else {
-				t.Height = n
-			}
-		case 'c':
-			if val != "c" && val != "a" {
-				return t, errBadTransform
-			}
-			t.Crop = val
-		case 's':
-			t.Sig = val
-		default:
-			return t, errBadTransform
-		}
-	}
-	if t.Width == 0 || (t.Crop != "" && t.Height == 0) {
-		return t, errBadTransform
-	}
-	return t, nil
-}
-
-func (t Transform) onGrid() bool { return t.Width%10 == 0 && t.Height%10 == 0 }
-
-// Signer issues and checks transform signatures.
-type Signer struct{ Key []byte }
-
-func (s Signer) sign(storeID, assetID uuid.UUID, t Transform) string {
-	m := hmac.New(sha256.New, s.Key)
-	fmt.Fprintf(m, "%s/%s/%s.%s", storeID, assetID, t.String(), t.Format)
-	return hex.EncodeToString(m.Sum(nil))[:16]
-}
-
-// URL builds a transform URL on the media host, signing off-grid sizes.
-func (s Signer) URL(baseURL string, storeID, assetID uuid.UUID, t Transform) string {
-	params := t.String()
-	if !t.onGrid() {
-		params += "-s" + s.sign(storeID, assetID, t)
-	}
-	return fmt.Sprintf("%s/t/%s/%s/%s.%s", strings.TrimRight(baseURL, "/"), storeID, assetID, params, t.Format)
-}
-
-func (s Signer) valid(storeID, assetID uuid.UUID, t Transform) bool {
-	if t.onGrid() {
-		return true
-	}
-	return t.Sig != "" && hmac.Equal([]byte(t.Sig), []byte(s.sign(storeID, assetID, t)))
+	return mediaurl.ParseTransform(params, format)
 }
 
 // TransformHandler serves /t/{store_id}/{asset_id}/{params}.{fmt}: generated
@@ -141,7 +56,7 @@ func (h *TransformHandler) serve(w http.ResponseWriter, r *http.Request) {
 	file := chi.URLParam(r, "file")
 	ext := path.Ext(file)
 	t, err3 := ParseTransform(strings.TrimSuffix(file, ext), strings.TrimPrefix(ext, "."))
-	if err1 != nil || err2 != nil || err3 != nil || !h.Signer.valid(storeID, assetID, t) {
+	if err1 != nil || err2 != nil || err3 != nil || !h.Signer.Valid(storeID, assetID, t) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}

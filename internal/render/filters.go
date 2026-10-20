@@ -23,7 +23,7 @@ import (
 	"golang.org/x/text/feature/plural"
 	"golang.org/x/text/language"
 
-	"github.com/sooquna/sooquna/internal/media/mediaproc"
+	"github.com/sooquna/sooquna/internal/media/mediaurl"
 )
 
 func esc(s string) string { return template.HTMLEscapeString(s) }
@@ -191,7 +191,7 @@ func (st *state) imageURL(v any, kw map[string]any) string {
 	if w == 0 && a.Width != nil && a.Height != nil && *a.Height > 0 {
 		w = h * int(*a.Width) / int(*a.Height)
 	}
-	t := mediaproc.Transform{Width: w, Height: h, Format: "webp"}
+	t := mediaurl.Transform{Width: w, Height: h, Format: "webp"}
 	switch crop {
 	case "center", "centre":
 		t.Crop = "c"

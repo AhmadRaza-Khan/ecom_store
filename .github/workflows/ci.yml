@@ -23,6 +23,8 @@ jobs:
         with: { go-version-file: go.mod }
       - uses: golangci/golangci-lint-action@v8
         with: { version: v2.14.0 }
+      # The release builds these without cgo (distroless images): keep libvips out.
+      - run: for b in api migrate sooqunactl; do CGO_ENABLED=0 go build -o /dev/null ./cmd/$b; done
 
   admin:
     runs-on: ubuntu-latest

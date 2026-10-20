@@ -28,7 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/media"
-	"github.com/sooquna/sooquna/internal/media/mediaproc"
+	"github.com/sooquna/sooquna/internal/media/mediaurl"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
@@ -42,7 +42,7 @@ import (
 type Config struct {
 	// MediaBaseURL is the image transform host (https://cdn.sooquna-cdn.com).
 	MediaBaseURL string
-	Signer       mediaproc.Signer
+	Signer       mediaurl.Signer
 	Argon2       identity.Argon2Params
 	IPSource     httpx.ClientIPSource
 	// AdminURL may frame the storefront (theme editor, module 20).
