@@ -88,7 +88,6 @@ jobs:
     needs: [images, admin]
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
-    environment: production
     steps:
       - uses: actions/checkout@v5
         with: { ref: "${{ env.VERSION }}" }

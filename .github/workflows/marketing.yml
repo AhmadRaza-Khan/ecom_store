@@ -28,7 +28,6 @@ jobs:
   deploy:
     if: vars.MARKETING_DEPLOY == 'true'
     runs-on: ubuntu-latest
-    environment: production
     env:
       MARKETING_ENV: production
       PUBLIC_SITE_URL: https://sooquna.com
