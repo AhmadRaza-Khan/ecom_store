@@ -43,8 +43,8 @@ const a = d.about;
       <h2 class="section-title">{a.companyTitle}</h2>
       <dl class="company-details">
         <div><dt>{a.legalName}</dt><dd>{site.company.legalName}</dd></div>
-        <div><dt>{a.address}</dt><dd>{site.company.address}</dd></div>
-        <div><dt>{a.registration}</dt><dd>{site.company.registration}</dd></div>
+        {site.company.address && <div><dt>{a.address}</dt><dd>{site.company.address}</dd></div>}
+        {site.company.registration && <div><dt>{a.registration}</dt><dd>{site.company.registration}</dd></div>}
       </dl>
     </div>
   </section>

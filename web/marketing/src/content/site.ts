@@ -1,5 +1,3 @@
-import { todo } from "./todo";
-
 // Facts the copy depends on. Each maps to code (CLAIMS.md); the check script
 // compares trialDays with internal/billing (DefaultTrialDays).
 export const site = {
@@ -13,14 +11,15 @@ export const site = {
   /** The announcement bar (dismissible); false hides it. */
   announcement: true,
   contact: {
-    email: todo("public contact email, e.g. hello@sooquna.com"),
+    email: "info@sooquna.com",
     /** WhatsApp number in international format, e.g. "+97455555555"; "" hides it. */
     whatsapp: "" as string,
   },
   company: {
-    legalName: todo("legal entity name"),
-    address: todo("registered address in Qatar"),
-    registration: todo("commercial registration number"),
+    legalName: "Sooquna",
+    /** Registered address and commercial registration (CR) number; "" hides the line. */
+    address: "" as string,
+    registration: "" as string,
   },
   /** Social profiles, e.g. { instagram: "https://instagram.com/sooquna" }. Empty: none shown. */
   social: {} as Record<string, string>,

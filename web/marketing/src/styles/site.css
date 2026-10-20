@@ -500,8 +500,7 @@ p { text-wrap: pretty; }
 .legal-copy section { border-block-end: 1px solid var(--line); padding: 18px 0; }
 .legal-copy h2 { font: 600 20px var(--font-display); color: var(--brand-deep); margin: 0 0 8px; }
 .legal-copy p, .legal-copy li { font-size: 15px; color: var(--ink-muted); line-height: 1.8; }
-.draft-banner { display: flex; gap: 10px; align-items: flex-start; background: var(--warning-bg); color: var(--warning); padding: 14px 16px; font-size: 14px; line-height: 1.6; margin-block-end: 24px; }
-.draft-banner svg { flex: none; margin-block-start: 2px; }
+.legal-updated { color: var(--ink-muted); font-size: 14px; margin-block-end: 24px; }
 .prose { max-width: 740px; font-size: 17px; line-height: 1.85; color: var(--ink-strong); }
 .prose h2 { font: 600 28px var(--font-display); letter-spacing: -0.03em; color: var(--brand-deep); margin: 40px 0 12px; }
 .prose a { color: var(--brand); text-decoration: underline; }
