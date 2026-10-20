@@ -1,0 +1,776 @@
+# Examples for the Admin API reference on sooquna.com/docs (specs 30, 33).
+# Keyed by "METHOD /path" as in public-admin-2026-10.json; every operation
+# there has an entry (internal/adminapi TestAPIDocsExamplesCover).
+#
+#   summary  one line for the docs
+#   query    query parameters of the example
+#   body     JSON body of the example
+#   params   path parameters: "$name.field" refers to an earlier example's
+#            saved response (see save); in the docs they show as sample IDs
+#   run      true: TestAPIDocsExamples sends it, in file order, to a test
+#            store and records the response (testdata/admin-2026-10.responses.json)
+#   save     name the response, or { name: "dotted.path" } to keep part of it
+#   idempotent  sends an Idempotency-Key header (required on these routes)
+#   file     the request body is a file: { name, content_type }
+#   download the response is a file, saved as this name
+#
+# Values starting with "$" are references, resolved the same way in bodies.
+
+# ---------- shop ----------
+GET /shop: { summary: Get the store's settings, run: true }
+GET /access_scopes: { summary: List the scopes this token has, run: true }
+GET /locales: { summary: List the store's published languages, run: true }
+
+POST /locations:
+  summary: Create a location
+  body:
+    name: West Bay shop
+    address: { address1: "Diplomatic Street, Tower 2", city: Doha, country_code: QA, phone: "+97444001100" }
+    fulfils_online_orders: true
+    pickup_enabled: true
+    pickup_instructions: Ask at the counter.
+    pickup_ready_time: 1h
+  run: true
+  save: location
+GET /locations: { summary: List locations, run: true }
+POST /locations__warehouse:
+  summary: Create a location
+  body:
+    name: Al Wakrah warehouse
+    address: { address1: "Street 220, Building 14", city: Al Wakrah, country_code: QA, phone: "+97444001122" }
+    fulfils_online_orders: true
+    pickup_enabled: true
+    pickup_instructions: Collect from the side gate, 9am–9pm.
+    pickup_ready_time: 2h
+  run: true
+  save: warehouse
+GET /locations/{id}: { summary: Get a location, params: { id: $warehouse.id }, run: true }
+PATCH /locations/{id}:
+  summary: Update a location
+  params: { id: $warehouse.id }
+  body: { name: Al Wakrah warehouse, pickup_enabled: false, version: $warehouse.version }
+  run: true
+POST /locations/{id}/deactivate: { summary: Deactivate a location, params: { id: $warehouse.id }, run: true }
+POST /locations/{id}/activate: { summary: Activate a location, params: { id: $warehouse.id }, run: true }
+DELETE /locations/{id}: { summary: Delete a location, params: { id: $warehouse.id } }
+
+# ---------- products ----------
+POST /products:
+  summary: Create a product
+  body:
+    title: Embroidered linen abaya
+    body_html: <p>Soft linen, hand-embroidered in Doha.</p>
+    status: active
+    vendor: Layla
+    product_type: Abayas
+    tags: [linen, summer]
+    options:
+      - name: Size
+        values: [{ value: S }, { value: M }, { value: L }]
+    variants:
+      - { options: [S], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-S }
+      - { options: [M], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-M }
+      - { options: [L], price: "450.00", sku: ABY-LIN-L }
+  run: true
+  save: product
+GET /products:
+  summary: List products
+  query: { status: active, limit: 10 }
+  run: true
+GET /products/{id}: { summary: Get a product, params: { id: $product.id }, run: true }
+GET /products/{id}/variants: { summary: List a product's variants, params: { id: $product.id }, run: true }
+PUT /products/{id}:
+  summary: Update a product
+  description: "Send the whole product with the version you read: variants left out are deleted, and a stale version gets 409."
+  params: { id: $product.id }
+  body:
+    title: Embroidered linen abaya
+    status: active
+    vendor: Layla
+    product_type: Abayas
+    tags: [linen, summer, eid]
+    options:
+      - name: Size
+        values: [{ value: S }, { value: M }, { value: L }]
+    variants:
+      - { id: $product.variants.0.id, options: [S], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-S }
+      - { id: $product.variants.1.id, options: [M], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-M }
+      - { id: $product.variants.2.id, options: [L], price: "450.00", sku: ABY-LIN-L }
+    version: $product.version
+  run: true
+  save: product
+POST /products/{id}/duplicate:
+  summary: Duplicate a product
+  params: { id: $product.id }
+  body: { title: Embroidered linen abaya (black), include_media: true, status: draft }
+  run: true
+  save: copy
+POST /products/bulk:
+  summary: Change many products at once
+  description: "Actions: add_tags, remove_tags, set_status, publish, unpublish, add_to_collections, remove_from_collections, delete."
+  body: { action: add_tags, ids: [$product.id, $copy.id], tags: [eid-edit] }
+  run: true
+DELETE /products/{id}: { summary: Delete a product, params: { id: $copy.id }, run: true }
+POST /products/{id}/media:
+  summary: Add an image to a product
+  description: Pass an uploaded file's asset_id (see Files) or an external_url to import.
+  params: { id: $product.id }
+  body: { external_url: "https://cdn.example.com/abaya-front.jpg", alt: Embroidered linen abaya, front }
+PUT /products/{id}/media/order:
+  summary: Reorder a product's media
+  params: { id: $product.id }
+  body: { ids: ["0193a1b2-0000-7000-8000-00000000a001", "0193a1b2-0000-7000-8000-00000000a002"] }
+PATCH /products/{id}/media/{media_id}:
+  summary: Update an image's alt text
+  params: { id: $product.id }
+  body: { alt: Embroidered linen abaya, back }
+DELETE /products/{id}/media/{media_id}: { summary: Remove an image from a product, params: { id: $product.id } }
+
+# ---------- collections ----------
+POST /collections:
+  summary: Create a collection
+  description: kind manual takes product_ids; kind smart takes rules (column, relation, condition).
+  body:
+    kind: manual
+    title: Eid edit
+    body_html: <p>Pieces for Eid gatherings.</p>
+    published: true
+    product_ids: [$product.id]
+  run: true
+  save: collection
+GET /collections: { summary: List collections, query: { limit: 10 }, run: true }
+GET /collections/{id}: { summary: Get a collection, params: { id: $collection.id }, run: true }
+PUT /collections/{id}:
+  summary: Update a collection
+  params: { id: $collection.id }
+  body: { kind: manual, title: Eid edit, sort_order: price_asc, version: $collection.version }
+  run: true
+GET /collections/{id}/products: { summary: List a collection's products, params: { id: $collection.id }, query: { limit: 24 }, run: true }
+POST /collections/{id}/products:
+  summary: Add products to a manual collection
+  params: { id: $collection.id }
+  body: { ids: [$product.id] }
+  run: true
+PUT /collections/{id}/products/order:
+  summary: Reorder a manual collection's products
+  params: { id: $collection.id }
+  body: { ids: [$product.id] }
+  run: true
+POST /collections/{id}/products/remove:
+  summary: Remove products from a manual collection
+  params: { id: $collection.id }
+  body: { ids: [$product.id] }
+  run: true
+DELETE /collections/{id}: { summary: Delete a collection, params: { id: $collection.id }, run: true }
+
+# ---------- custom data ----------
+POST /metafield-definitions:
+  summary: Create a custom field definition
+  body: { owner_type: product, namespace: custom, key: fabric, name: Fabric, type: single_line_text, storefront_access: true }
+  run: true
+  save: definition
+GET /metafield-definitions: { summary: List custom field definitions, query: { owner_type: product }, run: true }
+PATCH /metafield-definitions/{id}:
+  summary: Update a custom field definition
+  params: { id: $definition.id }
+  body: { owner_type: product, namespace: custom, key: fabric, name: Fabric and care, type: single_line_text, storefront_access: true, version: $definition.version }
+  run: true
+PUT /metafields:
+  summary: Set custom field values
+  description: A null value deletes the field.
+  body:
+    owner_type: product
+    owner_id: $product.id
+    metafields: [{ namespace: custom, key: fabric, value: "\"100% linen\"" }]
+  run: true
+GET /metafields: { summary: List a resource's custom field values, query: { owner_type: product, owner_id: $product.id }, run: true }
+DELETE /metafield-definitions/{id}: { summary: Delete a custom field definition, params: { id: $definition.id }, run: true }
+POST /metaobject-definitions:
+  summary: Create a custom content type
+  body:
+    type: designer
+    name: Designer
+    fields:
+      - { key: name, name: Name, type: single_line_text, required: true }
+      - { key: city, name: City, type: single_line_text }
+    display_name_field: name
+    capabilities: { publishable: true, renderable: true, translatable: true }
+  run: true
+  save: modef
+GET /metaobject-definitions: { summary: List custom content types, run: true }
+PUT /metaobject-definitions/{id}:
+  summary: Update a custom content type
+  params: { id: $modef.id }
+  body:
+    type: designer
+    name: Designers
+    fields:
+      - { key: name, name: Name, type: single_line_text, required: true }
+      - { key: city, name: City, type: single_line_text }
+    display_name_field: name
+    capabilities: { publishable: true, renderable: true, translatable: true }
+    version: $modef.version
+  run: true
+POST /metaobjects:
+  summary: Create a custom content entry
+  body: { type: designer, handle: layla-ahmad, status: active, fields: { name: "\"Layla Ahmad\"", city: "\"Doha\"" } }
+  run: true
+  save: metaobject
+GET /metaobjects: { summary: List custom content entries, query: { type: designer }, run: true }
+GET /metaobjects/{id}: { summary: Get a custom content entry, params: { id: $metaobject.id }, run: true }
+PUT /metaobjects/{id}:
+  summary: Update a custom content entry
+  params: { id: $metaobject.id }
+  body: { handle: layla-ahmad, status: active, fields: { name: "\"Layla Ahmad\"", city: "\"Lusail\"" }, version: $metaobject.version }
+  run: true
+DELETE /metaobjects/{id}: { summary: Delete a custom content entry, params: { id: $metaobject.id }, run: true }
+DELETE /metaobject-definitions/{id}: { summary: Delete a custom content type, params: { id: $modef.id }, run: true }
+GET /taxonomy: { summary: Search the product category taxonomy, query: { q: abaya, locale: en }, run: true }
+GET /taxonomy/{id}: { summary: Get a product category, query: { locale: ar } }
+
+# ---------- inventory ----------
+GET /inventory: { summary: List inventory items with stock, query: { low_stock: "true", limit: 20 }, run: true }
+GET /inventory/levels: { summary: Get stock levels of items, query: { item_ids: $product.variants.0.inventory_item_id }, run: true }
+POST /inventory/adjust:
+  idempotent: true
+  summary: Adjust stock
+  description: "delta adds or removes units; set replaces the quantity. States: available, damaged, safety_stock, quality_control. Reasons: correction, received, damaged, shrinkage, return_restock, promotion, cycle_count, other."
+  body:
+    changes:
+      - { inventory_item_id: $product.variants.0.inventory_item_id, location_id: $location.id, state: available, set: 12, reason: received }
+      - { inventory_item_id: $product.variants.1.inventory_item_id, location_id: $location.id, state: available, delta: 5, reason: received, note: Supplier delivery INV-2210 }
+  run: true
+POST /inventory/move:
+  idempotent: true
+  summary: Move stock between states
+  body: { inventory_item_id: $product.variants.0.inventory_item_id, location_id: $location.id, from_state: available, to_state: damaged, qty: 1, note: Torn hem }
+  run: true
+PATCH /inventory/items/{id}:
+  summary: Update an inventory item
+  params: { id: $product.variants.0.inventory_item_id }
+  body: { tracked: true, low_stock_threshold: 3 }
+  run: true
+GET /inventory/items/{id}/history: { summary: List an item's stock changes, params: { id: $product.variants.0.inventory_item_id }, query: { limit: 20 }, run: true }
+POST /inventory-transfers:
+  summary: Create a stock transfer
+  body:
+    origin_location_id: $location.id
+    destination_location_id: $warehouse.id
+    reference: TR-1001
+    lines: [{ inventory_item_id: $product.variants.0.inventory_item_id, qty: 2 }]
+  run: true
+  save: transfer
+GET /inventory-transfers: { summary: List stock transfers, query: { status: draft }, run: true }
+GET /inventory-transfers/{id}: { summary: Get a stock transfer, params: { id: $transfer.id }, run: true }
+PUT /inventory-transfers/{id}:
+  summary: Update a draft transfer
+  params: { id: $transfer.id }
+  body:
+    origin_location_id: $location.id
+    destination_location_id: $warehouse.id
+    reference: TR-1001
+    notes: Eid stock for the warehouse
+    lines: [{ inventory_item_id: $product.variants.0.inventory_item_id, qty: 3 }]
+    version: $transfer.version
+  run: true
+  save: transfer
+POST /inventory-transfers/{id}/ship: { summary: Mark a transfer as shipped, params: { id: $transfer.id }, run: true, idempotent: true }
+POST /inventory-transfers/{id}/receive:
+  idempotent: true
+  summary: Receive a transfer
+  params: { id: $transfer.id }
+  body: { lines: [{ line_id: $transfer.lines.0.id, accepted: 3, rejected: 0 }] }
+  run: true
+POST /inventory-transfers/{id}/cancel: { summary: Cancel a transfer, params: { id: $transfer.id } }
+DELETE /inventory-transfers/{id}: { summary: Delete a draft transfer, params: { id: $transfer.id } }
+POST /suppliers:
+  summary: Create a supplier
+  body:
+    name: Al Noor Textiles
+    contact: { name: Ahmed Saleh, email: orders@alnoor.example, phone: "+97455001122" }
+    address: { address1: Industrial Area Street 41, city: Doha, country: QA }
+    currency: QAR
+  run: true
+  save: supplier
+GET /suppliers: { summary: List suppliers, run: true }
+PUT /suppliers/{id}:
+  summary: Update a supplier
+  params: { id: $supplier.id }
+  body: { name: Al Noor Textiles, contact: { name: Ahmed Saleh, email: orders@alnoor.example }, currency: QAR, notes: Net 30, version: $supplier.version }
+  run: true
+POST /purchase-orders:
+  summary: Create a purchase order
+  body:
+    supplier_id: $supplier.id
+    destination_location_id: $location.id
+    currency: QAR
+    payment_terms: net_30
+    reference: PO-2210
+    lines: [{ inventory_item_id: $product.variants.2.inventory_item_id, qty: 20, cost: "180.00" }]
+  run: true
+  save: po
+GET /purchase-orders: { summary: List purchase orders, run: true }
+GET /purchase-orders/{id}: { summary: Get a purchase order, params: { id: $po.id }, run: true }
+PUT /purchase-orders/{id}:
+  summary: Update a draft purchase order
+  params: { id: $po.id }
+  body:
+    supplier_id: $supplier.id
+    destination_location_id: $location.id
+    currency: QAR
+    payment_terms: net_30
+    reference: PO-2210
+    lines: [{ inventory_item_id: $product.variants.2.inventory_item_id, qty: 24, cost: "180.00" }]
+    version: $po.version
+  run: true
+  save: po
+POST /purchase-orders/{id}/order: { summary: Mark a purchase order as ordered, params: { id: $po.id }, run: true, idempotent: true }
+POST /purchase-orders/{id}/receive:
+  idempotent: true
+  summary: Receive a purchase order
+  params: { id: $po.id }
+  body: { lines: [{ line_id: $po.lines.0.id, accepted: 24, rejected: 0 }], update_cost: true }
+  run: true
+POST /purchase-orders/{id}/close: { summary: Close a purchase order, description: Closes an order that won't be received in full; fully received orders close themselves., params: { id: $po.id } }
+GET /purchase-orders/{id}/pdf: { summary: Download a purchase order as PDF, params: { id: $po.id }, download: PO-2210.pdf }
+DELETE /purchase-orders/{id}: { summary: Delete a draft purchase order, params: { id: $po.id } }
+DELETE /suppliers/{id}: { summary: Delete a supplier, params: { id: $supplier.id } }
+
+# ---------- customers ----------
+POST /customers:
+  idempotent: true
+  summary: Create a customer
+  body:
+    first_name: Noora
+    last_name: Al-Kuwari
+    email: noora@example.com
+    phone: "+97455123456"
+    locale: ar
+    tags: [vip]
+    email_marketing: { state: subscribed, opt_in_level: single_opt_in }
+    addresses:
+      - { first_name: Noora, last_name: Al-Kuwari, address1: "Zone 66, Street 801, Building 12", city: Doha, country_code: QA, phone: "+97455123456", default: true }
+  run: true
+  save: customer
+GET /customers: { summary: List customers, query: { q: noora, limit: 10 }, run: true }
+GET /customers/count: { summary: Count customers, query: { tag: vip }, run: true }
+GET /customers/tags: { summary: List customer tags, run: true }
+GET /customers/{id}: { summary: Get a customer, params: { id: $customer.id }, run: true }
+PATCH /customers/{id}:
+  summary: Update a customer
+  description: Fields you leave out stay as they are.
+  params: { id: $customer.id }
+  body: { note: Prefers delivery after Maghrib, tags: [vip, abaya], version: $customer.version }
+  run: true
+POST /customers/{id}/addresses:
+  summary: Add an address
+  params: { id: $customer.id }
+  body: { first_name: Noora, last_name: Al-Kuwari, address1: "Lusail Marina, Tower 3, Apt 1204", city: Lusail, country_code: QA, phone: "+97455123456" }
+  run: true
+  save: address
+PATCH /customers/{id}/addresses/{address_id}:
+  summary: Update an address
+  params: { id: $customer.id, address_id: $address.id }
+  body: { first_name: Noora, last_name: Al-Kuwari, address1: "Lusail Marina, Tower 3, Apt 1205", city: Lusail, country_code: QA }
+  run: true
+POST /customers/{id}/addresses/{address_id}/default: { summary: Make an address the default, params: { id: $customer.id, address_id: $address.id }, run: true }
+DELETE /customers/{id}/addresses/{address_id}: { summary: Delete an address, params: { id: $customer.id, address_id: $address.id } }
+PUT /customers/{id}/marketing:
+  summary: Change marketing consent
+  params: { id: $customer.id }
+  body: { email: { state: subscribed, opt_in_level: confirmed_opt_in }, sms: { state: unsubscribed } }
+  run: true
+GET /customers/{id}/consents: { summary: List a customer's consent history, params: { id: $customer.id }, run: true }
+GET /customers/{id}/orders: { summary: List a customer's orders, params: { id: $customer.id } }
+POST /customers/{id}/send-invite: { summary: Invite a customer to create an account, params: { id: $customer.id } }
+POST /customers/bulk:
+  summary: Tag or delete many customers
+  description: "Actions: add_tags, remove_tags, delete."
+  body: { action: add_tags, ids: [$customer.id], tags: [ramadan-2026] }
+  run: true
+POST /segments:
+  summary: Create a customer segment
+  body: { name: Big spenders, query: "amount_spent > 500" }
+  run: true
+  save: segment
+GET /segments: { summary: List customer segments, run: true }
+GET /segments/fields: { summary: List the fields segment queries can use, run: true }
+GET /segments/{id}: { summary: Get a segment, params: { id: $segment.id }, run: true }
+PUT /segments/{id}:
+  summary: Update a segment
+  params: { id: $segment.id }
+  body: { name: Big spenders, query: "amount_spent > 1000", version: $segment.version }
+  run: true
+DELETE /segments/{id}: { summary: Delete a segment, params: { id: $segment.id }, run: true }
+
+# ---------- orders ----------
+POST /draft-orders/calculate:
+  summary: Price a draft order without saving it
+  body:
+    customer_id: $customer.id
+    lines: [{ variant_id: $product.variants.1.id, quantity: 1 }]
+    shipping: { title: Doha delivery, price: "15.00" }
+  run: true
+POST /draft-orders:
+  idempotent: true
+  summary: Create a draft order
+  body:
+    customer_id: $customer.id
+    email: noora@example.com
+    lines:
+      - { variant_id: $product.variants.1.id, quantity: 2 }
+      - { custom: { title: Gift wrapping, price: "20.00", taxable: false, requires_shipping: false }, quantity: 1 }
+    shipping: { title: Doha delivery, price: "15.00" }
+    shipping_address: { first_name: Noora, last_name: Al-Kuwari, address1: "Zone 66, Street 801, Building 12", city: Doha, country_code: QA, phone: "+97455123456" }
+    note: Phone order
+    tags: [phone]
+  run: true
+  save: draft
+GET /draft-orders: { summary: List draft orders, query: { status: open, limit: 10 }, run: true }
+GET /draft-orders/{id}: { summary: Get a draft order, params: { id: $draft.id }, run: true }
+PUT /draft-orders/{id}:
+  summary: Update a draft order
+  params: { id: $draft.id }
+  body:
+    customer_id: $customer.id
+    email: noora@example.com
+    lines: [{ variant_id: $product.variants.1.id, quantity: 1 }]
+    shipping: { title: Doha delivery, price: "15.00" }
+    discount: { type: percentage, value: "10", title: Loyal customer }
+    version: $draft.version
+  run: true
+POST /draft-orders/{id}/complete:
+  idempotent: true
+  summary: Turn a draft into an order
+  description: payment_pending true creates an unpaid order (cash on delivery, bank transfer).
+  params: { id: $draft.id }
+  body: { payment_pending: true }
+  run: true
+  save: order
+DELETE /draft-orders/{id}: { summary: Delete a draft order, params: { id: $draft.id } }
+GET /orders:
+  summary: List orders
+  query: { financial_status: pending, fulfillment_status: unfulfilled, limit: 20 }
+  run: true
+GET /orders/{id}: { summary: Get an order, params: { id: $order.id }, run: true }
+PATCH /orders/{id}:
+  summary: Update an order
+  description: Change the note, tags, contact details, addresses or attributes; leave out what doesn't change.
+  params: { id: $order.id }
+  body: { note: Call before delivery, tags: [phone, priority], version: $order.version }
+  run: true
+POST /orders/{id}/mark-paid: { summary: Record payment of an order, params: { id: $order.id }, run: true, idempotent: true }
+POST /orders/{id}/fulfillments:
+  idempotent: true
+  summary: Fulfil items of an order
+  params: { id: $order.id }
+  body:
+    fulfillment_order_id: $order.fulfillment_orders.0.id
+    lines: [{ line_id: $order.lines.0.id, quantity: 1 }]
+    tracking_company: Aramex
+    tracking_number: "47012233441"
+    notify_customer: true
+  run: true
+  save: fulfilled
+PATCH /orders/{id}/fulfillments/{fulfillment_id}:
+  summary: Update a shipment's tracking or status
+  params: { id: $order.id, fulfillment_id: $fulfilled.fulfillments.0.id }
+  body: { shipment_status: in_transit, tracking_number: "47012233442", notify_customer: false }
+  run: true
+POST /orders/{id}/fulfillments/{fulfillment_id}/cancel: { summary: Cancel a fulfillment, params: { id: $order.id, fulfillment_id: $fulfilled.fulfillments.0.id } }
+GET /orders/{id}/shipments: { summary: List an order's shipments, params: { id: $order.id }, run: true }
+POST /orders/{id}/fulfillment-orders/{fo_id}/hold:
+  summary: Put fulfilment on hold
+  params: { id: $order.id, fo_id: $order.fulfillment_orders.0.id }
+  body: { reason: awaiting_payment, note: Waiting for the bank transfer }
+POST /orders/{id}/fulfillment-orders/{fo_id}/release-hold: { summary: Release a fulfilment hold, params: { id: $order.id, fo_id: $order.fulfillment_orders.0.id } }
+POST /orders/{id}/fulfillment-orders/{fo_id}/ready-for-pickup:
+  summary: Mark items ready for pickup
+  params: { id: $order.id, fo_id: $order.fulfillment_orders.0.id }
+  body: { notify_customer: true }
+POST /orders/{id}/refunds/calculate:
+  summary: Calculate a refund
+  params: { id: $order.id }
+  body: { lines: [{ line_id: $order.lines.0.id, quantity: 1 }], restock: true }
+  run: true
+POST /orders/{id}/refunds:
+  idempotent: true
+  summary: Refund an order
+  description: Refund lines (with restock), shipping, or an amount. Send an idempotency_key so a retried request isn't refunded twice.
+  params: { id: $order.id }
+  body: { lines: [{ line_id: $order.lines.0.id, quantity: 1 }], restock: true, notify_customer: true, note: Wrong size, idempotency_key: refund-1001-1 }
+  run: true
+POST /orders/{id}/cancel:
+  idempotent: true
+  summary: Cancel an order
+  description: "Reasons: customer, inventory, fraud, declined, staff, other."
+  params: { id: $order.id }
+  body: { reason: customer, refund: true, restock: true, notify_customer: true }
+POST /orders/{id}/close: { summary: Archive an order, params: { id: $order.id }, run: true }
+POST /orders/{id}/reopen: { summary: Unarchive an order, params: { id: $order.id }, run: true }
+POST /orders/{id}/cod-confirm: { summary: Confirm a cash-on-delivery order, params: { id: $order.id } }
+GET /orders/{id}/returns: { summary: List an order's returns, params: { id: $order.id }, run: true }
+GET /orders/{id}/invoices: { summary: List an order's tax invoices, params: { id: $order.id }, run: true }
+POST /orders/{id}/invoices: { summary: Issue a tax invoice for an order, params: { id: $order.id } }
+POST /orders/{id}/shipping-labels/quotes:
+  summary: Get courier quotes for a label
+  params: { id: $order.id }
+  body: { fulfillment_order_id: $order.fulfillment_orders.0.id, carrier: aramex, weight_kg: "1.2", collect_cod: true }
+POST /orders/{id}/shipping-labels:
+  summary: Buy a shipping label
+  params: { id: $order.id }
+  body: { fulfillment_order_id: $order.fulfillment_orders.0.id, carrier: aramex, service: domestic_express, weight_kg: "1.2", collect_cod: true, notify_customer: true }
+POST /shipments/{id}/track: { summary: Refresh a shipment's tracking }
+POST /shipments/{id}/cancel: { summary: Cancel a courier shipment }
+GET /abandoned-checkouts: { summary: List abandoned checkouts, query: { limit: 20 }, run: true }
+GET /abandoned-checkouts/{id}: { summary: Get an abandoned checkout }
+GET /returns: { summary: List returns, query: { status: requested }, run: true }
+GET /returns/{id}: { summary: Get a return }
+POST /returns/{id}:
+  summary: Approve, decline or close a return
+  description: "Actions: approve (with instructions), decline (with reason), receive, close."
+  body: { action: approve, instructions: Drop the parcel at any Aramex point within 7 days., notify_customer: true, version: 1 }
+GET /invoices: { summary: List tax invoices, query: { from: "2026-10-01", to: "2026-10-31" }, run: true }
+GET /invoices/{id}: { summary: Get a tax invoice }
+GET /invoices/{id}/pdf: { summary: Download a tax invoice as PDF, download: invoice.pdf }
+
+# ---------- discounts ----------
+POST /discounts:
+  summary: Create a discount
+  description: "method code or automatic; type order, product, shipping or bxgy; value_type percentage or fixed_amount."
+  body:
+    method: code
+    type: order
+    code: EID10
+    title: Eid 10% off
+    value_type: percentage
+    value: "10"
+    min_requirement: { type: amount, amount: "200.00" }
+    combines_with: { shipping: true }
+    once_per_customer: true
+    starts_at: "2026-03-18T00:00:00Z"
+    ends_at: "2026-03-23T23:59:59Z"
+  run: true
+  save: discount
+GET /discounts: { summary: List discounts, query: { status: scheduled }, run: true }
+GET /discounts/lookup: { summary: Find a discount by code, query: { code: EID10 }, run: true }
+GET /discounts/{id}: { summary: Get a discount, params: { id: $discount.id }, run: true }
+PUT /discounts/{id}:
+  summary: Update a discount
+  params: { id: $discount.id }
+  body: { method: code, type: order, code: EID10, title: Eid 10% off, value_type: percentage, value: "10", usage_limit: 500, version: $discount.version }
+  run: true
+POST /discounts/{id}/codes:
+  summary: Add codes to a discount
+  params: { id: $discount.id }
+  body: { codes: [EID10-VIP, EID10-STAFF] }
+  run: true
+POST /discounts/{id}/codes/generate:
+  summary: Generate unique codes
+  params: { id: $discount.id }
+  body: { count: 50, prefix: EID-, length: 8 }
+  run: true
+GET /discounts/{id}/codes: { summary: List a discount's codes, params: { id: $discount.id }, query: { q: EID10 }, run: true }
+DELETE /discounts/{id}/codes/{code_id}: { summary: Delete a code, params: { id: $discount.id } }
+GET /discounts/{id}/redemptions: { summary: List a discount's redemptions, params: { id: $discount.id }, run: true }
+POST /discounts/{id}/duplicate: { summary: Duplicate a discount, params: { id: $discount.id }, run: true, save: discount_copy }
+POST /discounts/{id}/deactivate: { summary: End a discount now, params: { id: $discount_copy.id }, run: true }
+POST /discounts/{id}/activate: { summary: Start a discount now, params: { id: $discount_copy.id }, run: true }
+DELETE /discounts/{id}: { summary: Delete a discount, params: { id: $discount_copy.id }, run: true }
+
+# ---------- gift cards ----------
+POST /gift-cards:
+  summary: Issue a gift card
+  body: { value: "250.00", recipient_email: noora@example.com, recipient_name: Noora, message: Eid Mubarak!, no_expiry: true, notify: false }
+  run: true
+  save: giftcard
+GET /gift-cards: { summary: List gift cards, query: { status: active }, run: true }
+GET /gift-cards/{id}: { summary: Get a gift card, params: { id: $giftcard.id }, run: true }
+PUT /gift-cards/{id}:
+  summary: Update a gift card
+  params: { id: $giftcard.id }
+  body: { expires_on: "2027-12-31", note: Customer service goodwill, version: $giftcard.version }
+  run: true
+  save: giftcard
+POST /gift-cards/{id}/adjust:
+  summary: Adjust a gift card's balance
+  description: "A signed amount: +50.00 adds, -20.00 takes off."
+  params: { id: $giftcard.id }
+  body: { amount: "+50.00", reason: Delivery delay apology, version: $giftcard.version }
+  run: true
+POST /gift-cards/{id}/disable: { summary: Disable a gift card, params: { id: $giftcard.id }, run: true }
+POST /gift-cards/{id}/enable: { summary: Enable a gift card, params: { id: $giftcard.id }, run: true }
+
+# ---------- content ----------
+POST /pages:
+  summary: Create a page
+  body: { title: About us, body_html: "<p>A family-run abaya house in Doha since 2009.</p>", visible: true, seo_description: Our story. }
+  run: true
+  save: page
+GET /pages: { summary: List pages, query: { visibility: visible }, run: true }
+GET /pages/{id}: { summary: Get a page, params: { id: $page.id }, run: true }
+PUT /pages/{id}:
+  summary: Update a page
+  params: { id: $page.id }
+  body: { title: About us, body_html: "<p>A family-run abaya house in Doha since 2009.</p>", custom_page_name: "", visible: true, version: $page.version }
+  run: true
+POST /pages/bulk:
+  summary: Show, hide or delete many pages
+  body: { action: hide, ids: [$page.id] }
+  run: true
+POST /blogs: { summary: Create a blog, body: { title: Journal, comments: moderated }, run: true, save: blog }
+GET /blogs: { summary: List blogs, run: true }
+PUT /blogs/{id}: { summary: Update a blog, params: { id: $blog.id }, body: { title: Journal, comments: disabled, version: $blog.version }, run: true }
+POST /articles:
+  summary: Create a blog post
+  body:
+    blog_id: $blog.id
+    title: Dressing for Eid
+    author: Mariam
+    body_html: <p>Five looks for Eid gatherings, from morning prayers to evening visits.</p>
+    tags: [eid, style]
+    visible: true
+  run: true
+  save: article
+GET /articles: { summary: List blog posts, query: { blog_id: $blog.id }, run: true }
+GET /articles/{id}: { summary: Get a blog post, params: { id: $article.id }, run: true }
+PUT /articles/{id}:
+  summary: Update a blog post
+  params: { id: $article.id }
+  body: { blog_id: $blog.id, title: Dressing for Eid, author: Mariam, body_html: <p>Six looks for Eid gatherings.</p>, visible: true, version: $article.version }
+  run: true
+POST /articles/bulk: { summary: Delete many blog posts, body: { action: delete, ids: [$article.id] }, run: true }
+DELETE /blogs/{id}: { summary: Delete a blog and its posts, params: { id: $blog.id }, run: true }
+POST /menus:
+  summary: Create a navigation menu
+  body:
+    handle: eid-menu
+    title: Eid menu
+    items:
+      - { title: About us, type: page, ref: $page.id }
+      - { title: Size guide, type: custom_page, ref: size-guide }
+      - { title: Shop all, type: url, url: /collections/all }
+  run: true
+  save: menu
+GET /menus: { summary: List navigation menus, run: true }
+GET /menus/{id}: { summary: Get a navigation menu, params: { id: $menu.id }, run: true }
+PUT /menus/{id}:
+  summary: Update a navigation menu
+  description: "Item types: url, page, collection, product, blog, article, policy, custom_page, home, catalog, search; ref is the resource ID (or the policy kind, or the custom page name)."
+  params: { id: $menu.id }
+  body: { handle: eid-menu, title: Eid menu, items: [{ title: Shop all, type: url, url: /collections/all }], version: $menu.version }
+  run: true
+DELETE /menus/{id}: { summary: Delete a navigation menu, params: { id: $menu.id }, run: true }
+GET /policies: { summary: List store policies, run: true }
+PUT /policies/{kind}:
+  summary: Update a store policy
+  description: "kind: refund, privacy, terms, shipping, contact or legal."
+  params: { kind: refund }
+  body: { title: Refund policy, body_html: "<p>Unworn items can be returned within 14 days of delivery.</p>", version: 1 }
+POST /redirects: { summary: Create a URL redirect, body: { path: /abayas-old, target: /collections/abayas, kind: 301 }, run: true, save: redirect }
+GET /redirects: { summary: List URL redirects, query: { q: abayas }, run: true }
+PUT /redirects/{id}: { summary: Update a URL redirect, params: { id: $redirect.id }, body: { path: /abayas-old, target: /collections/eid-edit, kind: 301 }, run: true }
+POST /redirects/delete: { summary: Delete URL redirects, body: { ids: [$redirect.id] }, run: true }
+GET /translations: { summary: Get a resource's translations, query: { resource_type: product, resource_id: $product.id, locale: ar }, run: true }
+GET /translations/resources: { summary: List resources and their translation status, query: { type: product, locale: ar }, run: true }
+PUT /translations:
+  summary: Save translations
+  body:
+    resource_type: product
+    resource_id: $product.id
+    locale: ar
+    values: { title: عباية كتان مطرزة, body_html: <p>كتان ناعم مطرز يدوياً في الدوحة.</p> }
+  run: true
+
+# ---------- files ----------
+POST /files/uploads:
+  summary: Start a file upload
+  description: Returns a signed URL; PUT the file there, then complete the upload.
+  body: { filename: abaya-front.jpg, content_type: image/jpeg, size: 482113, purpose: product_media }
+POST /files/uploads/{id}/complete: { summary: Finish a file upload }
+POST /files/imports: { summary: Import a file from a URL, body: { url: "https://cdn.example.com/abaya-front.jpg", purpose: product_media } }
+GET /files: { summary: List files, query: { kind: image, limit: 20 }, run: true }
+GET /files/{id}: { summary: Get a file }
+PATCH /files/{id}: { summary: Update a file's alt text, body: { alt: Embroidered linen abaya, alt_translations: { ar: عباية كتان مطرزة }, version: 1 } }
+GET /files/{id}/download: { summary: Download a file, download: abaya-front.jpg }
+GET /files/{id}/usage: { summary: List where a file is used }
+DELETE /files/{id}: { summary: Delete a file }
+
+# ---------- shipping ----------
+GET /shipping/profiles: { summary: List shipping profiles, run: true }
+GET /shipping/profiles/{id}: { summary: Get a shipping profile }
+GET /shipping/profiles/{id}/products: { summary: List a shipping profile's products, query: { limit: 20 } }
+GET /shipping/local-delivery: { summary: List local delivery settings, run: true }
+GET /shipping/local-delivery/{id}: { summary: Get a local delivery setting }
+GET /shipping/local-delivery/{id}/slots: { summary: List delivery slots }
+GET /shipping/pickup: { summary: List pickup locations, run: true }
+GET /shipping/packages: { summary: List package sizes, run: true }
+
+# ---------- themes ----------
+POST /themes: { summary: Add a theme from the library, body: { library_key: sahil }, run: true, save: theme }
+GET /themes: { summary: List themes, run: true }
+
+POST /themes/upload: { summary: Upload a theme (.zip), description: "Send the .zip as the body with Content-Type: application/zip.", file: { name: sahil-eid.zip, content_type: application/zip } }
+GET /themes/{id}: { summary: Get a theme, params: { id: $theme.id }, run: true }
+PATCH /themes/{id}: { summary: Rename a theme, body: { name: Sahil (Eid) } }
+POST /themes/{id}/duplicate: { summary: Duplicate a theme }
+POST /themes/{id}/publish: { summary: Publish a theme }
+DELETE /themes/{id}: { summary: Delete a theme }
+GET /themes/{id}/download: { summary: Download a theme as a .zip, download: sahil.zip }
+GET /themes/{id}/files: { summary: List a theme's files, params: { id: $theme.id }, run: true }
+GET /themes/{id}/file: { summary: Read a theme file, params: { id: $theme.id }, query: { path: templates/index.json } }
+PUT /themes/{id}/file: { summary: Write a theme file, body: { path: snippets/eid-banner.liquid, content: "<p class=\"eid\">{{ 'eid.banner' | t }}</p>" } }
+GET /themes/{id}/code/file: { summary: Open a file in the code editor, query: { path: sections/header.liquid } }
+PUT /themes/{id}/code/file:
+  summary: Save a file with conflict detection
+  description: Pass the base_sha you read; a newer save by someone else gets 409 with their content.
+  body: { path: snippets/eid-banner.liquid, content: "<p class=\"eid\">{{ 'eid.banner' | t }}</p>", create: true }
+DELETE /themes/{id}/code/file: { summary: Delete a theme file, query: { path: snippets/eid-banner.liquid } }
+POST /themes/{id}/code/rename: { summary: Rename a theme file, body: { path: snippets/eid-banner.liquid, new_path: snippets/eid-strip.liquid } }
+GET /themes/{id}/code/versions: { summary: List a file's saved versions, query: { path: sections/header.liquid } }
+GET /themes/{id}/code/versions/{vid}: { summary: Read a saved version of a file }
+POST /themes/{id}/code/versions/{vid}/restore: { summary: Restore a saved version of a file, body: { path: sections/header.liquid } }
+GET /themes/{id}/references: { summary: List what uses a file, params: { id: $theme.id }, query: { target: snippets/product-card.liquid }, run: true }
+POST /themes/{id}/check: { summary: Run the theme check, params: { id: $theme.id }, run: true }
+POST /themes/{id}/check/file: { summary: Check unsaved content of a file, body: { path: snippets/eid-banner.liquid, content: "{% if %}" } }
+POST /themes/{id}/assets: { summary: Upload a theme asset, description: "Send the file as the body; name it with ?name=.", query: { name: logo.svg }, file: { name: logo.svg, content_type: image/svg+xml } }
+GET /themes/{id}/snapshots: { summary: List restore points, params: { id: $theme.id }, run: true }
+POST /themes/{id}/snapshots: { summary: Create a restore point, body: { name: Before Ramadan banner } }
+POST /themes/{id}/snapshots/{sid}/restore: { summary: Restore the theme to a restore point }
+POST /themes/{id}/templates: { summary: Add an alternate template, description: "Copies the default template of the type (or from) to <type>.<suffix>.json.", body: { type: product, suffix: gift } }
+
+# ---------- webhooks ----------
+POST /webhooks:
+  summary: Subscribe to a webhook topic
+  body: { topic: orders/create, endpoint: "https://erp.example.com/sooquna/orders", api_version: "2026-10" }
+  run: true
+  save: webhook
+GET /webhooks: { summary: List webhook subscriptions, run: true }
+GET /webhooks/{id}: { summary: Get a webhook subscription, params: { id: $webhook.id }, run: true }
+PUT /webhooks/{id}:
+  summary: Update a webhook subscription
+  params: { id: $webhook.id }
+  body: { topic: orders/create, endpoint: "https://erp.example.com/sooquna/orders", fields: [id, name, total_price, financial_status], version: $webhook.version }
+  run: true
+POST /webhooks/{id}/test: { summary: Send a test delivery, params: { id: $webhook.id } }
+GET /webhooks/{id}/deliveries: { summary: List recent deliveries, params: { id: $webhook.id }, query: { limit: 20 }, run: true }
+POST /webhooks/{id}/deliveries/{webhook_id}/resend: { summary: Resend a delivery, params: { id: $webhook.id } }
+POST /webhooks/{id}/disable: { summary: Pause a subscription, params: { id: $webhook.id }, run: true }
+POST /webhooks/{id}/enable: { summary: Resume a subscription, params: { id: $webhook.id }, run: true }
+DELETE /webhooks/{id}: { summary: Delete a subscription, params: { id: $webhook.id }, run: true }
+
+# ---------- reports and bulk ----------
+GET /analytics/reports: { summary: List available reports, run: true }
+GET /analytics/reports/{key}: { summary: Run a report, params: { key: sales_over_time }, query: { group_by: day }, run: true }
+POST /bulk-operations:
+  summary: Start a bulk export
+  description: Exports a resource as JSONL to a signed download URL.
+  body: { resource: products, query: { status: active } }
+  run: true
+  save: bulk
+GET /bulk-operations: { summary: List bulk exports, run: true }
+GET /bulk-operations/{id}: { summary: Get a bulk export, params: { id: $bulk.id }, run: true }
+POST /bulk-operations/{id}/cancel: { summary: Cancel a bulk export, params: { id: $bulk.id } }
+
+# ---------- deletes at the end ----------
+DELETE /customers/{id}: { summary: Delete a customer, params: { id: $customer.id } }

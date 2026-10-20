@@ -9,7 +9,8 @@ dist/
 .idea/
 /sooquna-specs/
 # Binaries from `go build ./cmd/<name>` run at the repo root (use `make build` -> ./bin).
-/api
+# (No /api: api/ is the API's OpenAPI snapshot and examples, and a stray
+# binary can't be written over that folder anyway.)
 /worker
 /storefront
 /migrate
