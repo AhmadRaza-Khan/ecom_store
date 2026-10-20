@@ -3,7 +3,7 @@
 #     docker build -f deploy/docker/Dockerfile --target static --build-arg BIN=api -t sooquna-api .
 #   vips (storefront, worker):         cgo + libvips (image pipeline), ffmpeg for video posters
 #     docker build -f deploy/docker/Dockerfile --target vips --build-arg BIN=worker -t sooquna-worker .
-ARG GO_VERSION=1.26
+ARG GO_VERSION=1.26.9
 
 FROM golang:${GO_VERSION}-bookworm AS build
 RUN apt-get update && apt-get install -y --no-install-recommends libvips-dev && rm -rf /var/lib/apt/lists/*
