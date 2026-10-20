@@ -18,7 +18,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 deploy_root=$(dirname "$here")
 [[ $EUID -eq 0 ]] || { echo "run as root" >&2; exit 1; }
 . /etc/os-release
-[[ "${ID}-${VERSION_ID}" == "ubuntu-24.04" ]] || echo "warning: tested on Ubuntu 24.04, this is ${PRETTY_NAME}" >&2
+[[ "$ID" == "ubuntu" ]] || echo "warning: written for Ubuntu (24.04/26.04), this is ${PRETTY_NAME}" >&2
 
 step() { printf '\n== %s\n' "$*"; }
 
@@ -65,10 +65,11 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
 EOF
-if [[ -s /home/deploy/.ssh/authorized_keys ]]; then
-  sed -i 's/^PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config.d/10-sooquna.conf
-fi
-systemctl reload ssh
+# Root keeps key-only access: config in /etc and re-running this script need it.
+sshd -t   # refuse to continue with a broken sshd config
+# Ubuntu 24.04+ may start sshd on demand (ssh.socket): new connections read the
+# new config then; reload only a running service.
+if systemctl is-active --quiet ssh; then systemctl reload ssh; fi
 
 step "firewall (nftables): 80, 443 and SSH"
 install -d /etc/nftables.d
@@ -79,6 +80,11 @@ if [[ "${SSH_ALLOW:-any}" == "any" ]]; then
 else
   ips=$(echo "$SSH_ALLOW" | tr ' ' ',')
   sed -i "s/elements = { 192.0.2.10 }.*/elements = { $ips }/" "$nftfile"
+fi
+# The decoy's egress rules name its user, which exists once the ops console
+# is installed (deploy/ops/setup.sh re-applies the full file then).
+if ! id sooquna-decoy >/dev/null 2>&1; then
+  sed -i '/skuid "sooquna-decoy"/d' "$nftfile"
 fi
 grep -q 'include "/etc/nftables.d/\*.nft"' /etc/nftables.conf || echo 'include "/etc/nftables.d/*.nft"' >> /etc/nftables.conf
 nft delete table inet sooquna 2>/dev/null || true
