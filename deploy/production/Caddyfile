@@ -124,7 +124,8 @@ www.{$PLATFORM_DOMAIN}, www.{$QA_DOMAIN} {
 	root * /srv/sooquna/{args[0]}/current/public
 	encode zstd gzip
 	# CSP with the build's inline-script hashes, HSTS, nosniff… (web/marketing scripts/csp.mjs).
-	import /srv/sooquna/{args[0]}/current/headers.caddy
+	# A glob: before the first website release there is no file yet.
+	import /srv/sooquna/{args[0]}/current/headers*.caddy
 	@hashed path /_astro/* /pagefind/*
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	@fonts path *.woff2
