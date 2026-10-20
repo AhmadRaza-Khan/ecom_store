@@ -143,7 +143,8 @@ systemctl enable caddy
 step "folders"
 install -d -m 755 -o deploy -g deploy /opt/sooquna
 for site in admin marketing marketing-qa; do
-  install -d -m 755 -o deploy -g deploy "/srv/sooquna/$site/releases"
+  # deploy.sh switches /srv/sooquna/<site>/current, so deploy owns the site folder too.
+  install -d -m 755 -o deploy -g deploy "/srv/sooquna/$site" "/srv/sooquna/$site/releases"
 done
 install -m 644 -o deploy -g deploy "$here/docker-compose.yml" /opt/sooquna/docker-compose.yml
 install -m 755 -o deploy -g deploy "$here/deploy.sh" "$here/db-bootstrap.sh" /opt/sooquna/

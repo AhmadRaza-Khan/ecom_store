@@ -46,6 +46,10 @@ fi
 echo "== services"
 dc up -d --remove-orphans valkey meilisearch gotenberg
 dc run --rm sooqunactl search setup >/dev/null
+# A new database has no OAuth signing key yet, and the api won't start without one.
+if ! dc run --rm sooqunactl keys list | grep -q '^sign'; then
+  dc run --rm sooqunactl keys rotate
+fi
 dc up -d api storefront worker
 
 if ! ready; then
@@ -63,7 +67,8 @@ tgz=/opt/sooquna/incoming/admin-$version.tgz
 if [[ -f "$tgz" ]]; then
   rel=/srv/sooquna/admin/releases/$version
   rm -rf "$rel" && mkdir -p "$rel" && tar -xzf "$tgz" -C "$rel"
-  ln -sfn "$rel" /srv/sooquna/admin/current.next && mv -T /srv/sooquna/admin/current.next /srv/sooquna/admin/current
+  ln -sfn "$rel" /srv/sooquna/admin/current.next
+  mv -T /srv/sooquna/admin/current.next /srv/sooquna/admin/current
   (cd /srv/sooquna/admin/releases && ls -1t | tail -n +6 | xargs -r rm -rf --)
   find /opt/sooquna/incoming -name 'admin-*.tgz' -mtime +14 -delete
 elif [[ -d /srv/sooquna/admin/releases/$version ]]; then
