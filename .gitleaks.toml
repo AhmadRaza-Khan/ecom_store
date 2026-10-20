@@ -1,0 +1,16 @@
+# Secret scanning (gitleaks, .github/workflows/ci.yml): the default rules,
+# minus example values that only look like keys.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documentation and test-fixture examples"
+# Responses recorded from the seeded test database for the API docs
+# (internal/adminapi/api_examples_test.go -update): order tokens etc.
+paths = ['''^api/examples/testdata/''']
+regexes = [
+  # The Idempotency-Key in the API docs' curl example.
+  '''4f7c1e8a-2b6d-4e0f-9a31-6c5d8e2b7f10''',
+  # The text the media tests look for to prove EXIF/GPS is stripped.
+  '''SECRET-GPS-MARKER-25\.2854N''',
+]
