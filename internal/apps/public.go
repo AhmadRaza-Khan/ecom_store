@@ -85,6 +85,7 @@ type tokenRow struct {
 
 func (s *Service) lookupToken(ctx context.Context, token string) (tokenRow, error) {
 	var t tokenRow
+	// nosemgrep: tenant-query-on-raw-pool -- the token identifies the store: a SECURITY DEFINER lookup by hash
 	err := s.tdb.Pool().QueryRow(ctx, `SELECT store_id, id, app_id, kind, scopes, revoked, app_name, api_version, last_used_at FROM api_token_by_hash($1)`,
 		HashToken(token)).Scan(&t.StoreID, &t.ID, &t.AppID, &t.Kind, &t.Scopes, &t.Revoked, &t.AppName, &t.APIVersion, &t.LastUsed)
 	if errors.Is(err, pgx.ErrNoRows) {

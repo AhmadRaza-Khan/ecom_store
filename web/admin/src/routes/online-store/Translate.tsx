@@ -195,6 +195,7 @@ function Editor({ type, rid, lang }: { type: string; rid: string; lang: Locale }
                 {f.outdated && <Badge tone="warning"><TriangleAlert className="size-3" />{t("tr.outdated_badge")}</Badge>}
               </div>
               {f.kind === "html"
+                // nosemgrep: react-dangerously-set-inner-html -- the API sanitizes html sources (localize.Get)
                 ? <div className="prose-sm max-h-48 overflow-y-auto rounded-[10px] bg-subtle px-3 py-2 text-sm" dir="auto" dangerouslySetInnerHTML={{ __html: f.source }} />
                 : <p className="rounded-[10px] bg-subtle px-3 py-2 text-sm" dir="auto">{f.source || "—"}</p>}
             </div>

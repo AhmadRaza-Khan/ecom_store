@@ -147,6 +147,28 @@ func TestLocalization(t *testing.T) {
 	_, homeEn := s.page("/")
 	assert.NotContains(t, homeEn, "قطع أنيقة")
 
+	// A theme's rich text comes from JSON anyone with the code editor can
+	// write: the Translate page gets it sanitized (the admin renders it).
+	raw, _ := json.Marshal(`Hello <img src=x onerror="alert(1)"><script>alert(2)</script>`)
+	status, out = e.do(owner, http.MethodPut, e.store("/themes/"+themeID+"/editor/draft"), map[string]any{"version": 0, "ops": []map[string]any{
+		{"op": "set", "file": "templates/index.json", "path": "/sections/hero/blocks/heading/settings/heading", "value": json.RawMessage(raw)}}})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	status, out = e.do(owner, http.MethodPost, e.store("/themes/"+themeID+"/editor/save"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	status, out = e.do(owner, http.MethodGet, e.store("/translations?resource_type=theme&resource_id="+themeID+"&locale=ar"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	var heading map[string]any
+	for _, f := range out["fields"].([]any) {
+		if m := f.(map[string]any); m["key"] == "templates/index.json/sections/hero/blocks/heading/settings/heading" {
+			heading = m
+		}
+	}
+	require.NotNil(t, heading)
+	assert.Equal(t, "html", heading["kind"])
+	assert.Contains(t, heading["source"], "Hello")
+	assert.NotContains(t, heading["source"], "onerror")
+	assert.NotContains(t, heading["source"], "<script")
+
 	// CSV export and import.
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, e.store("/translations/export?locale=ar&types=product"), nil)
 	req.Header.Set("X-Test-User", e.ownerID.String())

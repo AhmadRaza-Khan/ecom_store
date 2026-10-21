@@ -1,0 +1,97 @@
+# Project rules (specs 34 §6), run in CI next to gosec. A justified exception
+# carries a `// nosemgrep: <rule-id>` comment saying why.
+rules:
+  # WARNING: CI fails on new findings only (--baseline-commit). The sites
+  # that existed when the rule was added were reviewed one by one: every
+  # dynamic part is a constant, an allowlisted identifier or a $n
+  # placeholder list (docs/security/sast-review.md).
+  - id: sql-string-concat
+    languages: [go]
+    severity: WARNING
+    message: >-
+      SQL built from strings: pass values as $n parameters. Identifiers that
+      must vary come from a fixed allowlist, never from input.
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$M($CTX, $A + $B, ...)
+          - pattern: $DB.$M($CTX, fmt.Sprintf(...), ...)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(Query|QueryRow|Exec|SendBatch|CopyFrom)$
+      - pattern-not: $DB.$M($CTX, "..." + "...", ...)
+
+  - id: tenant-query-on-raw-pool
+    languages: [go]
+    severity: ERROR
+    message: >-
+      A store's data read through the raw pool skips the tenant transaction
+      (SET LOCAL app.store_id) and leans on RLS alone. Use TenantDB.InStore /
+      TenantTx; platform-wide jobs use the platform pool explicitly.
+    pattern: $T.Pool().$M($CTX, ...)
+    paths:
+      exclude: ["*_test.go", "internal/platform/db/**", "internal/testutil/**", "cmd/seed/**"]
+
+  - id: handler-without-authz
+    languages: [go]
+    severity: ERROR
+    message: >-
+      A service method that writes a store's data without a permission check.
+      Every write checks one (specs 03): authz.Require, or a module helper
+      listed in this rule. The route coverage test checks routes; this checks
+      the service layer.
+    patterns:
+      - pattern-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+          }
+      - pattern: $S.inStore(...)
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^(Create|Update|Delete|Set|Add|Remove|Archive|Publish|Issue|Revoke|Cancel|Refund)
+      # Permission checks, directly or through the module's helpers (add a
+      # new helper here rather than silencing the rule).
+      - pattern-not-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+            authz.$CHECK(...)
+            ...
+          }
+      - pattern-not-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+            appOf($CTX)
+            ...
+          }
+      - pattern-not-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+            addressAccess($CTX)
+            ...
+          }
+      - pattern-not-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+            requireLibrary($CTX)
+            ...
+          }
+      - pattern-not-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+            $S.subscriber($CTX, ...)
+            ...
+          }
+      # Buyer-facing: a checkout token or a signed-in customer's session.
+      - pattern-not-inside: func ($S *Service) $F($CTX context.Context, $T string, ...) { ... }
+      - pattern-not-inside: func ($S *Service) $F($CTX context.Context, $SESS Session, ...) { ... }
+    paths:
+      include: ["internal/**/*.go"]
+      exclude: ["*_test.go"]
+
+  - id: react-dangerously-set-inner-html
+    languages: [typescript]
+    severity: ERROR
+    message: dangerouslySetInnerHTML only with sanitized rich text (sanitizeHtml / DOMPurify).
+    patterns:
+      - pattern: "<$EL dangerouslySetInnerHTML={{__html: $X}} />"
+      - pattern-not: "<$EL dangerouslySetInnerHTML={{__html: sanitizeHtml(...)}} />"
+      - pattern-not: "<$EL dangerouslySetInnerHTML={{__html: DOMPurify.sanitize(...)}} />"

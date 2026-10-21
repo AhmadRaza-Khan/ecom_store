@@ -1,0 +1,35 @@
+name: dast
+
+# OWASP ZAP baseline (specs 34 §6): a passive scan of the live sites. It
+# crawls and reads responses (headers, cookies, CSP, leaks) and sends no
+# attacks. Weekly and on demand; results are the run's artifacts and fail
+# the run on a FAIL-level rule. Rules tuned in .zap/rules.tsv.
+
+on:
+  schedule:
+    - cron: "41 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - https://sooquna.com
+          - https://admin.sooquna.com
+          - https://accounts.sooquna.com/login
+          - https://api.sooquna.com/readyz
+    steps:
+      - uses: actions/checkout@v5
+      - uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: ${{ matrix.target }}
+          rules_file_name: .zap/rules.tsv
+          cmd_options: "-m 3"
+          allow_issue_writing: false
+          artifact_name: zap-${{ strategy.job-index }}

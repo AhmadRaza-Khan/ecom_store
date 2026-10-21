@@ -525,6 +525,7 @@ func (s *Service) Exchange(ctx context.Context, clientID, clientSecret, code str
 		return TokenResponse{}, errInvalidClient
 	}
 	var storeID, partnerID uuid.UUID
+	// nosemgrep: tenant-query-on-raw-pool -- the install code identifies the store: a SECURITY DEFINER lookup by hash
 	err = s.tdb.Pool().QueryRow(ctx, `SELECT store_id, partner_app_id FROM app_code_by_hash($1)`, HashToken(code)).Scan(&storeID, &partnerID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && partnerID != p.id) {
 		return TokenResponse{}, errInvalidGrant

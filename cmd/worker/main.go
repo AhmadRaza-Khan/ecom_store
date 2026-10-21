@@ -52,6 +52,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/netsafe"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/render"
+	"github.com/sooquna/sooquna/internal/retention"
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/shipping"
@@ -122,6 +123,7 @@ func run() error {
 	river.AddWorker(workers, &identity.LoginAttemptPartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &oauth.CleanupWorker{Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &audit.PartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
+	river.AddWorker(workers, &retention.Worker{Pool: b.Platform.Pool(), Log: b.Log})
 	if err := mediaproc.StartVips(); err != nil {
 		return fmt.Errorf("libvips: %w", err)
 	}
@@ -261,6 +263,7 @@ func run() error {
 			controls.KeywordScanJob(),
 			analytics.RollupJob(),
 			analytics.RetentionJob(),
+			retention.Job(),
 			analytics.ScheduleJob(),
 		},
 		MaxWorkers: c.MaxWorkers,

@@ -73,6 +73,8 @@
 		?X-Frame-Options DENY
 		-Server
 	}
+	# One security.txt (RFC 9116), on the website.
+	redir /.well-known/security.txt https://{$PLATFORM_DOMAIN}/.well-known/security.txt
 }
 
 (logs) {
@@ -164,7 +166,11 @@ www.{$PLATFORM_DOMAIN}, www.{$QA_DOMAIN} {
 	redir @trailing {re.trailing.1} permanent
 	try_files {path} {path}.html {path}/index.html
 	file_server
+	# Search engines and tools ask for /sitemap.xml first.
+	redir /sitemap.xml /sitemap-index.xml permanent
 	handle_errors 404 {
+		# Error responses don't keep the headers set above: the same set again.
+		import /srv/sooquna/{args[0]}/current/headers*.caddy
 		@arabic path /ar /ar/*
 		rewrite @arabic /ar/404.html
 		rewrite * /404.html

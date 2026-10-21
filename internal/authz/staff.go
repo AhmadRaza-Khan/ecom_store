@@ -397,6 +397,7 @@ func (s *Service) RevokeInvitation(ctx context.Context, id uuid.UUID) error {
 func (s *Service) AcceptInvitation(ctx context.Context, userID uuid.UUID, token string) (uuid.UUID, error) {
 	hash := crypto.HashToken(token)
 	var storeID uuid.UUID
+	// nosemgrep: tenant-query-on-raw-pool -- the invitation/transfer link identifies the store: a SECURITY DEFINER lookup by hash
 	if err := s.tdb.Pool().QueryRow(ctx, `SELECT store_of_invitation($1)`, hash).Scan(&storeID); err != nil || storeID == uuid.Nil {
 		return uuid.Nil, ErrInvitation
 	}
@@ -648,6 +649,7 @@ func (s *Service) AcceptOwnershipTransfer(ctx context.Context, userID uuid.UUID,
 	}
 	hash := crypto.HashToken(token)
 	var storeID uuid.UUID
+	// nosemgrep: tenant-query-on-raw-pool -- the invitation/transfer link identifies the store: a SECURITY DEFINER lookup by hash
 	if err := s.tdb.Pool().QueryRow(ctx, `SELECT store_of_ownership_transfer($1)`, hash).Scan(&storeID); err != nil || storeID == uuid.Nil {
 		return uuid.Nil, errs.Invalid("invalid_transfer", "This transfer request is invalid or expired.")
 	}

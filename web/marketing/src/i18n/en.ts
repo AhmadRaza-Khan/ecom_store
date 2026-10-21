@@ -659,6 +659,7 @@ const en = {
       "acceptable-use": { title: "Acceptable use policy", summary: "What can't be sold or done on Sooquna.", sections: ["Prohibited products", "Counterfeit goods", "Fraud and phishing", "Chargebacks and disputes", "Enforcement"] },
       dpa: { title: "Data processing agreement", summary: "How Sooquna processes your customers' data on your behalf.", sections: ["Roles", "Processing instructions", "Security measures", "Sub-processors", "Data subject requests", "Breach notification", "Deletion and return"] },
       cookies: { title: "Cookie policy", summary: "The cookies and storage this website uses.", sections: ["Cookies on sooquna.com", "Analytics", "Your choices"] },
+      security: { title: "Security", summary: "How Sooquna protects stores and their customers, and how to report a vulnerability.", sections: ["Reporting a vulnerability", "How stores are kept apart", "Accounts and access", "Payments", "Encryption and backups", "How we build"] },
     },
     cookiesBody: {
       site: "This website sets no cookies of its own. It stores two small preferences in your browser: whether you closed the announcement bar, and your cookie choice.",
@@ -703,6 +704,14 @@ const en = {
         "When one of your customers asks to see, correct or delete their data, you can do most of this in your admin. Where you need our help, we assist you within a reasonable time.",
         "If we become aware of a breach affecting your customers' data, we tell you without undue delay, and within 72 hours, with what we know about it and what we are doing about it.",
         "You can export your data at any time. When your store is closed, we delete your customers' data within 90 days, except where the law requires us to keep it.",
+      ],
+      security: [
+        "If you find a security problem in Sooquna, email info@sooquna.com with the details and steps to reproduce it. We acknowledge reports within 3 business days and keep you updated until it is fixed. We won't take legal action against good-faith research that respects these rules: only test with your own accounts and stores, don't access or change other people's data, don't degrade the service (no denial-of-service or spam), and give us reasonable time to fix the issue before you disclose it. Our security.txt is at sooquna.com/.well-known/security.txt.",
+        "Every store's data is separated in the database itself: each query runs for one store, and the database's row-level security refuses rows from any other store, even if our application code had a mistake. Automated tests check this separation on every change. Storefronts run on their own domain (sooquna.store), apart from the admin, so code in a store's theme can't reach the admin or other stores.",
+        "Staff sign in with passkeys or with a password and two-step verification, and sensitive actions ask for the second factor again. Store owners decide what each staff member can see and do with roles, and every action in the admin is recorded in the activity log. Apps get their own access tokens, limited to the permissions the store owner grants, and can be revoked at any time.",
+        "Card details are entered on the payment provider's own secure page or fields (SkipCash, Sadad, MyFatoorah, Tap and others), not on Sooquna. Sooquna never sees or stores card numbers. The checkout runs no theme or app scripts, and every payment notification from a provider is verified before an order is updated.",
+        "All traffic is encrypted with TLS, and our sites only accept secure connections. Sensitive settings, such as payment provider keys, are also encrypted when stored. The database runs on a private network and is backed up daily with point-in-time recovery.",
+        "Our code is reviewed and tested before release. Every change is scanned automatically for vulnerable dependencies, leaked secrets and unsafe code patterns, our sites are scanned weekly, and dependencies are kept up to date. The production servers accept only key-based administrative access, and we review security before building each part of the platform.",
       ],
     },
   },

@@ -86,6 +86,33 @@ jobs:
       - uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Shipped JavaScript only (the website is static: its build tools run on
+      # our own content); high and critical fail the build.
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: web/admin
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: web/marketing
+
+  # Project rules (.semgrep/sooquna.yml, specs 34 §6). ERROR rules must stay
+  # at zero everywhere; WARNING rules (SQL built from strings) fail on code
+  # new since the base commit.
+  semgrep:
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep:1.140.0
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - name: Errors (full scan)
+        run: semgrep scan --config .semgrep/sooquna.yml --metrics=off --severity ERROR --error internal cmd web/admin/src
+      - name: Warnings (new code)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "no base commit to compare with: skipped"; exit 0
+          fi
+          semgrep scan --config .semgrep/sooquna.yml --metrics=off --severity WARNING --error --baseline-commit "$BASE" internal cmd web/admin/src
 
   migrations:
     runs-on: ubuntu-latest
@@ -117,7 +144,7 @@ jobs:
           go run ./cmd/migrate lint-rls
 
   images:
-    needs: [lint, test, security, migrations]
+    needs: [lint, test, security, semgrep, migrations]
     runs-on: ubuntu-latest
     permissions:
       contents: read

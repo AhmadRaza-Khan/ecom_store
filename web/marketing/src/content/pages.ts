@@ -29,5 +29,5 @@ export const audiences: Record<AudienceSlug, { icon: IconName; picture: Picture;
   "beauty-fragrance": { icon: "sparkles", picture: "beauty", features: ["customers-marketing", "checkout-payments", "online-store"] },
 };
 
-export const legalSlugs = ["terms", "privacy", "acceptable-use", "dpa", "cookies"] as const;
+export const legalSlugs = ["terms", "privacy", "acceptable-use", "dpa", "cookies", "security"] as const;
 export type LegalSlug = (typeof legalSlugs)[number];

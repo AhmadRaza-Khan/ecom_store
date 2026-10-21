@@ -107,6 +107,12 @@ func (s *Service) resourceTranslation(ctx context.Context, tx db.TenantTx, typ, 
 		if st, ok := have[f.Key]; ok {
 			ft.Value, ft.Outdated = st.value, st.digest != Digest(f.Source)
 		}
+		if f.Kind == "html" {
+			// The admin renders it as HTML, and a theme's rich text settings
+			// come from JSON edited in the code editor, unsanitized. (The
+			// digest above stays on the stored source.)
+			ft.Source = catalog.SanitizeHTML(f.Source)
+		}
 		out.Fields = append(out.Fields, ft)
 	}
 	return out, nil
