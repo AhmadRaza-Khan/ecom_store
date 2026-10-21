@@ -57,6 +57,7 @@ import (
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/storeexport"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
 )
@@ -226,6 +227,7 @@ func run() error {
 	// Sample data (32): pictures are drawn as SVG and rasterized here.
 	svc.Sample.SetRasterizer(func(svg []byte) ([]byte, error) { return mediaproc.RasterizeSVG(svg, 86) })
 	svc.Sample.Register(workers)
+	river.AddWorker(workers, &storeexport.Worker{Export: svc.StoreExport, Runner: runner, Stores: resolver})
 	river.AddWorker(workers, &giftcards.SendWorker{GiftCards: svc.GiftCards, Pool: b.Platform.Pool()})
 	// Module workers are registered here as they are built.
 

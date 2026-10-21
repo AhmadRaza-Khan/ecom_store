@@ -126,7 +126,7 @@ func newEnv(t *testing.T) *env {
 	az := svc.Authz
 	reg := authz.NewRegistry()
 	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize,
-		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
+		Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample, StoreExport: svc.StoreExport, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Leads:        leads.NewService(leads.Config{Inbox: "sales@sooquna.test", IPSource: httpx.IPFromRemoteAddr}, jc, ratelimit.New(rc), nil, log),
 		DocsFeedback: docsfeedback.NewService(plat, ratelimit.New(rc), httpx.IPFromRemoteAddr),
 		Registry:     reg, IPSource: httpx.IPFromRemoteAddr, Log: log})

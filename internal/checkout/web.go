@@ -2,6 +2,7 @@ package checkout
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -11,6 +12,7 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"net/netip"
 	"slices"
 	"sort"
 	"strings"
@@ -21,11 +23,13 @@ import (
 
 	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/platform/address"
+	"github.com/sooquna/sooquna/internal/platform/cache"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
@@ -610,6 +614,10 @@ func (s *Service) httpAPIComplete(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	if err := s.completeAllowed(r.Context(), token, httpx.ClientIP(r, s.cfg.ClientIPSource)); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
 	res, err := s.Complete(r.Context(), token, in)
 	var pc *ErrPriceChanged
 	if errors.As(err, &pc) {
@@ -627,6 +635,36 @@ func (s *Service) httpAPIComplete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, res)
+}
+
+// Card testing (specs 34 T4): every completion can open a payment with the
+// provider, so a checkout gets completeLimit tries an hour and an address
+// completeIPLimit. The limiter fails open: a Valkey outage mustn't stop sales.
+const (
+	completeLimit   = 30
+	completeIPLimit = 60
+)
+
+func (s *Service) completeAllowed(ctx context.Context, token string, ip netip.Addr) error {
+	if s.rc == nil {
+		return nil
+	}
+	type bucket struct {
+		key string
+		n   int
+	}
+	buckets := []bucket{{cache.GlobalKey("rl", "checkout_complete", token), completeLimit}}
+	if ip.IsValid() {
+		buckets = append(buckets, bucket{cache.GlobalKey("rl", "checkout_complete_ip", ip.String()), completeIPLimit})
+	}
+	l := ratelimit.New(s.rc)
+	for _, b := range buckets {
+		res, err := l.Allow(ctx, b.key, ratelimit.Limit{Rate: float64(b.n) / 3600, Burst: b.n})
+		if err == nil && !res.Allowed {
+			return errs.RateLimited("too_many_attempts", "Too many payment attempts. Wait a few minutes and try again.", res.RetryAfter)
+		}
+	}
+	return nil
 }
 
 // httpAPIAddress renders the address fields for another country.

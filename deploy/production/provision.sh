@@ -27,7 +27,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get upgrade -yq
 apt-get install -yq --no-install-recommends ca-certificates curl jq rsync openssl nftables fail2ban \
-  unattended-upgrades docker.io docker-compose-v2 postgresql-client libcap2-bin
+  unattended-upgrades docker.io docker-compose-v2 postgresql-client libcap2-bin age
 systemctl enable --now docker
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
@@ -147,8 +147,33 @@ for site in admin marketing marketing-qa; do
   install -d -m 755 -o deploy -g deploy "/srv/sooquna/$site" "/srv/sooquna/$site/releases"
 done
 install -m 644 -o deploy -g deploy "$here/docker-compose.yml" /opt/sooquna/docker-compose.yml
-install -m 755 -o deploy -g deploy "$here/deploy.sh" "$here/db-bootstrap.sh" /opt/sooquna/
+install -m 755 -o deploy -g deploy "$here/deploy.sh" "$here/db-bootstrap.sh" "$here/backup.sh" "$here/restore-drill.sh" /opt/sooquna/
 install -d -m 750 -o root -g deploy /etc/sooquna
+
+step "nightly database backup (enabled once BACKUP_* are set: docs/runbooks/restore.md)"
+cat > /etc/systemd/system/sooquna-backup.service <<'EOF2'
+[Unit]
+Description=Sooquna database backup
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+ExecStart=/opt/sooquna/backup.sh
+EOF2
+cat > /etc/systemd/system/sooquna-backup.timer <<'EOF2'
+[Unit]
+Description=Nightly Sooquna database backup
+
+[Timer]
+OnCalendar=*-*-* 01:30:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF2
+systemctl daemon-reload
 
 step "secrets"
 env=/etc/sooquna/sooquna.env

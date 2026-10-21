@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/sooquna/sooquna/internal/platform/netsafe"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -40,6 +41,11 @@ type Service struct {
 	kwAt     time.Time
 	prov     ProviderAvailability
 	provAt   time.Time
+
+	// Google Safe Browsing (safebrowsing.go); no key: off.
+	sbKey  string
+	sbURL  string
+	sbHTTP *netsafe.Client
 }
 
 func NewService(platform *pgxpool.Pool, log *slog.Logger) *Service {

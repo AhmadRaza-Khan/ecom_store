@@ -44,6 +44,7 @@ import (
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/storeexport"
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
@@ -86,6 +87,7 @@ type Deps struct {
 	Apps         *apps.Service
 	Controls     *controls.Service
 	Sample       *sample.Service
+	StoreExport  *storeexport.Service // nil: not mounted
 	Orders       *orders.Service
 	Themes       *theme.Service
 	Content      *content.Service
@@ -204,6 +206,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Sample != nil {
 		d.Sample.StoreRoutes(store)
+	}
+	if d.StoreExport != nil {
+		d.StoreExport.StoreRoutes(store)
 	}
 	if d.Controls != nil {
 		d.Controls.StoreRoutes(store)

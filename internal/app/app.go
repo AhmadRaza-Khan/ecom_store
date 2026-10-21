@@ -48,6 +48,7 @@ import (
 	"github.com/sooquna/sooquna/internal/search"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/storeexport"
 	"github.com/sooquna/sooquna/internal/storefrontapi"
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
@@ -77,6 +78,8 @@ type Config struct {
 	DomainsDNSServers  []string `env:"DOMAINS_DNS_SERVERS" envSeparator:","`
 	DomainsInsecureTLS bool     `env:"DOMAINS_WARMUP_INSECURE" envDefault:"false"`
 	// Search (specs 25). No MEILI_URL: storefront search falls back to the database.
+	// GOOGLE_SAFE_BROWSING_KEY: newly connected domains are looked up (34 T7).
+	SafeBrowsingKey   string `env:"GOOGLE_SAFE_BROWSING_KEY"`
 	MeiliURL          string `env:"MEILI_URL"`
 	MeiliKey          string `env:"MEILI_MASTER_KEY"`
 	MeiliPublicURL    string `env:"MEILI_PUBLIC_URL"`
@@ -132,6 +135,7 @@ type Services struct {
 	Search        *search.Service
 	Localize      *localize.Service
 	Sample        *sample.Service
+	StoreExport   *storeexport.Service
 }
 
 func Build(c Config, d Deps) *Services {
@@ -177,6 +181,9 @@ func Build(c Config, d Deps) *Services {
 	dom := domains.NewService(domains.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, AdminURL: c.AdminURL,
 		IngressIPv4: c.IngressIPv4, IngressIPv6: c.IngressIPv6, CNAMETarget: c.DomainsCNAMETarget, DNSServers: c.DomainsDNSServers,
 		WarmupInsecure: c.DomainsInsecureTLS}, d.Platform, d.Tenant, d.Cache, d.Jobs, d.Resolver, n, d.Log)
+	if c.SafeBrowsingKey != "" {
+		ctl.SetSafeBrowsing(c.SafeBrowsingKey)
+	}
 	dom.SetBlocklist(ctl)
 	pay.SetAvailability(ctl.PaymentAllowed)
 	st.RegisterStep(dom.ProvisioningStep())
@@ -256,6 +263,6 @@ func Build(c Config, d Deps) *Services {
 			has, err := smp.HasSampleData(ctx, id)
 			return !has, err
 		}}, true)
-	return &Services{Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+	return &Services{StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

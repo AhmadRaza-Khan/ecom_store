@@ -70,9 +70,11 @@ type Service struct {
 	log      *slog.Logger
 }
 
-// DomainBlocklist is the trust team's domain blocklist (31).
+// DomainBlocklist is the trust team's domain blocklist (31), and the
+// reputation check of newly connected domains (34 T7).
 type DomainBlocklist interface {
 	DomainBlocked(ctx context.Context, host string) bool
+	ScreenDomain(ctx context.Context, storeID uuid.UUID, host string)
 }
 
 func (s *Service) SetBlocklist(b DomainBlocklist) { s.blocks = b }
@@ -347,6 +349,9 @@ func (s *Service) Connect(ctx context.Context, hostname string) ([]Domain, error
 		}
 		return s.emit(ctx, tx, "domain.added", out[0].ID)
 	})
+	if err == nil && s.blocks != nil {
+		s.blocks.ScreenDomain(ctx, sc.ID, host)
+	}
 	return out, err
 }
 

@@ -384,3 +384,23 @@ func TestCheckoutPricingPipeline(t *testing.T) {
 	assert.Equal(t, int64(1000+2000), b.DiscountTotal)
 	assert.Contains(t, view["html"].(map[string]any)["summary"], "94.50")
 }
+
+// Card testing (specs 34 T4): a checkout gets 30 completion attempts an hour.
+func TestCheckoutCompleteVelocity(t *testing.T) {
+	e := newEnv(t)
+	variant := e.storeWithStock()
+	e.svc.Checkout.SetPayments(fakePayments{})
+	e.svc.Checkout.SetOrders(&fakeOrders{})
+	s := e.shopper()
+	s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 1})
+	res, _ := s.do(http.MethodGet, "/checkout", "", nil)
+	require.Equal(t, http.StatusSeeOther, res.StatusCode)
+	token := tokenRe.FindStringSubmatch(res.Header.Get("Location"))[1]
+	for i := range 30 {
+		status, out := s.api(http.MethodPost, token, "/complete", map[string]any{"signature": "x", "payment_method": "cod"})
+		require.Equal(t, http.StatusUnprocessableEntity, status, "attempt %d: %v", i+1, out)
+	}
+	status, out := s.api(http.MethodPost, token, "/complete", map[string]any{"signature": "x", "payment_method": "cod"})
+	assert.Equal(t, http.StatusTooManyRequests, status, "%v", out)
+	assert.Equal(t, "too_many_attempts", out["code"])
+}

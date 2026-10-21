@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, ApiError, storePath } from "../../lib/api";
+import { api, ApiError, isAuthPrompt, storePath } from "../../lib/api";
+import { jobDone, useJob } from "../../lib/jobs";
 import { useI18n } from "../../lib/i18n";
 import { useStore, useStoreQuery, type Plan, type Subscription } from "../../lib/store";
 import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
@@ -249,8 +250,43 @@ export function StoreStatus() {
         )}
         {launch.error && <div className="mt-3"><Banner tone="critical">{launch.error.message}</Banner></div>}
       </Card>
+      {summary.data?.me.owner && <ExportCard />}
       {summary.data?.is_development && summary.data.me.owner && <TransferCard />}
     </Page>
+  );
+}
+
+// ExportCard: the owner's full store export (specs 34 §5), built in the
+// background; the download link is fetched when it's ready.
+function ExportCard() {
+  const { t } = useI18n();
+  const { id } = useStore();
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useJob(id, jobId);
+  const start = useMutation({
+    mutationFn: () => api<{ job_id: string }>(storePath(id!, "/store-exports"), { method: "POST" }),
+    onSuccess: (r) => setJobId(r.job_id),
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      const { url } = await api<{ url: string }>(storePath(id!, `/store-exports/${jobId}/download`));
+      window.location.assign(url);
+    },
+  });
+  const running = !!jobId && !jobDone(job.data);
+  return (
+    <Card title={t("export.store_title")}>
+      <div className="space-y-3">
+        <p className="text-sm text-stone-600">{t("export.store_hint")}</p>
+        {start.error && !isAuthPrompt(start.error) && <Banner tone="critical">{start.error.message}</Banner>}
+        {save.error && <Banner tone="critical">{save.error.message}</Banner>}
+        {job.data?.status === "failed" && <Banner tone="critical">{t("export.store_failed")}</Banner>}
+        {running && <p className="text-sm text-stone-600" role="status">{t("export.store_preparing", { done: job.data?.progress ?? 0, total: job.data?.total ?? 0 })}</p>}
+        {job.data?.status === "succeeded"
+          ? <Button variant="primary" loading={save.isPending} onClick={() => save.mutate()}>{t("export.download")}</Button>
+          : <Button variant="primary" loading={start.isPending || running} onClick={() => start.mutate()}>{t("export.store_start")}</Button>}
+      </div>
+    </Card>
   );
 }
 

@@ -63,11 +63,17 @@ func (t TenantTx) PgxTx() pgx.Tx { return t.tx }
 // with PgBouncer transaction pooling and never leaks to the next user of the
 // connection. fn's error rolls the transaction back.
 func (d *TenantDB) WithStore(ctx context.Context, storeID uuid.UUID, fn func(TenantTx) error) error {
+	return d.WithStoreTx(ctx, storeID, pgx.TxOptions{}, fn)
+}
+
+// WithStoreTx is WithStore with transaction options, e.g. a read-only
+// repeatable-read snapshot for a consistent export.
+func (d *TenantDB) WithStoreTx(ctx context.Context, storeID uuid.UUID, opts pgx.TxOptions, fn func(TenantTx) error) error {
 	if storeID == uuid.Nil {
 		return ErrNoStore
 	}
 	trace.SpanFromContext(ctx).SetAttributes(attribute.String("store_id", storeID.String()))
-	return pgx.BeginFunc(ctx, d.pool, func(tx pgx.Tx) error {
+	return pgx.BeginTxFunc(ctx, d.pool, opts, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SELECT set_config('app.store_id', $1, true)", storeID.String()); err != nil {
 			return fmt.Errorf("db: set store context: %w", err)
 		}

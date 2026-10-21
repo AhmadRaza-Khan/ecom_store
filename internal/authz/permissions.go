@@ -80,6 +80,7 @@ const (
 	AppsManage Permission = "apps.manage"
 
 	StoreDelete   Permission = "store.delete"
+	StoreExport   Permission = "store.export"
 	StoreTransfer Permission = "store.transfer"
 )
 
@@ -105,7 +106,7 @@ var Catalog = []Group{
 	{"staff", []Permission{StaffView, StaffManage}},
 	{"billing", []Permission{BillingView, BillingManage}},
 	{"apps", []Permission{AppsManage}},
-	{"store", []Permission{StoreDelete, StoreTransfer}},
+	{"store", []Permission{StoreDelete, StoreTransfer, StoreExport}},
 }
 
 var all = func() map[Permission]bool {
@@ -132,20 +133,20 @@ func All() []Permission {
 }
 
 // OwnerOnly can never be granted to staff or collaborators.
-var OwnerOnly = map[Permission]bool{StoreDelete: true, StoreTransfer: true}
+var OwnerOnly = map[Permission]bool{StoreDelete: true, StoreTransfer: true, StoreExport: true}
 
 // OwnerDefault is held by the owner and granted to others only explicitly.
 var OwnerDefault = map[Permission]bool{BillingManage: true}
 
 // CollaboratorForbidden: agencies never get these (specs 05).
 var CollaboratorForbidden = map[Permission]bool{
-	BillingManage: true, StaffManage: true, StoreTransfer: true, StoreDelete: true,
+	BillingManage: true, StaffManage: true, StoreTransfer: true, StoreDelete: true, StoreExport: true,
 }
 
 // StepUp lists permissions whose actions need a recent (re-)authentication
 // (specs 01 §2, 03 §4).
 var StepUp = map[Permission]bool{
-	SettingsPayments: true, StaffManage: true, AppsManage: true, StoreDelete: true, StoreTransfer: true,
+	SettingsPayments: true, StaffManage: true, AppsManage: true, StoreDelete: true, StoreTransfer: true, StoreExport: true,
 }
 
 // SystemRole is a read-only role template versioned in code.
@@ -161,7 +162,7 @@ func without(ps []Permission, drop ...Permission) []Permission {
 // SystemRoles (specs 03 §5). Admin is everything except owner-only and
 // owner-default permissions.
 var SystemRoles = func() map[string]SystemRole {
-	admin := without(All(), StoreDelete, StoreTransfer, BillingManage)
+	admin := without(All(), StoreDelete, StoreTransfer, StoreExport, BillingManage)
 	roles := []SystemRole{
 		{"admin", admin},
 		{"store_manager", without(admin, StaffManage, AppsManage, SettingsPayments, BillingView, DomainsManage, ThemesEditCode)},

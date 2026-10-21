@@ -22,7 +22,7 @@ provision.sh, db-bootstrap.sh, deploy.sh) and `.github/workflows/release.yml`.
 | --- | --- | --- |
 | Droplet | Basic, **Premium AMD, 2 vCPU / 4 GB / 80 GB NVMe**, shared CPU | ~$28 |
 | Reserved IP | attached to the droplet (merchants' A records point at it) | free while attached |
-| Database | Managed PostgreSQL 17, **1 GB / 1 vCPU / 10 GB**, one node | ~$15 |
+| Database | Managed PostgreSQL 18, **1 GB / 1 vCPU / 10 GB**, one node | ~$15 |
 | Droplet backups | weekly (optional: the droplet holds no business data) | ~$6 |
 | Cloudflare | Free plan (DNS, proxy, Turnstile); R2 free up to 10 GB | $0 |
 | SMTP2GO | free tier (1,000 emails a month) | $0 |
@@ -68,7 +68,7 @@ two droplets behind a DigitalOcean load balancer.
 
 1. Droplet: Ubuntu 24.04, size above, your region, add your SSH key, enable
    monitoring. Then Networking › Reserved IPs: assign one to the droplet.
-2. Database: PostgreSQL 17, same region and VPC, size above. Settings ›
+2. Database: PostgreSQL 18, same region and VPC, size above. Settings ›
    Trusted sources: the droplet only.
 
 ## 3. DNS records (Cloudflare)

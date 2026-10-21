@@ -1,0 +1,11 @@
+{
+  "_doc": "PCI DSS 6.4.3 / 11.6.1: every script the checkout pages load, why, and the exact file approved. TestCheckoutScriptInventory fails when a script is added or changed until this file is updated in a reviewed commit (docs/security/pci.md).",
+  "scripts": [
+    {
+      "src": "/checkout-assets/checkout.js",
+      "file": "static/checkout.js",
+      "purpose": "Checkout form: contact, address, delivery and payment choice; redirects to the payment provider's hosted page.",
+      "sha256": "37a4aedbb22d031de241ca99e443756e40531893ccbb90e6d0433a42b47e1992"
+    }
+  ]
+}

@@ -112,6 +112,6 @@ jobs:
         run: |
           ssh "${{ secrets.DEPLOY_HOST }}" "mkdir -p /opt/sooquna/incoming"
           scp "admin-$VERSION.tgz" "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/incoming/"
-          scp deploy/production/docker-compose.yml deploy/production/deploy.sh "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/"
+          scp deploy/production/docker-compose.yml deploy/production/deploy.sh deploy/production/backup.sh deploy/production/restore-drill.sh "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/"
       - name: Deploy
         run: ssh "${{ secrets.DEPLOY_HOST }}" "/opt/sooquna/deploy.sh $VERSION"
