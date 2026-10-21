@@ -28,14 +28,16 @@ type DNS interface {
 	LookupCAA(ctx context.Context, host string) ([]string, error)
 }
 
-// NetDNS asks the given servers ("1.1.1.1:53"); none means the system
-// resolver (local development, where /etc/hosts points test domains here).
+// NetDNS asks the given servers ("1.1.1.1:53", or "1.1.1.1": port 53 is
+// assumed); none means the system resolver (local development, where
+// /etc/hosts points test domains here).
 type NetDNS struct {
 	Servers []string
 	r       *net.Resolver
 }
 
 func NewNetDNS(servers []string) *NetDNS {
+	servers = withDNSPort(servers)
 	d := &NetDNS{Servers: servers, r: net.DefaultResolver}
 	if len(servers) > 0 {
 		d.r = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
@@ -278,4 +280,21 @@ func Check(ctx context.Context, dns DNS, host string, exp Expect, token string, 
 		res.Status = "ok"
 	}
 	return res
+}
+
+// withDNSPort adds ":53" to servers given without a port ("1.1.1.1",
+// "2606:4700:4700::1111").
+func withDNSPort(servers []string) []string {
+	out := make([]string, 0, len(servers))
+	for _, s := range servers {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		if _, _, err := net.SplitHostPort(s); err != nil {
+			s = net.JoinHostPort(strings.Trim(s, "[]"), "53")
+		}
+		out = append(out, s)
+	}
+	return out
 }
