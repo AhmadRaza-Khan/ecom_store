@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -452,4 +453,22 @@ func TestAPIVersionDeprecation(t *testing.T) {
 	assert.Contains(t, hdr.Get("Link"), `rel="deprecation"`)
 	_, _, hdr = e.api(token, http.MethodGet, v1+"/products", nil)
 	assert.Empty(t, hdr.Get("Deprecation"))
+}
+
+func TestWrongTokensBlockTheAddress(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	_, app := e.do(stepped(e.ownerID), http.MethodPost, e.store("/apps"), map[string]any{"name": "ERP", "scopes": []string{"read_products"}})
+	token := app["tokens"].([]any)[0].(map[string]any)["value"].(string)
+
+	for i := range 20 {
+		status, out, _ := e.api(apps.PrefixAdmin+"guess"+strconv.Itoa(i), http.MethodGet, v1+"/products", nil)
+		require.Equal(t, http.StatusUnauthorized, status, "guess %d: %v", i, out)
+	}
+	status, out, hdr := e.api("not-even-a-token", http.MethodGet, v1+"/products", nil)
+	assert.Equal(t, http.StatusUnauthorized, status, "the 21st wrong token is refused and blocks the address: %v", out)
+	status, out, hdr = e.api(token, http.MethodGet, v1+"/products", nil)
+	assert.Equal(t, http.StatusTooManyRequests, status, "blocked, even with a valid token: %v", out)
+	assert.Equal(t, "too_many_invalid_tokens", out["code"])
+	assert.NotEmpty(t, hdr.Get("Retry-After"))
 }

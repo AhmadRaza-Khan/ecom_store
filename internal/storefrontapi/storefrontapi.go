@@ -142,8 +142,16 @@ func (s *Service) middleware(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, errNoToken)
 			return
 		}
+		ip := httpx.ClientIP(r, s.cfg.ClientIPSource)
+		if err := s.apps.TokenGuessingBlocked(ctx, ip); err != nil {
+			httpx.WriteError(w, r, err)
+			return
+		}
 		c, err := s.apps.LookupStorefront(ctx, token)
 		if err != nil {
+			if errs.As(err).Code == "invalid_access_token" {
+				s.apps.WrongToken(ctx, ip)
+			}
 			httpx.WriteError(w, r, err)
 			return
 		}
@@ -162,7 +170,6 @@ func (s *Service) middleware(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, errs.Unavailable("store_unavailable", "This store isn't open.", nil))
 			return
 		}
-		ip := httpx.ClientIP(r, s.cfg.ClientIPSource)
 		if s.limiter != nil {
 			key := cache.GlobalKey("rl", "storefront_api", c.TokenID.String(), ip.String())
 			if res, err := s.limiter.Allow(ctx, key, ratelimit.PerMinute(240, 60)); err == nil && !res.Allowed {

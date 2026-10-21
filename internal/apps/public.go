@@ -9,6 +9,7 @@ package apps
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"net/netip"
@@ -134,18 +135,23 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, errNoToken)
 			return
 		}
-		if !strings.HasPrefix(token, PrefixAdmin) {
-			httpx.WriteError(w, r, errBadToken)
-			return
-		}
 		ctx := r.Context()
-		t, err := s.lookupToken(ctx, token)
-		if err != nil {
+		ip := httpx.ClientIP(r, s.cfg.ClientIPSource)
+		if err := s.TokenGuessingBlocked(ctx, ip); err != nil {
 			httpx.WriteError(w, r, err)
 			return
 		}
-		if t.Kind != "admin" {
-			httpx.WriteError(w, r, errBadToken)
+		t, err := tokenRow{}, error(errBadToken)
+		if strings.HasPrefix(token, PrefixAdmin) {
+			if t, err = s.lookupToken(ctx, token); err == nil && t.Kind != "admin" {
+				err = errBadToken
+			}
+		}
+		if err != nil {
+			if errors.Is(err, errBadToken) {
+				s.WrongToken(ctx, ip)
+			}
+			httpx.WriteError(w, r, err)
 			return
 		}
 		sc, err := s.stores.ByID(ctx, t.StoreID)
@@ -166,7 +172,6 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			since := s.now().AddDate(0, 0, -60)
 			eff.OrdersSince = &since
 		}
-		ip := httpx.ClientIP(r, s.cfg.ClientIPSource)
 		ctx = tenancy.NewContext(ctx, sc)
 		ctx = authz.WithEffective(ctx, eff)
 		ctx = audit.WithActor(ctx, audit.Actor{Type: "api_client", ID: t.AppID.String(), Name: t.AppName, IP: ip, UserAgent: r.UserAgent(),
@@ -183,6 +188,49 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 type StorefrontCaller struct {
 	StoreID, AppID, TokenID uuid.UUID
 	AppName                 string
+}
+
+// Wrong tokens are counted per IP address. Guessing can't succeed (40
+// random base62 characters), but every guess costs a lookup: past
+// wrongTokensPerMinute the address gets 429 for wrongTokenBlock.
+const (
+	wrongTokensPerMinute = 20
+	wrongTokenBlock      = 10 * time.Minute
+)
+
+var errTokenGuessing = errs.RateLimited("too_many_invalid_tokens",
+	"Too many requests with invalid access tokens from this address: retry later.", wrongTokenBlock)
+
+func wrongTokenKeys(ip netip.Addr) (count, block string) {
+	return cache.GlobalKey("rl", "wrong_token", ip.String()), cache.GlobalKey("block", "wrong_token", ip.String())
+}
+
+// TokenGuessingBlocked is errTokenGuessing while ip is blocked. It fails open
+// when Valkey is unavailable.
+func (s *Service) TokenGuessingBlocked(ctx context.Context, ip netip.Addr) error {
+	if s.rc == nil || !ip.IsValid() {
+		return nil
+	}
+	_, block := wrongTokenKeys(ip)
+	if n, err := s.rc.Exists(ctx, block).Result(); err == nil && n > 0 {
+		return errTokenGuessing
+	}
+	return nil
+}
+
+// WrongToken counts an invalid or revoked token sent from ip.
+func (s *Service) WrongToken(ctx context.Context, ip netip.Addr) {
+	if s.rc == nil || s.limiter == nil || !ip.IsValid() {
+		return
+	}
+	count, block := wrongTokenKeys(ip)
+	res, err := s.limiter.Allow(ctx, count, ratelimit.PerMinute(wrongTokensPerMinute, wrongTokensPerMinute))
+	if err != nil || res.Allowed {
+		return
+	}
+	if err := s.rc.Set(ctx, block, 1, wrongTokenBlock).Err(); err == nil {
+		s.log.WarnContext(ctx, "api: blocking an address sending invalid tokens", slog.String("ip", ip.String()))
+	}
 }
 
 // LookupStorefront resolves a Storefront API token.
