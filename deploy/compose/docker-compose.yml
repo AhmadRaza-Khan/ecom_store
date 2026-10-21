@@ -6,14 +6,16 @@ name: sooquna
 
 services:
   postgres:
-    image: postgis/postgis:17-3.5
+    # Same major version as production (DigitalOcean managed Postgres 18).
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: postgres
     ports: ["55432:5432"]
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Postgres 18 images keep data in a versioned folder under this path.
+      - pgdata18:/var/lib/postgresql
       - ../../db/bootstrap/roles.sql:/docker-entrypoint-initdb.d/00_roles.sql:ro
       - ./postgres/01_database.sql:/docker-entrypoint-initdb.d/01_database.sql:ro
     healthcheck:
@@ -99,7 +101,9 @@ services:
     ports: ["3300:3000", "4317:4317", "4318:4318"]
 
 volumes:
-  pgdata:
+  # pgdata (Postgres 17, before 2026-10-21) is left alone: delete it with
+  # `docker volume rm sooquna_pgdata` once 18 has been fine for a while.
+  pgdata18:
   valkeydata:
   meilidata:
   s3data:

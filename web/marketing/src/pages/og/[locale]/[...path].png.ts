@@ -6,7 +6,7 @@ import { Resvg } from "@resvg/resvg-js";
 import { locales, t, type Locale } from "../../../lib/i18n";
 import { routes } from "../../../lib/routes";
 import { colors } from "../../../styles/tokens";
-import { accents } from "../../../i18n/accents";
+import { SITE_URL } from "../../../lib/env";
 
 // Share images (Open Graph, 1200×630), one per page and language, drawn at
 // build time from the page title.
@@ -45,8 +45,7 @@ export const GET: APIRoute = async ({ props }) => {
       h("div", { display: "flex", fontSize: title.length > 48 ? 62 : 74, fontWeight: 800, lineHeight: ar ? 1.3 : 1.05, letterSpacing: ar ? 0 : "-0.05em",
         fontFamily: ar ? "Plex Arabic" : "Manrope", maxWidth: 1000, textAlign: ar ? "right" : "left" }, title),
       h("div", { display: "flex", alignItems: "center", gap: 14, fontSize: 26, color: colors.onDarkMuted, fontFamily: "DM Sans" }, [
-        ...(ar ? [] : [h("span", {}, d.common.origin), h("span", {}, "·")]),
-        h("span", { fontFamily: "Plex Arabic", color: colors.brandOnDark }, accents.origin),
+        h("span", { color: colors.brandOnDark }, new URL(SITE_URL).host),
       ]),
     ]),
   ]);

@@ -21,7 +21,7 @@ const breadcrumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList
 ] };
 ---
 <Layout locale={locale} path={`/features/${slug}`} title={p.short} description={p.text} schema={[breadcrumbs]}>
-  <PageHero locale={locale} eyebrow={p.short} title={p.title} em={p.titleEm} text={p.text} picture={f.picture} caption={d.common.origin} accent={slug === "arabic" ? "arabicPage" : undefined} />
+  <PageHero locale={locale} eyebrow={p.short} title={p.title} em={p.titleEm} text={p.text} picture={f.picture} accent={slug === "arabic" ? "arabicPage" : undefined} />
 
   <section class="section">
     <div class="wrap content-split">
@@ -38,7 +38,7 @@ const breadcrumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList
     <div class="wrap">
       <div class="showcase-card">
         <div class="showcase-intro">
-          <div><span class="eyebrow">{d.common.origin}</span><h3>{p.mockTitle}</h3></div>
+          <h3>{p.mockTitle}</h3>
           <p>{p.mockText}</p>
         </div>
         <div class="showcase-inner"><FeatureMock locale={locale} mock={f.mock} /></div>

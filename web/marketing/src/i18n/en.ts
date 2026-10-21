@@ -24,7 +24,6 @@ const en = {
     included: "Included",
     notIncluded: "Not included",
     home: "Home",
-    origin: "Built in Qatar",
     countries: { QA: "Qatar", SA: "Saudi Arabia", AE: "UAE", KW: "Kuwait", BH: "Bahrain", OM: "Oman", JO: "Jordan", EG: "Egypt" },
   },
   nav: {
@@ -39,7 +38,7 @@ const en = {
     switchLangLabel: "Read this site in Arabic",
     groups: { sell: "Sell", run: "Run", grow: "Grow", audiences: "Merchants", partners: "Partners" },
     productCard: {
-      eyebrow: "Built in Qatar",
+      eyebrow: "Local services",
       title: "Local payments and couriers, already connected.",
       text: "SkipCash, Sadad, cash on delivery, Aramex, DHL and NBOX work out of the box.",
       link: "All features",
@@ -83,7 +82,6 @@ const en = {
   },
   home: {
     hero: {
-      badge: "Built in Qatar",
       title: "Your store,",
       titleEm: "ready for the Gulf.",
       text: "Launch an online store in Arabic and English, take payments through SkipCash, Sadad or cash on delivery, ship with Aramex, DHL and NBOX, and run it all from one place.",
@@ -142,7 +140,7 @@ const en = {
       ],
     },
     local: {
-      eyebrow: "Made in Qatar, for the Gulf",
+      eyebrow: "Payments and delivery",
       title: "Local services,",
       titleEm: "already connected.",
       text: "You sign up with each provider directly and add your keys in Sooquna. Payments settle into your own account, couriers bill you at your own rates, and nobody in between takes a cut.",
@@ -624,7 +622,7 @@ const en = {
     businesses: { new_seller: "Selling on Instagram or WhatsApp", retail_brand: "Retail shop or brand", fashion: "Fashion or abayas", beauty_fragrance: "Beauty or fragrance", food: "Food or home kitchen", agency: "Agency or freelancer", other: "Other" },
     asideTitle: "Other ways to reach us",
     helpLink: "Browse answers in Help",
-    origin: "Built in Qatar · Doha",
+    origin: "Doha, Qatar",
   },
   about: {
     eyebrow: "About",

@@ -107,7 +107,6 @@ p { text-wrap: pretty; }
 /* ---------- hero ---------- */
 .hero { overflow: hidden; padding: 74px 0 88px; position: relative; }
 .hero-grid { display: grid; grid-template-columns: 0.93fr 1.07fr; align-items: center; gap: 54px; }
-.hero-badges { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .hero h1 { font-family: var(--font-display); margin: 14px 0 24px; font-size: clamp(46px, 6.3vw, 84px); line-height: 0.99; letter-spacing: -0.055em; font-weight: 600; color: var(--brand-deep); }
 .hero-copy { max-width: 490px; color: var(--ink-muted); line-height: 1.8; font-size: 17px; margin: 0; }
 .hero-ctas { display: flex; gap: 12px; align-items: center; margin: 30px 0 22px; flex-wrap: wrap; }

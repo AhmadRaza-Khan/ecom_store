@@ -29,8 +29,8 @@ import (
 	"github.com/sooquna/sooquna/themes"
 )
 
-// Image matches deploy/compose (Postgres 17 + PostGIS).
-const Image = "postgis/postgis:17-3.5"
+// Image matches production (managed Postgres 18) and deploy/compose.
+const Image = "postgres:18-alpine"
 
 const templateDB = "sooquna_template"
 

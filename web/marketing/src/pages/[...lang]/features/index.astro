@@ -13,7 +13,7 @@ const o = d.features.overview;
 const groups = (["sell", "run", "grow"] as const).map((g) => ({ g, slugs: featureSlugs.filter((s) => features[s].group === g) }));
 ---
 <Layout locale={locale} path="/features" title={d.footer.features} description={o.text}>
-  <PageHero locale={locale} eyebrow={o.eyebrow} title={o.title} em={o.titleEm} text={o.text} caption={d.common.origin} />
+  <PageHero locale={locale} eyebrow={o.eyebrow} title={o.title} em={o.titleEm} text={o.text} />
   <section class="section">
     <div class="wrap">
       {groups.map(({ g, slugs }) => (
