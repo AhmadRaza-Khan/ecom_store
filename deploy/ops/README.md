@@ -45,6 +45,25 @@ with the options in `sshd/authorized_keys.example`, connect, and register your s
 More operators and devices are added from the console (Operators); `opsctl approve-device` exists for
 when no other superadmin is reachable.
 
+## Interim: no security key yet
+
+Spec 31 requires a USB security key (FIDO2) and an encrypted disk. Until the
+keys are bought, both can be relaxed, explicitly:
+
+| What | Setting | Effect |
+|---|---|---|
+| Sign in with a software key | `OPS_ALLOW_SOFTWARE_KEYS=true` in `/etc/sooquna/ops-api.env` | the app offers "use a software key on this computer" when registering; the key lives in the OS keychain |
+| SSH tunnel with an ordinary key | an `ssh-ed25519` line in `/home/opsjump/.ssh/authorized_keys` (same options as the example) | the app's "SSH key" setting points at `~/.ssh/id_ed25519` |
+| Laptop disk not encrypted | launch the app with `OPS_ALLOW_UNENCRYPTED_DISK=1` | runs with a red warning bar instead of refusing |
+
+**Switching to security keys** (when they arrive):
+1. `opsctl setup-code --email you@sooquna.com` and register the USB key in the app (both keys, one as spare).
+2. `ssh-keygen -t ecdsa-sk -O resident -O verify-required`, replace the ed25519 line in opsjump's
+   `authorized_keys` with the `sk-` key, and point the app's SSH key setting at it.
+3. Remove `OPS_ALLOW_SOFTWARE_KEYS` and restart ops-api: software credentials stop working at once.
+   Then `opsctl revoke-all-sessions` so no software-key session outlives the change.
+4. Encrypt the laptop's disk and stop using `OPS_ALLOW_UNENCRYPTED_DISK`.
+
 ## Emergency
 
 ```sh

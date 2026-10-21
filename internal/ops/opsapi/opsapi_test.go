@@ -164,6 +164,16 @@ func (e *env) clientWith(certPEM string, key *ecdsa.PrivateKey) *http.Client {
 // security key with the setup code, and signs in.
 func (e *env) operator(email, role string) *device {
 	e.t.Helper()
+	d, code := e.enroll(email, role)
+	require.Equal(e.t, http.StatusNoContent, d.register(code, false))
+	d.login()
+	return d
+}
+
+// enroll creates an operator with an approved device; it returns the device
+// and the setup code for registering a key.
+func (e *env) enroll(email, role string) (*device, string) {
+	e.t.Helper()
 	ctx := context.Background()
 	key, csr := newCSR(e.t)
 	var userID, devID uuid.UUID
@@ -182,18 +192,47 @@ func (e *env) operator(email, role string) *device {
 	d := &device{e: e, client: e.clientWith(cert, key), userID: userID, id: devID,
 		auth: virtualwebauthn.NewAuthenticator(), cred: virtualwebauthn.NewCredential(virtualwebauthn.KeyTypeEC2)}
 	d.auth.AddCredential(d.cred)
-	// Register the security key with the setup code.
+	return d, code
+}
+
+// register registers the device's key with the setup code (software: the
+// desktop app's software key) and returns the status.
+func (d *device) register(code string, software bool) int {
 	status, begin := d.call(http.MethodPost, "/v1/auth/register/begin", map[string]any{"code": code}, nil)
-	require.Equal(e.t, http.StatusOK, status, "%v", begin)
+	require.Equal(d.e.t, http.StatusOK, status, "%v", begin)
 	raw, _ := json.Marshal(begin["options"])
 	attOpts, err := virtualwebauthn.ParseAttestationOptions(string(raw))
-	require.NoError(e.t, err)
+	require.NoError(d.e.t, err)
 	att := virtualwebauthn.CreateAttestationResponse(rp, d.auth, d.cred, *attOpts)
-	status, out := d.call(http.MethodPost, "/v1/auth/register/finish", map[string]any{"ceremony": begin["ceremony"], "code": code,
-		"name": "YubiKey", "attestation": json.RawMessage(att)}, nil)
-	require.Equal(e.t, http.StatusNoContent, status, "%v", out)
+	status, _ = d.call(http.MethodPost, "/v1/auth/register/finish", map[string]any{"ceremony": begin["ceremony"], "code": code,
+		"name": "", "software": software, "attestation": json.RawMessage(att)}, nil)
+	return status
+}
+
+// Software keys (interim, OPS_ALLOW_SOFTWARE_KEYS): refused unless allowed,
+// and unusable again as soon as they're turned off.
+func TestSoftwareKeys(t *testing.T) {
+	e := newEnv(t)
+	d, code := e.enroll("ahmad@sooquna.com", "superadmin")
+	assert.Equal(t, http.StatusForbidden, d.register(code, true), "off by default")
+
+	e.s.cfg.AllowSoftwareKeys = true
+	require.Equal(t, http.StatusNoContent, d.register(code, true))
+	var kind string
+	require.NoError(t, e.plat.QueryRow(context.Background(), `SELECT kind FROM ops_webauthn_credentials WHERE ops_user_id = $1`, d.userID).Scan(&kind))
+	assert.Equal(t, "software", kind)
 	d.login()
-	return d
+	status, _ := d.call(http.MethodGet, "/v1/me", nil, nil)
+	require.Equal(t, http.StatusOK, status)
+
+	// Hardware keys required again: the software key no longer signs in, and
+	// the device asks for a key to be registered.
+	e.s.cfg.AllowSoftwareKeys = false
+	status, out := d.call(http.MethodPost, "/v1/auth/login/begin", nil, nil)
+	assert.Equal(t, http.StatusForbidden, status, "%v", out)
+	status, dev := d.call(http.MethodGet, "/v1/device", nil, nil)
+	require.Equal(t, http.StatusOK, status, "%v", dev)
+	assert.Equal(t, false, dev["has_security_key"])
 }
 
 func (d *device) assertion(options any) json.RawMessage {

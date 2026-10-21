@@ -20,12 +20,16 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       (`web/marketing/src/content/site.ts`), and a lawyer's review of the legal pages.
 - [ ] Optional: Google Safe Browsing API key (`GOOGLE_SAFE_BROWSING_KEY`).
 - [ ] Reserved IP on the droplet before merchants connect their own domains (then update DNS).
+- [ ] Hardware security keys (FIDO2, e.g. YubiKey; two, one spare) for the ops console, then switch off the
+      interim software keys (`deploy/ops/README.md` > "Switching to security keys").
+- [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 
 ## Developer
 
 - [ ] Tests on Postgres 18, as in production (`internal/testutil/pgtest`, CI `migrations` job).
 - [ ] First monthly restore drill after backups are on (`/opt/sooquna/restore-drill.sh`), result in the runbook.
 - [ ] SSH over a private network (Tailscale), then close port 22 to the internet.
+- [ ] Ops console (super admin) on production: build/install ops-api, ops-decoy, opsctl; `deploy/ops/setup.sh`; enroll the first operator (`deploy/ops/README.md`).
 - [ ] Spec 37: load tests and the release checklist.
 
 ## Done

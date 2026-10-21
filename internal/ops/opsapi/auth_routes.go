@@ -34,8 +34,8 @@ func (s *Service) httpDevice(w http.ResponseWriter, r *http.Request) {
 	dev, _ := deviceFrom(r.Context())
 	var hasKey bool
 	var status, name string
-	if err := s.d.Platform.QueryRow(r.Context(), `SELECT u.status, u.name, EXISTS (SELECT 1 FROM ops_webauthn_credentials c WHERE c.ops_user_id = u.id)
-		FROM ops_users u WHERE u.id = $1`, dev.UserID).Scan(&status, &name, &hasKey); err != nil {
+	if err := s.d.Platform.QueryRow(r.Context(), `SELECT u.status, u.name, EXISTS (SELECT 1 FROM ops_webauthn_credentials c WHERE c.ops_user_id = u.id
+		AND (c.kind = $2 OR $3)) FROM ops_users u WHERE u.id = $1`, dev.UserID, keyHardware, s.cfg.AllowSoftwareKeys).Scan(&status, &name, &hasKey); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
@@ -44,7 +44,7 @@ func (s *Service) httpDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"device_id": dev.ID, "device_name": dev.Name, "operator": name, "email": dev.UserEmail,
-		"operator_status": status, "has_security_key": hasKey, "cert_expires_at": dev.NotAfter})
+		"operator_status": status, "has_security_key": hasKey, "cert_expires_at": dev.NotAfter, "software_keys_allowed": s.cfg.AllowSoftwareKeys})
 }
 
 func (s *Service) httpLoginBegin(w http.ResponseWriter, r *http.Request) {
@@ -107,18 +107,19 @@ func (s *Service) httpRegisterFinish(w http.ResponseWriter, r *http.Request) {
 		Ceremony    string          `json:"ceremony"`
 		Code        string          `json:"code"`
 		Name        string          `json:"name"`
+		Software    bool            `json:"software"`
 		Attestation json.RawMessage `json:"attestation"`
 	}
 	if err := httpx.DecodeJSON(w, r, &in, 64<<10); err != nil {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	if err := s.FinishRegister(r.Context(), dev, in.Ceremony, in.Code, in.Name, in.Attestation); err != nil {
+	if err := s.FinishRegister(r.Context(), dev, in.Ceremony, in.Code, in.Name, in.Software, in.Attestation); err != nil {
 		_ = s.deviceAudit(r, "auth.key_register", "denied", map[string]any{"error": err.Error()})
 		httpx.WriteError(w, r, err)
 		return
 	}
-	if err := s.deviceAudit(r, "auth.key_register", "succeeded", map[string]any{"name": in.Name}); err != nil {
+	if err := s.deviceAudit(r, "auth.key_register", "succeeded", map[string]any{"name": in.Name, "software": in.Software}); err != nil {
 		httpx.WriteError(w, r, errs.Internal(err))
 		return
 	}

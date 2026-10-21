@@ -30,14 +30,25 @@ var (
 	errReauth        = errs.Forbidden("ops_reauth_required", "Touch your security key to confirm this action.")
 	errSetupCode     = errs.Unauthenticated("ops_setup_invalid", "This setup code is invalid or expired.")
 	errOperatorState = errs.Forbidden("ops_operator_disabled", "This operator account is disabled.")
+	errSoftwareKeys  = errs.Forbidden("ops_software_keys_disabled", "Software keys are turned off: register a USB security key.")
 )
 
-func protocolSelection() protocol.AuthenticatorSelection {
-	return protocol.AuthenticatorSelection{
+// Credential kinds (ops_webauthn_credentials.kind).
+const (
+	keyHardware = "security_key"
+	keySoftware = "software"
+)
+
+func protocolSelection(allowSoftware bool) protocol.AuthenticatorSelection {
+	sel := protocol.AuthenticatorSelection{
 		AuthenticatorAttachment: protocol.CrossPlatform, // hardware keys
 		UserVerification:        protocol.VerificationRequired,
 		ResidentKey:             protocol.ResidentKeyRequirementDiscouraged,
 	}
+	if allowSoftware {
+		sel.AuthenticatorAttachment = ""
+	}
+	return sel
 }
 
 // opsUser adapts an operator to go-webauthn.
@@ -61,7 +72,9 @@ func (s *Service) loadOpsUser(ctx context.Context, id uuid.UUID) (opsUser, strin
 	if err != nil {
 		return u, "", "", err
 	}
-	rows, err := s.d.Platform.Query(ctx, `SELECT credential FROM ops_webauthn_credentials WHERE ops_user_id = $1`, id)
+	// Software credentials only count while they're allowed.
+	rows, err := s.d.Platform.Query(ctx, `SELECT credential FROM ops_webauthn_credentials WHERE ops_user_id = $1 AND (kind = $2 OR $3)`,
+		id, keyHardware, s.cfg.AllowSoftwareKeys)
 	if err != nil {
 		return u, "", "", err
 	}
@@ -232,7 +245,7 @@ func (s *Service) BeginRegister(ctx context.Context, dev Device, code string) (*
 	if err != nil {
 		return nil, "", err
 	}
-	opts, sess, err := s.wa.BeginRegistration(u, webauthn.WithAuthenticatorSelection(protocolSelection()),
+	opts, sess, err := s.wa.BeginRegistration(u, webauthn.WithAuthenticatorSelection(protocolSelection(s.cfg.AllowSoftwareKeys)),
 		webauthn.WithExclusions(webauthn.Credentials(u.creds).CredentialDescriptors()))
 	if err != nil {
 		return nil, "", err
@@ -253,7 +266,17 @@ func (s *Service) checkSetupCode(ctx context.Context, userID uuid.UUID, code str
 }
 
 // FinishRegister stores the key, consumes the setup code and activates the operator.
-func (s *Service) FinishRegister(ctx context.Context, dev Device, ceremonyID, code, name string, attestation json.RawMessage) error {
+// software says the key is the desktop app's software key. The app declares
+// it (attestation is "none" for both kinds); registering at all needs an
+// enrolled device and a setup code.
+func (s *Service) FinishRegister(ctx context.Context, dev Device, ceremonyID, code, name string, software bool, attestation json.RawMessage) error {
+	if software && !s.cfg.AllowSoftwareKeys {
+		return errSoftwareKeys
+	}
+	kind := keyHardware
+	if software {
+		kind = keySoftware
+	}
 	c, err := s.takeCeremony(ctx, ceremonyID, "register", dev)
 	if err != nil {
 		return err
@@ -275,11 +298,11 @@ func (s *Service) FinishRegister(ctx context.Context, dev Device, ceremonyID, co
 	}
 	raw, _ := json.Marshal(cred)
 	if strings.TrimSpace(name) == "" {
-		name = "Security key"
+		name = map[string]string{keyHardware: "Security key", keySoftware: "Software key"}[kind]
 	}
 	return pgx.BeginFunc(ctx, s.d.Platform, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO ops_webauthn_credentials (id, ops_user_id, name, credential) VALUES ($1, $2, $3, $4)`,
-			base64.RawURLEncoding.EncodeToString(cred.ID), u.id, name, raw); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO ops_webauthn_credentials (id, ops_user_id, name, credential, kind) VALUES ($1, $2, $3, $4, $5)`,
+			base64.RawURLEncoding.EncodeToString(cred.ID), u.id, name, raw, kind); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `UPDATE ops_users SET setup_code_hash = NULL, setup_expires_at = NULL, status = 'active', version = version + 1

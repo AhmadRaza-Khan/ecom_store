@@ -49,6 +49,10 @@ type Config struct {
 	ImpersonationTTL time.Duration `env:"OPS_IMPERSONATION_TTL" envDefault:"30m"`
 	// StoreRetention: closed stores are purged after this (spec 02).
 	StoreRetention time.Duration `env:"OPS_STORE_RETENTION" envDefault:"2160h"`
+	// AllowSoftwareKeys lets operators sign in with a software key kept in the
+	// desktop app's keychain instead of a USB security key. Interim only (spec
+	// 31 makes hardware keys mandatory): unset it and software keys stop working.
+	AllowSoftwareKeys bool `env:"OPS_ALLOW_SOFTWARE_KEYS" envDefault:"false"`
 }
 
 // CheckLoopback refuses any listen address that isn't loopback.
@@ -101,8 +105,8 @@ func New(cfg Config, d Deps) (*Service, error) {
 	}
 	wa, err := webauthn.New(&webauthn.Config{
 		RPID: cfg.RPID, RPDisplayName: "Sooquna ops", RPOrigins: []string{cfg.RPOrigin},
-		// Hardware keys, user verification (PIN) required.
-		AuthenticatorSelection: protocolSelection(),
+		// Hardware keys (or, interim, software keys), user verification required.
+		AuthenticatorSelection: protocolSelection(cfg.AllowSoftwareKeys),
 	})
 	if err != nil {
 		return nil, err
