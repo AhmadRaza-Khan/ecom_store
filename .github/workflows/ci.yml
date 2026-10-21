@@ -69,6 +69,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libvips-dev ffmpeg
       - uses: actions/setup-go@v6
         with: { go-version-file: go.mod }
+      # The module proxy sometimes drops a download mid-stream: fetch everything
+      # first, with retries, so a network hiccup doesn't fail every package.
+      - run: for i in 1 2 3; do go mod download && exit 0; sleep 15; done; exit 1
       # Integration tests start Postgres via testcontainers (Docker is available on the runner).
       - run: go test -race -coverprofile=coverage.out ./...
       - uses: actions/upload-artifact@v4
