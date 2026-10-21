@@ -32,8 +32,9 @@ MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
 CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6
-# It can't read the platform's configuration at all.
-InaccessiblePaths=/etc/sooquna/api.env /etc/sooquna/ops-api.env /var/lib/sooquna-ops /etc/sooquna/secrets
+# It can't read the platform's configuration at all (systemd reads decoy.env
+# above before the sandbox exists). "-": paths that don't exist are skipped.
+InaccessiblePaths=-/etc/sooquna -/var/lib/sooquna-ops -/etc/caddy/caddy.env
 
 [Install]
 WantedBy=multi-user.target

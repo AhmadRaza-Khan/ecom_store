@@ -87,6 +87,8 @@ services:
     restart: unless-stopped
     command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "200mb", "--maxmemory-policy", "volatile-lru", "--save", ""]
     volumes: ["valkey:/data"]
+    # Loopback only, for the ops console's ops-api (a host service, deploy/ops).
+    ports: ["127.0.0.1:6379:6379"]
     mem_limit: 256m
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 
@@ -102,6 +104,7 @@ services:
       MEILI_MAX_INDEXING_MEMORY: 192Mb
       MEILI_MAX_INDEXING_THREADS: "1"
     volumes: ["meili:/meili_data"]
+    ports: ["127.0.0.1:7700:7700"]   # loopback only, for ops-api
     mem_limit: 512m
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 

@@ -77,6 +77,14 @@
 	redir /.well-known/security.txt https://{$PLATFORM_DOMAIN}/.well-known/security.txt
 }
 
+# The ops console's tripwire (spec 31): paths that hunt for an admin panel get
+# the decoy login, which records and bans. Installed by deploy/ops/setup.sh;
+# a glob, so this is a no-op where it isn't. Platform hosts only: store paths
+# belong to merchants.
+(ops_decoy) {
+	import /etc/caddy/ops-decoy*.caddy
+}
+
 (logs) {
 	log {
 		output file /var/log/caddy/{args[0]}.log {
@@ -93,6 +101,7 @@ admin.{$PLATFORM_DOMAIN} {
 	import platform_tls
 	import logs admin
 	import security_headers
+	import ops_decoy
 	encode zstd gzip
 	# The SPA is static and has no inline scripts. Styles allow inline: the code
 	# editor and map inject <style> elements. Frames: the theme preview, on the
@@ -127,6 +136,7 @@ api.{$PLATFORM_DOMAIN}, accounts.{$PLATFORM_DOMAIN} {
 	import logs api
 	import internal_only
 	import security_headers
+	import ops_decoy
 	# JSON needs no CSP of its own; accounts' HTML pages send theirs.
 	header ?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 	encode zstd gzip
@@ -145,6 +155,7 @@ www.{$PLATFORM_DOMAIN}, www.{$QA_DOMAIN} {
 # ---------- the website: sooquna.com and sooquna.qa ----------
 
 (website) {
+	import ops_decoy
 	root * /srv/sooquna/{args[0]}/current/public
 	encode zstd gzip
 	# CSP with the build's inline-script hashes, HSTS, nosniff… (web/marketing scripts/csp.mjs).
@@ -251,6 +262,5 @@ http:// {
 	redir https://{host}{uri} permanent
 }
 
-# The ops console's decoy routes (spec 31): deploy/ops/caddy/ops-decoy.caddy,
-# installed by deploy/ops/setup.sh when the ops console is set up.
+# Extra sites, if any (empty by default).
 import /etc/caddy/sites/*.caddy

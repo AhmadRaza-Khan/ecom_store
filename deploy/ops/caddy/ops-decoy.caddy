@@ -1,4 +1,4 @@
-# Import inside each public site block (marketing, admin, storefront hosts):
+# Imported on the platform hosts by the production Caddyfile (snippet ops_decoy):
 #   import /etc/caddy/ops-decoy.caddy
 # Anything hunting an ops console gets the decoy. The real ops-api is not
 # behind Caddy at all (loopback + SSH only).
@@ -8,7 +8,11 @@
     path /admin/ops /admin/ops/* /ops-login /opsadmin /opsadmin/*
 }
 handle @opsHunting {
-    reverse_proxy 127.0.0.1:7480
+    reverse_proxy 127.0.0.1:7480 {
+        # The visitor, not the proxy in front of Caddy: behind Cloudflare the
+        # peer is a Cloudflare server, and banning it would block everyone.
+        header_up X-Forwarded-For {client_ip}
+    }
 }
 
 # A whole host for it: DNS ops.sooquna.com -> the droplet, all paths decoy.
