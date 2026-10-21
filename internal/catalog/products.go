@@ -53,7 +53,7 @@ type VariantInput struct {
 	ImageMediaID     *uuid.UUID `json:"image_media_id"`
 	HSCode           string     `json:"hs_code"`
 	CountryOfOrigin  *string    `json:"country_of_origin"`
-	// New variants only (Shopify's inventoryItem.tracked and
+	// New variants only (Sooquna's inventoryItem.tracked and
 	// inventoryQuantities on productCreate); existing variants change stock
 	// through the inventory API.
 	InventoryTracked    *bool               `json:"inventory_tracked,omitempty"`
@@ -558,7 +558,7 @@ func publishedAt(cur *time.Time, want *bool, status catalogdb.ProductStatus) *ti
 	if want != nil {
 		pub = *want
 	} else if cur == nil {
-		pub = true // new active product: published by default (Shopify behaviour)
+		pub = true // new active product: published by default (Sooquna behaviour)
 	}
 	if !pub {
 		return nil

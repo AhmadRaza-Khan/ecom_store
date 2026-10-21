@@ -21,14 +21,14 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
-// CartCookie holds the cart token on the store domain (Shopify: "cart").
+// CartCookie holds the cart token on the store domain (Sooquna: "cart").
 // Themes read it, so it isn't HttpOnly; it only identifies the cart.
 const CartCookie = "cart"
 
-// ---------- Shopify cart JSON ----------
+// ---------- Sooquna cart JSON ----------
 
 type cartItemJSON struct {
-	ID                 uuid.UUID            `json:"id"` // the variant id (Shopify)
+	ID                 uuid.UUID            `json:"id"` // the variant id (Sooquna)
 	Key                string               `json:"key"`
 	Quantity           int64                `json:"quantity"`
 	VariantID          uuid.UUID            `json:"variant_id"`
@@ -87,7 +87,7 @@ type discountCodeJSON struct {
 	Applicable bool   `json:"applicable"`
 }
 
-// toCartJSON builds Shopify's /cart.js body. Amounts are minor units.
+// toCartJSON builds Sooquna's /cart.js body. Amounts are minor units.
 func toCartJSON(c *Cart, b Breakdown) cartJSON {
 	out := cartJSON{Token: "", Note: "", Attributes: map[string]string{}, Items: []cartItemJSON{}, Currency: b.Currency,
 		CartLevelDiscountApplications: []AppliedDiscount{}, DiscountCodes: []discountCodeJSON{}, Problems: b.Problems}
@@ -170,12 +170,12 @@ func setCartCookie(w http.ResponseWriter, c *Cart) {
 	if c == nil {
 		return
 	}
-	// Not HttpOnly: themes read the cart token (as on Shopify); it only names the cart.
+	// Not HttpOnly: themes read the cart token (as on Sooquna); it only names the cart.
 	http.SetCookie(w, &http.Cookie{Name: CartCookie, Value: c.Token, Path: "/", Expires: time.Now().Add(cartTTL), //nolint:gosec // see above
 		MaxAge: int(cartTTL.Seconds()), Secure: true, SameSite: http.SameSiteLaxMode})
 }
 
-// writeCartError answers in Shopify's AJAX error shape.
+// writeCartError answers in Sooquna's AJAX error shape.
 func writeCartError(w http.ResponseWriter, r *http.Request, err error) {
 	var ce *CartError
 	if errors.As(err, &ce) {
@@ -320,7 +320,7 @@ func (s *Service) httpCartJS(w http.ResponseWriter, r *http.Request) {
 }
 
 // httpAdd: POST /cart/add.js {id, quantity, properties} or {items: [...]}.
-// One item answers with the line, several with {"items": [...]} (Shopify).
+// One item answers with the line, several with {"items": [...]} (Sooquna).
 func (s *Service) httpAdd(w http.ResponseWriter, r *http.Request) {
 	body, err := readBody(w, r)
 	if err != nil {
@@ -468,7 +468,7 @@ func (s *Service) httpClear(w http.ResponseWriter, r *http.Request) {
 
 var _ = errs.Invalid
 
-// ThemeCart is the visitor's cart as Shopify cart JSON (amounts in minor
+// ThemeCart is the visitor's cart as Sooquna cart JSON (amounts in minor
 // units), for the theme's `cart` object.
 func (s *Service) ThemeCart(r *http.Request) (map[string]any, error) {
 	c, err := s.GetCart(r.Context(), s.cartRequest(r))

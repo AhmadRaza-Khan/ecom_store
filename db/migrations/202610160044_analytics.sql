@@ -5,7 +5,7 @@
 -- +goose Up
 CREATE TABLE analytics_settings (
   store_id        uuid PRIMARY KEY REFERENCES stores (id),
-  -- Cookie banner: never | regions (EU, UK, Switzerland, as Shopify) | always.
+  -- Cookie banner: never | regions (EU, UK, Switzerland, as Sooquna) | always.
   consent_banner  text NOT NULL DEFAULT 'regions' CHECK (consent_banner IN ('never', 'regions', 'always')),
   retention_days  integer NOT NULL DEFAULT 395 CHECK (retention_days BETWEEN 30 AND 760),
   updated_at      timestamptz NOT NULL DEFAULT now(),

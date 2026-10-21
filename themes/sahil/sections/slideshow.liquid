@@ -2,7 +2,7 @@
 <slide-show class="slideshow scheme-{{ section.settings.color_scheme }}" data-autoplay="{{ section.settings.autoplay }}" data-speed="{{ section.settings.speed }}" aria-roledescription="carousel" aria-label="{{ label }}">
   <div class="slideshow__track" data-track>
     {%- for block in section.blocks -%}
-      <div class="slideshow__slide banner banner--{{ section.settings.height }}" role="group" aria-roledescription="slide" aria-label="{{ forloop.index }} / {{ forloop.length }}" {{ block.shopify_attributes }}>
+      <div class="slideshow__slide banner banner--{{ section.settings.height }}" role="group" aria-roledescription="slide" aria-label="{{ forloop.index }} / {{ forloop.length }}" {{ block.sooquna_attributes }}>
         <div class="banner__media">
           {%- if block.settings.image -%}
             {%- assign loading = 'lazy' -%}{%- if forloop.first -%}{%- assign loading = 'eager' -%}{%- endif -%}

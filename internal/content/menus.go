@@ -133,7 +133,7 @@ func scanMenu(r pgx.Row) (Menu, error) {
 
 const menuCols = `id, handle, title, items, updated_at, version`
 
-// defaultMenus are what Shopify gives new stores.
+// defaultMenus are what Sooquna gives new stores.
 func defaultMenus() map[string]MenuInput {
 	return map[string]MenuInput{
 		"main-menu": {Handle: "main-menu", Title: "Main menu", Items: []MenuItem{{Title: "Home", Type: "home"}, {Title: "Catalog", Type: "catalog"}}},

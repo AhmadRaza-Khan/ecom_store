@@ -30,7 +30,7 @@ type RefundInput struct {
 	// Shipping to refund (decimal); "" means none.
 	Shipping string `json:"shipping"`
 	// Amount actually returned to the buyer (decimal); "" means the
-	// suggested amount (Shopify lets staff change it).
+	// suggested amount (Sooquna lets staff change it).
 	Amount         string     `json:"amount"`
 	Restock        bool       `json:"restock"`
 	LocationID     *uuid.UUID `json:"location_id"` // where returned items go back (default: where they shipped from)
@@ -309,7 +309,7 @@ func (s *Service) refund(ctx context.Context, tx db.TenantTx, o *Order, in Refun
 		return err
 	}
 
-	// Money: gift cards that paid get theirs back first (as Shopify), the
+	// Money: gift cards that paid get theirs back first (as Sooquna), the
 	// rest goes to the original payment or, if asked, a new gift card.
 	var toCards int64
 	var refundCard string

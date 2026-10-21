@@ -477,7 +477,7 @@ body:has(.sticky-cart:not([hidden])) .whatsapp-float { inset-block-end: 5.5rem; 
 
 /* ---------- pages, blog, contact ---------- */
 .page-title { margin-block-end: 1.5rem; }
-.shopify-policy__container h1 { margin-block-end: 1.5rem; }
+.sooquna-policy__container h1 { margin-block-end: 1.5rem; }
 .contact-form { display: grid; gap: 1rem; }
 .contact-form__grid { display: grid; gap: 1rem; }
 @media (min-width: 750px) { .contact-form__grid { grid-template-columns: 1fr 1fr; } }

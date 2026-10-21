@@ -9,7 +9,7 @@ import (
 	"github.com/osteele/liquid/values"
 )
 
-// Obj is a Liquid object (Shopify "drop"): fixed fields plus lazily loaded
+// Obj is a Liquid object (Sooquna "drop"): fixed fields plus lazily loaded
 // ones, computed once per render. It implements values.Value so templates
 // can use snake_case properties.
 type Obj struct {
@@ -39,7 +39,7 @@ func newObj(kind, str string, fields map[string]any) *Obj {
 	if fields == nil {
 		fields = map[string]any{}
 	}
-	// Shopify's object_type on searchable resources (search results mix them).
+	// Sooquna's object_type on searchable resources (search results mix them).
 	switch kind {
 	case "product", "collection", "page", "article", "blog":
 		if _, ok := fields["object_type"]; !ok {

@@ -433,7 +433,7 @@ func (in *ProfileInput) validate(currency string, locations map[uuid.UUID]bool) 
 		eg := Group{LocationIDs: g.LocationIDs}
 		names := map[string]bool{}
 		// Within a group a country is in one zone, or its regions are split
-		// between zones without overlap (Shopify).
+		// between zones without overlap (Sooquna).
 		type cover struct {
 			zone      string
 			whole     bool
@@ -712,7 +712,7 @@ type CreateProfileInput struct {
 }
 
 // CreateProfile makes a custom profile shipping from every active location
-// (zones are added on its page, as in Shopify).
+// (zones are added on its page, as in Sooquna).
 func (s *Service) CreateProfile(ctx context.Context, in CreateProfileInput) (ProfileView, error) {
 	if err := authz.Require(ctx, authz.SettingsShipping); err != nil {
 		return ProfileView{}, err

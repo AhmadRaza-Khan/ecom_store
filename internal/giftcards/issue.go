@@ -1,6 +1,6 @@
 package giftcards
 
-// Issuing: one card per gift card unit once its order is paid (Shopify
+// Issuing: one card per gift card unit once its order is paid (Sooquna
 // fulfils those lines then), cards staff issue, and refunds as a gift card.
 // The code goes out by email at once, or on the date the buyer picked; it
 // is kept encrypted only until then.

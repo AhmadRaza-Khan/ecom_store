@@ -125,7 +125,7 @@ type Breakdown struct {
 	PricesIncludeTax bool                `json:"prices_include_tax"`
 	TaxCollected     bool                `json:"tax_collected"`
 	OriginalSubtotal int64               `json:"original_subtotal"` // before any discount
-	Subtotal         int64               `json:"subtotal"`          // after product discounts (Shopify "Subtotal")
+	Subtotal         int64               `json:"subtotal"`          // after product discounts (Sooquna "Subtotal")
 	OrderDiscount    int64               `json:"order_discount"`
 	DiscountTotal    int64               `json:"discount_total"` // product + order + shipping
 	ShippingTotal    int64               `json:"shipping_total"`

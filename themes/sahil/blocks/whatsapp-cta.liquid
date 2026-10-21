@@ -2,7 +2,7 @@
 {%- if number != blank -%}
 {%- assign product = closest.product | default: product -%}
 {%- capture text -%}{{ block.settings.message }}{% if product %} {{ product.title }} {{ shop.url }}{{ product.url }}{% endif %}{%- endcapture -%}
-<a class="button button--whatsapp" href="https://wa.me/{{ number }}?text={{ text | url_param_escape }}" target="_blank" rel="noopener" {{ block.shopify_attributes }}>
+<a class="button button--whatsapp" href="https://wa.me/{{ number }}?text={{ text | url_param_escape }}" target="_blank" rel="noopener" {{ block.sooquna_attributes }}>
   {% render 'icon', name: 'whatsapp' %} {{ block.settings.label }}
 </a>
 {%- endif -%}

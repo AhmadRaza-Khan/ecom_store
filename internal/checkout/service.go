@@ -1,5 +1,5 @@
 // Package checkout is the storefront cart and the one-page checkout
-// (specs 11), modelled on Shopify: a server-side cart behind Shopify's AJAX
+// (specs 11), modelled on Sooquna: a server-side cart behind Sooquna's AJAX
 // API (/cart.js, /cart/add.js, …), and checkout at /checkouts/{token} that
 // prices with the same pipeline, validates everything again before payment,
 // and hands off to payments (12) and orders (13).

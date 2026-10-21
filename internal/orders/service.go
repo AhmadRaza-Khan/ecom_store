@@ -1,5 +1,5 @@
 // Package orders is orders, fulfillment, refunds and draft orders (specs 13),
-// modelled on Shopify: an order is an immutable snapshot of what was bought
+// modelled on Sooquna: an order is an immutable snapshot of what was bought
 // with independent payment, fulfillment and state statuses; stock flows
 // through inventory (09), money through the payments ledger (12).
 package orders
@@ -160,7 +160,7 @@ func (s *Service) emitData(ctx context.Context, tx db.TenantTx, typ string, id u
 
 // ---------- statuses ----------
 
-// financialStatus derives Shopify's payment status from the money ledger.
+// financialStatus derives Sooquna's payment status from the money ledger.
 func financialStatus(total, received, refunded int64, cancelled bool) string {
 	switch {
 	case received == 0 && cancelled:

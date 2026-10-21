@@ -73,7 +73,7 @@ type AbandonedSummary struct {
 	Currency    string     `json:"currency"`
 	ItemCount   int64      `json:"item_count"`
 	Recovered   bool       `json:"recovered"`
-	// RecoveryURL takes the buyer back to their checkout (Shopify's link to
+	// RecoveryURL takes the buyer back to their checkout (Sooquna's link to
 	// send or copy; the recovery email comes with marketing, 27).
 	RecoveryURL string `json:"recovery_url"`
 	// Reminders (marketing, 27): how many went out, the last, a click.
@@ -138,7 +138,7 @@ type abandonedCursor struct {
 	ID uuid.UUID `json:"i"`
 }
 
-// Abandoned lists checkouts left with contact details (Shopify: Orders >
+// Abandoned lists checkouts left with contact details (Sooquna: Orders >
 // Abandoned checkouts), newest first.
 func (s *Service) Abandoned(ctx context.Context, q string, limit int, after string) ([]AbandonedSummary, string, error) {
 	if err := authz.Require(ctx, authz.OrdersView); err != nil {

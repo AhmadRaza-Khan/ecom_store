@@ -59,7 +59,7 @@ func actorName(ctx context.Context) string {
 // ---------- payment ----------
 
 // MarkAsPaid records the outstanding balance as received: cash on delivery
-// collected, bank transfer arrived (Shopify "Mark as paid").
+// collected, bank transfer arrived (Sooquna "Mark as paid").
 func (s *Service) MarkAsPaid(ctx context.Context, id uuid.UUID) (Order, error) {
 	return s.mutate(ctx, authz.OrdersEdit, id, nil, func(tx db.TenantTx, o *Order) error {
 		if o.State == "cancelled" {
@@ -306,7 +306,7 @@ func buyerName(o *Order) string {
 
 // ---------- archive ----------
 
-// Archive closes an order (Shopify "Archive"); Unarchive reopens it.
+// Archive closes an order (Sooquna "Archive"); Unarchive reopens it.
 func (s *Service) Archive(ctx context.Context, id uuid.UUID, archived bool) (Order, error) {
 	return s.mutate(ctx, authz.OrdersEdit, id, nil, func(tx db.TenantTx, o *Order) error {
 		if o.State == "cancelled" {
@@ -346,7 +346,7 @@ type UpdateInput struct {
 	Attributes      *map[string]string `json:"attributes"`
 }
 
-// Update edits what Shopify lets staff change on a placed order: notes,
+// Update edits what Sooquna lets staff change on a placed order: notes,
 // tags, contact, and addresses (shipping only before anything shipped).
 func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (Order, error) {
 	return s.mutate(ctx, authz.OrdersEdit, id, &in.Version, func(tx db.TenantTx, o *Order) error {

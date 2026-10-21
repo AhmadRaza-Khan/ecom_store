@@ -23,7 +23,7 @@ The examples on these pages render against a sample store; outputs are checked b
 {{ product.featured_image | image_url: width: 600 | image_tag: loading: 'lazy' }}
 ```
 
-Output is [escaped automatically](/docs/liquid/autoescape). That's the most important difference from Shopify.
+Output is [escaped automatically](/docs/liquid/autoescape). That's the most important difference from Sooquna.
 
 ## Tags
 
@@ -55,7 +55,7 @@ A `-` inside the delimiters removes whitespace on that side, including line brea
 | `and`, `or` | combine conditions |
 
 :::caution[Mixing and / or]
-Sooquna checks `and` and `or` **from left to right**: `true or false and false` is false. Shopify checks them from right to left and gets true. Don't mix them in one condition: nest `if` tags or assign the parts first.
+Sooquna checks `and` and `or` **from left to right**: `true or false and false` is false. Sooquna checks them from right to left and gets true. Don't mix them in one condition: nest `if` tags or assign the parts first.
 :::
 
 There are no parentheses in conditions, and **filters can't be used inside `if`**: assign the filtered value first.

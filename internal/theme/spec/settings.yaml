@@ -11,7 +11,7 @@
   json: '{ "type": "checkbox", "id": "show_vendor", "label": "Show vendor", "default": false }'
   liquid: "{% if section.settings.show_vendor %}{{ product.vendor }}{% endif %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: number
   category: basic
@@ -20,7 +20,7 @@
   json: '{ "type": "number", "id": "products_to_show", "label": "Products", "default": 4 }'
   liquid: "{% for p in collection.products limit: section.settings.products_to_show %}…{% endfor %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: radio
   category: basic
@@ -29,7 +29,7 @@
   json: '{ "type": "radio", "id": "layout", "label": "Layout", "options": [{ "value": "grid", "label": "Grid" }, { "value": "list", "label": "List" }], "default": "grid" }'
   liquid: "<div class=\"layout-{{ section.settings.layout }}\">"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: range
   category: basic
@@ -39,7 +39,7 @@
   json: '{ "type": "range", "id": "columns", "label": "Columns", "min": 2, "max": 5, "step": 1, "default": 4 }'
   liquid: "grid-template-columns: repeat({{ section.settings.columns }}, 1fr);"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: select
   category: basic
@@ -47,7 +47,7 @@
   value: The chosen option's value.
   json: '{ "type": "select", "id": "image_ratio", "label": "Image ratio", "options": [{ "value": "square", "label": "Square" }, { "value": "portrait", "label": "Portrait" }], "default": "square" }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: text
   category: basic
@@ -56,7 +56,7 @@
   json: '{ "type": "text", "id": "heading", "label": "Heading", "default": "New in" }'
   liquid: "{{ section.settings.heading }}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: textarea
   category: basic
@@ -65,7 +65,7 @@
   json: '{ "type": "textarea", "id": "note", "label": "Note" }'
   liquid: "{{ section.settings.note | newline_to_br }}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 # ---------- specialized ----------
 - type: article
@@ -74,7 +74,7 @@
   value: The article's ID as a string; nil when none.
   json: '{ "type": "article", "id": "featured_article", "label": "Article" }'
   since: "1.0"
-  shopify: { status: partial, note: "Returns the ID, not the article object." }
+  sooquna: { status: partial, note: "Returns the ID, not the article object." }
 
 - type: blog
   category: specialized
@@ -82,7 +82,7 @@
   value: The blog's ID as a string. Read blogs[handle] for its articles.
   json: '{ "type": "blog", "id": "blog", "label": "Blog" }'
   since: "1.0"
-  shopify: { status: partial, note: "Returns the ID, not the blog object." }
+  sooquna: { status: partial, note: "Returns the ID, not the blog object." }
 
 - type: collection
   category: specialized
@@ -91,7 +91,7 @@
   json: '{ "type": "collection", "id": "collection", "label": "Collection" }'
   liquid: "{% assign c = section.settings.collection | default: collections.all %}{{ c.title }}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: collection_list
   category: specialized
@@ -100,7 +100,7 @@
   json: '{ "type": "collection_list", "id": "collections", "label": "Collections", "limit": 8 }'
   liquid: "{% for c in section.settings.collections %}{{ c.title }}{% endfor %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: color
   category: specialized
@@ -109,7 +109,7 @@
   json: '{ "type": "color", "id": "brand_color", "label": "Brand color", "default": "#8A1538" }'
   liquid: "--brand: {{ settings.brand_color }}; --brand-soft: {{ settings.brand_color | color_modify: 'alpha', 0.12 }};"
   since: "1.0"
-  shopify: { status: partial, note: "The value is the hex string, not a color object (.red, .rgb aren't available); use the color_* filters." }
+  sooquna: { status: partial, note: "The value is the hex string, not a color object (.red, .rgb aren't available); use the color_* filters." }
 
 - type: color_background
   category: specialized
@@ -117,7 +117,7 @@
   value: A CSS background string.
   json: '{ "type": "color_background", "id": "gradient", "label": "Background" }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: color_scheme_group
   category: specialized
@@ -126,7 +126,7 @@
   value: An object of schemes by ID; each has settings.<color id>.
   json: '{ "type": "color_scheme_group", "id": "color_schemes", "definition": [{ "type": "color", "id": "background", "label": "Background", "default": "#FFFFFF" }, { "type": "color", "id": "text", "label": "Text", "default": "#191719" }], "role": { "background": "background", "text": "text" } }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: color_scheme
   category: specialized
@@ -135,7 +135,7 @@
   json: '{ "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" }'
   liquid: "<section class=\"scheme-{{ section.settings.color_scheme }}\">"
   since: "1.0"
-  shopify: { status: partial, note: "The value is the scheme ID, not the scheme object." }
+  sooquna: { status: partial, note: "The value is the scheme ID, not the scheme object." }
 
 - type: font_picker
   category: specialized
@@ -144,7 +144,7 @@
   value: The font name as a string.
   json: '{ "type": "font_picker", "id": "heading_font", "label": "Heading font", "default": "assistant_n4" }'
   since: "1.0"
-  shopify: { status: stub, note: "Accepted so ported themes load; font_face outputs nothing." }
+  sooquna: { status: stub, note: "Accepted so ported themes load; font_face outputs nothing." }
 
 - type: html
   category: specialized
@@ -152,7 +152,7 @@
   value: Sanitized HTML (scripts and event handlers are removed).
   json: '{ "type": "html", "id": "custom_html", "label": "Custom HTML" }'
   since: "1.0"
-  shopify: { status: partial, note: "Scripts are removed." }
+  sooquna: { status: partial, note: "Scripts are removed." }
 
 - type: image_picker
   category: specialized
@@ -161,7 +161,7 @@
   json: '{ "type": "image_picker", "id": "image", "label": "Image" }'
   liquid: "{% if section.settings.image %}{{ section.settings.image | image_url: width: 1200 | image_tag: sizes: '100vw' }}{% endif %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: inline_richtext
   category: specialized
@@ -169,7 +169,7 @@
   value: Sanitized HTML.
   json: '{ "type": "inline_richtext", "id": "caption", "label": "Caption" }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: link_list
   category: specialized
@@ -178,7 +178,7 @@
   json: '{ "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" }'
   liquid: "{% for link in section.settings.menu.links %}<a href=\"{{ link.url }}\">{{ link.title }}</a>{% endfor %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: liquid
   category: specialized
@@ -186,7 +186,7 @@
   value: The code as text; it isn't rendered.
   json: '{ "type": "liquid", "id": "custom_liquid", "label": "Custom Liquid" }'
   since: "1.0"
-  shopify: { status: partial, note: "The value isn't rendered as Liquid: merchant code doesn't run on the storefront. Use html for markup." }
+  sooquna: { status: partial, note: "The value isn't rendered as Liquid: merchant code doesn't run on the storefront. Use html for markup." }
 
 - type: metaobject
   category: specialized
@@ -194,7 +194,7 @@
   value: The entry's ID as a string.
   json: '{ "type": "metaobject", "id": "author", "label": "Author", "metaobject_type": "author" }'
   since: "1.0"
-  shopify: { status: partial, note: "Returns the ID, not the entry." }
+  sooquna: { status: partial, note: "Returns the ID, not the entry." }
 
 - type: metaobject_list
   category: specialized
@@ -202,7 +202,7 @@
   value: An array of entry IDs.
   json: '{ "type": "metaobject_list", "id": "authors", "label": "Authors", "metaobject_type": "author" }'
   since: "1.0"
-  shopify: { status: partial, note: "Returns IDs, not entries." }
+  sooquna: { status: partial, note: "Returns IDs, not entries." }
 
 - type: page
   category: specialized
@@ -210,7 +210,7 @@
   value: The page's ID as a string. Read pages[handle] for its content.
   json: '{ "type": "page", "id": "page", "label": "Page" }'
   since: "1.0"
-  shopify: { status: partial, note: "Returns the ID, not the page object." }
+  sooquna: { status: partial, note: "Returns the ID, not the page object." }
 
 - type: product
   category: specialized
@@ -219,7 +219,7 @@
   json: '{ "type": "product", "id": "product", "label": "Product" }'
   liquid: "{% assign p = section.settings.product %}{% if p %}{{ p.title }} {{ p.price | money }}{% endif %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: product_list
   category: specialized
@@ -227,7 +227,7 @@
   value: An array of products (empty when none).
   json: '{ "type": "product_list", "id": "products", "label": "Products", "limit": 12 }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: richtext
   category: specialized
@@ -237,7 +237,7 @@
   json: '{ "type": "richtext", "id": "text", "label": "Text", "default": "<p>Hand-made in Doha.</p>" }'
   liquid: "{{ section.settings.text }}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: text_alignment
   category: specialized
@@ -246,7 +246,7 @@
   value: "left, center or right."
   json: '{ "type": "text_alignment", "id": "alignment", "label": "Alignment", "default": "left" }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: url
   category: specialized
@@ -255,7 +255,7 @@
   json: '{ "type": "url", "id": "button_link", "label": "Button link" }'
   liquid: "{% if section.settings.button_link %}<a href=\"{{ section.settings.button_link }}\">Shop</a>{% endif %}"
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: video
   category: specialized
@@ -263,7 +263,7 @@
   value: The video's asset reference as a string.
   json: '{ "type": "video", "id": "video", "label": "Video" }'
   since: "1.0"
-  shopify: { status: partial, note: "Returns the reference, not a video object." }
+  sooquna: { status: partial, note: "Returns the reference, not a video object." }
 
 - type: video_url
   category: specialized
@@ -271,7 +271,7 @@
   value: The URL as a string.
   json: '{ "type": "video_url", "id": "video_url", "label": "Video", "accept": ["youtube", "vimeo"] }'
   since: "1.0"
-  shopify: { status: partial, note: "The value is the URL, not an object with .id and .type." }
+  sooquna: { status: partial, note: "The value is the URL, not an object with .id and .type." }
 
 - type: custom_page
   category: specialized
@@ -280,7 +280,7 @@
   json: '{ "type": "custom_page", "id": "landing", "label": "Landing page" }'
   liquid: "{% if section.settings.landing %}<a href=\"{{ section.settings.landing.url }}\">Ramadan offers</a>{% endif %}"
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna only." }
+  sooquna: { status: sooquna, note: "Sooquna only." }
 
 # ---------- sidebar ----------
 - type: header
@@ -289,7 +289,7 @@
   value: No value.
   json: '{ "type": "header", "content": "Colors" }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - type: paragraph
   category: sidebar
@@ -297,4 +297,4 @@
   value: No value.
   json: '{ "type": "paragraph", "content": "Shown above the footer on every page." }'
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }

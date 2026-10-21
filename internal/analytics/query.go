@@ -282,7 +282,7 @@ func tzOf(ctx context.Context) string {
 	return "UTC"
 }
 
-// speed: 75th percentile web vitals and a 0–100 score (Shopify's speed
+// speed: 75th percentile web vitals and a 0–100 score (Sooquna's speed
 // report idea: LCP and INP weigh most).
 func speed(ctx context.Context, tx db.TenantTx, r Range) (map[string]any, error) {
 	var lcp, inp, cls, ttfb *float64

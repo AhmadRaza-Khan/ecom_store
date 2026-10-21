@@ -41,7 +41,7 @@
   examples: [{ liquid: "{{ shop.name }} · {{ shop.currency }}" }]
   related: [localization, request]
   since: "1.0"
-  shopify: { status: partial, note: "products_count, collections_count, types and vendors aren't available; use collections['all']." }
+  sooquna: { status: partial, note: "products_count, collections_count, types and vendors aren't available; use collections['all']." }
 
 - name: settings
   category: global
@@ -51,7 +51,7 @@
   examples: [{ liquid: "{{ settings.brand_color }}" }]
   related: [section, block]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: request
   category: global
@@ -67,7 +67,7 @@
     - { name: visual_preview_mode, type: boolean, summary: True in an editor preview. }
   examples: [{ liquid: "<html dir=\"{{ request.locale.direction }}\" lang=\"{{ request.locale.iso_code }}\">" }]
   since: "1.0"
-  shopify: { status: partial, note: "request.locale.direction is Sooquna's: use it for dir= on RTL languages." }
+  sooquna: { status: partial, note: "request.locale.direction is Sooquna's: use it for dir= on RTL languages." }
 
 - name: routes
   category: global
@@ -93,7 +93,7 @@
     - { name: product_recommendations_url, type: string, summary: Product recommendations. }
   examples: [{ liquid: "<a href=\"{{ routes.cart_url }}\">Cart</a>" }]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: localization
   category: global
@@ -107,7 +107,7 @@
   examples: [{ liquid: "{% for l in localization.available_languages %}{{ l.endonym_name }} {% endfor %}" }]
   related: [form]
   since: "1.0"
-  shopify: { status: partial, note: "One country, the store's: prices are in its currency." }
+  sooquna: { status: partial, note: "One country, the store's: prices are in its currency." }
 
 - name: cart
   category: global
@@ -132,7 +132,7 @@
   examples: [{ liquid: "{{ cart.item_count }} · {{ cart.total_price | money }}" }]
   related: [line_item]
   since: "1.0"
-  shopify: { status: partial, note: "Adds free_shipping_threshold for progress bars." }
+  sooquna: { status: partial, note: "Adds free_shipping_threshold for progress bars." }
 
 - name: customer
   category: global
@@ -149,7 +149,7 @@
     - { name: has_account, type: boolean, summary: Always true when signed in. }
   examples: [{ liquid: "{% if customer %}Hi {{ customer.first_name }}{% else %}<a href=\"{{ routes.account_login_url }}\">Sign in</a>{% endif %}" }]
   since: "1.0"
-  shopify: { status: partial, note: "No orders, addresses or tags: customer account pages are drawn by Sooquna, not by templates/customers." }
+  sooquna: { status: partial, note: "No orders, addresses or tags: customer account pages are drawn by Sooquna, not by templates/customers." }
 
 - name: collections
   category: global
@@ -159,7 +159,7 @@
   examples: [{ liquid: "{{ collections.all.products_count }} products" }]
   related: [collection]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: all_products
   category: global
@@ -167,7 +167,7 @@
   access: Every template.
   related: [product]
   since: "1.0"
-  shopify: { status: partial, note: "Lookup only: it can't be looped." }
+  sooquna: { status: partial, note: "Lookup only: it can't be looped." }
 
 - name: pages
   category: global
@@ -175,7 +175,7 @@
   access: Every template.
   related: [page]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: blogs
   category: global
@@ -183,7 +183,7 @@
   access: Every template.
   related: [blog]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: linklists
   category: global
@@ -192,7 +192,7 @@
   examples: [{ liquid: "{% for link in linklists.main-menu.links %}{{ link.title }} {% endfor %}" }]
   related: [linklist, link]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: features
   category: global
@@ -217,7 +217,7 @@
     - { name: gift_message, type: boolean, summary: Gift message at checkout. }
   examples: [{ liquid: "{% if features.wishlist %}<a href=\"/wishlist\">Saved</a>{% endif %}" }]
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna's built-in storefront features; Shopify uses apps." }
+  sooquna: { status: sooquna, note: "Sooquna's built-in storefront features; Sooquna uses apps." }
 
 - name: recently_viewed
   category: global
@@ -227,7 +227,7 @@
     - { name: products, type: array of product, summary: Products. }
     - { name: size, type: number, summary: How many. }
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna only." }
+  sooquna: { status: sooquna, note: "Sooquna only." }
 
 - name: theme
   category: global
@@ -238,7 +238,7 @@
     - { name: name, type: string, summary: Name. }
     - { name: role, type: string, summary: "main, or unpublished in previews." }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: template
   category: global
@@ -250,7 +250,7 @@
     - { name: directory, type: string, summary: Always nil. }
   examples: [{ liquid: "<body class=\"template-{{ template.name }}\">" }]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: page_title
   category: global
@@ -258,56 +258,56 @@
   access: Every template.
   examples: [{ liquid: "<title>{{ page_title }} – {{ shop.name }}</title>" }]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: page_description
   category: global
   summary: SEO description of the current page (empty when none).
   access: Every template.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: page_image
   category: global
   summary: Share image of the current page (the store's share image by default).
   access: Every template.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: canonical_url
   category: global
   summary: Canonical URL of the current page (includes ?page= after page 1).
   access: Every template.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: current_page
   category: global
   summary: The ?page= number (1 by default).
   access: Every template.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: powered_by_link
   category: global
   summary: A "Powered by Sooquna" link.
   access: Every template.
   since: "1.0"
-  shopify: { status: partial, note: "Links to Sooquna." }
+  sooquna: { status: partial, note: "Links to Sooquna." }
 
 - name: content_for_header
   category: global
   summary: "Required in the layout's <head>: meta, scripts and styles the platform adds."
   access: Layouts.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: content_for_layout
   category: global
   summary: "Required in the layout's <body>: the template's content."
   access: Layouts.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 # ---------- template ----------
 - name: product
@@ -360,7 +360,7 @@
       lang: ar
   related: [variant, image, product_option, reviews]
   since: "1.0"
-  shopify: { status: partial, note: "Adds rating, reviews and bestseller; selling plans are empty." }
+  sooquna: { status: partial, note: "Adds rating, reviews and bestseller; selling plans are empty." }
 
 - name: collection
   category: template
@@ -386,7 +386,7 @@
   examples: [{ liquid: "{{ collection.title }}: {% for p in collection.products limit: 2 %}{{ p.title }}{% unless forloop.last %}, {% endunless %}{% endfor %}" }]
   related: [product, paginate]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: page
   category: template
@@ -402,7 +402,7 @@
     - { name: published_at, type: date, summary: Publish date. }
     - { name: template_suffix, type: string, summary: Alternate template. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: blog
   category: template
@@ -419,7 +419,7 @@
     - { name: "comments_enabled?", type: boolean, summary: Comments allowed. }
   related: [article, current_tags]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: article
   category: template
@@ -443,14 +443,14 @@
   examples: [{ liquid: "{{ article.title }} · {{ article.published_at | date: '%d %b %Y' }}" }]
   related: [blog, comment]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: current_tags
   category: template
   summary: "Tags filtering a blog (/blogs/news/tagged/x)."
   access: Blog template.
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: search
   category: template
@@ -467,7 +467,7 @@
     - { name: types, type: array, summary: Resource types searched. }
   related: [predictive_search]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: predictive_search
   category: template
@@ -478,7 +478,7 @@
     - { name: terms, type: string, summary: Query. }
     - { name: resources, type: object, summary: "products, collections, pages, articles and queries." }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: recommendations
   category: template
@@ -490,7 +490,7 @@
     - { name: products, type: array of product, summary: Recommended products. }
     - { name: products_count, type: number, summary: How many. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: wishlist
   category: template
@@ -502,7 +502,7 @@
     - { name: signed_in, type: boolean, summary: It's the customer's account list (not this browser's). }
     - { name: api_url, type: string, summary: JSON endpoint for the list. }
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna's built-in wishlist." }
+  sooquna: { status: sooquna, note: "Sooquna's built-in wishlist." }
 
 - name: custom_page
   category: template
@@ -514,7 +514,7 @@
     - { name: url, type: string, summary: URL. }
     - { name: settings, type: object, summary: "Settings from the file's {% schema %}." }
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna only; see the custom page tutorial." }
+  sooquna: { status: sooquna, note: "Sooquna only; see the custom page tutorial." }
 
 - name: metaobject
   category: template
@@ -528,7 +528,7 @@
   description: Fields are read by key (metaobject.author.value).
   related: [metaobject_field]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: robots
   category: template
@@ -539,14 +539,14 @@
     - { name: sitemap, type: string, summary: Sitemap URL. }
   examples: [{ liquid: "{{ robots.sitemap }}" }]
   since: "1.0"
-  shopify: { status: partial, note: "default is the rules as text, not groups." }
+  sooquna: { status: partial, note: "default is the rules as text, not groups." }
 
 - name: form_error
   category: template
   summary: The wrong-password message on the password page.
   access: Password template.
   since: "1.0"
-  shopify: { status: sooquna, note: "Shopify uses form.errors." }
+  sooquna: { status: sooquna, note: "Sooquna uses form.errors." }
 
 # ---------- resource ----------
 - name: variant
@@ -577,7 +577,7 @@
     - { name: product, type: product, summary: The product. }
   examples: [{ liquid: "{% for v in product.variants %}{{ v.title }}{% unless v.available %} (sold out){% endunless %}{% unless forloop.last %}, {% endunless %}{% endfor %}" }]
   since: "1.0"
-  shopify: { status: partial, note: "inventory_quantity isn't exposed; use available." }
+  sooquna: { status: partial, note: "inventory_quantity isn't exposed; use available." }
 
 - name: product_option
   category: resource
@@ -589,7 +589,7 @@
     - { name: selected_value, type: string, summary: Value of the selected variant. }
     - { name: values, type: array of product_option_value, summary: Values. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: product_option_value
   category: resource
@@ -601,7 +601,7 @@
     - { name: available, type: boolean, summary: A variant with it can be bought. }
     - { name: selected, type: boolean, summary: The selected variant has it. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: line_item
   category: resource
@@ -633,7 +633,7 @@
     - { name: gift_card, type: boolean, summary: A gift card. }
   examples: [{ liquid: "{% for item in cart.items %}{{ item.quantity }} × {{ item.title }} = {{ item.final_line_price | money }}{% endfor %}" }]
   since: "1.0"
-  shopify: { status: partial, note: "product and variant carry a few fields only; look up all_products[item.product.handle] for more." }
+  sooquna: { status: partial, note: "product and variant carry a few fields only; look up all_products[item.product.handle] for more." }
 
 - name: image
   category: resource
@@ -654,7 +654,7 @@
   examples: [{ liquid: "{{ product.featured_image.alt }} {{ product.featured_image.width }}×{{ product.featured_image.height }}" }]
   related: [image_url, image_tag]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: external_video
   category: resource
@@ -668,7 +668,7 @@
     - { name: alt, type: string, summary: Alt text. }
     - { name: position, type: number, summary: Position. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: filter
   category: resource
@@ -690,7 +690,7 @@
     - { name: url_to_remove, type: string, summary: The current URL without this filter. }
   related: [filter_value, collection]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: filter_value
   category: resource
@@ -707,7 +707,7 @@
     - { name: swatch, type: object, summary: "swatch.color for colour values." }
   related: [filter]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: metafield
   category: resource
@@ -720,7 +720,7 @@
     - { name: namespace, type: string, summary: Namespace. }
     - { name: key, type: string, summary: Key. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: metaobject_field
   category: resource
@@ -730,7 +730,7 @@
     - { name: value, type: any, summary: The value. }
     - { name: type, type: string, summary: Type. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: policy
   category: resource
@@ -744,7 +744,7 @@
     - { name: kind, type: string, summary: "refund, privacy, terms, shipping, contact or legal." }
   examples: [{ liquid: "{% for p in shop.policies %}<a href=\"{{ p.url }}\">{{ p.title }}</a> {% endfor %}" }]
   since: "1.0"
-  shopify: { status: partial, note: "kind is Sooquna's." }
+  sooquna: { status: partial, note: "kind is Sooquna's." }
 
 - name: linklist
   category: resource
@@ -756,7 +756,7 @@
     - { name: links, type: array of link, summary: Top-level links. }
     - { name: levels, type: number, summary: Nesting depth. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: link
   category: resource
@@ -773,7 +773,7 @@
     - { name: handle, type: string, summary: Handle of the title. }
     - { name: object, type: object, summary: Linked resource. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: comment
   category: resource
@@ -786,7 +786,7 @@
     - { name: created_at, type: date, summary: Posted. }
     - { name: status, type: string, summary: "published." }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: reviews
   category: resource
@@ -803,7 +803,7 @@
     - { name: form_url, type: string, summary: Where the review form posts. }
   related: [review]
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna's built-in reviews." }
+  sooquna: { status: sooquna, note: "Sooquna's built-in reviews." }
 
 - name: review
   category: resource
@@ -822,7 +822,7 @@
     - { name: helpful_count, type: number, summary: Helpful votes. }
     - { name: vote_url, type: string, summary: "POST here to vote helpful." }
   since: "1.0"
-  shopify: { status: sooquna, note: "Sooquna's built-in reviews." }
+  sooquna: { status: sooquna, note: "Sooquna's built-in reviews." }
 
 # ---------- theme ----------
 - name: section
@@ -838,7 +838,7 @@
   examples: [{ liquid: "{{ section.settings.heading }}" }]
   related: [block, schema]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: block
   category: theme
@@ -848,10 +848,10 @@
     - { name: id, type: string, summary: Block ID. }
     - { name: type, type: string, summary: Block type. }
     - { name: settings, type: object, summary: Block settings. }
-    - { name: shopify_attributes, type: string, summary: "Attributes the editor needs; output them on the block's wrapper." }
-  examples: [{ liquid: "{% for block in section.blocks %}<div {{ block.shopify_attributes }}>{{ block.settings.text }}</div>{% endfor %}" }]
+    - { name: sooquna_attributes, type: string, summary: "Attributes the editor needs; output them on the block's wrapper." }
+  examples: [{ liquid: "{% for block in section.blocks %}<div {{ block.sooquna_attributes }}>{{ block.settings.text }}</div>{% endfor %}" }]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: closest
   category: theme
@@ -863,7 +863,7 @@
   examples: [{ liquid: "{{ closest.product.title | default: 'No product here' }}" }]
   related: [block, content_for]
   since: "1.0"
-  shopify: { status: partial, note: "Set explicitly with content_for 'blocks', closest.<name>: …; Shopify also infers it from the template." }
+  sooquna: { status: partial, note: "Set explicitly with content_for 'blocks', closest.<name>: …; Sooquna also infers it from the template." }
 
 # ---------- form ----------
 - name: forloop
@@ -880,7 +880,7 @@
     - { name: length, type: number, summary: Number of iterations. }
   examples: [{ liquid: "{% for i in (1..3) %}{{ forloop.index }}{% if forloop.last %}!{% endif %}{% endfor %}" }]
   since: "1.0"
-  shopify: { status: partial, note: "forloop.parentloop isn't available." }
+  sooquna: { status: partial, note: "forloop.parentloop isn't available." }
 
 - name: tablerowloop
   category: form
@@ -893,7 +893,7 @@
     - { name: col_last, type: boolean, summary: Last column. }
     - { name: index, type: number, summary: 1-based index. }
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: paginate
   category: form
@@ -911,7 +911,7 @@
     - { name: parts, type: array, summary: Page links. }
   related: [paginate, default_pagination]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }
 
 - name: form
   category: form
@@ -924,4 +924,4 @@
     - { name: body, type: string, summary: Submitted message. }
   related: [form]
   since: "1.0"
-  shopify: { status: same }
+  sooquna: { status: same }

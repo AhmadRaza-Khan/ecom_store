@@ -1,6 +1,6 @@
 {%- assign product = closest.product | default: product -%}
 {%- capture link %}{{ shop.url }}{{ product.url }}{% endcapture -%}
-<div class="share" {{ block.shopify_attributes }}>
+<div class="share" {{ block.sooquna_attributes }}>
   <button type="button" class="link link--muted" data-share data-url="{{ link }}" data-title="{{ product.title }}">{{ 'general.share.button' | t }}</button>
   <a class="link link--muted" href="https://wa.me/?text={{ product.title | append: ' ' | append: link | url_param_escape }}" target="_blank" rel="noopener">{% render 'icon', name: 'whatsapp' %} WhatsApp</a>
 </div>

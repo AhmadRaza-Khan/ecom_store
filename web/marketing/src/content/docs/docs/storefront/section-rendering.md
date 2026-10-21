@@ -28,7 +28,7 @@ A section that doesn't exist comes back as `null`.
 | `sections--<group>__<key>` | A section of a section group (`sections--header-group__header`). |
 | `<file>` | `sections/<file>.liquid` with its default settings (`cart-drawer`). |
 
-The ID of every rendered section is in its wrapper (`id="shopify-section-template--main"`), so you can read it from the page.
+The ID of every rendered section is in its wrapper (`id="sooquna-section-template--main"`), so you can read it from the page.
 
 ## Typical uses
 

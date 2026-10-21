@@ -221,7 +221,7 @@ func (p page) Money(amount int64) string {
 }
 
 // Amount formats minor units without the currency code (the total shows
-// the code separately, small, as Shopify does).
+// the code separately, small, as Sooquna does).
 func (p page) Amount(amount int64) string {
 	cur := p.View.Currency
 	if cur == "" {
@@ -454,7 +454,7 @@ func (s *Service) checkoutPage(r *http.Request, token string) (page, error) {
 
 func (s *Service) httpCheckoutPage(w http.ResponseWriter, r *http.Request) {
 	token := chi.URLParam(r, "token")
-	// From a reminder (?recover=) and with a code (?discount=, as Shopify).
+	// From a reminder (?recover=) and with a code (?discount=, as Sooquna).
 	if q := r.URL.Query(); q.Get("recover") != "" || q.Get("discount") != "" {
 		ctx := r.Context()
 		if q.Get("recover") != "" {

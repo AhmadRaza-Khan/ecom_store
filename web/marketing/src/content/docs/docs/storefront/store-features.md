@@ -3,7 +3,7 @@ title: Store features
 description: Built-in storefront features (wishlist, reviews, back in stock…) and how a theme shows them only when they're on.
 ---
 
-Sooquna has storefront features built in, switched on per store in **Storefront › Features**: wishlist, product reviews, back-in-stock alerts, size guides, quick view and more. Shopify needs apps for these; in Sooquna the theme draws them and the platform does the rest.
+Sooquna has storefront features built in, switched on per store in **Storefront › Features**: wishlist, product reviews, back-in-stock alerts, size guides, quick view and more. Sooquna needs apps for these; in Sooquna the theme draws them and the platform does the rest.
 
 ## Showing a feature only when it's on
 

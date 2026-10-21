@@ -27,7 +27,7 @@ var baseTypes = map[string]bool{
 	"customer_reference": true,
 }
 
-// listable: rich_text, json, boolean and money can't be lists (Shopify parity).
+// listable: rich_text, json, boolean and money can't be lists (Sooquna parity).
 var notListable = map[string]bool{"rich_text": true, "json": true, "boolean": true, "money": true, "multi_line_text": true}
 
 func ValidType(t string) bool {

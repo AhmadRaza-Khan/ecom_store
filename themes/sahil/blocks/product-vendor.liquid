@@ -1,5 +1,5 @@
 {%- assign product = closest.product | default: product -%}
-{%- if product.vendor != blank -%}<p class="product__vendor" {{ block.shopify_attributes }}>{{ product.vendor }}</p>{%- endif -%}
+{%- if product.vendor != blank -%}<p class="product__vendor" {{ block.sooquna_attributes }}>{{ product.vendor }}</p>{%- endif -%}
 {% schema %}
 { "name": "Vendor", "settings": [], "presets": [{ "name": "Vendor" }] }
 {% endschema %}

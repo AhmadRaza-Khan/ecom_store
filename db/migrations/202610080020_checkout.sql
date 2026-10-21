@@ -28,7 +28,7 @@ CREATE TABLE cart_lines (
   store_id   uuid NOT NULL,
   id         uuid NOT NULL,
   cart_id    uuid NOT NULL,
-  line_key   text NOT NULL,                     -- variant id + properties hash (Shopify "key")
+  line_key   text NOT NULL,                     -- variant id + properties hash (Sooquna "key")
   variant_id uuid NOT NULL,
   quantity   integer NOT NULL CHECK (quantity BETWEEN 1 AND 9999),
   properties jsonb NOT NULL DEFAULT '{}',       -- line item properties (engraving text, …)

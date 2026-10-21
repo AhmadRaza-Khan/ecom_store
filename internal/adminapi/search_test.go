@@ -276,7 +276,7 @@ func TestSearchFilterSettings(t *testing.T) {
 	for _, f := range out["data"].([]any) {
 		kinds = append(kinds, f.(map[string]any)["kind"].(string))
 	}
-	assert.Equal(t, []string{"availability", "price", "product_type", "vendor", "option"}, kinds, "Shopify's defaults plus the store's options")
+	assert.Equal(t, []string{"availability", "price", "product_type", "vendor", "option"}, kinds, "Sooquna's defaults plus the store's options")
 
 	status, out = e.do(plain(e.ownerID), http.MethodPut, e.store("/search/filters"), map[string]any{"filters": []map[string]any{
 		{"kind": "option", "key": "Size", "label": "Size"}, {"kind": "price", "label": "Price"}}})

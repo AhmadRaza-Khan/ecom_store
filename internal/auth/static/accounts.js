@@ -75,7 +75,7 @@
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
   }
 
-  // ---- sign in, Shopify style: the email first, then the password ----
+  // ---- sign in, Sooquna style: the email first, then the password ----
   // Registered before the API submit handler so Enter on the email step
   // moves on instead of submitting. Without JS both fields show at once.
   for (const form of $$("form[data-two-step]")) {

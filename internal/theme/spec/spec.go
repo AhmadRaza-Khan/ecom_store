@@ -43,15 +43,15 @@ type Example struct {
 	Lang string `yaml:"lang,omitempty" json:"lang,omitempty"`
 }
 
-// Shopify compatibility of an entry (the migration guide's matrix).
+// Sooquna compatibility of an entry (the migration guide's matrix).
 const (
-	CompatSame    = "same"    // works as in Shopify
+	CompatSame    = "same"    // works as in Sooquna
 	CompatPartial = "partial" // works, with the difference in Note
 	CompatStub    = "stub"    // accepted so ported themes render; does nothing
 	CompatOurs    = "sooquna" // Sooquna only
 )
 
-// Compat says how an entry relates to Shopify Liquid.
+// Compat says how an entry relates to Sooquna Liquid.
 type Compat struct {
 	Status string `yaml:"status" json:"status"`
 	Note   string `yaml:"note,omitempty" json:"note,omitempty"`
@@ -70,7 +70,7 @@ type Entry struct {
 	Related     []string  `yaml:"related,omitempty" json:"related,omitempty"`
 	Since       string    `yaml:"since" json:"since"`
 	Deprecated  string    `yaml:"deprecated,omitempty" json:"deprecated,omitempty"` // what to use instead
-	Shopify     Compat    `yaml:"shopify" json:"shopify"`
+	Sooquna     Compat    `yaml:"sooquna" json:"sooquna"`
 }
 
 // Property is one attribute of an object.
@@ -91,7 +91,7 @@ type Object struct {
 	Examples    []Example  `yaml:"examples,omitempty" json:"examples,omitempty"`
 	Related     []string   `yaml:"related,omitempty" json:"related,omitempty"`
 	Since       string     `yaml:"since" json:"since"`
-	Shopify     Compat     `yaml:"shopify" json:"shopify"`
+	Sooquna     Compat     `yaml:"sooquna" json:"sooquna"`
 }
 
 // Setting is an input setting type of a schema (settings_schema.json,
@@ -105,7 +105,7 @@ type Setting struct {
 	JSON        string `yaml:"json" json:"json"`   // a schema example
 	Liquid      string `yaml:"liquid,omitempty" json:"liquid,omitempty"`
 	Since       string `yaml:"since" json:"since"`
-	Shopify     Compat `yaml:"shopify" json:"shopify"`
+	Sooquna     Compat `yaml:"sooquna" json:"sooquna"`
 }
 
 // Spec is the whole reference.
@@ -189,9 +189,9 @@ func load() (Spec, error) {
 		case !versionRe.MatchString(since):
 			return fmt.Errorf("spec: %s %q: since must be like 1.0", kind, name)
 		case !slices.Contains(compats, c.Status):
-			return fmt.Errorf("spec: %s %q: shopify.status must be one of %v", kind, name, compats)
+			return fmt.Errorf("spec: %s %q: sooquna.status must be one of %v", kind, name, compats)
 		case c.Status != CompatSame && c.Note == "":
-			return fmt.Errorf("spec: %s %q: shopify.note explains a %s entry", kind, name, c.Status)
+			return fmt.Errorf("spec: %s %q: sooquna.note explains a %s entry", kind, name, c.Status)
 		}
 		return nil
 	}
@@ -203,7 +203,7 @@ func load() (Spec, error) {
 				return s, fmt.Errorf("spec: %s %q listed twice", kind, e.Name)
 			}
 			seen[kind+e.Name] = true
-			if err := check(kind, e.Name, e.Category, e.Summary, e.Since, e.Shopify); err != nil {
+			if err := check(kind, e.Name, e.Category, e.Summary, e.Since, e.Sooquna); err != nil {
 				return s, err
 			}
 			for j := range e.Examples {
@@ -217,7 +217,7 @@ func load() (Spec, error) {
 			return s, fmt.Errorf("spec: object %q listed twice", o.Name)
 		}
 		seen["object"+o.Name] = true
-		if err := check("object", o.Name, o.Category, o.Summary, o.Since, o.Shopify); err != nil {
+		if err := check("object", o.Name, o.Category, o.Summary, o.Since, o.Sooquna); err != nil {
 			return s, err
 		}
 		for j := range o.Examples {
@@ -229,7 +229,7 @@ func load() (Spec, error) {
 			return s, fmt.Errorf("spec: setting %q listed twice", st.Type)
 		}
 		seen["setting"+st.Type] = true
-		if err := check("setting", st.Type, st.Category, st.Summary, st.Since, st.Shopify); err != nil {
+		if err := check("setting", st.Type, st.Category, st.Summary, st.Since, st.Sooquna); err != nil {
 			return s, err
 		}
 	}

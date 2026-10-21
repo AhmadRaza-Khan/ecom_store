@@ -334,7 +334,7 @@ func (st *state) findSection(id string) (themepkg.SectionData, string, bool) {
 		if ok && snippetName.MatchString(group) {
 			if g := st.c.jsonTemplate("sections/" + group + ".json"); g != nil {
 				if sd, ok := g.Sections[key]; ok {
-					return sd, "shopify-section-group-" + group, true
+					return sd, "sooquna-section-group-" + group, true
 				}
 			}
 		}
@@ -698,7 +698,7 @@ func atoi(s string) int {
 	return n
 }
 
-// cartObj loads the cart (Shopify cart JSON) on first use.
+// cartObj loads the cart (Sooquna cart JSON) on first use.
 func (st *state) cartObj() *Obj {
 	var data map[string]any
 	load := func() map[string]any {
@@ -1005,7 +1005,7 @@ func (r *Renderer) httpContact(w http.ResponseWriter, req *http.Request) {
 		http.Redirect(w, req, back+q, http.StatusSeeOther) //nolint:gosec // same-host path only
 		return
 	}
-	// Newsletter sign-ups: {% form 'customer' %} (Shopify's) or {% form 'newsletter' %}.
+	// Newsletter sign-ups: {% form 'customer' %} (Sooquna's) or {% form 'newsletter' %}.
 	if (typ != "customer" && typ != "newsletter") || r.customers == nil {
 		http.Redirect(w, req, back, http.StatusSeeOther) //nolint:gosec // same-host path only
 		return
@@ -1112,7 +1112,7 @@ func (r *Renderer) withState(w http.ResponseWriter, req *http.Request, fn func(s
 	_, _ = w.Write(b)
 }
 
-// httpProductJSON is Shopify's /products/{handle}.js.
+// httpProductJSON is Sooquna's /products/{handle}.js.
 func (r *Renderer) httpProductJSON(w http.ResponseWriter, req *http.Request, handle, _ string) {
 	r.withState(w, req, func(st *state) (any, int) {
 		p, err := st.l.productByHandle(handle)

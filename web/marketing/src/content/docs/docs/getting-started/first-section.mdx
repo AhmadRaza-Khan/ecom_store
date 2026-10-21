@@ -24,7 +24,7 @@ import { Steps } from "@astrojs/starlight/components";
        {%- endif -%}
        <ul class="trust-strip" role="list">
          {%- for block in section.blocks -%}
-           <li class="trust-strip__item" {{ block.shopify_attributes }}>
+           <li class="trust-strip__item" {{ block.sooquna_attributes }}>
              <strong>{{ block.settings.title }}</strong>
              <span>{{ block.settings.text }}</span>
            </li>
@@ -74,7 +74,7 @@ import { Steps } from "@astrojs/starlight/components";
    - `settings` become inputs in the visual editor; their values are on `section.settings`.
    - `blocks` defines what merchants can add inside the section, here up to four items.
    - A `preset` makes the section appear in **Add section**, filled in the way the preset says.
-   - `{{ block.shopify_attributes }}` lets the editor highlight and select each block.
+   - `{{ block.sooquna_attributes }}` lets the editor highlight and select each block.
    - `{% stylesheet %}` CSS is added to the page once, however many times the section is used.
 
 3. **Save** with <kbd>Ctrl</kbd> + <kbd>S</kbd>. If the schema has a mistake, the theme check shows the line.

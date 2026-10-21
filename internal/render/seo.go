@@ -299,7 +299,7 @@ func marshalXML(v any) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// defaultRobots disallows what Shopify does; a store behind its password is
+// defaultRobots disallows what Sooquna does; a store behind its password is
 // not crawled at all.
 func defaultRobots(st *state) string {
 	if !st.public() {

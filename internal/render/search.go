@@ -54,7 +54,7 @@ func (l *loader) meiliProducts(q search.Query) ([]any, int, []search.Facet, erro
 	return list(objs), res.Total, res.Facets, err
 }
 
-// ---------- Liquid filter objects (Shopify's filter / filter_value) ----------
+// ---------- Liquid filter objects (Sooquna's filter / filter_value) ----------
 
 // pageURL builds the current page's URL with changed parameters (page reset).
 func (st *state) urlWith(change func(q url.Values)) string {
@@ -257,7 +257,7 @@ func (r *Renderer) prepSearch(st *state, w http.ResponseWriter) (int, error) {
 	sobj := newObj("search", "", map[string]any{"terms": q, "performed": q != "", "types": typeList, "sort_by": sortBy,
 		"default_sort_by": "relevance", "sort_options": opts})
 	// Meilisearch: content results (pages, articles) first, then products,
-	// paginated as one list (Shopify mixes them the same way).
+	// paginated as one list (Sooquna mixes them the same way).
 	var content []any
 	var facets []search.Facet
 	contentDone, facetsDone := false, false
@@ -460,7 +460,7 @@ func (r *Renderer) prepSuggest(st *state, w http.ResponseWriter) (int, error) {
 	return 0, nil
 }
 
-// httpSuggest is /search/suggest.json (Shopify's predictive search API).
+// httpSuggest is /search/suggest.json (Sooquna's predictive search API).
 func (r *Renderer) httpSuggest(w http.ResponseWriter, req *http.Request) {
 	r.withState(w, req, func(st *state) (any, int) {
 		limit := max(1, min(atoi(firstNonEmpty(st.query("resources[limit]"), "4")), 10))

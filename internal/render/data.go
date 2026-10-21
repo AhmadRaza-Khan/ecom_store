@@ -390,7 +390,7 @@ var sortSQL = map[string]string{
 	"created-ascending": "p.created_at, p.id", "created-descending": "p.created_at DESC, p.id",
 }
 
-// SortOptions in Shopify's sort_by values.
+// SortOptions in Sooquna's sort_by values.
 var SortOptions = []string{"manual", "best-selling", "title-ascending", "title-descending", "price-ascending", "price-descending",
 	"created-ascending", "created-descending"}
 

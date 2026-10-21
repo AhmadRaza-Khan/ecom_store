@@ -109,18 +109,18 @@ Admin → Products: list with tabs, filters, sort, bulk actions (≤50 synchrono
 runs as a background job), product editor (options and variant matrix, media, rich-text description,
 SEO, category, collections, tags, metafields), collections (manual, and smart with conditions kept up to
 date by domain events), Settings → Custom data (metafield definitions, metaobjects), and CSV
-import/export in Shopify's product CSV layout (a Shopify export imports unchanged).
+import/export in Sooquna's product CSV layout (a Sooquna export imports unchanged).
 
 - `internal/catalog`: products, variants, media, collections and rules, metafields/metaobjects, CSV.
 - `internal/outbox`: domain events written in the same transaction as the change; the worker fans them
   out to subscribers on the `events` queue (`EVENT_WORKERS`).
-- Taxonomy: Shopify's open product taxonomy (MIT, ~14.6k categories) is embedded and loaded by
-  `migrate up`. Shopify publishes no Arabic edition: the top two levels are translated in
+- Taxonomy: Sooquna's open product taxonomy (MIT, ~14.6k categories) is embedded and loaded by
+  `migrate up`. Sooquna publishes no Arabic edition: the top two levels are translated in
   `internal/catalog/taxonomy/names_ar.json`; deeper levels fall back to English.
 - Money in the API is decimal strings in the store currency (`"12.50"`), stored as minor units.
-- Shopify parity: new variants take `inventory_tracked` and `inventory_quantities`
+- Sooquna parity: new variants take `inventory_tracked` and `inventory_quantities`
   (`[{location_id, available}]`, needs `inventory.adjust` and location access) like `productCreate`;
-  the index returns Shopify's inventory column (`tracked_variants`, `total_inventory`) and category,
+  the index returns Sooquna's inventory column (`tracked_variants`, `total_inventory`) and category,
   and sorts by inventory, type and vendor; bulk `add_to_collections` / `remove_from_collections`;
   smart conditions include product category (with subcategories) and inventory stock (kept current
   by `inventory_level.updated` events). Variants have their own page (`/products/:id/variants/:id`).
@@ -148,7 +148,7 @@ account filters; customer page with stats, timeline and staff comments, contact,
 forms: Qatar zone/street/building, KSA national address, UAE emirate, ...), marketing consent with
 history, tags, notes, tax exemption, metafields, duplicates + merge, data export and erasure.
 Also Segments (query language with a live count and a condition builder), Privacy requests, CSV
-import/export (Shopify columns) and Settings → Customer accounts.
+import/export (Sooquna columns) and Settings → Customer accounts.
 
 - `internal/customers`: customers, addresses, consents (append-only history), timeline, merge
   (the merged id keeps resolving), erasure (row kept for orders, personal data removed), privacy
@@ -185,7 +185,7 @@ per invoice, storefront display), and a tax calculator that runs real products t
 
 ## Discounts (phase 2: module 16, discounts)
 
-Admin → Discounts, modelled on Shopify: list with status tabs (active / scheduled / expired), search
+Admin → Discounts, modelled on Sooquna: list with status tabs (active / scheduled / expired), search
 and filters; "Create discount" → amount off products, buy X get Y, amount off order, or free shipping;
 editor with method (discount code or automatic), value, applies-to pickers, minimum requirements,
 customer eligibility (segments or customers), usage limits, combinations, active dates in the store
@@ -204,7 +204,7 @@ time zone, a live summary, and a codes manager (add, generate up to 100,000, exp
 
 ## Shipping (phase 2: module 14, rates + local delivery)
 
-Settings → Shipping and delivery, modelled on Shopify: the General profile (every product not in
+Settings → Shipping and delivery, modelled on Sooquna: the General profile (every product not in
 another profile) and custom profiles (their own products and rates), each shipping from location
 groups to zones (countries, or chosen regions: emirates, governorates, Qatar municipalities; "Rest
 of world") with flat, price-based or weight-based rates (free over an amount, transit time, delivery
@@ -216,7 +216,7 @@ what checkout would offer).
 
 - `internal/shipping/engine.go` (pure): picks each profile's location group (from where the cart is
   stocked) and its most specific zone (region > country > rest of world), filters rates by the
-  profile's subtotal/weight, and combines profiles the Shopify way (same-named rates added up,
+  profile's subtotal/weight, and combines profiles the Sooquna way (same-named rates added up,
   otherwise the cheapest of each as one "Shipping" rate). Local delivery comes from the closest
   location whose area covers the address; pickup lists pickup locations nearest first. Every option
   has a stable handle that checkout (11) stores and re-checks when the order is placed.
@@ -230,12 +230,12 @@ what checkout would offer).
 
 ## Cart & checkout (phase 2: module 11)
 
-On the store domain (`cmd/storefront`), modelled on Shopify:
+On the store domain (`cmd/storefront`), modelled on Sooquna:
 
-- Cart: a server-side cart behind the `cart` cookie with Shopify's AJAX API — `GET /cart.js`,
+- Cart: a server-side cart behind the `cart` cookie with Sooquna's AJAX API — `GET /cart.js`,
   `POST /cart/add.js` (JSON or a product form; one item or `items[]`), `/cart/change.js`,
   `/cart/update.js` (quantities, note, attributes, `discount`), `/cart/clear.js` — returning
-  Shopify's shapes (minor units, `key`, `final_line_price`, `{status, message, description}`
+  Sooquna's shapes (minor units, `key`, `final_line_price`, `{status, message, description}`
   errors). Same variant + properties merge into one line; adding beyond stock is refused, changes
   are capped at what's available. A signed-in buyer's carts are merged across devices. A plain
   `/cart` page stands in until the theme's cart template (17).
@@ -259,7 +259,7 @@ On the store domain (`cmd/storefront`), modelled on Shopify:
 
 ## Payments (phase 2: module 12, COD + SkipCash)
 
-Settings > Payments, modelled on Shopify: payment providers (SkipCash: cards, Qatar, QAR) and
+Settings > Payments, modelled on Sooquna: payment providers (SkipCash: cards, Qatar, QAR) and
 manual methods (cash on delivery with an optional fixed or % fee and min/max order totals).
 
 - PCI: buyers pay on SkipCash's hosted page; card data never reaches us. Merchant credentials are
@@ -281,7 +281,7 @@ manual methods (cash on delivery with an optional fixed or % fee and min/max ord
 
 ## Orders & fulfillment (phase 2: module 13)
 
-Orders, Drafts and the order page, modelled on Shopify. An order is a frozen copy of what was
+Orders, Drafts and the order page, modelled on Sooquna. An order is a frozen copy of what was
 bought (prices, discounts, taxes, addresses) with three independent statuses: payment
 (`pending` … `refunded`), fulfillment (`unfulfilled` … `on_hold`) and state (open, archived, cancelled).
 
@@ -363,7 +363,7 @@ Online Store 2.0-style themes, rendered by the storefront (`cmd/storefront`).
 
 ## Online store content (phase 3: module 21)
 
-- **Admin** (Shopify's placement): Online Store > Pages and Preferences; Content > Menus (with URL
+- **Admin** (Sooquna's placement): Online Store > Pages and Preferences; Content > Menus (with URL
   redirects), Blog posts (blogs, comments) and Form submissions; Settings > Policies. API under
   `/admin/v1/stores/{id}/` — `pages`, `blogs`, `articles`, `comments`, `menus`, `link-targets`,
   `theme-templates`, `redirects` (+ CSV `import`/`export`), `policies/{kind}`,
@@ -438,7 +438,7 @@ Online Store 2.0-style themes, rendered by the storefront (`cmd/storefront`).
   with filters and sort; predictive search (`/search/suggest`, `/search/suggest.json`) returns
   products, collections, pages, posts and popular past searches. Searches are counted per day
   (`search_terms`): top and zero-result terms show in the admin.
-- **Filters** (Shopify's `filter.v.availability`, `filter.v.price.gte/lte`, `filter.p.product_type`,
+- **Filters** (Sooquna's `filter.v.availability`, `filter.v.price.gte/lte`, `filter.p.product_type`,
   `filter.p.vendor`, `filter.p.tag`, `filter.v.option.<name>`, `filter.p.m.<ns>.<key>`,
   `filter.p.t.category`) on collection and search pages, as `collection.filters` / `search.filters` with
   `url_to_add` / `url_to_remove`. Counts are disjunctive (a selected value doesn't hide its siblings).

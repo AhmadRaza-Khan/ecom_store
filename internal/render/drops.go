@@ -194,7 +194,7 @@ func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, option
 			return nonNil(c), true
 		case "metafields":
 			mf := l.metafields("product", p.ID)
-			// Built-in reviews answer as review apps do on Shopify
+			// Built-in reviews answer as review apps do on Sooquna
 			// (reviews.rating / reviews.rating_count), so themes work as is.
 			if p.RatingCount > 0 && p.Rating != nil && l.st.featureOn(features.Reviews) {
 				mf["reviews"] = map[string]any{
@@ -341,7 +341,7 @@ func (l *loader) wireCollection(o *Obj, id *uuid.UUID, defaultSort string) {
 	}
 	o.lazy = func(k string) (any, bool) {
 		switch k {
-		case "products": // unpaginated: Shopify's default of 50
+		case "products": // unpaginated: Sooquna's default of 50
 			items, _ := o.page("products", 0, 50)
 			return items, true
 		case "filters":
@@ -591,7 +591,7 @@ func assetOf(v any) (media.Asset, bool) {
 }
 
 // localURL puts a storefront path under the current language's prefix
-// (/en/products/x on an Arabic-first store), as Shopify's url attributes do.
+// (/en/products/x on an Arabic-first store), as Sooquna's url attributes do.
 func (l *loader) localURL(path string) string {
 	if l.st == nil {
 		return path

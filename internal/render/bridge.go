@@ -66,13 +66,13 @@ function layout() {
   } else bar.style.display = "none";
 }
 // choose moves the selection and tells the theme, with the theme editor's
-// events (shopify:section:select, shopify:block:select and their
+// events (sooquna:section:select, sooquna:block:select and their
 // deselects) so a slider can show the chosen slide.
 function fire(el, name) {
   if (!el || !document.contains(el)) return;
   var block = !!el.dataset.blockId, section = el.closest("[data-section-id]");
   var detail = { sectionId: el.dataset.blockSection || (section && section.dataset.sectionId), blockId: block ? el.dataset.blockId : undefined, load: false };
-  el.dispatchEvent(new CustomEvent("shopify:" + (block ? "block" : "section") + ":" + name, { detail: detail, bubbles: true }));
+  el.dispatchEvent(new CustomEvent("sooquna:" + (block ? "block" : "section") + ":" + name, { detail: detail, bubbles: true }));
 }
 function choose(el) {
   if (el === selected) return;
@@ -138,14 +138,14 @@ document.addEventListener("dragend", function () { dragId = null; line.style.dis
 function rerender(id) {
   var u = withToken(location.href); u.searchParams.set("section_id", id); u.hash = "";
   return fetch(u.toString(), { credentials: "same-origin" }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (html) {
-    var old = document.getElementById("shopify-section-" + id);
+    var old = document.getElementById("sooquna-section-" + id);
     var t = document.createElement("template"); t.innerHTML = html.trim();
     var n = t.content.firstElementChild;
     if (!old || !n) return reload();
     n.querySelectorAll("script").forEach(function (s) { var c = document.createElement("script"); for (var i = 0; i < s.attributes.length; i++) c.setAttribute(s.attributes[i].name, s.attributes[i].value); c.textContent = s.textContent; s.replaceWith(c); });
     old.replaceWith(n);
     var stale = selected && !document.contains(selected);
-    document.dispatchEvent(new CustomEvent("shopify:section:load", { detail: { sectionId: id }, bubbles: true }));
+    document.dispatchEvent(new CustomEvent("sooquna:section:load", { detail: { sectionId: id }, bubbles: true }));
     // A block added a moment ago only exists now: select what the editor asked for.
     if (wanted && wanted.sectionId === id) { if (stale) selected = null; choose(sel(wanted.sectionId, wanted.blockId)); }
     layout(); post({ type: "rendered", sectionId: id });

@@ -35,7 +35,7 @@ const (
 	stepUpExportRows = 1000
 )
 
-// csvFields maps Shopify customer CSV headers (normalized) to fields.
+// csvFields maps Sooquna customer CSV headers (normalized) to fields.
 var csvFields = map[string]string{
 	"first name": "first_name", "last name": "last_name", "email": "email", "phone": "phone",
 	"accepts email marketing": "accepts_email", "accepts marketing": "accepts_email", "accepts sms marketing": "accepts_sms",

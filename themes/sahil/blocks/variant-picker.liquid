@@ -1,6 +1,6 @@
 {%- assign product = closest.product | default: product -%}
 {%- unless product.has_only_default_variant -%}
-<variant-picker class="variant-picker" data-style="{{ block.settings.style }}" {{ block.shopify_attributes }}>
+<variant-picker class="variant-picker" data-style="{{ block.settings.style }}" {{ block.sooquna_attributes }}>
   {%- for option in product.options_with_values -%}
     {%- assign oi = forloop.index -%}
     {%- assign is_color = false -%}

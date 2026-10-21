@@ -39,7 +39,7 @@ type FulfilInput struct {
 	NotifyCustomer     bool         `json:"notify_customer"`
 }
 
-// Carriers Shopify-style: a known company fills in the tracking link.
+// Carriers Sooquna-style: a known company fills in the tracking link.
 var carriers = map[string]string{
 	"Aramex":      "https://www.aramex.com/track/results?ShipmentNumber=%s",
 	"DHL Express": "https://www.dhl.com/en/express/tracking.html?AWB=%s",
@@ -273,7 +273,7 @@ func (s *Service) Fulfil(ctx context.Context, orderID uuid.UUID, in FulfilInput)
 	})
 }
 
-// ReadyForPickup tells the buyer their pickup order is ready (Shopify
+// ReadyForPickup tells the buyer their pickup order is ready (Sooquna
 // "Mark as ready for pickup"); handing it over is a fulfilment.
 func (s *Service) ReadyForPickup(ctx context.Context, orderID, foID uuid.UUID, notifyCustomer bool) (Order, error) {
 	return s.mutate(ctx, authz.OrdersFulfill, orderID, nil, func(tx db.TenantTx, o *Order) error {
@@ -590,7 +590,7 @@ func (s *Service) TimelineIn(ctx context.Context, tx db.TenantTx, orderID uuid.U
 	return event(ctx, tx, orderID, kind, message, data)
 }
 
-// Hold pauses fulfilment at a location (Shopify "Hold fulfillment").
+// Hold pauses fulfilment at a location (Sooquna "Hold fulfillment").
 func (s *Service) Hold(ctx context.Context, orderID, foID uuid.UUID, reason, note string) (Order, error) {
 	if !oneOf(holdReasons, reason) {
 		return Order{}, fieldErr("reason", "invalid", "Choose a reason.")

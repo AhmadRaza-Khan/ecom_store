@@ -48,7 +48,7 @@ type CartLine struct {
 	Properties map[string]string
 }
 
-// CartError is Shopify's AJAX error shape: {"status", "message", "description"}.
+// CartError is Sooquna's AJAX error shape: {"status", "message", "description"}.
 type CartError struct {
 	Status      int    `json:"status"`
 	Message     string `json:"message"`
@@ -62,7 +62,7 @@ func cartErr(status int, desc string) error {
 }
 
 // lineKey merges the same variant with the same properties into one line
-// (Shopify's "key": variant id, plus a hash of the properties).
+// (Sooquna's "key": variant id, plus a hash of the properties).
 func lineKey(variant uuid.UUID, props map[string]string) string {
 	if len(props) == 0 {
 		return variant.String()
@@ -87,7 +87,7 @@ func cleanProperties(in map[string]string) (map[string]string, error) {
 	for k, v := range in {
 		k = strings.TrimSpace(k)
 		if k == "" || v == "" {
-			continue // Shopify drops empty properties
+			continue // Sooquna drops empty properties
 		}
 		if utf8.RuneCountInString(k) > 255 || utf8.RuneCountInString(v) > 1000 {
 			return nil, cartErr(422, "Line properties are too long.")
@@ -203,7 +203,7 @@ type CartRequest struct {
 }
 
 // withCart runs fn on the request's cart, creating one when create is set.
-// A signed-in buyer's carts are merged (Shopify: the anonymous cart joins
+// A signed-in buyer's carts are merged (Sooquna: the anonymous cart joins
 // the customer's saved cart on login).
 func (s *Service) withCart(ctx context.Context, req CartRequest, create bool, fn func(tx db.TenantTx, c *Cart) error) (*Cart, error) {
 	var out *Cart
@@ -311,7 +311,7 @@ type AddItem struct {
 }
 
 // AddToCart puts items in the cart (/cart/add.js). An item that can't be sold, or
-// not in that quantity, fails the whole request with Shopify's 422.
+// not in that quantity, fails the whole request with Sooquna's 422.
 func (s *Service) AddToCart(ctx context.Context, req CartRequest, items []AddItem) (*Cart, []string, error) {
 	if len(items) == 0 {
 		return nil, nil, cartErr(422, "Choose a product to add.")
@@ -467,7 +467,7 @@ func parseCodes(raw string) []string {
 	return out
 }
 
-// ClearCart empties the cart (/cart/clear.js); note and attributes stay, as in Shopify.
+// ClearCart empties the cart (/cart/clear.js); note and attributes stay, as in Sooquna.
 func (s *Service) ClearCart(ctx context.Context, req CartRequest) (*Cart, error) {
 	return s.withCart(ctx, req, true, func(_ db.TenantTx, c *Cart) error {
 		c.Lines = nil

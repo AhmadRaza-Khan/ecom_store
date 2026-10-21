@@ -1,5 +1,5 @@
 // Package payments takes payments at checkout (specs 12), modelled on
-// Shopify's Settings > Payments: providers (SkipCash for cards, Qatar) and
+// Sooquna's Settings > Payments: providers (SkipCash for cards, Qatar) and
 // manual methods (cash on delivery). It implements checkout.Payments, keeps
 // payment attempts and the transactions ledger, and confirms gateway
 // payments from three signals — the buyer's return, the gateway's webhook
@@ -196,7 +196,7 @@ func mask(v string) string {
 	return "••••" + string(r[len(r)-4:])
 }
 
-// CODSettings: Shopify's manual "Cash on Delivery" method, plus the Gulf
+// CODSettings: Sooquna's manual "Cash on Delivery" method, plus the Gulf
 // rules from specs 12 §3 (fee, order limits).
 type CODSettings struct {
 	FeeType      string `json:"fee_type"` // none | fixed | percent
@@ -318,7 +318,7 @@ type GatewayInput struct {
 
 // UpdateGateway saves credentials (encrypted) and the switches. Turning a
 // provider on needs every required credential and the store's currency;
-// one card provider is active at a time (as on Shopify).
+// one card provider is active at a time (as on Sooquna).
 func (s *Service) UpdateGateway(ctx context.Context, name string, in GatewayInput) (ProviderView, error) {
 	if err := authz.Require(ctx, authz.SettingsPayments); err != nil {
 		return ProviderView{}, err

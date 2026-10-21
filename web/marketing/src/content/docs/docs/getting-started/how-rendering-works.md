@@ -47,7 +47,7 @@ A JSON template is data the visual editor writes: which sections the page has, t
 Each entry renders `sections/<type>.liquid` with a [`section`](/docs/liquid/objects/section) object holding its settings and blocks, wrapped in an element:
 
 ```html
-<section id="shopify-section-template--main" class="shopify-section">…</section>
+<section id="sooquna-section-template--main" class="sooquna-section">…</section>
 ```
 
 A Liquid template (`templates/page.faq.liquid`) is rendered as is, without sections the merchant can arrange.

@@ -1,5 +1,5 @@
 -- Orders, fulfillment, refunds and draft orders (specs 13), modelled on
--- Shopify. An order is an immutable financial snapshot of what was bought;
+-- Sooquna. An order is an immutable financial snapshot of what was bought;
 -- statuses are independent dimensions (payment, fulfillment, state).
 -- Order editing and returns build on these tables later.
 
@@ -130,7 +130,7 @@ CREATE TABLE order_events (
 );
 CREATE INDEX order_events_order_idx ON order_events (store_id, order_id, created_at);
 
--- What each location has to send (Shopify fulfillment orders).
+-- What each location has to send (Sooquna fulfillment orders).
 CREATE TYPE fulfillment_order_status AS ENUM ('open', 'in_progress', 'on_hold', 'closed', 'cancelled');
 CREATE TABLE fulfillment_orders (
   store_id        uuid NOT NULL,

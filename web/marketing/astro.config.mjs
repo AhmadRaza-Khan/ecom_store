@@ -79,7 +79,7 @@ const sidebar = [
     page("best-practices/security", "Security", "الأمان"),
     page("best-practices/theme-check", "Theme check", "فحص الثيم"),
   ], true),
-  group("Migrating from Shopify", "الانتقال من Shopify", [
+  group("Migrating from Sooquna", "الانتقال من Sooquna", [
     page("migrating", "Porting checklist", "قائمة النقل"),
     page("migrating/differences", "Differences", "الاختلافات"),
     page("migrating/compatibility", "Compatibility matrix", "جدول التوافق"),

@@ -157,7 +157,7 @@ func (r *ruleSQL) compile(rule Rule, currency string) (string, error) {
 		return fmt.Sprintf(`EXISTS (SELECT 1 FROM variants v JOIN inventory_items ti ON ti.store_id = v.store_id AND ti.variant_id = v.id AND ti.tracked
 			WHERE v.store_id = p.store_id AND v.product_id = p.id AND %s)`, numCond(stock, rel, r.arg(n))), nil
 	case "category":
-		// Shopify's "Product category is equal to": the category or any of
+		// Sooquna's "Product category is equal to": the category or any of
 		// its subcategories (taxonomy ids nest: aa-1 > aa-1-13).
 		if rel != "equals" && rel != "not_equals" {
 			return "", fmt.Errorf("categories support equals and not equals")

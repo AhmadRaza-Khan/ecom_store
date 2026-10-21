@@ -11,7 +11,7 @@ import (
 )
 
 // CartVariant is what the cart and checkout (module 11) show and price for
-// a variant: Shopify's cart line item fields.
+// a variant: Sooquna's cart line item fields.
 type CartVariant struct {
 	VariantID        uuid.UUID
 	ProductID        uuid.UUID

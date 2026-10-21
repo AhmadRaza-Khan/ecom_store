@@ -68,7 +68,7 @@ const totalInventoryExpr = `(SELECT coalesce(sum(il.available), 0) FROM variants
 		JOIN inventory_levels il ON il.store_id = ii.store_id AND il.inventory_item_id = ii.id
 		WHERE v.store_id = p.store_id AND v.product_id = p.id)`
 
-// Shopify's product index sorts: title, created, updated, inventory,
+// Sooquna's product index sorts: title, created, updated, inventory,
 // product type, vendor.
 var sorts = map[string]struct {
 	col  string

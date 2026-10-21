@@ -13,7 +13,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/errs"
 )
 
-// BulkInput is Shopify's customer index bulk actions on selected customers.
+// BulkInput is Sooquna's customer index bulk actions on selected customers.
 type BulkInput struct {
 	Action string      `json:"action"` // add_tags | remove_tags | delete
 	IDs    []uuid.UUID `json:"ids"`

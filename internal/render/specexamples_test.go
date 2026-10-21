@@ -78,7 +78,7 @@ func sampleGlobals(st *state) map[string]any {
 		"robots":   map[string]any{"sitemap": "https://layla.sooquna.store/sitemap.xml"},
 		"section": newObj("section", "", map[string]any{"id": "main", "settings": map[string]any{"heading": "New in"}, "blocks": []any{
 			newObj("block", "", map[string]any{"id": "b1", "type": "text", "settings": map[string]any{"text": "Free delivery in Doha"},
-				"shopify_attributes": html(`data-block-id="b1"`)})}}),
+				"sooquna_attributes": html(`data-block-id="b1"`)})}}),
 		"customer_address": map[string]any{"name": "Mariam Al-Thani", "address1": "Building 12, Al Corniche St", "city": "Doha", "country": "Qatar",
 			"zip": "", "province": ""},
 	}

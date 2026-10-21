@@ -519,9 +519,9 @@ func (r *Renderer) prepPolicy(st *state, w http.ResponseWriter) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	// Policies use the theme's layout with built-in markup, as on Shopify.
-	st.policyHTML = `<div class="shopify-policy__container page-width page-width--narrow section"><div class="shopify-policy__title"><h1 class="h1">` +
-		esc(title) + `</h1></div><div class="shopify-policy__body"><div class="rte">` + body + `</div></div></div>`
+	// Policies use the theme's layout with built-in markup, as on Sooquna.
+	st.policyHTML = `<div class="sooquna-policy__container page-width page-width--narrow section"><div class="sooquna-policy__title"><h1 class="h1">` +
+		esc(title) + `</h1></div><div class="sooquna-policy__body"><div class="rte">` + body + `</div></div></div>`
 	st.globals["page_title"] = title
 	st.globals["canonical_url"] = st.origin() + "/policies/" + content.PolicyHandle(kind)
 	return 0, nil

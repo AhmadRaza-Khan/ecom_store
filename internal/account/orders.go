@@ -277,7 +277,7 @@ func (s *Service) orderView(ctx context.Context, tx db.TenantTx, o orders.Order,
 	return ov
 }
 
-// progress is the buyer's status and the steps toward delivery (Shopify's
+// progress is the buyer's status and the steps toward delivery (Sooquna's
 // order status timeline): confirmed → on its way → out for delivery →
 // delivered; pickup: confirmed → ready → picked up.
 func progress(o orders.Order) (string, []step) {

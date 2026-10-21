@@ -1,6 +1,6 @@
 // Package render is the storefront renderer (specs 17/18): it runs a store's
 // theme — Liquid templates, JSON templates, sections and blocks — against
-// lazy store data and serves the Shopify-compatible storefront routes.
+// lazy store data and serves the Sooquna-compatible storefront routes.
 package render
 
 import (
@@ -142,7 +142,7 @@ var (
 	liquidTagRe = regexp.MustCompile(`(?s)\{%(-?)\s*liquid\b(.*?)(-?)%\}`)
 	echoTagRe   = regexp.MustCompile(`(?s)\{%(-?)\s*echo\b(.*?)(-?)%\}`)
 	stripRe     = regexp.MustCompile(`(?s)\{%-?\s*(schema|doc)\s*-?%\}.*?\{%-?\s*end(schema|doc)\s*-?%\}`)
-	// {% # an inline comment %} (Shopify's), possibly over several lines.
+	// {% # an inline comment %} (Sooquna's), possibly over several lines.
 	inlineCommentRe = regexp.MustCompile(`(?s)\{%(-?)\s*#.*?(-?)%\}`)
 )
 
@@ -175,7 +175,7 @@ func preprocess(src string) string {
 		return b.String()
 	})
 	src = echoTagRe.ReplaceAllString(src, "{{$1 $2 $3}}")
-	// Captured markup prints as markup (Shopify doesn't escape it): bare
+	// Captured markup prints as markup (Sooquna doesn't escape it): bare
 	// outputs of a variable this file captures go through __captured, which
 	// trusts exactly the text captured during this render.
 	for _, m := range captureRe.FindAllStringSubmatch(src, -1) {
@@ -206,7 +206,7 @@ func preprocess(src string) string {
 }
 
 var (
-	// `x == blank` / `x != empty`: Shopify's special literals become filter
+	// `x == blank` / `x != empty`: Sooquna's special literals become filter
 	// calls (the library has no blank/empty).
 	blankRe      = regexp.MustCompile(`([\w.\[\]'"?-]+)\s*(==|!=)\s*(blank|empty)\b`)
 	loopRe       = regexp.MustCompile(`^(\{%-?\s*)(for|tablerow)\s+(\w+)\s+in\s+(\S+)`)
@@ -220,7 +220,7 @@ var (
 // contextFilters take the render state as their first argument.
 var contextFilters = []string{"t", "asset_url", "asset_img_url", "file_url", "file_img_url", "image_url", "img_url", "money", "money_with_currency",
 	"money_without_currency", "money_without_trailing_zeros", "date", "time_tag", "structured_data", "font_face", "font_url",
-	"product_img_url", "format_address", "global_asset_url", "shopify_asset_url", "within", "link_to_type", "link_to_vendor"}
+	"product_img_url", "format_address", "global_asset_url", "sooquna_asset_url", "within", "link_to_type", "link_to_vendor"}
 
 // Parse compiles a theme file.
 func Parse(path string, src []byte) (*liquid.Template, error) {

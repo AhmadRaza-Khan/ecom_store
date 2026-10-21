@@ -31,7 +31,7 @@ A section is a part of a page merchants can add, remove, reorder and configure: 
 | --- | --- |
 | `name` | The name in the editor (a `t:` key for translated names). |
 | `tag` | The wrapper element: `section`, `div` (default), `article`, `aside`, `header` or `footer`. |
-| `class` | Extra classes on the wrapper, after `shopify-section`. |
+| `class` | Extra classes on the wrapper, after `sooquna-section`. |
 | `limit` | How many times the section can be on one page. |
 | `settings` | Inputs; see [Input setting types](/docs/settings/input-settings). |
 | `blocks` | Block types the section accepts: local blocks with their own settings, theme blocks by name, or `{ "type": "@theme" }` for any theme block. |
@@ -45,7 +45,7 @@ A section is a part of a page merchants can add, remove, reorder and configure: 
 Every section is wrapped in its `tag`:
 
 ```html
-<section id="shopify-section-template--main" class="shopify-section section-rich-text">…</section>
+<section id="sooquna-section-template--main" class="sooquna-section section-rich-text">…</section>
 ```
 
 The ID is stable, so CSS and JavaScript can target it, and the [section rendering API](/docs/storefront/section-rendering) uses it to re-render one section.

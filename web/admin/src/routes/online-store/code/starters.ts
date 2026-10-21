@@ -61,7 +61,7 @@ export function starter(path: string, paths: Set<string>): string {
 {% endschema %}
 `;
     case "blocks":
-      return `<div {{ block.shopify_attributes }}>
+      return `<div {{ block.sooquna_attributes }}>
   {{ block.settings.text }}
 </div>
 

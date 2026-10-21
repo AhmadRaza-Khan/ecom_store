@@ -1,5 +1,5 @@
 // Package account is the buyer's side after checkout, hosted by the
-// platform on the store's domain (Shopify's "new customer accounts"): sign
+// platform on the store's domain (Sooquna's "new customer accounts"): sign
 // in by code or password, order history, the order status page with
 // tracking and invoices, buy again, addresses and profile. It works the same
 // with every theme; themes link to it through routes.account_url.

@@ -70,7 +70,7 @@ func TestDocsCustomPageTutorial(t *testing.T) {
 	assert.Contains(t, body, "Iftar boxes ship daily")
 	assert.Contains(t, body, "Dates gift box")
 
-	// Newsletter forms post to /contact as 'customer' (Shopify) or 'newsletter'.
+	// Newsletter forms post to /contact as 'customer' (Sooquna) or 'newsletter'.
 	for _, typ := range []string{"customer", "newsletter"} {
 		res := s.form("/contact", url.Values{"form_type": {typ}, "contact[email]": {typ + "@example.com"}, "contact[tags]": {"newsletter"}},
 			"Referer", "https://shop.sooquna.test/")

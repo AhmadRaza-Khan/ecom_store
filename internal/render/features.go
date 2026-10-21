@@ -134,7 +134,7 @@ func (st *state) recentlyViewedObj() *Obj {
 }
 
 // httpBrowsingContext answers /browsing_context_suggestions.json (as
-// Shopify): the visitor's country, for themes that target by country.
+// Sooquna): the visitor's country, for themes that target by country.
 func (r *Renderer) httpBrowsingContext(w http.ResponseWriter, req *http.Request) {
 	c := strings.ToUpper(req.Header.Get("CF-IPCountry"))
 	if len(c) != 2 || c == "XX" || c == "T1" {

@@ -91,7 +91,7 @@
   if (page && !signedIn && page.dataset.loaded !== 'true') {
     const list = readLocal();
     if (list.length) {
-      const sectionId = page.closest('[id^="shopify-section-"]')?.id.replace('shopify-section-', '');
+      const sectionId = page.closest('[id^="sooquna-section-"]')?.id.replace('sooquna-section-', '');
       fetch(`${location.pathname}?ids=${encodeURIComponent(list.slice(0, 100).join(','))}&section_id=${encodeURIComponent(sectionId)}`)
         .then((r) => r.text())
         .then((html) => {

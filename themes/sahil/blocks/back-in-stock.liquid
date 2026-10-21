@@ -1,7 +1,7 @@
 {%- comment -%} Back-in-stock alert (store feature "back_in_stock"): shown while the chosen variant is sold out. {%- endcomment -%}
 {%- assign product = closest.product | default: product -%}
 {%- assign v = product.selected_or_first_available_variant -%}
-<back-in-stock class="restock" data-product-id="{{ product.id }}" {{ block.shopify_attributes }}{% if v.available %} hidden{% endif %}>
+<back-in-stock class="restock" data-product-id="{{ product.id }}" {{ block.sooquna_attributes }}{% if v.available %} hidden{% endif %}>
   <form class="restock__form" novalidate>
     <p class="restock__title">{% render 'icon', name: 'bell' %} {{ block.settings.heading }}</p>
     <p class="restock__text">{{ block.settings.text }}</p>

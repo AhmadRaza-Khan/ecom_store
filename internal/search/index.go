@@ -32,7 +32,7 @@ func (ix *Indexer) idx(name string) string { return ix.prefix + name }
 // settings per index: what's searched (in ranking order), filtered, sorted.
 func indexSettings() map[string]meili.Settings {
 	// "sort" first: a chosen sort (price, newest) orders strictly, as on
-	// Shopify; without one it's a no-op and relevance decides.
+	// Sooquna; without one it's a no-op and relevance decides.
 	rank := []string{"sort", "words", "typo", "proximity", "attribute", "exactness"}
 	return map[string]meili.Settings{
 		IdxProducts: {

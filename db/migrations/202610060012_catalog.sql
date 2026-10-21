@@ -8,7 +8,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- ---------- taxonomy (global, read-only for stores) ----------
 CREATE TABLE taxonomy_categories (
-  id           text PRIMARY KEY,                 -- Shopify-compatible id, e.g. "aa-1-13"
+  id           text PRIMARY KEY,                 -- Sooquna-compatible id, e.g. "aa-1-13"
   parent_id    text REFERENCES taxonomy_categories (id),
   level        smallint NOT NULL,
   position     integer NOT NULL DEFAULT 0,

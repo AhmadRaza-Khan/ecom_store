@@ -75,7 +75,7 @@ type Cart struct {
 }
 
 // request builds the cart request: the token from the path and the buyer
-// from X-Sooquna-Customer-Access-Token (Shopify's buyerIdentity).
+// from X-Sooquna-Customer-Access-Token (Sooquna's buyerIdentity).
 func (s *Service) request(r *http.Request, token string) (checkout.CartRequest, error) {
 	ctx := r.Context()
 	req := checkout.CartRequest{Token: token, Locale: s.locale(ctx, r)}
@@ -138,7 +138,7 @@ func (s *Service) cartView(ctx context.Context, c *checkout.Cart) (Cart, error) 
 	return out, nil
 }
 
-// replyCart prices and returns the cart; checkout's Shopify-style cart
+// replyCart prices and returns the cart; checkout's Sooquna-style cart
 // errors become problem responses.
 func (s *Service) replyCart(w http.ResponseWriter, r *http.Request, status int, c *checkout.Cart, err error) {
 	if err == nil && c == nil {

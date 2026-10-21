@@ -26,7 +26,7 @@ func redisZ(score float64, member string) redis.Z { return redis.Z{Score: score,
 func tenancyStore(ctx context.Context) (tenancy.StoreContext, bool) { return tenancy.FromContext(ctx) }
 
 // trackerJS is the storefront script (kept under 3 KB minified): the
-// customer events bus (Sooquna.analytics.publish/subscribe, as Shopify's
+// customer events bus (Sooquna.analytics.publish/subscribe, as Sooquna's
 // standard events), page/product/collection/search views, web vitals,
 // and the customer privacy API the banner and pixels use.
 const trackerJS = `(()=>{var S=window.Sooquna=window.Sooquna||{},q=[],t,subs={};

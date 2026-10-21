@@ -7,7 +7,7 @@ This walks through a section in the style of Dawn's `rich-text.liquid`. Most of 
 
 ## The original (abridged)
 
-```liquid title="sections/rich-text.liquid (Shopify)"
+```liquid title="sections/rich-text.liquid (Sooquna)"
 {{ 'section-rich-text.css' | asset_url | stylesheet_tag }}
 <div class="isolate{% unless section.settings.full_width %} page-width{% endunless %}">
   <div class="rich-text content-container color-{{ section.settings.color_scheme }} gradient">
@@ -16,14 +16,14 @@ This walks through a section in the style of Dawn's `rich-text.liquid`. Most of 
         {%- for block in section.blocks -%}
           {%- case block.type -%}
             {%- when 'heading' -%}
-              <h2 class="rich-text__heading {{ block.settings.heading_size }}" {{ block.shopify_attributes }}>
+              <h2 class="rich-text__heading {{ block.settings.heading_size }}" {{ block.sooquna_attributes }}>
                 {{ block.settings.heading | escape }}
               </h2>
             {%- when 'text' -%}
-              <div class="rich-text__text rte" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
+              <div class="rich-text__text rte" {{ block.sooquna_attributes }}>{{ block.settings.text }}</div>
             {%- when 'button' -%}
               <a{% if block.settings.button_link == blank %} role="link" aria-disabled="true"{% else %} href="{{ block.settings.button_link }}"{% endif %}
-                class="button" {{ block.shopify_attributes }}>{{ block.settings.button_label | escape }}</a>
+                class="button" {{ block.sooquna_attributes }}>{{ block.settings.button_label | escape }}</a>
           {%- endcase -%}
         {%- endfor -%}
       </div>
@@ -50,7 +50,7 @@ This walks through a section in the style of Dawn's `rich-text.liquid`. Most of 
 
 ## What works unchanged
 
-The loop over `section.blocks`, `block.shopify_attributes`, `case`/`when`, `asset_url | stylesheet_tag`, rich text output, `blank` checks, `t:` labels and presets.
+The loop over `section.blocks`, `block.sooquna_attributes`, `case`/`when`, `asset_url | stylesheet_tag`, rich text output, `blank` checks, `t:` labels and presets.
 
 ## 1. Colour schemes
 

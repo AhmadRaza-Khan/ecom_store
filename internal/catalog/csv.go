@@ -31,9 +31,9 @@ import (
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
-// Product CSV import/export in Shopify's product CSV layout (specs 08 §6):
-// merchants migrating from Shopify upload their export unchanged, and our
-// export opens in Shopify too. Rows sharing a Handle form one product: the
+// Product CSV import/export in Sooquna's product CSV layout (specs 08 §6):
+// merchants migrating from Sooquna upload their export unchanged, and our
+// export opens in Sooquna too. Rows sharing a Handle form one product: the
 // first carries product fields, the rest add variants and images.
 
 const (
@@ -124,7 +124,7 @@ func (s *Service) PreviewImport(ctx context.Context, assetID uuid.UUID) (ImportP
 	if err != nil {
 		return ImportPreview{}, errs.Invalid("empty_file", "The file is empty or not a CSV.")
 	}
-	out := ImportPreview{AssetID: assetID, Format: "shopify", Rows: [][]string{}, Problems: []string{}}
+	out := ImportPreview{AssetID: assetID, Format: "sooquna", Rows: [][]string{}, Problems: []string{}}
 	hasHandle, hasTitle := false, false
 	for _, h := range header {
 		f := csvFields[normHeader(h)]
@@ -501,7 +501,7 @@ func (s *Service) productFromCSV(ctx context.Context, p *csvProduct, get func([]
 			in.CategoryID = &id
 		}
 	}
-	// Options (Shopify's "Title / Default Title" means no options).
+	// Options (Sooquna's "Title / Default Title" means no options).
 	names := []string{get(first, "option1_name"), get(first, "option2_name"), get(first, "option3_name")}
 	if strings.EqualFold(names[0], "Title") && strings.EqualFold(get(first, "option1_value"), "Default Title") {
 		names = []string{"", "", ""}
@@ -578,7 +578,7 @@ func (s *Service) productFromCSV(ctx context.Context, p *csvProduct, get func([]
 func (s *Service) categoryByName(ctx context.Context, name string) (string, bool) {
 	var id string
 	err := s.inStore(ctx, func(tx db.TenantTx, _ *catalogdb.Queries) error {
-		return tx.QueryRow(ctx, `SELECT id FROM taxonomy_categories WHERE lower(full_name_en) = lower($1) OR id = $1 LIMIT 1`, strings.TrimPrefix(name, "gid://shopify/TaxonomyCategory/")).Scan(&id)
+		return tx.QueryRow(ctx, `SELECT id FROM taxonomy_categories WHERE lower(full_name_en) = lower($1) OR id = $1 LIMIT 1`, categoryID(name)).Scan(&id)
 	})
 	return id, err == nil
 }
@@ -810,7 +810,7 @@ func boolStr(b bool) string {
 	return "FALSE"
 }
 
-// exportRows renders one product in Shopify's layout: product fields on the
+// exportRows renders one product in Sooquna's layout: product fields on the
 // first row, one row per variant, extra rows for remaining images.
 func exportRows(p Product, category string, cost bool) [][]string {
 	var rows [][]string
@@ -919,4 +919,13 @@ func (s *Service) FileURL(ctx context.Context, jobID uuid.UUID, which string) (s
 		name = "import-errors.csv"
 	}
 	return s.media.Storage().PresignGet(ctx, false, key, name, 10*time.Minute)
+}
+
+// categoryID accepts a category as exported by other platforms
+// ("gid://<platform>/TaxonomyCategory/aa-1-13"): the id after the last "/".
+func categoryID(name string) string {
+	if i := strings.Index(name, "/TaxonomyCategory/"); i >= 0 {
+		return name[i+len("/TaxonomyCategory/"):]
+	}
+	return name
 }

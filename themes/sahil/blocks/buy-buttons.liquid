@@ -1,6 +1,6 @@
 {%- assign product = closest.product | default: product -%}
 {%- assign v = product.selected_or_first_available_variant -%}
-<div class="product__buy" {{ block.shopify_attributes }}>
+<div class="product__buy" {{ block.sooquna_attributes }}>
   {%- assign form_id = 'product-form-' | append: section.id -%}
   {%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
     <input type="hidden" name="id" value="{{ v.id }}" data-variant-id>

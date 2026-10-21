@@ -109,8 +109,8 @@ func TestThemeVisualEditor(t *testing.T) {
 	assert.Contains(t, design, `href="/custom/size-guide"`)
 	assert.Less(t, strings.Index(design, `data-section-id="template--features"`), strings.Index(design, `data-section-id="template--hero"`), "moved first")
 	_, sec := s.page("/?section_id=template--hero&design_token=" + token)
-	assert.True(t, strings.HasPrefix(strings.TrimSpace(sec), `<section id="shopify-section-template--hero"`) ||
-		strings.HasPrefix(strings.TrimSpace(sec), `<div id="shopify-section-template--hero"`), sec[:min(len(sec), 120)])
+	assert.True(t, strings.HasPrefix(strings.TrimSpace(sec), `<section id="sooquna-section-template--hero"`) ||
+		strings.HasPrefix(strings.TrimSpace(sec), `<div id="sooquna-section-template--hero"`), sec[:min(len(sec), 120)])
 	assert.Contains(t, sec, "Headline zq7")
 	_, bad := s.page("/?design_token=" + strings.Repeat("0", 48))
 	assert.NotContains(t, bad, "Headline zq7", "an unknown token shows the live store")

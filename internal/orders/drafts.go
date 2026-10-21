@@ -29,7 +29,7 @@ var (
 	ErrDraftCompleted = errs.Conflict("draft_order_completed", "This draft order was already turned into an order.")
 )
 
-// DiscountInput is a manual discount (Shopify's "Add discount" on drafts).
+// DiscountInput is a manual discount (Sooquna's "Add discount" on drafts).
 type DiscountInput struct {
 	Type  string `json:"type"`  // percentage | fixed_amount
 	Value string `json:"value"` // "10" (percent) or "25.00"
@@ -827,7 +827,7 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 	return orderID, nil
 }
 
-// DuplicateAsDraft starts a draft from an order (Shopify "Duplicate").
+// DuplicateAsDraft starts a draft from an order (Sooquna "Duplicate").
 func (s *Service) DuplicateAsDraft(ctx context.Context, orderID uuid.UUID) (DraftOrder, error) {
 	o, err := s.Get(ctx, orderID)
 	if err != nil {

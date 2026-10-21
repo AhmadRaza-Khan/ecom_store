@@ -723,7 +723,7 @@ func (s *Service) CreatePreview(ctx context.Context, id uuid.UUID, storefrontURL
 }
 
 // LivePreview is a preview link for the live theme: staff see their store
-// even while it's behind its password (Shopify's "View your online store").
+// even while it's behind its password (Sooquna's "View your online store").
 func (s *Service) LivePreview(ctx context.Context, storefrontURL string) (Preview, error) {
 	if err := authz.Require(ctx, authz.ThemesView); err != nil {
 		return Preview{}, err

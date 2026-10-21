@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Shopify's productCreate takes starting stock per location and the
+// Sooquna's productCreate takes starting stock per location and the
 // "track quantity" switch with the variants.
 func TestProductCreateWithStock(t *testing.T) {
 	e := newEnv(t)
@@ -27,7 +27,7 @@ func TestProductCreateWithStock(t *testing.T) {
 	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT tracked FROM inventory_items WHERE id = $1`, e.itemOf(p, 1)).Scan(&tracked))
 	assert.False(t, tracked)
 
-	// Products list: Shopify's inventory column counts tracked variants only.
+	// Products list: Sooquna's inventory column counts tracked variants only.
 	status, out := e.do(plain(e.ownerID), http.MethodGet, e.store("/products?q=stocked"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	row := out["data"].([]any)[0].(map[string]any)

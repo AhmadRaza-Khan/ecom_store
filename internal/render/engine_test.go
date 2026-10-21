@@ -80,11 +80,11 @@ func TestSectionsAndBlocks(t *testing.T) {
 		"sections/hero.liquid": []byte(`<h1>{{ section.settings.heading }}</h1>{% for block in section.blocks %}<i>{{ block.type }}:{{ block.settings.label }}</i>{% endfor %}{% content_for 'blocks' %}
 {% schema %}{"name":"Hero","tag":"section","class":"hero","settings":[{"type":"text","id":"heading","default":"Welcome"}],
 "blocks":[{"type":"button","name":"Button","settings":[{"type":"text","id":"label","default":"Go"}]},{"type":"@theme"}]}{% endschema %}`),
-		"blocks/badge.liquid":  []byte(`<b {{ block.shopify_attributes }}>{{ block.settings.text }}</b>{% schema %}{"name":"Badge","settings":[{"type":"text","id":"text","default":"New"}]}{% endschema %}`),
+		"blocks/badge.liquid":  []byte(`<b {{ block.sooquna_attributes }}>{{ block.settings.text }}</b>{% schema %}{"name":"Badge","settings":[{"type":"text","id":"text","default":"New"}]}{% endschema %}`),
 		"templates/index.json": []byte(`{"sections":{"main":{"type":"hero","settings":{"heading":"Hi"},"blocks":{"b1":{"type":"button"},"b2":{"type":"badge","settings":{"text":"Sale"}},"b3":{"type":"button","disabled":true}},"block_order":["b1","b2","b3"]}},"order":["main"],"wrapper":"main.page#content"}`),
 	})
 	out := st.renderTemplate("templates/index.json")
-	assert.Contains(t, out, `<main class="page" id="content"><section id="shopify-section-template--main" class="shopify-section hero"><h1>Hi</h1>`)
+	assert.Contains(t, out, `<main class="page" id="content"><section id="sooquna-section-template--main" class="sooquna-section hero"><h1>Hi</h1>`)
 	assert.Contains(t, out, "<i>button:Go</i><i>badge:</i>")
 	assert.NotContains(t, out, "b3")
 	assert.Contains(t, out, `<b data-block-id="b2">Sale</b>`)

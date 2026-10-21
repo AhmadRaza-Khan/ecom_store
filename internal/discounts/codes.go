@@ -145,7 +145,7 @@ func (s *Service) codeDiscount(ctx context.Context, q *discountsdb.Queries, id u
 	return nil
 }
 
-// Codes lists a discount's codes (Shopify "codes" tab), 100 per page.
+// Codes lists a discount's codes (Sooquna "codes" tab), 100 per page.
 func (s *Service) Codes(ctx context.Context, id uuid.UUID, query string, page int) ([]Code, int64, error) {
 	if err := authz.Require(ctx, authz.DiscountsView); err != nil {
 		return nil, 0, err
@@ -310,7 +310,7 @@ func (s *Service) ExportCodes(ctx context.Context, id uuid.UUID, w io.Writer) er
 	})
 }
 
-// Lookup finds the discount behind a code (Shopify codeDiscountNodeByCode).
+// Lookup finds the discount behind a code (Sooquna codeDiscountNodeByCode).
 func (s *Service) Lookup(ctx context.Context, code string) (Discount, error) {
 	if err := authz.Require(ctx, authz.DiscountsView); err != nil {
 		return Discount{}, err

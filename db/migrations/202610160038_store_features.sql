@@ -24,7 +24,7 @@ CREATE POLICY tenant_isolation ON store_features
   USING (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid)
   WITH CHECK (store_id = NULLIF(current_setting('app.store_id', true), '')::uuid);
 
--- Gift cards come with paid plans from Basic up (as Shopify).
+-- Gift cards come with paid plans from Basic up (as Sooquna).
 UPDATE plans SET features = features || jsonb_build_object('gift_cards', key <> 'starter');
 
 -- +goose Down

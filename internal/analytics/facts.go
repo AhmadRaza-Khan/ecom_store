@@ -17,7 +17,7 @@ import (
 
 // Order facts are rebuilt from the order tables on every order event, so
 // they always match them (spec: reports reconcile exactly). Definitions
-// (Shopify's): gross = price × quantity as sold; discounts = line discounts;
+// (Sooquna's): gross = price × quantity as sold; discounts = line discounts;
 // returns = refunded line value (on the refund's day); net = gross −
 // discounts − returns, without tax when prices include it; total = what was
 // charged minus what was refunded.

@@ -141,7 +141,7 @@ func sniffText(b []byte) string {
 	case strings.HasPrefix(lower, "<"):
 		return "" // other markup (XML, HTML fragments)
 	}
-	// Delimited text. Only a prefix is sniffed, and wide sheets (a Shopify
+	// Delimited text. Only a prefix is sniffed, and wide sheets (a Sooquna
 	// export has ~50 columns) put no line break in it: separators decide.
 	if strings.Count(lower, ",") >= 2 || strings.Count(lower, ";") >= 2 ||
 		(strings.Count(lower, ",") > 0 && strings.Contains(lower, "\n")) {

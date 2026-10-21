@@ -14,7 +14,7 @@ Status on 2026-10-21. "Owner" items need an account or a decision only the busin
 ## Public Suffix List: `sooquna.store`
 
 Why: stores are subdomains of `sooquna.store`; on the list, browsers treat each store as its own
-site (cookies, storage), as they do for `*.myshopify.com`.
+site (cookies, storage), as they do for `*.mysooquna.com`.
 
 1. Make sure `sooquna.store` is registered for **at least 2 more years** (PSL requirement), with auto-renew.
 2. Open a pull request to https://github.com/publicsuffix/list adding, at the end of the PRIVATE section in alphabetical position:

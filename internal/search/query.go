@@ -24,7 +24,7 @@ type FilterSpec struct {
 	Position int       `json:"position"`
 }
 
-// Param is the URL parameter for a filter, as Shopify names them.
+// Param is the URL parameter for a filter, as Sooquna names them.
 func (f FilterSpec) Param() string {
 	switch f.Kind {
 	case "availability":
@@ -85,7 +85,7 @@ type Query struct {
 	Text         string
 	CollectionID *uuid.UUID
 	Params       url.Values // the request's filter.* parameters
-	Sort         string     // Shopify sort_by
+	Sort         string     // Sooquna sort_by
 	Offset       int
 	Limit        int
 	Filters      []FilterSpec
@@ -198,7 +198,7 @@ func (q Query) filterExcept(storeID uuid.UUID, skip int) string {
 	return strings.Join(parts, " AND ")
 }
 
-// sorts maps Shopify's sort_by to Meilisearch.
+// sorts maps Sooquna's sort_by to Meilisearch.
 func sorts(s string) []string {
 	switch s {
 	case "price-ascending":

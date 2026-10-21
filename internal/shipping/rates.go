@@ -327,7 +327,7 @@ func (s *Service) Preview(ctx context.Context, in PreviewInput) (Preview, error)
 }
 
 // ShipsTo lists the countries any shipping zone covers (checkout's country
-// list, as in Shopify); restOfWorld means every country.
+// list, as in Sooquna); restOfWorld means every country.
 func (s *Service) ShipsTo(ctx context.Context, tx db.TenantTx) (countries []string, restOfWorld bool, err error) {
 	rows, err := tx.Query(ctx, `SELECT DISTINCT c->>'code' FROM shipping_zones z, jsonb_array_elements(z.countries) c
 		WHERE EXISTS (SELECT 1 FROM shipping_rates r WHERE r.zone_id = z.id)`)

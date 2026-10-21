@@ -144,7 +144,7 @@ func TestCartAjaxAPI(t *testing.T) {
 	status, item := s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 1})
 	require.Equal(t, http.StatusOK, status, "%v", item)
 	assert.Equal(t, variant, item["variant_id"])
-	assert.Equal(t, float64(5000), item["price"], "minor units, like Shopify")
+	assert.Equal(t, float64(5000), item["price"], "minor units, like Sooquna")
 	require.NotNil(t, s.cookies[checkout.CartCookie], "the cart cookie is set")
 
 	// The same variant merges; other properties make a new line.
@@ -159,7 +159,7 @@ func TestCartAjaxAPI(t *testing.T) {
 	assert.Equal(t, float64(3), cart["item_count"])
 	assert.Equal(t, float64(15000), cart["total_price"])
 
-	// Stock: only 3 exist, so adding a 4th fails with Shopify's 422 shape.
+	// Stock: only 3 exist, so adding a 4th fails with Sooquna's 422 shape.
 	status, out = s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 1})
 	assert.Equal(t, 422, status)
 	assert.Equal(t, "Cart Error", out["message"])
@@ -230,7 +230,7 @@ func TestCheckoutFlow(t *testing.T) {
 	assert.NotContains(t, view["blockers"], "delivery")
 	sig := view["signature"].(string)
 
-	// A wrong code is rejected with Shopify's message.
+	// A wrong code is rejected with Sooquna's message.
 	status, out = s.api(http.MethodPatch, token, "", map[string]any{"add_code": "NOPE"})
 	assert.Equal(t, http.StatusUnprocessableEntity, status)
 	assert.Contains(t, out["detail"], "valid discount code")

@@ -1,5 +1,5 @@
 // Package shipping holds shipping profiles, zones and rates, local delivery
-// and pickup (specs 14), modelled on Shopify. engine.go is the pure rate
+// and pickup (specs 14), modelled on Sooquna. engine.go is the pure rate
 // calculation checkout (module 11) runs; the service loads its inputs.
 package shipping
 
@@ -278,7 +278,7 @@ func (c Config) shippingOptions(lines []Line, dest Destination, res *Result) []O
 	return out
 }
 
-// combine merges the profiles' rates the way Shopify does: rates with the
+// combine merges the profiles' rates the way Sooquna does: rates with the
 // same name in every profile are added up; when no name is shared, the
 // cheapest rate of each profile is added into one "Shipping" rate.
 func combine(all []profileRates) []Option {
@@ -401,7 +401,7 @@ func zoneScore(z Zone, d Destination) int {
 // ---------- local delivery ----------
 
 // localDelivery offers delivery from the closest location that delivers to
-// the address (Shopify). min is set when an area matched but the order is
+// the address (Sooquna). min is set when an area matched but the order is
 // below its minimum.
 func (c Config) localDelivery(lines []Line, subtotal int64, d Destination) (*Option, *int64) {
 	type cand struct {

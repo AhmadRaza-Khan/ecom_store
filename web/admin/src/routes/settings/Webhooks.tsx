@@ -178,7 +178,7 @@ function SigningPanel({ body, children, footer }: { body: ReactNode; children?: 
 }
 
 // StoreSigningKey: the store's own webhooks ("Your webhooks will be signed
-// with …", like Shopify), with rotation.
+// with …", like Sooquna), with rotation.
 function StoreSigningKey({ docsURL }: { docsURL?: string }) {
   const { t, date } = useI18n();
   const { id } = useStore();

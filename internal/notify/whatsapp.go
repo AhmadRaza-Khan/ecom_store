@@ -1,7 +1,7 @@
 package notify
 
 // WhatsApp notifications through Meta's WhatsApp Business Cloud API (the
-// route Shopify's WhatsApp integrations take). Each store connects its own
+// route Sooquna's WhatsApp integrations take). Each store connects its own
 // number: phone number id, WhatsApp Business Account id, a system-user access
 // token and the app secret (webhook signatures). Messages a business starts
 // must use templates Meta has approved, so the platform keeps one standard

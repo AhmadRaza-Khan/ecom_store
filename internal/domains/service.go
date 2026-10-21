@@ -277,7 +277,7 @@ func hostOf(u string) string {
 }
 
 // Connect adds a custom domain and starts checking its DNS. Connecting an
-// apex also adds www (and the other way round), as Shopify does.
+// apex also adds www (and the other way round), as Sooquna does.
 func (s *Service) Connect(ctx context.Context, hostname string) ([]Domain, error) {
 	if err := authz.Require(ctx, authz.DomainsManage); err != nil {
 		return nil, err

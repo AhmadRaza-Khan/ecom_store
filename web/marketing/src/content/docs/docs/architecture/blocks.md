@@ -11,7 +11,7 @@ Defined in the section's schema and drawn by the section's own loop:
 
 ```liquid
 {% for block in section.blocks %}
-  <div class="column" {{ block.shopify_attributes }}>
+  <div class="column" {{ block.sooquna_attributes }}>
     {%- case block.type -%}
       {%- when 'image' -%}{{ block.settings.image | image_url: width: 800 | image_tag }}
       {%- when 'text' -%}{{ block.settings.text }}
@@ -27,14 +27,14 @@ Defined in the section's schema and drawn by the section's own loop:
 {% endschema %}
 ```
 
-Always output `{{ block.shopify_attributes }}` on the block's outer element: the visual editor needs it to select the block.
+Always output `{{ block.sooquna_attributes }}` on the block's outer element: the visual editor needs it to select the block.
 
 ## Theme blocks
 
 A theme block is a file in `blocks/` with its own schema. Many sections can use it, and blocks can hold other blocks.
 
 ```liquid title="blocks/heading.liquid"
-<h2 class="heading heading--{{ block.settings.size }}" {{ block.shopify_attributes }}>{{ block.settings.text }}</h2>
+<h2 class="heading heading--{{ block.settings.size }}" {{ block.sooquna_attributes }}>{{ block.settings.text }}</h2>
 {% schema %}
 {
   "name": "Heading",
@@ -80,7 +80,7 @@ A product section hands its product to every block inside it, however deep:
 
 ```liquid title="blocks/product-price.liquid"
 {%- assign product = closest.product | default: product -%}
-<div class="price" {{ block.shopify_attributes }}>{{ product.price | money }}</div>
+<div class="price" {{ block.sooquna_attributes }}>{{ product.price | money }}</div>
 ```
 
 So one price block works on the product page, in a featured product section and in quick view. See [`closest`](/docs/liquid/objects/closest).

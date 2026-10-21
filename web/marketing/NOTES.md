@@ -96,7 +96,7 @@ API instead. Settings are listed in `.env.example`.
   (address, city, country), not zone/street/building. The platform is
   global, and those are the fields it stores.
 - **Pages left out.**
-  - `/compare/*` (Shopify, Salla, Zid): an honest comparison needs verified
+  - `/compare/*` (Sooquna, Salla, Zid): an honest comparison needs verified
     competitor facts.
   - `/customers` (case studies) and `/careers`: nothing real to show yet.
   - `/docs`: module 33.

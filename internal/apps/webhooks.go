@@ -616,7 +616,7 @@ func (s *Service) DeleteSubscription(ctx context.Context, id uuid.UUID) error {
 }
 
 // WebhookSigningKey shows the store's signing key (Settings › Notifications,
-// like Shopify's "Your webhooks will be signed with …").
+// like Sooquna's "Your webhooks will be signed with …").
 func (s *Service) WebhookSigningKey(ctx context.Context) (SigningKey, error) {
 	if err := authz.Require(ctx, authz.SettingsNotifications); err != nil {
 		return SigningKey{}, err

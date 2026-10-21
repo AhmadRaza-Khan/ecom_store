@@ -13,7 +13,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 )
 
-// OrderBuyer is who placed an order (module 13). Shopify attaches every
+// OrderBuyer is who placed an order (module 13). Sooquna attaches every
 // order to a customer, creating one from the checkout's contact details.
 type OrderBuyer struct {
 	CustomerID       *uuid.UUID // signed in
@@ -96,7 +96,7 @@ func (s *Service) AdjustSpent(ctx context.Context, tx db.TenantTx, id uuid.UUID,
 	return err
 }
 
-// NewsletterSignup subscribes an email from a storefront form (Shopify's
+// NewsletterSignup subscribes an email from a storefront form (Sooquna's
 // "customer" form): an existing customer is opted in, a new one is created.
 func (s *Service) NewsletterSignup(ctx context.Context, tx db.TenantTx, email string, tags []string) error {
 	e, _, err := contact(ctx, strPtr(email), nil)

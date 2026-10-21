@@ -4,7 +4,7 @@
 // switched on in Store features; while off its endpoints answer 404 and its
 // jobs skip the store.
 //
-// Storefront endpoints live under /apps/* on the store's domain (as Shopify
+// Storefront endpoints live under /apps/* on the store's domain (as Sooquna
 // app proxies do): same-origin JSON with the storefront header, rate
 // limited, honeypot-checked where anyone can write.
 package engage

@@ -7,7 +7,7 @@ description: The folders of a Sooquna theme, what each file name may be, and the
 theme/
 ├── layout/            theme.liquid (required), password.liquid
 ├── templates/         index.json (required), product.json, product.<suffix>.json, …
-│   ├── customers/     (accepted for Shopify themes; account pages are drawn by Sooquna)
+│   ├── customers/     (accepted for Sooquna themes; account pages are drawn by Sooquna)
 │   └── metaobject/    <type>.json: pages for metaobject entries
 ├── sections/          *.liquid sections, and *.json section groups
 ├── blocks/            *.liquid theme blocks (_name.liquid for private blocks)

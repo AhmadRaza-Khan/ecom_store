@@ -351,7 +351,7 @@ func addFilters(e *liquid.Engine) {
 		return s
 	})
 
-	// --- money (minor units in, Shopify-style strings out) ---
+	// --- money (minor units in, Sooquna-style strings out) ---
 	money := func(code, trim, noSymbol bool) func(any, *state) string {
 		return func(v any, st *state) string { return st.money(v, code, trim, noSymbol) }
 	}
@@ -375,11 +375,11 @@ func addFilters(e *liquid.Engine) {
 	reg("asset_url", assetURL)
 	reg("asset_img_url", func(v any, st *state, _ ...any) string { return assetURL(v, st) })
 	reg("global_asset_url", func(v any, st *state) string { return assetURL(v, st) })
-	reg("shopify_asset_url", func(v any, st *state) string { return assetURL(v, st) })
+	reg("sooquna_asset_url", func(v any, st *state) string { return assetURL(v, st) })
 	reg("file_url", func(v any, st *state) string { return assetURL(v, st) })
 	reg("file_img_url", func(v any, st *state, _ ...any) string { return assetURL(v, st) })
 	// image_url returns the URL as an object that remembers its image, so
-	// image_tag can add srcset and intrinsic size (as Shopify's does).
+	// image_tag can add srcset and intrinsic size (as Sooquna's does).
 	reg("image_url", func(v any, st *state, args ...any) any {
 		kw, _ := kwargs(args)
 		u := st.imageURL(v, kw)
@@ -626,7 +626,7 @@ func addFilters(e *liquid.Engine) {
 	})
 
 	// --- colors (hex in, hex/rgb out) ---
-	// --- hashes (Shopify's string filters) ---
+	// --- hashes (Sooquna's string filters) ---
 	reg("md5", func(v any) string { h := md5.Sum([]byte(str(v))); return hex.EncodeToString(h[:]) })   //nolint:gosec // not for security
 	reg("sha1", func(v any) string { h := sha1.Sum([]byte(str(v))); return hex.EncodeToString(h[:]) }) //nolint:gosec // not for security
 	reg("sha256", func(v any) string { h := sha256.Sum256([]byte(str(v))); return hex.EncodeToString(h[:]) })
@@ -944,7 +944,7 @@ func strftime(t time.Time, f, lang string) string {
 // pluralKey picks the CLDR plural category for any language (zero, one,
 // two, few, many, other), falling back to "other" when the theme's
 // translation doesn't have that form. An explicit zero form is used for 0
-// in every language (Shopify's behaviour).
+// in every language (Sooquna's behaviour).
 func pluralKey(lang string, n int64, m map[string]any) string {
 	cat := "other"
 	if _, ok := m["zero"]; ok && n == 0 {
@@ -975,7 +975,7 @@ func pluralKey(lang string, n int64, m map[string]any) string {
 
 var _ = uuid.Nil
 
-// isEmpty: Shopify's empty ("" / [] / {}) and blank (also nil, false and
+// isEmpty: Sooquna's empty ("" / [] / {}) and blank (also nil, false and
 // whitespace).
 func isEmpty(v any, blank bool) bool {
 	switch t := unsafe(v).(type) {

@@ -757,7 +757,7 @@ func (sd *seeder) addDelivery() error {
 
 // ---------- orders ----------
 
-// order plans, Shopify's dashboard mix: fulfilled and delivered, waiting
+// order plans, Sooquna's dashboard mix: fulfilled and delivered, waiting
 // to ship, cash on delivery, refunds, cancellations and returns.
 const (
 	planDelivered = iota

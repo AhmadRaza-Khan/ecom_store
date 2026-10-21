@@ -34,7 +34,7 @@ const (
 	ReasonNotApplicable       = "not_applicable_to_cart"
 )
 
-// Selection picks lines (Shopify "applies to": all, products, variants, collections).
+// Selection picks lines (Sooquna "applies to": all, products, variants, collections).
 type Selection struct {
 	All              bool        `json:"all"`
 	ProductIDs       []uuid.UUID `json:"product_ids,omitempty"`
@@ -171,7 +171,7 @@ type Allocation struct {
 	Amount     int64     `json:"amount"`
 }
 
-// Application is a discount that applies to the cart (Shopify
+// Application is a discount that applies to the cart (Sooquna
 // "discount application").
 type Application struct {
 	DiscountID uuid.UUID `json:"discount_id"`

@@ -1,4 +1,4 @@
-<figure class="testimonial" {{ block.shopify_attributes }}>
+<figure class="testimonial" {{ block.sooquna_attributes }}>
   {%- if block.settings.rating > 0 -%}
     <div class="stars" aria-label="{{ 'sections.testimonials.rating' | t: rating: block.settings.rating }}">{%- for i in (1..block.settings.rating) -%}{% render 'icon', name: 'star' %}{%- endfor -%}</div>
   {%- endif -%}

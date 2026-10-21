@@ -257,7 +257,7 @@ func (s *Service) Redirects(ctx context.Context, q string, limit, offset int) (R
 	return out, err
 }
 
-// ExportRedirects writes Shopify's redirect CSV ("Redirect from,Redirect to").
+// ExportRedirects writes Sooquna's redirect CSV ("Redirect from,Redirect to").
 func (s *Service) ExportRedirects(ctx context.Context, w io.Writer) error {
 	if err := authz.Require(ctx, authz.OnlineContent); err != nil {
 		return err
@@ -351,7 +351,7 @@ func (s *Service) ImportRedirects(ctx context.Context, r io.Reader) (ImportResul
 // LookupRedirect finds the redirect for a storefront path (the renderer
 // asks on 404, and for forced ones before routing). A redirect from a path
 // with a query matches that query exactly; one without matches any query,
-// which is carried over to the target (as on Shopify).
+// which is carried over to the target (as on Sooquna).
 func LookupRedirect(ctx context.Context, tx db.TenantTx, path, rawQuery string, forcedOnly bool) (target string, kind int, ok bool) {
 	p := strings.ToLower(strings.TrimSuffix(path, "/"))
 	if p == "" {

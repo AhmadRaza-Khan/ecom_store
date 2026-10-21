@@ -1,4 +1,4 @@
--- Discounts (specs 16 §1-3, §6), modelled on Shopify: four types (amount off
+-- Discounts (specs 16 §1-3, §6), modelled on Sooquna: four types (amount off
 -- products, amount off order, buy X get Y, free shipping), applied by code or
 -- automatically, with requirements, eligibility, limits and combinations.
 -- Gift cards and store credit come with checkout/payments (11/12).

@@ -1,6 +1,6 @@
 {%- assign product = closest.product | default: product -%}
 {%- assign v = product.selected_or_first_available_variant -%}
-<p class="stock" data-stock data-threshold="{{ block.settings.threshold }}" {{ block.shopify_attributes }}>
+<p class="stock" data-stock data-threshold="{{ block.settings.threshold }}" {{ block.sooquna_attributes }}>
   {%- if v.available == false -%}
     <span class="stock__dot stock__dot--out"></span>{{ 'products.product.sold_out' | t }}
   {%- elsif v.inventory_management and v.inventory_quantity <= block.settings.threshold and v.inventory_quantity > 0 -%}

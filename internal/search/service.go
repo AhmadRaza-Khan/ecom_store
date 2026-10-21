@@ -116,7 +116,7 @@ func PopularQueries(ctx context.Context, tx db.TenantTx, prefix string, limit in
 // ---------- filter settings (Search & discovery) ----------
 
 // Filters returns the store's storefront filters; stores that never chose
-// get Shopify's defaults (availability, price, type, vendor, and their
+// get Sooquna's defaults (availability, price, type, vendor, and their
 // first options).
 func (s *Service) Filters(ctx context.Context, tx db.TenantTx) ([]FilterSpec, error) {
 	rows, err := tx.Query(ctx, `SELECT id, kind, key, label, position FROM search_filters ORDER BY position, label`)

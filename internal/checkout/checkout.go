@@ -171,7 +171,7 @@ type StartInput struct {
 	AnalyticsSession *uuid.UUID
 }
 
-// Start opens a checkout for the cart (Shopify: /checkout -> /checkouts/{token}).
+// Start opens a checkout for the cart (Sooquna: /checkout -> /checkouts/{token}).
 // An open checkout of the same cart is reused and its lines refreshed.
 func (s *Service) Start(ctx context.Context, in StartInput) (string, error) {
 	cart, err := s.GetCart(ctx, in.Cart)
@@ -386,7 +386,7 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 			}
 		}
 		if chosen == nil && c.DeliveryMethod == "shipping" && len(v.ShippingOptions) > 0 && c.ShippingHandle == "" {
-			// Shopify preselects the cheapest rate.
+			// Sooquna preselects the cheapest rate.
 			chosen = &v.ShippingOptions[0].Option
 			v.ShippingOptions[0].Selected = true
 		}
@@ -578,7 +578,7 @@ type UpdateCheckout struct {
 var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
 
 // Update applies a change and returns the recomputed view. Discount codes
-// that don't apply are rejected with the reason (Shopify shows it under the
+// that don't apply are rejected with the reason (Sooquna shows it under the
 // field and doesn't keep the code).
 func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (View, error) {
 	var out View
@@ -641,7 +641,7 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 			if added == "" {
 				return fieldErr("add_code", "required", "Enter a discount code.")
 			}
-			// Gift cards and discount codes share the field (as Shopify).
+			// Gift cards and discount codes share the field (as Sooquna).
 			if s.giftCards != nil {
 				card, err := s.giftCards.Find(ctx, tx, added, c.Currency)
 				if err != nil {
@@ -741,7 +741,7 @@ func cmpOr(v, def string) string {
 	return v
 }
 
-// discountMessage is what Shopify shows under the discount field.
+// discountMessage is what Sooquna shows under the discount field.
 func discountMessage(reason, code string) string {
 	switch reason {
 	case pricing.ReasonNotFound:

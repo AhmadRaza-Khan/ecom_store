@@ -1,5 +1,5 @@
 {%- assign product = closest.product | default: product -%}
-<div class="product__price" {{ block.shopify_attributes }}>
+<div class="product__price" {{ block.sooquna_attributes }}>
   {% render 'price', product: product, variant: product.selected_or_first_available_variant %}
   {%- if block.settings.show_tax_note -%}<p class="product__tax-note">{{ 'products.product.tax_note' | t }}</p>{%- endif -%}
 </div>

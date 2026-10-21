@@ -26,7 +26,7 @@ CREATE TABLE search_filters (
   UNIQUE (store_id, kind, key)
 );
 
--- Whether the merchant has chosen filters (none chosen = Shopify's defaults;
+-- Whether the merchant has chosen filters (none chosen = Sooquna's defaults;
 -- chosen and all removed = no filters).
 CREATE TABLE search_settings (
   store_id           uuid PRIMARY KEY REFERENCES stores (id),

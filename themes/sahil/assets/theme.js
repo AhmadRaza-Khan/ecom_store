@@ -10,7 +10,7 @@
     return symbols[cur] ? symbols[cur] + n : `${cur} ${n}`;
   };
   // Header group height (announcement bar + header) for full-screen heroes.
-  const headerGroup = document.querySelectorAll('.shopify-section-group-header-group');
+  const headerGroup = document.querySelectorAll('.sooquna-section-group-header-group');
   const setHeaderHeight = () => {
     let h = 0;
     headerGroup.forEach((el) => { h += el.getBoundingClientRect().height; });
@@ -425,14 +425,14 @@
   });
   const rotateIn = (root) => root.querySelectorAll('[data-rotate]').forEach(rotate);
   rotateIn(document);
-  document.addEventListener('shopify:section:load', (e) => rotateIn(e.target === document ? document : e.target));
-  document.addEventListener('shopify:block:select', (e) => {
+  document.addEventListener('sooquna:section:load', (e) => rotateIn(e.target === document ? document : e.target));
+  document.addEventListener('sooquna:block:select', (e) => {
     const track = e.target.closest('[data-rotate]');
     if (track?.rotator) track.rotator.show(e.target.closest('[data-rotate] > *'));
     const show = e.target.closest('slide-show');
     show?.show?.(e.target);
   });
-  document.addEventListener('shopify:block:deselect', (e) => e.target.closest('[data-rotate]')?.rotator?.play());
+  document.addEventListener('sooquna:block:deselect', (e) => e.target.closest('[data-rotate]')?.rotator?.play());
 
   class LazyVideo extends HTMLElement {
     connectedCallback() {

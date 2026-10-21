@@ -427,7 +427,7 @@ func TestPoliciesAndPreferences(t *testing.T) {
 	e.drainEvents()
 	status, page := s.page("/policies/refund-policy")
 	require.Equal(t, http.StatusOK, status, page)
-	assert.Contains(t, page, `<div class="shopify-policy__container`)
+	assert.Contains(t, page, `<div class="sooquna-policy__container`)
 	assert.Contains(t, page, "Returns within 14 days.")
 	status, _ = s.page("/policies/nope")
 	assert.Equal(t, http.StatusNotFound, status)

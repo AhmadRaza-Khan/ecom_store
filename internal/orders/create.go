@@ -291,7 +291,7 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 		}
 		fulfilled := int64(0)
 		if !l.RequiresShipping {
-			fulfilled = l.Quantity // nothing to send: done at once (Shopify auto-fulfils digital items)
+			fulfilled = l.Quantity // nothing to send: done at once (Sooquna auto-fulfils digital items)
 		}
 		props := js(l.Properties)
 		if props == nil {

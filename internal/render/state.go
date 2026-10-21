@@ -246,7 +246,7 @@ func (st *state) blockObj(parent *themepkg.Schema, id string, bd themepkg.BlockD
 	case st.preview:
 		attrs = html(fmt.Sprintf(`data-block-id="%s"`, template.HTMLEscapeString(id)))
 	}
-	o := newObj("block", bd.Type, map[string]any{"id": id, "type": bd.Type, "shopify_attributes": attrs, "__theme_block": themeBlock})
+	o := newObj("block", bd.Type, map[string]any{"id": id, "type": bd.Type, "sooquna_attributes": attrs, "__theme_block": themeBlock})
 	parentPrefix := st.trPrefix
 	if parentPrefix != "" {
 		st.trPrefix = parentPrefix + "/blocks/" + id
@@ -304,13 +304,13 @@ func (st *state) renderSection(id string, sd themepkg.SectionData, groupClass st
 	default:
 		tag = "div"
 	}
-	class := strings.Join(strings.Fields("shopify-section "+groupClass+" "+cssClass(schema.Class)), " ")
+	class := strings.Join(strings.Fields("sooquna-section "+groupClass+" "+cssClass(schema.Class)), " ")
 	design := ""
 	if st.design {
 		design = fmt.Sprintf(` data-section-id="%s" data-section-type="%s" data-section-name="%s"`, template.HTMLEscapeString(id),
 			template.HTMLEscapeString(sd.Type), template.HTMLEscapeString(cmp.Or(schema.Name, sd.Type)))
 	}
-	return fmt.Sprintf(`<%s id="shopify-section-%s" class="%s"%s>%s</%s>`, tag, template.HTMLEscapeString(id), class, design, body, tag)
+	return fmt.Sprintf(`<%s id="sooquna-section-%s" class="%s"%s>%s</%s>`, tag, template.HTMLEscapeString(id), class, design, body, tag)
 }
 
 // renderGroup renders a section group (sections/header-group.json).
@@ -325,7 +325,7 @@ func (st *state) renderGroup(name string) string {
 		if sd.Disabled {
 			continue
 		}
-		b.WriteString(st.renderSection("sections--"+name+"__"+key, sd, "shopify-section-group-"+name))
+		b.WriteString(st.renderSection("sections--"+name+"__"+key, sd, "sooquna-section-group-"+name))
 	}
 	return b.String()
 }
@@ -451,7 +451,7 @@ func (st *state) header() string {
 	if st.role != "main" || st.sc.StorefrontMode() != tenancy.StorefrontOpen {
 		b.WriteString(`<meta name="robots" content="noindex,nofollow">`)
 	}
-	b.WriteString(`<script>window.Sooquna=window.Shopify=` + safeJSON(cfg) + `;</script>`)
+	b.WriteString(`<script>window.Sooquna=` + safeJSON(cfg) + `;</script>`)
 	b.WriteString(st.alternates(st.origin()))
 	if st.pageType == "index" {
 		b.WriteString(st.verificationTags())

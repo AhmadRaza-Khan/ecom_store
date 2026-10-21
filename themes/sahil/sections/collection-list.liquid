@@ -4,7 +4,7 @@
     <ul class="grid grid--{{ section.settings.columns }} grid--scroll" role="list">
       {%- for block in section.blocks -%}
         {%- assign c = block.settings.collection -%}
-        <li {{ block.shopify_attributes }}>
+        <li {{ block.sooquna_attributes }}>
           <a class="collection-card" href="{{ c.url | default: routes.collections_url }}">
             <div class="collection-card__media ratio-{{ section.settings.ratio }}">
               {%- assign img = block.settings.image | default: c.image | default: c.products.first.featured_image -%}

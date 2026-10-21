@@ -1,5 +1,5 @@
 {%- assign product = closest.product | default: product -%}
-<div class="product__quantity" {{ block.shopify_attributes }}>
+<div class="product__quantity" {{ block.sooquna_attributes }}>
   <label class="label" for="Quantity-{{ section.id }}">{{ 'products.product.quantity.label' | t }}</label>
   <quantity-input class="quantity">
     <button type="button" class="quantity__button" name="minus" aria-label="{{ 'products.product.quantity.decrease' | t }}">{% render 'icon', name: 'minus' %}</button>

@@ -1,5 +1,5 @@
 // Package taxonomy seeds the global product taxonomy (specs 08 §5) from
-// Shopify's open product taxonomy (MIT licensed, github.com/Shopify/product-taxonomy),
+// the open product taxonomy (MIT licensed, see THIRD_PARTY_NOTICES.md),
 // embedded here in English. Other languages are phrasebooks keyed by the
 // English name, names/<code>.json (Arabic covers the top two levels);
 // untranslated names stay English. Adding a language is adding a file.
@@ -58,11 +58,11 @@ func Parse() ([]Category, error) {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		gid, path, ok := strings.Cut(line, " : ")
+		rawID, path, ok := strings.Cut(line, " : ")
 		if !ok {
 			return nil, fmt.Errorf("taxonomy: bad line %q", line)
 		}
-		id := strings.TrimPrefix(strings.TrimSpace(gid), "gid://shopify/TaxonomyCategory/")
+		id := strings.TrimSpace(rawID)
 		path = strings.TrimSpace(path)
 		names := strings.Split(path, " > ")
 		c := Category{ID: id, Level: len(names), NameEn: names[len(names)-1], FullNameEn: path, Names: map[string]string{}, FullNames: map[string]string{}}

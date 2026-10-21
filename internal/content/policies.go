@@ -16,7 +16,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 )
 
-// policyHandles are the storefront URLs (/policies/<handle>), as Shopify's.
+// policyHandles are the storefront URLs (/policies/<handle>), as Sooquna's.
 var policyHandles = map[string]string{"refund": "refund-policy", "privacy": "privacy-policy", "terms": "terms-of-service",
 	"shipping": "shipping-policy", "contact": "contact-information", "legal": "legal-notice"}
 

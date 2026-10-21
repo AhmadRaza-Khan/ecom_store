@@ -83,17 +83,17 @@ func (e *csvEnv) upload(data string) uuid.UUID {
 	return a.ID
 }
 
-// A Shopify export (BOM, quoted HTML, multi-row products) with Arabic.
-const shopifyCSV = "\ufeff" + `Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant SKU,Variant Grams,Variant Inventory Qty,Variant Inventory Policy,Variant Price,Variant Compare At Price,Variant Requires Shipping,Variant Taxable,Variant Barcode,Image Src,Image Position,Image Alt Text,Gift Card,SEO Title,SEO Description,Variant Weight Unit,Cost per item,Status
+// A Sooquna export (BOM, quoted HTML, multi-row products) with Arabic.
+const sooqunaCSV = "\ufeff" + `Handle,Title,Body (HTML),Vendor,Product Category,Type,Tags,Published,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Variant SKU,Variant Grams,Variant Inventory Qty,Variant Inventory Policy,Variant Price,Variant Compare At Price,Variant Requires Shipping,Variant Taxable,Variant Barcode,Image Src,Image Position,Image Alt Text,Gift Card,SEO Title,SEO Description,Variant Weight Unit,Cost per item,Status
 abaya-classic,عباية كلاسيكية,"<p>قماش <b>ناعم</b></p>",Dar Al Azyaa,Apparel & Accessories,Abayas,"black, نسائي",TRUE,Size,S,Color,Black,AB-S-BK,800,5,deny,350.00,420.00,TRUE,TRUE,,https://cdn.example.com/abaya-1.jpg,1,front,FALSE,Classic abaya,Soft fabric,kg,120.00,active
 abaya-classic,,,,,,,,,M,,Black,AB-M-BK,850,3,continue,350.00,,TRUE,TRUE,,https://cdn.example.com/abaya-2.jpg,2,back,,,,kg,,
 mug,Coffee Mug,,Acme,,Kitchen,,FALSE,Title,Default Title,,,MUG-1,300,10,deny,25,,TRUE,TRUE,6291234567890,,,,FALSE,,,kg,,draft
 broken,Broken,,,,,,TRUE,Title,Default Title,,,BR-1,0,0,deny,abc,,TRUE,TRUE,,,,,FALSE,,,kg,,active
 `
 
-func TestImportShopifyCSV(t *testing.T) {
+func TestImportSooqunaCSV(t *testing.T) {
 	e := newCSVEnv(t)
-	asset := e.upload(shopifyCSV)
+	asset := e.upload(sooqunaCSV)
 
 	p, err := e.svc.PreviewImport(e.ctx, asset)
 	require.NoError(t, err)
@@ -147,7 +147,7 @@ func TestImportShopifyCSV(t *testing.T) {
 
 	// Re-import with updates: variant ids are kept, no duplicate images.
 	firstVariant := abaya.Variants[0].ID
-	updated := strings.Replace(shopifyCSV, "350.00,420.00", "399.00,420.00", 1)
+	updated := strings.Replace(sooqunaCSV, "350.00,420.00", "399.00,420.00", 1)
 	res, err = e.svc.runImport(e.ctx, ImportArgs{Input: ImportInput{AssetID: e.upload(updated), UpdateExisting: true}, JobID: uuid.New()}, func(int) error { return nil })
 	require.NoError(t, err)
 	assert.Equal(t, 2, res.Updated)
@@ -166,7 +166,7 @@ func TestImportShopifyCSV(t *testing.T) {
 
 func TestExportRoundTrip(t *testing.T) {
 	e := newCSVEnv(t)
-	res, err := e.svc.runImport(e.ctx, ImportArgs{Input: ImportInput{AssetID: e.upload(shopifyCSV)}, JobID: uuid.New()}, func(int) error { return nil })
+	res, err := e.svc.runImport(e.ctx, ImportArgs{Input: ImportInput{AssetID: e.upload(sooqunaCSV)}, JobID: uuid.New()}, func(int) error { return nil })
 	require.NoError(t, err)
 	require.Equal(t, 2, res.Created)
 
@@ -186,9 +186,15 @@ func TestExportRoundTrip(t *testing.T) {
 	assert.Contains(t, joined, "عباية كلاسيكية")
 	assert.Contains(t, joined, "Default Title")
 
-	// The export imports back cleanly (Shopify layout both ways).
+	// The export imports back cleanly (Sooquna layout both ways).
 	again, err := e.svc.runImport(e.ctx, ImportArgs{Input: ImportInput{AssetID: e.upload(string(raw)), UpdateExisting: true}, JobID: uuid.New()}, func(int) error { return nil })
 	require.NoError(t, err)
 	assert.Equal(t, 2, again.Updated)
 	assert.Zero(t, again.Failed, "%+v", again.Errors)
+}
+
+func TestCategoryID(t *testing.T) {
+	assert.Equal(t, "aa-1-13", categoryID("gid://example/TaxonomyCategory/aa-1-13"))
+	assert.Equal(t, "aa-1-13", categoryID("aa-1-13"))
+	assert.Equal(t, "Apparel & Accessories > Clothing", categoryID("Apparel & Accessories > Clothing"))
 }

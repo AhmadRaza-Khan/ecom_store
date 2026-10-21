@@ -1,4 +1,4 @@
--- Shipping & delivery (specs 14 §1-3, §7), phase 2 part: Shopify's shipping
+-- Shipping & delivery (specs 14 §1-3, §7), phase 2 part: Sooquna's shipping
 -- profiles (products that share rates) -> location groups (where they ship
 -- from) -> zones (where they ship to) -> rates; local delivery areas per
 -- location with delivery slots; packages. Courier accounts, shipments and

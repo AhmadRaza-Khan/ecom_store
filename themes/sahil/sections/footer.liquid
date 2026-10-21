@@ -3,7 +3,7 @@
     {%- if section.blocks.size > 0 -%}
     <div class="footer__grid">
       {%- for block in section.blocks -%}
-        <div class="footer__block footer__block--{{ block.type }}" {{ block.shopify_attributes }}>
+        <div class="footer__block footer__block--{{ block.type }}" {{ block.sooquna_attributes }}>
           {%- if block.settings.heading != blank -%}<h2 class="footer__heading">{{ block.settings.heading }}</h2>{%- endif -%}
           {%- case block.type -%}
             {%- when 'menu' -%}

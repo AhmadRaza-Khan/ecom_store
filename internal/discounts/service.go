@@ -1,6 +1,6 @@
 // Package discounts manages discounts and their codes (specs 16): the admin
 // resource, code lookup, evaluation against a cart (via internal/pricing)
-// and redemption accounting. Modelled on Shopify's discount resources.
+// and redemption accounting. Modelled on Sooquna's discount resources.
 package discounts
 
 import (
@@ -171,7 +171,7 @@ type MinRequirement struct {
 	Quantity int64  `json:"quantity,omitempty"`
 }
 
-// Discount is the admin resource (Shopify DiscountCodeNode / DiscountAutomaticNode).
+// Discount is the admin resource (Sooquna DiscountCodeNode / DiscountAutomaticNode).
 type Discount struct {
 	ID                  uuid.UUID            `json:"id"`
 	Title               string               `json:"title"`
@@ -737,7 +737,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in Input) (Discount,
 		if cur.Method == discountsdb.DiscountMethodAutomatic && strings.TrimSpace(in.Title) == "" {
 			return fieldErr("title", "required", "Give the discount a title; customers see it at checkout.")
 		}
-		// A single-code discount edits its code with the form (Shopify-style).
+		// A single-code discount edits its code with the form (Sooquna-style).
 		if cur.Method == discountsdb.DiscountMethodCode && strings.TrimSpace(in.Code) != "" {
 			n, err := q.CountCodes(ctx, id)
 			if err != nil {
@@ -822,7 +822,7 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 }
 
 // SetActive activates (clears a past end date, starts now if scheduled) or
-// deactivates (ends now) a discount, like Shopify's Activate/Deactivate.
+// deactivates (ends now) a discount, like Sooquna's Activate/Deactivate.
 func (s *Service) SetActive(ctx context.Context, id uuid.UUID, active bool) (Discount, error) {
 	if err := authz.Require(ctx, authz.DiscountsManage); err != nil {
 		return Discount{}, err

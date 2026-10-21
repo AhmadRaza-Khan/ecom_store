@@ -98,7 +98,7 @@ func TestStoreFeatures(t *testing.T) {
 	assert.NotContains(t, home, `id="QuickView"`, "quick view off: no dialog")
 	assert.NotContains(t, home, "data-quick-view")
 	assert.NotContains(t, home, `class="announcement`, "announcement bar section renders nothing")
-	assert.Contains(t, home, `id="shopify-section-sections--header-group__header"`, "the rest of the page is unchanged")
+	assert.Contains(t, home, `id="sooquna-section-sections--header-group__header"`, "the rest of the page is unchanged")
 	themeID := e.mainThemeID()
 	status, st := e.do(owner, http.MethodGet, e.store("/themes/"+themeID+"/editor/state?template=templates/index.json"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", st)
