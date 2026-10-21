@@ -3,7 +3,7 @@ title: Cart AJAX API
 description: Add to, change and read the cart from JavaScript without reloading the page.
 ---
 
-The cart API answers on the store's own domain, so theme JavaScript calls it with relative URLs. Responses are JSON with prices in minor units, the same shape as Sooquna's.
+The cart API answers on the store's own domain, so theme JavaScript calls it with relative URLs. Responses are JSON with prices in minor units, in the cart format common to Liquid platforms.
 
 | Request | Does |
 | --- | --- |

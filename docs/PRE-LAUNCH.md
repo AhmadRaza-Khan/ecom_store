@@ -26,10 +26,8 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 
 ## Developer
 
-- [ ] Tests on Postgres 18, as in production (`internal/testutil/pgtest`, CI `migrations` job).
 - [ ] First monthly restore drill after backups are on (`/opt/sooquna/restore-drill.sh`), result in the runbook.
 - [ ] SSH over a private network (Tailscale), then close port 22 to the internet.
-- [ ] Ops console (super admin) on production: build/install ops-api, ops-decoy, opsctl; `deploy/ops/setup.sh`; enroll the first operator (`deploy/ops/README.md`).
 - [ ] Spec 37: load tests and the release checklist.
 
 ## Done
@@ -37,3 +35,5 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [x] Cloudflare Email Address Obfuscation off (sooquna.com, sooquna.qa), 2026-10-21
 - [x] Cloudflare minimum TLS 1.2, 2026-10-21
 - [x] Restore drill: all 233 tables in 15 s, 2026-10-21
+- [x] Tests, CI and local dev on Postgres 18, as production, 2026-10-21
+- [x] Ops console on production (interim software key), first operator enrolled, 2026-10-21

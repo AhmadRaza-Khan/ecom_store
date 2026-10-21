@@ -13,7 +13,7 @@ const sections: [string, RegExp][] = [
   ["Liquid reference", /^docs\/liquid\/(?!(tags|filters|objects)\/.)/],
   ["Storefront features", /^docs\/storefront\//],
   ["Best practices", /^docs\/best-practices\//],
-  ["Migrating from Sooquna", /^docs\/migrating/],
+  ["Porting a Liquid theme", /^docs\/migrating/],
   ["Themes", /^docs\/themes\//],
   ["API", /^docs\/api/],
   ["Changes", /^docs\/(changelog|deprecations)$/],
@@ -39,7 +39,7 @@ export async function llmsIndex(): Promise<string> {
   const out = [
     "# Sooquna theme docs",
     "",
-    "> How to build and customise themes for Sooquna, an e-commerce platform for the Gulf: Liquid (with automatic output escaping), JSON templates, sections, theme blocks, custom pages, settings, storefront APIs, Arabic and right-to-left support, and porting Sooquna themes.",
+    "> How to build and customise themes for Sooquna, an e-commerce platform for the Gulf: Liquid (with automatic output escaping), JSON templates, sections, theme blocks, custom pages, settings, storefront APIs, Arabic and right-to-left support, and porting themes from other Liquid platforms.",
     "",
     `The machine-readable Liquid reference (every tag, filter, object and setting type with examples) is at ${SITE_URL}/docs/liquid/spec.json. Everything below in one file: ${SITE_URL}/llms-full.txt.`,
   ];

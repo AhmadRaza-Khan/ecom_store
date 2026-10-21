@@ -1,9 +1,9 @@
 ---
-title: Porting a Sooquna theme
+title: Porting a Liquid theme
 description: A checklist for bringing an Online Store 2.0 theme to Sooquna.
 ---
 
-Sooquna follows Sooquna's theme structure, so most of an Online Store 2.0 theme (Dawn and the themes built on it) works after a few changes. Work through this list, then use the [compatibility matrix](/docs/migrating/compatibility) for anything else your theme uses.
+Sooquna uses the theme structure common to Liquid platforms, so most Online Store 2.0-style themes work after a few changes. Work through this list, then use the [compatibility matrix](/docs/migrating/compatibility) for anything else your theme uses.
 
 ## Checklist
 
@@ -20,6 +20,6 @@ Sooquna follows Sooquna's theme structure, so most of an Online Store 2.0 theme 
 
 ## What usually works unchanged
 
-JSON templates, sections and section groups, theme blocks and `content_for`, schemas and presets, `render`, `paginate`, `form`, `section`, `t` with plurals, money filters, `image_url` and `image_tag`, the cart AJAX API, the section rendering API, predictive search, product recommendations, collection filters with the same URL parameters, and `window.Sooquna` (an alias of `window.Sooquna`).
+JSON templates, sections and section groups, theme blocks and `content_for`, schemas and presets, `render`, `paginate`, `form`, `section`, `t` with plurals, money filters, `image_url` and `image_tag`, the cart AJAX API, the section rendering API, predictive search, product recommendations, collection filters with the same URL parameters, and `window.Sooquna`.
 
 Next: [Differences](/docs/migrating/differences), and a worked example: [porting a Dawn section](/docs/migrating/porting-a-dawn-section).

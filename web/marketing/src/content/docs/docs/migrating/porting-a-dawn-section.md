@@ -7,7 +7,7 @@ This walks through a section in the style of Dawn's `rich-text.liquid`. Most of 
 
 ## The original (abridged)
 
-```liquid title="sections/rich-text.liquid (Sooquna)"
+```liquid title="sections/rich-text.liquid (original)"
 {{ 'section-rich-text.css' | asset_url | stylesheet_tag }}
 <div class="isolate{% unless section.settings.full_width %} page-width{% endunless %}">
   <div class="rich-text content-container color-{{ section.settings.color_scheme }} gradient">

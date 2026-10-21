@@ -13,7 +13,7 @@ Spec: `sooquna-specs/39_defaults.txt` (titled "MODULE 32" inside; build order li
 ## §0 answers
 
 ### 1. Storefront renderer
-- `internal/render` — Go Liquid renderer (osteele/liquid + our tags/filters), Sooquna-style
+- `internal/render` — Go Liquid renderer (osteele/liquid + our tags/filters), standard Liquid-platform style
   theme files. `renderer.go` mounts routes (`/`, `/products/{handle}`, `/collections/...`,
   `/search`, `/cart`, `/custom/{name}`, `/recommendations/products[.json]`, ...).
 - Per page: `tenancy.FromContext` gives the store; the published theme is compiled once and
@@ -51,7 +51,7 @@ Spec: `sooquna-specs/39_defaults.txt` (titled "MODULE 32" inside; build order li
   Effective = plan allows ∧ not locked ∧ (row.enabled, or default_enabled when no row).
 
 ### 4. Theme editor ("visual studio") schema
-- Sooquna-compatible: sections and theme blocks declare `{% schema %}` settings; global
+- Compatible with other Liquid platforms: sections and theme blocks declare `{% schema %}` settings; global
   settings in `config/settings_schema.json` (groups: Logo, Colors, Typography, Layout,
   Product cards, Badges, Cart, Social media, Search); values in `settings_data.json`;
   drafts in `theme_editor_drafts`. Editor UI: `web/admin/src/routes/online-store/customize`.
@@ -116,14 +116,14 @@ Spec: `sooquna-specs/39_defaults.txt` (titled "MODULE 32" inside; build order li
 5. **Abandoned cart:** do it as spec 27 §1 (next in build order) — 1h, 24h, 72h, stop on
    purchase or unsubscribe.
 
-## Decisions (2026-10-16, user: "build what is best, no shortcomings"; WhatsApp = what Sooquna uses)
+## Decisions (2026-10-16, user: "build what is best, no shortcomings"; WhatsApp = what established platforms use)
 
 - **WhatsApp:** Meta WhatsApp Business Cloud API, each store connects its own number
   (phone number id + WABA id + token, encrypted; webhook for delivery status); business-initiated
   messages use Meta-approved templates mapped per notification type.
 - **Customer accounts:** platform-hosted pages at `/account` (login by code or password, orders,
   order status + tracking + invoices, buy again, returns, addresses, profile, wishlist), styled
-  like checkout with the store's brand — Sooquna's "new customer accounts" model, works with any
+  like checkout with the store's brand — the "new customer accounts" model of established platforms, works with any
   theme. Order status page by token at `/orders/{token}`.
 - Default ON/OFF and plan gating as proposed above; gift cards need the `gift_cards` plan feature.
 

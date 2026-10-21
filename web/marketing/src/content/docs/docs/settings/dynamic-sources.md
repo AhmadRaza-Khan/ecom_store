@@ -20,7 +20,7 @@ Metafields are on `product`, `collection`, `page`, `article` and `shop`.
 
 ## Connecting settings (dynamic sources)
 
-In Sooquna, a merchant can connect a text setting to a metafield in the editor. **Sooquna doesn't offer this yet.** Until it does, read the metafield in your section and fall back to the setting:
+On some other platforms, a merchant can connect a text setting to a metafield in the editor. **Sooquna doesn't offer this yet.** Until it does, read the metafield in your section and fall back to the setting:
 
 ```liquid
 {{ product.metafields.custom.badge | default: block.settings.badge_text }}

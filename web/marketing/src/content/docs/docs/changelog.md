@@ -9,7 +9,7 @@ The first public version of the theme platform.
 
 - Online Store 2.0 structure: JSON templates, sections, section groups, theme blocks with nesting, `content_for`, presets.
 - Liquid with automatic output escaping, `render`, `section`, `sections`, `form`, `paginate`, `style`, `stylesheet`, `javascript`, inline comments and `{% doc %}`.
-- Sooquna-compatible filters and objects; see the [compatibility matrix](/docs/migrating/compatibility).
+- Filters and objects compatible with other Liquid platforms; see the [compatibility matrix](/docs/migrating/compatibility).
 - Sooquna additions: [custom pages](/docs/architecture/custom-pages), [store features](/docs/storefront/store-features) with `capability`, [`closest`](/docs/liquid/objects/closest) for blocks, Arabic plural forms, Hijri dates, Arabic-aware handles.
 - Cart AJAX API, section rendering API, predictive search, recommendations, collection filters, customer events.
 - Code editor with theme check, history, restore points and live preview; visual editor.

@@ -14,7 +14,7 @@
   examples: [{ liquid: "{{ 'linen-abaya' | append: '.jpg' }}" }]
   related: [prepend]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: prepend
   category: string
@@ -25,7 +25,7 @@
   examples: [{ liquid: "{{ 'abayas' | prepend: '/collections/' }}" }]
   related: [append]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: capitalize
   category: string
@@ -34,7 +34,7 @@
   returns: string
   examples: [{ liquid: "{{ 'eID collection' | capitalize }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: downcase
   category: string
@@ -44,7 +44,7 @@
   examples: [{ liquid: "{{ 'Royal OUD' | downcase }}" }]
   related: [upcase]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: upcase
   category: string
@@ -54,7 +54,7 @@
   examples: [{ liquid: "{{ 'new in' | upcase }}" }]
   related: [downcase]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: remove
   category: string
@@ -64,7 +64,7 @@
   examples: [{ liquid: "{{ 'Sale! Sale! Sale!' | remove: 'Sale! ' }}" }]
   related: [remove_first, remove_last, replace]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: remove_first
   category: string
@@ -74,7 +74,7 @@
   examples: [{ liquid: "{{ 'a-b-c' | remove_first: '-' }}" }]
   related: [remove]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: remove_last
   category: string
@@ -84,7 +84,7 @@
   examples: [{ liquid: "{{ 'a-b-c' | remove_last: '-' }}" }]
   related: [remove]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: replace
   category: string
@@ -97,7 +97,7 @@
   examples: [{ liquid: "{{ 'Free delivery in Doha' | replace: 'Doha', 'Qatar' }}" }]
   related: [replace_first, replace_last, remove]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: replace_first
   category: string
@@ -107,7 +107,7 @@
   examples: [{ liquid: "{{ '1-2-3' | replace_first: '-', '/' }}" }]
   related: [replace]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: replace_last
   category: string
@@ -117,7 +117,7 @@
   examples: [{ liquid: "{{ '1-2-3' | replace_last: '-', '/' }}" }]
   related: [replace]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: slice
   category: string
@@ -130,7 +130,7 @@
     - { name: length, type: number, description: How many characters or items (default 1). }
   examples: [{ liquid: "{{ 'Sooquna' | slice: 0, 4 }} {{ 'Sooquna' | slice: -3, 3 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: split
   category: string
@@ -140,7 +140,7 @@
   examples: [{ liquid: "{% assign sizes = 'S,M,L' | split: ',' %}{{ sizes | size }} sizes, first {{ sizes | first }}" }]
   related: [join]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: strip
   category: string
@@ -150,7 +150,7 @@
   examples: [{ liquid: "[{{ '   Oud   ' | strip }}]" }]
   related: [lstrip, rstrip]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: lstrip
   category: string
@@ -160,7 +160,7 @@
   examples: [{ liquid: "[{{ '   Oud   ' | lstrip }}]" }]
   related: [strip]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: rstrip
   category: string
@@ -170,7 +170,7 @@
   examples: [{ liquid: "[{{ '   Oud   ' | rstrip }}]" }]
   related: [strip]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: strip_newlines
   category: string
@@ -179,7 +179,7 @@
   returns: string
   examples: [{ liquid: "{% capture text %}One\nTwo{% endcapture %}{{ text | strip_newlines }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: truncate
   category: string
@@ -193,7 +193,7 @@
   examples: [{ liquid: "{{ 'Hand-embroidered linen abaya' | truncate: 15 }} · {{ 'Hand-embroidered linen abaya' | truncate: 15, '…' }}" }]
   related: [truncatewords]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: truncatewords
   category: string
@@ -203,7 +203,7 @@
   examples: [{ liquid: "{{ 'Soft linen for warm evenings in Doha' | truncatewords: 3 }}" }]
   related: [truncate]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: size
   category: string
@@ -212,7 +212,7 @@
   returns: number
   examples: [{ liquid: "{{ 'Sooquna' | size }} · {{ product.variants | size }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: default
   category: string
@@ -225,7 +225,7 @@
     - { name: "allow_false", type: boolean, description: Treat false as a value. }
   examples: [{ liquid: "{{ product.metafields.custom.subtitle | default: 'Made in Doha' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: inspect
   category: string
@@ -235,7 +235,7 @@
   examples: [{ liquid: "{{ 'S,M' | split: ',' | inspect }}" }]
   related: [json]
   since: "1.0"
-  sooquna: { status: sooquna, note: "Not in Sooquna Liquid. Use while developing; output isn't stable." }
+  compat: { status: sooquna, note: "Not in standard Liquid. Use while developing; output isn't stable." }
 
 - name: type
   category: string
@@ -244,7 +244,7 @@
   returns: string
   examples: [{ liquid: "{{ 'abc' | type }} {{ 3 | type }}" }]
   since: "1.0"
-  sooquna: { status: sooquna, note: "Not in Sooquna Liquid." }
+  compat: { status: sooquna, note: "Not in standard Liquid." }
 
 # ---------- math ----------
 - name: abs
@@ -254,7 +254,7 @@
   returns: number
   examples: [{ liquid: "{{ -12 | abs }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: plus
   category: math
@@ -263,7 +263,7 @@
   returns: number
   examples: [{ liquid: "{{ 4 | plus: 2 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: minus
   category: math
@@ -272,7 +272,7 @@
   returns: number
   examples: [{ liquid: "{{ product.compare_at_price | minus: product.price | money }} off" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: times
   category: math
@@ -281,7 +281,7 @@
   returns: number
   examples: [{ liquid: "{{ 3 | times: 4 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: divided_by
   category: math
@@ -291,7 +291,7 @@
   returns: number
   examples: [{ liquid: "{{ 10 | divided_by: 4 }} · {{ 10 | divided_by: 4.0 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: modulo
   category: math
@@ -300,7 +300,7 @@
   returns: number
   examples: [{ liquid: "{{ 7 | modulo: 3 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: round
   category: math
@@ -309,7 +309,7 @@
   returns: number
   examples: [{ liquid: "{{ 4.56 | round }} · {{ 4.56 | round: 1 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: ceil
   category: math
@@ -318,7 +318,7 @@
   returns: number
   examples: [{ liquid: "{{ 4.2 | ceil }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: floor
   category: math
@@ -327,7 +327,7 @@
   returns: number
   examples: [{ liquid: "{{ 4.8 | floor }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: at_least
   category: math
@@ -336,7 +336,7 @@
   returns: number
   examples: [{ liquid: "{{ 3 | at_least: 5 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: at_most
   category: math
@@ -345,7 +345,7 @@
   returns: number
   examples: [{ liquid: "{{ 8 | at_most: 5 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 # ---------- array ----------
 - name: join
@@ -356,7 +356,7 @@
   examples: [{ liquid: "{{ product.tags | join: ', ' }}" }]
   related: [split]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: first
   category: array
@@ -366,7 +366,7 @@
   examples: [{ liquid: "{{ product.variants | first | map: 'title' }}{{ product.tags | first }}" }]
   related: [last]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: last
   category: array
@@ -376,7 +376,7 @@
   examples: [{ liquid: "{{ product.tags | last }}" }]
   related: [first]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: map
   category: array
@@ -386,7 +386,7 @@
   examples: [{ liquid: "{{ product.variants | map: 'title' | join: ' / ' }}" }]
   related: [where]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: where
   category: array
@@ -396,7 +396,7 @@
   examples: [{ liquid: "{{ product.variants | where: 'available' | map: 'title' | join: ', ' }}" }]
   related: [map]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sort
   category: array
@@ -406,7 +406,7 @@
   examples: [{ liquid: "{{ 'b,C,a' | split: ',' | sort | join: '' }}" }]
   related: [sort_natural, reverse]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sort_natural
   category: array
@@ -416,7 +416,7 @@
   examples: [{ liquid: "{{ 'b,C,a' | split: ',' | sort_natural | join: '' }}" }]
   related: [sort]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: reverse
   category: array
@@ -425,7 +425,7 @@
   returns: array
   examples: [{ liquid: "{{ '1,2,3' | split: ',' | reverse | join: '' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: uniq
   category: array
@@ -434,7 +434,7 @@
   returns: array
   examples: [{ liquid: "{{ 'a,b,a' | split: ',' | uniq | join: ',' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: compact
   category: array
@@ -443,7 +443,7 @@
   returns: array
   examples: [{ liquid: "{{ product.variants | map: 'barcode' | compact | size }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: concat
   category: array
@@ -452,7 +452,7 @@
   returns: array
   examples: [{ liquid: "{% assign a = 'S,M' | split: ',' %}{% assign b = 'L' | split: ',' %}{{ a | concat: b | join: ' ' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sum
   category: array
@@ -461,7 +461,7 @@
   returns: number
   examples: [{ liquid: "{{ cart.items | sum: 'quantity' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 # ---------- html ----------
 - name: escape
@@ -473,7 +473,7 @@
   examples: [{ liquid: "<img alt=\"{{ 'Oud & musk \"gift\" set' | escape }}\">" }]
   related: [escape_once, strip_html]
   since: "1.0"
-  sooquna: { status: partial, note: "Sooquna escapes all output automatically, so escape is optional; it never escapes twice." }
+  compat: { status: partial, note: "Sooquna escapes all output automatically, so escape is optional; it never escapes twice." }
 
 - name: escape_once
   category: html
@@ -483,7 +483,7 @@
   examples: [{ liquid: "{{ '1 &lt; 2 & 3' | escape_once }}" }]
   related: [escape]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: safe
   category: html
@@ -493,7 +493,7 @@
   returns: any
   examples: [{ liquid: "{{ '<b>x</b>' | safe }}" }]
   since: "1.0"
-  sooquna: { status: sooquna, note: "Not a Sooquna filter; it doesn't disable escaping." }
+  compat: { status: sooquna, note: "Not a standard Liquid filter; it doesn't disable escaping." }
 
 - name: strip_html
   category: html
@@ -502,7 +502,7 @@
   returns: string
   examples: [{ liquid: "{{ product.description | strip_html }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: newline_to_br
   category: html
@@ -511,7 +511,7 @@
   returns: string
   examples: [{ liquid: "{% capture text %}Line 1\nLine 2{% endcapture %}{{ text | newline_to_br }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: highlight
   category: html
@@ -520,7 +520,7 @@
   returns: html
   examples: [{ liquid: "{{ 'Royal oud gift set' | highlight: 'oud' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: link_to
   category: html
@@ -532,7 +532,7 @@
     - { name: title, type: string, description: title attribute. }
   examples: [{ liquid: "{{ 'Shop abayas' | link_to: '/collections/abayas' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: link_to_type
   category: html
@@ -542,7 +542,7 @@
   examples: [{ liquid: "{{ product.type | link_to_type }}" }]
   related: [url_for_type]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: link_to_vendor
   category: html
@@ -552,7 +552,7 @@
   examples: [{ liquid: "{{ product.vendor | link_to_vendor }}" }]
   related: [url_for_vendor]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: stylesheet_tag
   category: html
@@ -562,7 +562,7 @@
   examples: [{ liquid: "{{ 'base.css' | asset_url | stylesheet_tag }}" }]
   related: [asset_url, preload_tag]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: script_tag
   category: html
@@ -572,7 +572,7 @@
   examples: [{ liquid: "{{ 'cart.js' | asset_url | script_tag }}" }]
   related: [asset_url]
   since: "1.0"
-  sooquna: { status: partial, note: "Adds defer, so scripts never block rendering." }
+  compat: { status: partial, note: "Adds defer, so scripts never block rendering." }
 
 - name: preload_tag
   category: html
@@ -582,7 +582,7 @@
   params: [{ name: as, type: string, description: "Resource type: style, script, font or image.", required: true }]
   examples: [{ liquid: "{{ 'base.css' | asset_url | preload_tag: as: 'style' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: time_tag
   category: html
@@ -596,7 +596,7 @@
       lang: ar
   related: [date]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: placeholder_svg_tag
   category: html
@@ -605,7 +605,7 @@
   returns: html
   examples: [{ liquid: "{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}" }]
   since: "1.0"
-  sooquna: { status: partial, note: "One neutral illustration whatever the name; it takes the text color." }
+  compat: { status: partial, note: "One neutral illustration whatever the name; it takes the text color." }
 
 - name: payment_type_svg_tag
   category: html
@@ -615,7 +615,7 @@
   returns: html
   examples: [{ liquid: "{% for type in shop.enabled_payment_types %}{{ type | payment_type_svg_tag: class: 'pay' }}{% endfor %}" }]
   since: "1.0"
-  sooquna: { status: partial, note: "Draws a labelled badge rather than brand artwork." }
+  compat: { status: partial, note: "Draws a labelled badge rather than brand artwork." }
 
 - name: format_address
   category: html
@@ -624,7 +624,7 @@
   returns: html
   examples: [{ liquid: "{{ customer_address | format_address }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: structured_data
   category: html
@@ -633,7 +633,7 @@
   syntax: "product | structured_data"
   returns: html
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: default_pagination
   category: html
@@ -642,7 +642,7 @@
   returns: html
   related: [paginate]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 # ---------- url ----------
 - name: asset_url
@@ -654,7 +654,7 @@
   examples: [{ liquid: "{{ 'base.css' | asset_url }}" }]
   related: [stylesheet_tag, script_tag]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: asset_img_url
   category: url
@@ -664,7 +664,7 @@
   examples: [{ liquid: "{{ 'base.css' | asset_img_url: '300x' }}" }]
   related: [asset_url]
   since: "1.0"
-  sooquna: { status: partial, note: "The size argument is ignored: the file's URL is returned. Use image_url with images from settings to resize." }
+  compat: { status: partial, note: "The size argument is ignored: the file's URL is returned. Use image_url with images from settings to resize." }
 
 - name: global_asset_url
   category: url
@@ -672,7 +672,7 @@
   syntax: "'file' | global_asset_url"
   returns: string
   since: "1.0"
-  sooquna: { status: partial, note: "Resolves to the theme's assets/ folder: ship the file with your theme." }
+  compat: { status: partial, note: "Resolves to the theme's assets/ folder: ship the file with your theme." }
 
 - name: sooquna_asset_url
   category: url
@@ -681,7 +681,7 @@
   returns: string
   since: "1.0"
   deprecated: asset_url
-  sooquna: { status: partial, note: "Resolves to the theme's assets/ folder." }
+  compat: { status: partial, note: "Resolves to the theme's assets/ folder." }
 
 - name: file_url
   category: url
@@ -689,7 +689,7 @@
   syntax: "'file' | file_url"
   returns: string
   since: "1.0"
-  sooquna: { status: partial, note: "Resolves files in assets/; for merchant uploads use an image_picker or url setting." }
+  compat: { status: partial, note: "Resolves files in assets/; for merchant uploads use an image_picker or url setting." }
 
 - name: file_img_url
   category: url
@@ -697,7 +697,7 @@
   syntax: "'file' | file_img_url"
   returns: string
   since: "1.0"
-  sooquna: { status: partial, note: "Size argument ignored." }
+  compat: { status: partial, note: "Size argument ignored." }
 
 - name: within
   category: url
@@ -706,7 +706,7 @@
   returns: string
   examples: [{ liquid: "{{ product.url | within: collection }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: url_for_type
   category: url
@@ -715,7 +715,7 @@
   returns: string
   examples: [{ liquid: "{{ 'Abayas' | url_for_type }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: url_for_vendor
   category: url
@@ -724,7 +724,7 @@
   returns: string
   examples: [{ liquid: "{{ 'Layla' | url_for_vendor }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sort_by
   category: url
@@ -733,7 +733,7 @@
   returns: string
   examples: [{ liquid: "{{ collection.url | sort_by: 'price-ascending' }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: url_encode
   category: url
@@ -743,7 +743,7 @@
   examples: [{ liquid: "{{ 'oud & musk' | url_encode }}" }]
   related: [url_decode, url_param_escape]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: url_decode
   category: url
@@ -752,7 +752,7 @@
   returns: string
   examples: [{ liquid: "{{ 'oud+%26+musk' | url_decode }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: url_param_escape
   category: url
@@ -761,7 +761,7 @@
   returns: string
   examples: [{ liquid: "/search?q={{ 'oud & musk' | url_param_escape }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: url_escape
   category: url
@@ -770,7 +770,7 @@
   returns: string
   examples: [{ liquid: "{{ 'gift sets/oud' | url_escape }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: handle
   category: url
@@ -781,7 +781,7 @@
   examples: [{ liquid: "{{ 'Royal Oud – Gift Set!' | handle }} · {{ 'عود ملكي' | handle }}" }]
   related: [handleize]
   since: "1.0"
-  sooquna: { status: partial, note: "Keeps Arabic and other non-Latin letters instead of dropping them." }
+  compat: { status: partial, note: "Keeps Arabic and other non-Latin letters instead of dropping them." }
 
 - name: handleize
   category: url
@@ -791,7 +791,7 @@
   examples: [{ liquid: "{{ 'New In' | handleize }}" }]
   related: [handle]
   since: "1.0"
-  sooquna: { status: partial, note: "Keeps Arabic and other non-Latin letters." }
+  compat: { status: partial, note: "Keeps Arabic and other non-Latin letters." }
 
 # ---------- media ----------
 - name: image_url
@@ -807,7 +807,7 @@
   examples: [{ liquid: "{{ product.featured_image | image_url: width: 720 }}" }]
   related: [image_tag]
   since: "1.0"
-  sooquna: { status: partial, note: "Always WebP; format and pad_color aren't supported." }
+  compat: { status: partial, note: "Always WebP; format and pad_color aren't supported." }
 
 - name: image_tag
   category: media
@@ -825,7 +825,7 @@
   examples: [{ liquid: "{{ product.featured_image | image_url: width: 360 | image_tag: sizes: '50vw', class: 'card__img' }}" }]
   related: [image_url]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: img_url
   category: media
@@ -836,7 +836,7 @@
   related: [image_url]
   since: "1.0"
   deprecated: image_url
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: product_img_url
   category: media
@@ -845,7 +845,7 @@
   returns: string
   since: "1.0"
   deprecated: image_url
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: img_tag
   category: media
@@ -855,7 +855,7 @@
   examples: [{ liquid: "{{ '/logo.png' | img_tag: 'Logo' }}" }]
   since: "1.0"
   deprecated: image_tag
-  sooquna: { status: partial, note: "Takes alt only; use image_tag for srcset and sizes." }
+  compat: { status: partial, note: "Takes alt only; use image_tag for srcset and sizes." }
 
 # ---------- money ----------
 - name: money
@@ -867,7 +867,7 @@
   examples: [{ liquid: "{{ product.price | money }} · {{ 1500 | money }}" }]
   related: [money_with_currency, money_without_trailing_zeros, money_without_currency]
   since: "1.0"
-  sooquna: { status: partial, note: "Shows the currency code before the amount (QAR 15.00); the format isn't editable per store." }
+  compat: { status: partial, note: "Shows the currency code before the amount (QAR 15.00); the format isn't editable per store." }
 
 - name: money_with_currency
   category: money
@@ -877,7 +877,7 @@
   examples: [{ liquid: "{{ 1234567 | money_with_currency }}" }]
   related: [money]
   since: "1.0"
-  sooquna: { status: partial, note: "Same output as money: the code is always shown." }
+  compat: { status: partial, note: "Same output as money: the code is always shown." }
 
 - name: money_without_trailing_zeros
   category: money
@@ -887,7 +887,7 @@
   examples: [{ liquid: "{{ 1500 | money_without_trailing_zeros }} · {{ 1550 | money_without_trailing_zeros }}" }]
   related: [money]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: money_without_currency
   category: money
@@ -897,7 +897,7 @@
   examples: [{ liquid: "{{ 1500 | money_without_currency }}" }]
   related: [money]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 # ---------- date ----------
 - name: date
@@ -916,7 +916,7 @@
       lang: ar
   related: [time_tag]
   since: "1.0"
-  sooquna: { status: partial, note: "Adds Arabic month names and the Hijri calendar." }
+  compat: { status: partial, note: "Adds Arabic month names and the Hijri calendar." }
 
 # ---------- color ----------
 - name: color_to_rgb
@@ -926,7 +926,7 @@
   returns: string
   examples: [{ liquid: "{{ '#8A1538' | color_to_rgb }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: color_brightness
   category: color
@@ -936,7 +936,7 @@
   returns: number
   examples: [{ liquid: "{% assign b = '#8A1538' | color_brightness %}{{ b | round }}{% if b > 128 %} dark text{% else %} light text{% endif %}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: color_modify
   category: color
@@ -948,7 +948,7 @@
     - { name: value, type: number, description: New value., required: true }
   examples: [{ liquid: "{{ '#8A1538' | color_modify: 'alpha', 0.5 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: color_mix
   category: color
@@ -957,7 +957,7 @@
   returns: string
   examples: [{ liquid: "{{ '#8A1538' | color_mix: '#ffffff', 50 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: color_lighten
   category: color
@@ -967,7 +967,7 @@
   examples: [{ liquid: "{{ '#8A1538' | color_lighten: 20 }}" }]
   related: [color_darken]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: color_darken
   category: color
@@ -977,7 +977,7 @@
   examples: [{ liquid: "{{ '#8A1538' | color_darken: 20 }}" }]
   related: [color_lighten]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 # ---------- font ----------
 - name: font_face
@@ -987,7 +987,7 @@
   syntax: "settings.heading_font | font_face"
   returns: html
   since: "1.0"
-  sooquna: { status: stub, note: "Sooquna has no hosted font library yet: outputs nothing so ported themes still render." }
+  compat: { status: stub, note: "Sooquna has no hosted font library yet: outputs nothing so ported themes still render." }
 
 - name: font_url
   category: font
@@ -995,7 +995,7 @@
   syntax: "font | font_url"
   returns: string
   since: "1.0"
-  sooquna: { status: stub, note: "Returns an empty string." }
+  compat: { status: stub, note: "Returns an empty string." }
 
 - name: font_modify
   category: font
@@ -1003,7 +1003,7 @@
   syntax: "font | font_modify: 'weight', 'bold'"
   returns: font
   since: "1.0"
-  sooquna: { status: stub, note: "Returns the font unchanged." }
+  compat: { status: stub, note: "Returns the font unchanged." }
 
 # ---------- localization ----------
 - name: t
@@ -1025,7 +1025,7 @@
         locales/ar.json: "{\"cart\":{\"count\":{\"zero\":\"لا منتجات\",\"one\":\"منتج واحد\",\"two\":\"منتجان\",\"few\":\"{{ count }} منتجات\",\"many\":\"{{ count }} منتجاً\",\"other\":\"{{ count }} منتج\"}}}"
   related: [pluralize]
   since: "1.0"
-  sooquna: { status: partial, note: "Adds CLDR plural forms beyond one/other, which Arabic needs." }
+  compat: { status: partial, note: "Adds CLDR plural forms beyond one/other, which Arabic needs." }
 
 - name: pluralize
   category: localization
@@ -1036,7 +1036,7 @@
   examples: [{ liquid: "{{ cart.item_count }} {{ cart.item_count | pluralize: 'item', 'items' }}" }]
   related: [t]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 # ---------- format ----------
 - name: json
@@ -1047,7 +1047,7 @@
   returns: string
   examples: [{ liquid: "{{ product.tags | json }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: weight_with_unit
   category: format
@@ -1056,7 +1056,7 @@
   returns: string
   examples: [{ liquid: "{{ 1250 | weight_with_unit }} · {{ 1250 | weight_with_unit: 'lb' }}" }]
   since: "1.0"
-  sooquna: { status: partial, note: "Takes the unit as an argument instead of the store's setting." }
+  compat: { status: partial, note: "Takes the unit as an argument instead of the store's setting." }
 
 # ---------- hash ----------
 - name: md5
@@ -1066,7 +1066,7 @@
   returns: string
   examples: [{ liquid: "{{ 'sooquna' | md5 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sha1
   category: hash
@@ -1075,7 +1075,7 @@
   returns: string
   examples: [{ liquid: "{{ 'sooquna' | sha1 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sha256
   category: hash
@@ -1084,4 +1084,4 @@
   returns: string
   examples: [{ liquid: "{{ 'sooquna' | sha256 }}" }]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }

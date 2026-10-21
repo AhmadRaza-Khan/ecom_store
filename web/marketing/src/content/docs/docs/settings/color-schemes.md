@@ -61,4 +61,4 @@ Text must have a contrast of at least 4.5:1 with its background. The [`color_bri
 
 ## The color_scheme setting types
 
-`color_scheme_group` and `color_scheme` are accepted so Sooquna themes upload; `color_scheme` gives the scheme ID. The pattern above works without them and keeps the CSS in your hands.
+`color_scheme_group` and `color_scheme` are accepted so ported themes upload; `color_scheme` gives the scheme ID. The pattern above works without them and keeps the CSS in your hands.

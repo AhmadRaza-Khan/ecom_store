@@ -54,4 +54,4 @@ Pixels load only after consent allows them. A custom pixel runs in a sandboxed f
 
 ## Page facts
 
-`window.Sooquna` also has `shop`, `locale`, `currency`, `page_type`, `design_mode` and `routes` (`cart_add_url`, `cart_url`, `predictive_search_url`…), so scripts don't need them printed into the page. `window.Sooquna` points to the same object, for ported scripts.
+`window.Sooquna` also has `shop`, `locale`, `currency`, `page_type`, `design_mode` and `routes` (`cart_add_url`, `cart_url`, `predictive_search_url`…), so scripts don't need them printed into the page.

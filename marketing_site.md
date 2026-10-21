@@ -1,6 +1,6 @@
 # Suqoona marketing site (suqoona.com) — build instructions
 
-You are building the public marketing website for **Suqoona**, a store-builder platform for Gulf merchants (Qatar first). It lives at the root domain `suqoona.com`, the same way sooquna.com fronts Sooquna. Its job is to explain the product and send merchants into the **signup and login flows that already exist in v1**.
+You are building the public marketing website for **Suqoona**, a store-builder platform for Gulf merchants (Qatar first). It lives at the root domain `suqoona.com`, the same way a platform's main site fronts its product. Its job is to explain the product and send merchants into the **signup and login flows that already exist in v1**.
 
 A visual design was prototyped on Replit under the placeholder name "Velora Commerce". Its source is in `design/velora-reference/`; the frontend is in `artifacts/velora-commerce/`. Treat it as a **design reference, not code to ship**. Keep its colour palette, type system and layout language. Rebuild it properly inside our repo as Suqoona.
 
@@ -21,7 +21,7 @@ Find these in the existing repo and write the answers into `apps/marketing/NOTES
 
 ## 1. Hard rules
 
-- **No Sooquna resemblance.** Do not copy Sooquna's copy, section names, page structure, green palette, illustrations or icon set. Avoid their stock phrasing ("Start for free", "The commerce platform behind everything you sell", "Be the next big thing"). The reference already avoids this, so keep it that way.
+- **No resemblance to other platforms.** Do not copy other platforms' copy, section names, page structure, green palette, illustrations or icon set. Avoid their stock phrasing ("Start for free", "The commerce platform behind everything you sell", "Be the next big thing"). The reference already avoids this, so keep it that way.
 - **No Velora left anywhere.** Remove the name, the "V" mark, the "concept / fictional / illustrative / local demo" disclaimers, and the fictional brands (Vale Objects, Morrow Ritual, Still Form, Campaign Studio, Ledgerline…). `grep -ri "velora\|fictional\|illustrative\|concept" apps/marketing` must return nothing.
 - **No fabricated proof.** Do not invent testimonials, merchant logos, case studies, "X merchants trust us", uptime %, or certifications. A proof section is added later, once real merchants exist.
 - **Built in Qatar is a core message.** The site must say clearly, in several places (hero, a dedicated section, footer, about), that Suqoona is built in Qatar for Gulf merchants, with native compatibility for local services: **SkipCash** and **QNB** payment gateways, **cash on delivery**, and shipping with **Aramex** and **DHL** (plus any other local carriers confirmed in §0).
@@ -89,7 +89,7 @@ Taken directly from the reference `src/index.css`. Name them semantically.
 | Reference | Suqoona version |
 |---|---|
 | Announcement bar: "A connected commerce platform concept…" | A real, dismissible message, e.g. "Now onboarding merchants in Qatar · Arabic & English storefronts". Content comes from config and the bar can be turned off. |
-| Nav: Platform ▾ · Solutions ▾ · Industries ▾ · Resources ▾ · Pricing (close to Sooquna's structure) | **Product ▾ · Who it's for ▾ · Pricing · Help**. Right side: language switch (EN / عربي), **Log in** (text link), **Create your store** (primary button). |
+| Nav: Platform ▾ · Solutions ▾ · Industries ▾ · Resources ▾ · Pricing (close to other platforms' structure) | **Product ▾ · Who it's for ▾ · Pricing · Help**. Right side: language switch (EN / عربي), **Log in** (text link), **Create your store** (primary button). |
 | 18 product pages, 8 solutions, 8 industries, 11 articles, ~20 core pages | The launch sitemap in §6. Build only pages for things that ship in v1. |
 | Hero $ figures, "#VL-2048" | QAR figures, `#SQ-2048`, Gulf-relevant products |
 | Integration directory with invented tools | Real local services by name: **SkipCash, QNB, Cash on delivery** (payments); **Aramex, DHL** (shipping), plus any others confirmed in §0. Store them in `src/content/integrations.ts` with a `status: 'live' \| 'coming-soon'` field that Ahmad sets. Coming-soon items show a small badge. Never show an integration as live unless it ships. |
@@ -244,7 +244,7 @@ The English pages mix in Arabic on purpose. Do it with restraint:
 ## 15. Acceptance checklist
 
 - [ ] No "Velora", "fictional", "illustrative", "concept" or "demo" strings remain; no Replit packages or plugins remain.
-- [ ] Nothing a visitor sees could be mistaken for Sooquna: no green, no Sooquna phrasing, no copied section structure.
+- [ ] Nothing a visitor sees could be mistaken for another platform: no green, no borrowed phrasing, no copied section structure.
 - [ ] All colours come from the §4 tokens; there are no raw hex values in components.
 - [ ] Every "Create your store" and "Log in" lands on the working v1 signup/login pages (checked in prod and preview).
 - [ ] "Built in Qatar" appears in the hero, the local-services section, the footer, and About; SkipCash, QNB, Aramex and DHL are named, each with the correct live/coming-soon status.

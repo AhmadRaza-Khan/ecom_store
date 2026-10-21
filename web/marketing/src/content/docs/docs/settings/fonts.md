@@ -3,7 +3,7 @@ title: Fonts
 description: Self-hosting fonts in a theme, and choosing Arabic fonts that pair with Latin ones.
 ---
 
-Sooquna has no hosted font library yet: ship your fonts in `assets/` and declare them yourself. The `font_picker` setting and the `font_face`, `font_url` and `font_modify` filters are accepted so Sooquna themes upload, but they output nothing.
+Sooquna has no hosted font library yet: ship your fonts in `assets/` and declare them yourself. The `font_picker` setting and the `font_face`, `font_url` and `font_modify` filters are accepted so ported themes upload, but they output nothing.
 
 ## Self-host with @font-face
 

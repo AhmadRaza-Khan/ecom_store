@@ -15,7 +15,7 @@
     - liquid: "{% assign greeting = 'Marhaba' | append: ', Noora' %}{{ greeting }}"
   related: [capture, increment]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: capture
   category: variable
@@ -27,7 +27,7 @@
     - liquid: "{% capture label %}{{ product.title }} · {{ product.vendor }}{% endcapture %}{{ label | upcase }}"
   related: [assign]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: increment
   category: variable
@@ -38,7 +38,7 @@
     - liquid: "{% increment cards %}{% increment cards %}{% increment cards %}"
   related: [decrement]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: decrement
   category: variable
@@ -48,7 +48,7 @@
     - liquid: "{% decrement stock %} {% decrement stock %}"
   related: [increment]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: if
   category: control
@@ -61,7 +61,7 @@
       liquid: "{% if product.description != blank %}Has a description{% endif %}{% if cart.items == empty %} · empty cart{% else %} · {{ cart.item_count }} items{% endif %}"
   related: [unless, case]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: unless
   category: control
@@ -71,7 +71,7 @@
     - liquid: "{% unless product.tags contains 'final-sale' %}Free returns{% endunless %}"
   related: [if]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: case
   category: control
@@ -81,7 +81,7 @@
     - liquid: "{% case product.type %}{% when 'Abayas', 'Kaftans' %}Modest wear{% when 'Fragrance' %}Oud and perfume{% else %}Other{% endcase %}"
   related: [if]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: for
   category: iteration
@@ -98,7 +98,7 @@
       liquid: "{% for i in (1..3) %}{{ i }}{% endfor %} {% for item in cart.discounts %}{{ item }}{% else %}No discounts{% endfor %}"
   related: [break, continue, cycle, tablerow, paginate]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: break
   category: iteration
@@ -108,7 +108,7 @@
     - liquid: "{% for i in (1..10) %}{% if i > 3 %}{% break %}{% endif %}{{ i }}{% endfor %}"
   related: [for, continue]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: continue
   category: iteration
@@ -118,7 +118,7 @@
     - liquid: "{% for i in (1..5) %}{% if i == 3 %}{% continue %}{% endif %}{{ i }}{% endfor %}"
   related: [for, break]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: cycle
   category: iteration
@@ -128,7 +128,7 @@
     - liquid: "{% for i in (1..4) %}{% cycle 'odd', 'even' %} {% endfor %}"
   related: [for]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: tablerow
   category: iteration
@@ -143,7 +143,7 @@
     - liquid: "<table>{% tablerow i in (1..4) cols: 2 %}{{ i }}{% endtablerow %}</table>"
   related: [for]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: comment
   category: utility
@@ -155,7 +155,7 @@
     - title: Inline comment
       liquid: "Shown{% # not shown %}{%- liquid\n  # a comment line\n  echo ' too'\n-%}"
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: doc
   category: utility
@@ -164,7 +164,7 @@
   examples:
     - liquid: "Card{% doc %}@param {string} title{% enddoc %}"
   since: "1.0"
-  sooquna: { status: partial, note: "Accepted and removed; the editor doesn't read @param types yet." }
+  compat: { status: partial, note: "Accepted and removed; the editor doesn't read @param types yet." }
 
 - name: raw
   category: utility
@@ -173,7 +173,7 @@
   examples:
     - liquid: "{% raw %}{{ product.title }}{% endraw %}"
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: liquid
   category: utility
@@ -192,7 +192,7 @@
         -%}
   related: [echo]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: echo
   category: utility
@@ -202,7 +202,7 @@
     - liquid: "{% echo product.title | upcase %}"
   related: [liquid]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: render
   category: theme
@@ -218,7 +218,7 @@
         snippets/badge.liquid: "<span class=\"badge\">{{ label }}</span>"
   related: [section]
   since: "1.0"
-  sooquna: { status: partial, note: "As in Sooquna. The older include tag isn't supported: use render." }
+  compat: { status: partial, note: "As in Sooquna. The older include tag isn't supported: use render." }
 
 - name: section
   category: theme
@@ -231,7 +231,7 @@
         sections/promo.liquid: "<p class=\"promo\">{{ section.settings.text }}</p>{% schema %}{\"name\":\"Promo\",\"settings\":[{\"type\":\"text\",\"id\":\"text\",\"label\":\"Text\",\"default\":\"Eid sale: 20% off\"}]}{% endschema %}"
   related: [sections, render]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: sections
   category: theme
@@ -240,7 +240,7 @@
   syntax: "{% sections 'header-group' %}"
   related: [section]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: content_for
   category: theme
@@ -253,7 +253,7 @@
     - { name: id, type: string, description: Stable id of the static block., }
   related: [section, render]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: layout
   category: theme
@@ -261,7 +261,7 @@
   description: Layouts are files in layout/; theme.liquid is the default. none renders the template without a layout.
   syntax: "{% layout 'alternate' %} · {% layout none %}"
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: form
   category: html
@@ -276,7 +276,7 @@
     - liquid: "{% form 'contact', class: 'contact' %}<input name=\"contact[email]\">{% endform %}"
   related: [form]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: paginate
   category: iteration
@@ -288,7 +288,7 @@
     - { name: by, type: number, description: Items per page (1 to 250)., required: true }
   related: [default_pagination, paginate]
   since: "1.0"
-  sooquna: { status: partial, note: "window_size is accepted and ignored." }
+  compat: { status: partial, note: "window_size is accepted and ignored." }
 
 - name: schema
   category: theme
@@ -296,7 +296,7 @@
   description: Never rendered. The visual editor builds its forms from it. See the section schema guide.
   syntax: "{% schema %}{ \"name\": \"Hero\", \"settings\": […] }{% endschema %}"
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: style
   category: html
@@ -307,7 +307,7 @@
     - liquid: "{% style %}.price { color: {{ '#8A1538' }}; }{% endstyle %}"
   related: [stylesheet]
   since: "1.0"
-  sooquna: { status: same }
+  compat: { status: same }
 
 - name: stylesheet
   category: html
@@ -316,7 +316,7 @@
   syntax: "{% stylesheet %}…{% endstylesheet %}"
   related: [javascript, style]
   since: "1.0"
-  sooquna: { status: partial, note: "Output inline once per page rather than bundled into one file." }
+  compat: { status: partial, note: "Output inline once per page rather than bundled into one file." }
 
 - name: javascript
   category: html
@@ -324,4 +324,4 @@
   syntax: "{% javascript %}…{% endjavascript %}"
   related: [stylesheet]
   since: "1.0"
-  sooquna: { status: partial, note: "Output inline once per page rather than bundled into one file." }
+  compat: { status: partial, note: "Output inline once per page rather than bundled into one file." }

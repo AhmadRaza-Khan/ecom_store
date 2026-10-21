@@ -33,7 +33,7 @@ Inside, `product` is each item and `forloop` works as in a `for` loop.
 
 ## include isn't supported
 
-Sooquna's deprecated `{% include %}` shares the caller's variables, which makes snippets fragile. Sooquna doesn't support it: replace it with `render` and pass what the snippet needs. The theme check flags any `include`.
+The deprecated `{% include %}` of other Liquid platforms shares the caller's variables, which makes snippets fragile. Sooquna doesn't support it: replace it with `render` and pass what the snippet needs. The theme check flags any `include`.
 
 ## Document a snippet
 

@@ -3,7 +3,7 @@ title: Custom pages
 description: Standalone Liquid pages at /custom/<name>, attached to store pages and linked from menus.
 ---
 
-A custom page is a Liquid file in `custom_pages/` that draws a whole page: a size guide, a Ramadan landing page, a store locator. It's a Sooquna addition to the Sooquna theme structure. The [tutorial](/docs/getting-started/custom-page) builds one step by step.
+A custom page is a Liquid file in `custom_pages/` that draws a whole page: a size guide, a Ramadan landing page, a store locator. It's a Sooquna addition to the standard theme structure. The [tutorial](/docs/getting-started/custom-page) builds one step by step.
 
 ```liquid title="custom_pages/size-guide.liquid"
 <div class="page-width">

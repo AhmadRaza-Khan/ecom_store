@@ -4,7 +4,7 @@
 // true by internal/render TestSpecExamples):
 //   src/content/docs/docs/liquid/{tags,filters,objects}/…   one page per entry
 //   src/content/docs/docs/settings/input-settings/…        one page per type
-//   src/content/docs/docs/migrating/compatibility.md        the Sooquna matrix
+//   src/content/docs/docs/migrating/compatibility.md        the compatibility matrix
 //   src/content/docs/docs/deprecations.md
 //   src/content/docs/docs/api/admin/…                     the Admin API, per resource (docs-api.mjs)
 //   public/docs/liquid/spec.json                            the whole spec
@@ -30,7 +30,7 @@ const fence = (lang, code) => {
   return `${ticks}${lang}\n${code}\n${ticks}`;
 };
 
-const compatLabel = { same: "Same as Sooquna", partial: "Differs from Sooquna", stub: "Accepted, does nothing", sooquna: "Sooquna only" };
+const compatLabel = { same: "Same as other Liquid platforms", partial: "Differs from other Liquid platforms", stub: "Accepted, does nothing", sooquna: "Sooquna only" };
 const compatAside = { same: "", partial: "caution", stub: "caution", sooquna: "tip" };
 
 export const categories = {
@@ -78,7 +78,7 @@ function frontmatter(o) {
 
 function compatBlock(c) {
   const label = compatLabel[c.status];
-  if (c.status === "same") return `**Sooquna:** ${label}.`;
+  if (c.status === "same") return `**Compatibility:** ${label}.`;
   return `:::${compatAside[c.status]}[${label}]\n${esc(c.note)}\n:::`;
 }
 
@@ -110,7 +110,7 @@ function entryPage(kind, e, link) {
   if (e.returns) parts.push(`## Returns\n\n${esc(e.returns)}`);
   if (e.examples?.length) parts.push(`## Example${e.examples.length > 1 ? "s" : ""}\n\n${examples(e.examples)}`);
   if (e.related?.length) parts.push(`## Related\n\n${e.related.map((r) => `- ${link(kind, r)}`).join("\n")}`);
-  parts.push(`## Compatibility\n\n${compatBlock(e.sooquna)}\n\nSince theme platform ${e.since}.`);
+  parts.push(`## Compatibility\n\n${compatBlock(e.compat)}\n\nSince theme platform ${e.since}.`);
   return parts.join("\n\n") + "\n";
 }
 
@@ -126,7 +126,7 @@ function objectPage(o, link) {
     );
   if (o.examples?.length) parts.push(`## Example${o.examples.length > 1 ? "s" : ""}\n\n${examples(o.examples)}`);
   if (o.related?.length) parts.push(`## Related\n\n${o.related.map((r) => `- ${link("objects", r)}`).join("\n")}`);
-  parts.push(`## Compatibility\n\n${compatBlock(o.sooquna)}\n\nSince theme platform ${o.since}.`);
+  parts.push(`## Compatibility\n\n${compatBlock(o.compat)}\n\nSince theme platform ${o.since}.`);
   return parts.join("\n\n") + "\n";
 }
 
@@ -136,7 +136,7 @@ function settingPage(s) {
   parts.push(`## Schema\n\n${fence("json", JSON.stringify(JSON.parse(s.json), null, 2))}`);
   parts.push(`## Value in Liquid\n\n${esc(s.value)}`);
   if (s.liquid) parts.push(`## Usage\n\n${fence("liquid", s.liquid)}`);
-  parts.push(`## Compatibility\n\n${compatBlock(s.sooquna)}\n\nSince theme platform ${s.since}.`);
+  parts.push(`## Compatibility\n\n${compatBlock(s.compat)}\n\nSince theme platform ${s.since}.`);
   return parts.join("\n\n") + "\n";
 }
 
@@ -157,12 +157,12 @@ function indexPage(kind, list, title, intro) {
 function compatibilityPage(spec) {
   const rows = (kind, list) =>
     list
-      .filter((e) => e.sooquna.status !== "same")
-      .map((e) => `| [\`${e.name ?? e.type}\`](${url[kind](e.name ?? e.type)}) | ${compatLabel[e.sooquna.status]} | ${cell(e.sooquna.note)} |`)
+      .filter((e) => e.compat.status !== "same")
+      .map((e) => `| [\`${e.name ?? e.type}\`](${url[kind](e.name ?? e.type)}) | ${compatLabel[e.compat.status]} | ${cell(e.compat.note)} |`)
       .join("\n");
   const count = (list) => {
     const c = { same: 0, partial: 0, stub: 0, sooquna: 0 };
-    for (const e of list) c[e.sooquna.status]++;
+    for (const e of list) c[e.compat.status]++;
     return c;
   };
   const summary = [
@@ -180,10 +180,10 @@ function compatibilityPage(spec) {
     const r = rows(kind, list);
     return r ? `## ${title}\n\n| Name | Status | Difference |\n| --- | --- | --- |\n${r}` : "";
   };
-  const intro = "What works as in Sooquna, what differs, and what Sooquna adds. Generated from the Liquid reference.";
+  const intro = "What works as on other Liquid platforms, what differs, and what Sooquna adds. Generated from the Liquid reference.";
   return (
     frontmatter({ title: "Compatibility matrix", description: intro }) +
-    `\n${intro} Everything not listed below works the same as in Sooquna Liquid. Sooquna features that don't exist at all (for example \`include\`, app blocks and selling plans) are covered in [Differences](/docs/migrating/differences).\n\n` +
+    `\n${intro} Everything not listed below works as in standard Liquid. Features of other platforms that don't exist here (for example \`include\`, app blocks and selling plans) are covered in [Differences](/docs/migrating/differences).\n\n` +
     `| | Total | Same | Differs | Accepted, does nothing | Sooquna only |\n| --- | --- | --- | --- | --- | --- |\n${summary}\n\n` +
     [section("Tags", "tags", spec.tags), section("Filters", "filters", spec.filters), section("Objects", "objects", spec.objects), section("Setting types", "settings", spec.settings)]
       .filter(Boolean)

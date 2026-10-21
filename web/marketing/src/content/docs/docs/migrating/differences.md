@@ -1,13 +1,13 @@
 ---
-title: Differences from Sooquna
-description: Everything that works differently, or not at all, compared with Sooquna themes.
+title: Differences from other Liquid platforms
+description: Everything that works differently, or not at all, compared with themes from other Liquid platforms.
 ---
 
 The [compatibility matrix](/docs/migrating/compatibility) lists every tag, filter, object and setting type that differs. This page covers the bigger differences.
 
 ## Liquid
 
-| Sooquna | Sooquna |
+| Other platforms | Sooquna |
 | --- | --- |
 | Output is printed as is | Output is [escaped](/docs/liquid/autoescape); trusted HTML (rich text, filter-built tags) isn't. |
 | `{% include %}` (deprecated) | Not supported: use `render`. |
@@ -17,7 +17,7 @@ The [compatibility matrix](/docs/migrating/compatibility) lists every tag, filte
 
 ## Theme structure
 
-| Sooquna | Sooquna |
+| Other platforms | Sooquna |
 | --- | --- |
 | Customer templates (`templates/customers/*`) | Not used: account pages are drawn by Sooquna in the store's checkout colours. |
 | `templates/gift_card.liquid` | Not used: gift cards are checked at `/gift_cards/check`, drawn by Sooquna. |
@@ -27,7 +27,7 @@ The [compatibility matrix](/docs/migrating/compatibility) lists every tag, filte
 
 ## Settings and data
 
-| Sooquna | Sooquna |
+| Other platforms | Sooquna |
 | --- | --- |
 | Hosted font library (`font_picker`, `font_face`) | Not yet: self-host fonts. |
 | Connecting settings to metafields (dynamic sources) | Not yet: read metafields in Liquid. |

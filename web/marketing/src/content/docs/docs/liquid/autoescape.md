@@ -1,11 +1,11 @@
 ---
 title: Auto-escaping
-description: Sooquna escapes every output by default. What's escaped, what isn't, and how to port Sooquna code.
+description: Sooquna escapes every output by default. What's escaped, what isn't, and how to port code from other Liquid platforms.
 updated: 2026-10-18
 ---
 
-:::caution[The biggest difference from Sooquna]
-In Sooquna, `{{ }}` output is **HTML-escaped by default**. Sooquna prints values as they are. Read this page before porting a theme.
+:::caution[The biggest difference from other Liquid platforms]
+In Sooquna, `{{ }}` output is **HTML-escaped by default**. Other Liquid platforms print values as they are. Read this page before porting a theme.
 :::
 
 ## What it means
@@ -14,7 +14,7 @@ In Sooquna, `{{ }}` output is **HTML-escaped by default**. Sooquna prints values
 {{ customer.first_name }}
 ```
 
-If a shopper signs up as `<script>alert(1)</script>`, Sooquna would print a script into your page; Sooquna prints `&lt;script&gt;alert(1)&lt;/script&gt;`, which shows as text. You get protection from cross-site scripting without remembering `| escape` everywhere.
+If a shopper signs up as `<script>alert(1)</script>`, other platforms would print a script into your page; Sooquna prints `&lt;script&gt;alert(1)&lt;/script&gt;`, which shows as text. You get protection from cross-site scripting without remembering `| escape` everywhere.
 
 ## What isn't escaped
 
@@ -49,7 +49,7 @@ Each value is escaped for its place, and the markup is your own.
 
 ## Porting checklist
 
-| Sooquna code | In Sooquna |
+| Code from other platforms | In Sooquna |
 | --- | --- |
 | `{{ title \| escape }}` | Works (escaped once). `{{ title }}` does the same. |
 | `{{ product.description }}` | Works. |

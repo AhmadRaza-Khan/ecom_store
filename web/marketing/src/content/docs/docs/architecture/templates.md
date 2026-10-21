@@ -57,4 +57,4 @@ A section entry can set `"disabled": true` to keep it in the file without render
 | --- | --- |
 | `templates/robots.txt.liquid` | Replaces the default `robots.txt`. `{{ robots.default }}` holds the default rules. |
 | `templates/metaobject/<type>.json` | Pages for metaobject entries; see [Metaobject pages](/docs/storefront/metaobject-pages). |
-| `templates/customers/*` | Accepted so Sooquna themes upload, but not used: customer account pages are drawn by Sooquna in the theme's colours. See [Customer accounts](/docs/storefront/customer-accounts). |
+| `templates/customers/*` | Accepted so ported themes upload, but not used: customer account pages are drawn by Sooquna in the theme's colours. See [Customer accounts](/docs/storefront/customer-accounts). |
