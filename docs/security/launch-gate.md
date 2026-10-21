@@ -1,5 +1,7 @@
 # Launch gate (spec 34 §7)
 
+The running to-do list is [../PRE-LAUNCH.md](../PRE-LAUNCH.md).
+
 Status on 2026-10-21. "Owner" items need an account or a decision only the business owner has.
 
 | Criterion | Status |
@@ -44,8 +46,6 @@ Provide two stores, an owner and a limited staff account for each, and an app wi
 
 | Action | Where |
 |---|---|
-| Turn **off** Email Address Obfuscation (it injects a script the site's CSP blocks, breaking the email links) | Cloudflare > sooquna.com and sooquna.qa > Scrape Shield |
-| Minimum TLS version 1.2, all zones | Cloudflare > SSL/TLS > Edge Certificates |
 | Two-factor authentication on every provider account | DigitalOcean, Cloudflare, GitHub, Google, SMTP2GO, Hostinger |
 | Lifecycle rule: delete `exports/` after 7 days | Cloudflare R2 > `sooquna-private` > Settings |
 | Optional: Google Safe Browsing API key (`GOOGLE_SAFE_BROWSING_KEY`) | Google Cloud console |
