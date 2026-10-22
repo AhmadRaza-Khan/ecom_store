@@ -221,6 +221,7 @@ var Topics = []Topic{
 	{Name: "customers/data_request", Resource: "customers", events: []string{"privacy_request.created"}, payload: eventData},
 	{Name: "orders/create", Resource: "orders", events: []string{"order.created"}, path: byID("/orders")},
 	{Name: "orders/updated", Resource: "orders", events: []string{"order.updated"}, path: byID("/orders")},
+	{Name: "orders/edited", Resource: "orders", events: []string{"order.edited"}, path: byID("/orders")},
 	{Name: "orders/paid", Resource: "orders", events: []string{"order.paid"}, path: byID("/orders")},
 	{Name: "orders/cancelled", Resource: "orders", events: []string{"order.cancelled"}, path: byID("/orders")},
 	{Name: "orders/fulfilled", Resource: "orders", events: []string{"order.fulfilled"}, path: byID("/orders"), when: dataIs("fulfillment_status", "fulfilled")},

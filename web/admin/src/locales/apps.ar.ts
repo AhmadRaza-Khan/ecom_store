@@ -279,6 +279,7 @@ const appsAr = {
   "wh.t.customers/data_request": "طلب بيانات عميل",
   "wh.t.orders/create": "إنشاء طلب",
   "wh.t.orders/updated": "تحديث طلب",
+  "wh.t.orders/edited": "تعديل طلب",
   "wh.t.orders/paid": "دفع طلب",
   "wh.t.orders/cancelled": "إلغاء طلب",
   "wh.t.orders/fulfilled": "تجهيز طلب",

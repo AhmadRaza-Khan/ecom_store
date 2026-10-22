@@ -201,15 +201,15 @@ type APIScope struct {
 // APIScopes are the resource scopes apps can ask for.
 var APIScopes = []APIScope{
 	{Key: "products", Read: []Permission{ProductsView}, Write: []Permission{ProductsEdit, ProductsDelete},
-		Description: "Products, variants, collections and the product taxonomy."},
+		Description: "Products, variants, images, collections, their custom fields and the product taxonomy."},
 	{Key: "inventory", Read: []Permission{InventoryView, PurchaseOrdersManage}, Write: []Permission{InventoryAdjust, InventoryTransfer, PurchaseOrdersManage},
 		Description: "Stock levels, adjustments, transfers, suppliers and purchase orders."},
 	{Key: "locations", Read: []Permission{InventoryView}, Write: []Permission{SettingsGeneral},
 		Description: "Warehouses, shops and pickup points."},
 	{Key: "customers", Read: []Permission{CustomersView}, Write: []Permission{CustomersEdit, CustomersDelete},
-		Description: "Customers, their addresses and segments (contact details need read_customer_pii)."},
+		Description: "Customers, their addresses, custom fields and segments (contact details need read_customer_pii)."},
 	{Key: "orders", Read: []Permission{OrdersView, OrdersViewAll}, Write: []Permission{OrdersCreate, OrdersEdit, OrdersCancel, OrdersRefund},
-		Description: "Orders (create and change), transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders)."},
+		Description: "Orders (create, change and edit their items), payments and transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders)."},
 	{Key: "draft_orders", Read: []Permission{OrdersView}, Write: []Permission{OrdersCreate},
 		Description: "Draft orders."},
 	{Key: "fulfillments", Read: []Permission{OrdersView}, Write: []Permission{OrdersFulfill},

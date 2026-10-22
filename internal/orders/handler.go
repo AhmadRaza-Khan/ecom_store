@@ -27,7 +27,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 
 	rt.Get("/orders", view, s.httpList)
 	rt.Get("/orders/count", view, s.httpCount)
-	rt.Post("/orders", authz.Decl{Permission: authz.OrdersCreate}, s.httpCreate)
+	rt.Post("/orders", create, idem(s.httpCreate))
 	rt.Get("/orders/counts", view, s.httpCounts)
 	rt.Get("/orders/carriers", view, s.httpCarriers)
 	rt.Get("/orders/{id}", view, s.httpGet)

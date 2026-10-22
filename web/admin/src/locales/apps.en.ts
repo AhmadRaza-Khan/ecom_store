@@ -279,6 +279,7 @@ const appsEn = {
   "wh.t.customers/data_request": "Customer data request",
   "wh.t.orders/create": "Order creation",
   "wh.t.orders/updated": "Order update",
+  "wh.t.orders/edited": "Order edit",
   "wh.t.orders/paid": "Order payment",
   "wh.t.orders/cancelled": "Order cancellation",
   "wh.t.orders/fulfilled": "Order fulfillment",

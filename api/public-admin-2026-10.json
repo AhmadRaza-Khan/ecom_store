@@ -15047,7 +15047,7 @@
       "name": "content"
     },
     {
-      "description": "Customers, their addresses and segments (contact details need read_customer_pii).",
+      "description": "Customers, their addresses, custom fields and segments (contact details need read_customer_pii).",
       "name": "customers"
     },
     {
@@ -15083,11 +15083,11 @@
       "name": "metaobjects"
     },
     {
-      "description": "Orders (create and change), transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders).",
+      "description": "Orders (create, change and edit their items), payments and transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders).",
       "name": "orders"
     },
     {
-      "description": "Products, variants, collections and the product taxonomy.",
+      "description": "Products, variants, images, collections, their custom fields and the product taxonomy.",
       "name": "products"
     },
     {
@@ -15176,6 +15176,7 @@
     "customers/data_request",
     "orders/create",
     "orders/updated",
+    "orders/edited",
     "orders/paid",
     "orders/cancelled",
     "orders/fulfilled",

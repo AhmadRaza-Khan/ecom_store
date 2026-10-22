@@ -20,7 +20,7 @@ The [Admin API reference](/docs/api/admin) has every endpoint with code in cURL,
 
 ### Idempotency
 
-Requests that create orders, move stock or money (draft orders and their completion, refunds, fulfilments, cancellations, marking paid, stock adjustments and moves, receiving transfers and purchase orders, creating customers) need an `Idempotency-Key` header: a random value, such as a UUID, new for each operation. If a request times out, send it again with the same key: within 24 hours it's applied once and the retry gets the first answer. The same key with a different request is refused (`idempotency_key_reused`), and a retry while the first is still running gets `409` (`idempotency_in_flight`). Keys are up to 255 characters.
+Requests that create orders, move stock or money (creating orders, draft orders and their completion, order edits, recording payments, refunds, fulfilments, cancellations, marking paid, stock adjustments and moves, receiving transfers and purchase orders, creating customers) need an `Idempotency-Key` header: a random value, such as a UUID, new for each operation. If a request times out, send it again with the same key: within 24 hours it's applied once and the retry gets the first answer. The same key with a different request is refused (`idempotency_key_reused`), and a retry while the first is still running gets `409` (`idempotency_in_flight`). Keys are up to 255 characters.
 
 ```bash
 curl -X POST "https://api.sooquna.com/admin/api/2026-10/orders/$ORDER_ID/mark-paid" \
