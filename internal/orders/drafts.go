@@ -3,6 +3,7 @@ package orders
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -716,6 +717,7 @@ type placement struct {
 	locale      string
 	paidEvent   string // timeline line for the payment ("" = marked as paid)
 	idempotency string
+	noReceipt   bool // don't email the buyer the confirmation (API imports)
 }
 
 // place prices the lines, commits stock and inserts the order (with its
@@ -746,6 +748,9 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 	locs := map[int]uuid.UUID{}
 	if len(stock) > 0 {
 		committed, err := s.inventory.CommitDirect(ctx, tx, orderID, stock)
+		if ie := (*inventory.InsufficientError)(nil); errors.As(err, &ie) {
+			return uuid.Nil, ie.AsProblem()
+		}
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -761,7 +766,7 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 		Source: pl.source, PaymentMethod: pl.method, Sample: pl.sample, Codes: pl.codes, DiscountApps: pl.applied,
 		Subtotal: p.subtotal, OrderDiscount: p.orderDiscount, Shipping: p.shipping, Tax: p.tax,
 		TaxesIncluded: p.taxesIncluded, Total: p.total, ShippingAddr: pl.in.ShippingAddress, BillingAddr: pl.in.BillingAddress,
-		TaxLines: p.taxLines, Note: pl.in.Note, Tags: pl.in.Tags, DeliveryMethod: "none"}
+		TaxLines: p.taxLines, Note: pl.in.Note, Tags: pl.in.Tags, DeliveryMethod: "none", NoReceipt: pl.noReceipt}
 	if o.BillingAddr == nil {
 		o.BillingAddr = o.ShippingAddr
 	}

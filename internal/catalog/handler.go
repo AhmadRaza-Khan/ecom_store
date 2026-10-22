@@ -19,6 +19,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	view, edit, del := authz.Decl{Permission: authz.ProductsView}, authz.Decl{Permission: authz.ProductsEdit}, authz.Decl{Permission: authz.ProductsDelete}
 	rt.Get("/products", view, s.httpList)
 	rt.Get("/products/facets", view, s.httpFacets)
+	rt.Get("/products/count", view, s.httpCount)
 	rt.Post("/products", edit, s.httpCreate)
 	rt.Post("/products/bulk", edit, s.httpBulk)
 	rt.Get("/products/{id}", view, s.httpGet)
@@ -26,12 +27,19 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Delete("/products/{id}", del, s.httpDelete)
 	rt.Post("/products/{id}/duplicate", edit, s.httpDuplicate)
 	rt.Get("/products/{id}/variants", view, s.httpVariants)
+	rt.Post("/products/{id}/variants", edit, s.httpAddVariant)
+	rt.Delete("/products/{id}/variants/{variant_id}", edit, s.httpDeleteVariant)
+	rt.Get("/variants/{id}", view, s.httpGetVariant)
+	rt.Put("/variants/{id}", edit, s.httpUpdateVariant)
+	s.imageRoutes(rt, view, edit)
+	s.resourceMetafieldRoutes(rt)
 	rt.Post("/products/{id}/media", edit, s.httpAttachMedia)
 	rt.Put("/products/{id}/media/order", edit, s.httpReorderMedia)
 	rt.Patch("/products/{id}/media/{media_id}", edit, s.httpUpdateMedia)
 	rt.Delete("/products/{id}/media/{media_id}", edit, s.httpRemoveMedia)
 
 	rt.Get("/collections", view, s.httpListCollections)
+	rt.Get("/collections/count", view, s.httpCountCollections)
 	rt.Post("/collections", edit, s.httpCreateCollection)
 	rt.Get("/collections/{id}", view, s.httpGetCollection)
 	rt.Put("/collections/{id}", edit, s.httpUpdateCollection)
@@ -103,6 +111,26 @@ func page(data any, info PageInfo) map[string]any {
 // ---------- products ----------
 
 func (s *Service) httpList(w http.ResponseWriter, r *http.Request) {
+	f, err := productFilterFrom(r)
+	if err != nil {
+		respond(w, r, 0, nil, err)
+		return
+	}
+	list, info, err := s.ListProducts(r.Context(), f)
+	respond(w, r, http.StatusOK, page(list, info), err)
+}
+
+func (s *Service) httpCount(w http.ResponseWriter, r *http.Request) {
+	f, err := productFilterFrom(r)
+	var n int64
+	if err == nil {
+		n, err = s.CountProducts(r.Context(), f)
+	}
+	respond(w, r, http.StatusOK, map[string]int64{"count": n}, err)
+}
+
+// productFilterFrom reads the product list's filters (the list and its count).
+func productFilterFrom(r *http.Request) (ProductFilter, error) {
 	q := r.URL.Query()
 	f := ProductFilter{Vendor: q.Get("vendor"), ProductType: q.Get("product_type"), Tag: q.Get("tag"), Query: q.Get("q"),
 		Sort: q.Get("sort"), After: q.Get("after")}
@@ -113,16 +141,14 @@ func (s *Service) httpList(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("collection_id"); v != "" {
 		cid, err := uuid.Parse(v)
 		if err != nil {
-			respond(w, r, 0, nil, errs.Invalid("invalid_collection_id", "collection_id must be a UUID."))
-			return
+			return f, errs.Invalid("invalid_collection_id", "collection_id must be a UUID.")
 		}
 		f.CollectionID = &cid
 	}
 	if v := q.Get("updated_at_min"); v != "" {
 		t, err := time.Parse(time.RFC3339, v)
 		if err != nil {
-			respond(w, r, 0, nil, errs.Invalid("invalid_updated_at_min", "updated_at_min must be RFC 3339."))
-			return
+			return f, errs.Invalid("invalid_updated_at_min", "updated_at_min must be RFC 3339.")
 		}
 		f.UpdatedMin = &t
 	}
@@ -130,14 +156,12 @@ func (s *Service) httpList(w http.ResponseWriter, r *http.Request) {
 		for _, p := range strings.Split(v, ",") {
 			pid, err := uuid.Parse(p)
 			if err != nil {
-				respond(w, r, 0, nil, errs.Invalid("invalid_ids", "ids must be UUIDs."))
-				return
+				return f, errs.Invalid("invalid_ids", "ids must be UUIDs.")
 			}
 			f.IDs = append(f.IDs, pid)
 		}
 	}
-	list, info, err := s.ListProducts(r.Context(), f)
-	respond(w, r, http.StatusOK, page(list, info), err)
+	return f, nil
 }
 
 func (s *Service) httpFacets(w http.ResponseWriter, r *http.Request) {
@@ -207,6 +231,57 @@ func (s *Service) httpVariants(w http.ResponseWriter, r *http.Request) {
 		p, err = s.Get(r.Context(), pid)
 	}
 	respond(w, r, http.StatusOK, map[string]any{"data": p.Variants}, err)
+}
+
+func (s *Service) httpGetVariant(w http.ResponseWriter, r *http.Request) {
+	vid, err := id(r, "id")
+	var v VariantWithProduct
+	if err == nil {
+		v, err = s.GetVariant(r.Context(), vid)
+	}
+	respond(w, r, http.StatusOK, v, err)
+}
+
+func (s *Service) httpUpdateVariant(w http.ResponseWriter, r *http.Request) {
+	vid, err := id(r, "id")
+	if err != nil {
+		respond(w, r, 0, nil, err)
+		return
+	}
+	in, err := decode[VariantPatch](w, r)
+	if err != nil {
+		respond(w, r, 0, nil, err)
+		return
+	}
+	v, err := s.UpdateVariant(r.Context(), vid, in)
+	respond(w, r, http.StatusOK, v, err)
+}
+
+func (s *Service) httpAddVariant(w http.ResponseWriter, r *http.Request) {
+	pid, err := id(r, "id")
+	if err != nil {
+		respond(w, r, 0, nil, err)
+		return
+	}
+	in, err := decode[VariantInput](w, r)
+	if err != nil {
+		respond(w, r, 0, nil, err)
+		return
+	}
+	v, err := s.AddVariant(r.Context(), pid, in)
+	respond(w, r, http.StatusCreated, v, err)
+}
+
+func (s *Service) httpDeleteVariant(w http.ResponseWriter, r *http.Request) {
+	pid, err := id(r, "id")
+	var vid uuid.UUID
+	if err == nil {
+		vid, err = id(r, "variant_id")
+	}
+	if err == nil {
+		err = s.DeleteVariant(r.Context(), pid, vid)
+	}
+	respond(w, r, 0, nil, err)
 }
 
 func (s *Service) httpBulk(w http.ResponseWriter, r *http.Request) {
@@ -290,6 +365,12 @@ func (s *Service) httpListCollections(w http.ResponseWriter, r *http.Request) {
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	list, info, err := s.ListCollections(r.Context(), CollectionFilter{Query: q.Get("q"), Kind: q.Get("kind"), Limit: limit, After: q.Get("after")})
 	respond(w, r, http.StatusOK, page(list, info), err)
+}
+
+func (s *Service) httpCountCollections(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	n, err := s.CountCollections(r.Context(), CollectionFilter{Query: q.Get("q"), Kind: q.Get("kind")})
+	respond(w, r, http.StatusOK, map[string]int64{"count": n}, err)
 }
 
 func (s *Service) httpCreateCollection(w http.ResponseWriter, r *http.Request) {

@@ -288,38 +288,8 @@ func (s *Service) SetMetafields(ctx context.Context, ownerType string, ownerID u
 		if err := s.ownerExists(ctx, q, tx, ownerType, ownerID); err != nil {
 			return err
 		}
-		for i, m := range in {
-			field := func(f string) string { return "metafields[" + itoa(i) + "]." + f }
-			if !namespaceRe.MatchString(m.Namespace) || !keyRe.MatchString(m.Key) {
-				return fieldErr(field("key"), "invalid", "Invalid namespace or key.")
-			}
-			if len(m.Value) == 0 || string(m.Value) == "null" {
-				if _, err := q.DeleteMetafield(ctx, catalogdb.DeleteMetafieldParams{OwnerType: ownerType, OwnerID: ownerID, Namespace: m.Namespace, Key: m.Key}); err != nil {
-					return err
-				}
-				continue
-			}
-			typ, val := m.Type, Validations{}
-			def, err := q.DefinitionFor(ctx, catalogdb.DefinitionForParams{OwnerType: ownerType, Namespace: m.Namespace, Key: m.Key})
-			switch {
-			case err == nil:
-				typ = def.Type
-				_ = json.Unmarshal(def.Validations, &val)
-			case errors.Is(err, pgx.ErrNoRows):
-				if !ValidType(typ) {
-					return fieldErr(field("type"), "invalid", "Choose a valid type.")
-				}
-			default:
-				return err
-			}
-			norm, err := validateValue(ctx, typ, val, m.Value, checkRefs(tx))
-			if err != nil {
-				return fieldErr(field("value"), "invalid", capitalize(err.Error())+".")
-			}
-			if _, err := q.UpsertMetafield(ctx, catalogdb.UpsertMetafieldParams{StoreID: tx.StoreID(), ID: ids.New(), OwnerType: ownerType,
-				OwnerID: ownerID, Namespace: m.Namespace, Key: m.Key, Type: typ, Value: norm}); err != nil {
-				return err
-			}
+		if err := s.writeMetafields(ctx, tx, q, ownerType, ownerID, in, "metafields"); err != nil {
+			return err
 		}
 		if err := audit.Write(ctx, tx, audit.Entry{Action: ownerType + ".metafields_updated", ResourceType: ownerType, ResourceID: ownerID.String(),
 			Metadata: map[string]any{"count": len(in)}}); err != nil {
@@ -337,6 +307,54 @@ func (s *Service) SetMetafields(ctx context.Context, ownerType string, ownerID u
 }
 
 func itoa(i int) string { return strconv.Itoa(i) }
+
+// WriteMetafields sets an owner's metafields inside the caller's
+// transaction: resources take them inline on create and update. prefix names
+// the field in errors ("metafields", "variants[0].metafields"). The caller
+// checked its permission and that the owner exists.
+func (s *Service) WriteMetafields(ctx context.Context, tx db.TenantTx, ownerType string, ownerID uuid.UUID, in []MetafieldInput, prefix string) error {
+	return s.writeMetafields(ctx, tx, catalogdb.New(tx), ownerType, ownerID, in, prefix)
+}
+
+func (s *Service) writeMetafields(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries, ownerType string, ownerID uuid.UUID, in []MetafieldInput, prefix string) error {
+	if len(in) > 100 {
+		return fieldErr(prefix, "too_many", "Send at most 100 metafields.")
+	}
+	for i, m := range in {
+		field := func(f string) string { return prefix + "[" + itoa(i) + "]." + f }
+		if !namespaceRe.MatchString(m.Namespace) || !keyRe.MatchString(m.Key) {
+			return fieldErr(field("key"), "invalid", "Invalid namespace or key.")
+		}
+		if len(m.Value) == 0 || string(m.Value) == "null" {
+			if _, err := q.DeleteMetafield(ctx, catalogdb.DeleteMetafieldParams{OwnerType: ownerType, OwnerID: ownerID, Namespace: m.Namespace, Key: m.Key}); err != nil {
+				return err
+			}
+			continue
+		}
+		typ, val := m.Type, Validations{}
+		def, err := q.DefinitionFor(ctx, catalogdb.DefinitionForParams{OwnerType: ownerType, Namespace: m.Namespace, Key: m.Key})
+		switch {
+		case err == nil:
+			typ = def.Type
+			_ = json.Unmarshal(def.Validations, &val)
+		case errors.Is(err, pgx.ErrNoRows):
+			if !ValidType(typ) {
+				return fieldErr(field("type"), "invalid", "Choose a valid type.")
+			}
+		default:
+			return err
+		}
+		norm, err := validateValue(ctx, typ, val, m.Value, checkRefs(tx))
+		if err != nil {
+			return fieldErr(field("value"), "invalid", capitalize(err.Error())+".")
+		}
+		if _, err := q.UpsertMetafield(ctx, catalogdb.UpsertMetafieldParams{StoreID: tx.StoreID(), ID: ids.New(), OwnerType: ownerType,
+			OwnerID: ownerID, Namespace: m.Namespace, Key: m.Key, Type: typ, Value: norm}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // MoveOwnerMetafields moves metafields between owners of one type (customer
 // merge). A key both owners have keeps the target's value unless it is in

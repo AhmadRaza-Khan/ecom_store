@@ -40,6 +40,27 @@ type CollectionInput struct {
 	Published      *bool       `json:"published"`
 	ProductIDs     []uuid.UUID `json:"product_ids"` // manual, create only
 	Version        int32       `json:"version"`
+	// ImageURL fetches the image from a URL (in the background) and sets
+	// image_asset_id; the two are alternatives.
+	ImageURL   string           `json:"image_url,omitempty"`
+	Metafields []MetafieldInput `json:"metafields,omitempty"`
+}
+
+// imageFromURL sets in.ImageAssetID from in.ImageURL, inside the transaction.
+func (s *Service) imageFromURL(ctx context.Context, tx db.TenantTx, in *CollectionInput) error {
+	u := strings.TrimSpace(in.ImageURL)
+	if u == "" {
+		return nil
+	}
+	if in.ImageAssetID != nil {
+		return fieldErr("image_url", "invalid", "Give image_url or image_asset_id, not both.")
+	}
+	a, err := s.media.ImportURLTx(ctx, tx, u, "library")
+	if err != nil {
+		return fieldErr("image_url", "invalid", errs.As(err).Message)
+	}
+	in.ImageAssetID = &a.ID
+	return nil
 }
 
 type Collection struct {
@@ -154,6 +175,9 @@ func (s *Service) CreateCollection(ctx context.Context, in CollectionInput) (Col
 		if err != nil {
 			return err
 		}
+		if err := s.imageFromURL(ctx, tx, &in); err != nil {
+			return err
+		}
 		rules, _ := json.Marshal(nonNilRules(in.Rules))
 		c, err := q.InsertCollection(ctx, catalogdb.InsertCollectionParams{StoreID: tx.StoreID(), ID: id, Kind: kind, Title: in.Title,
 			Handle: handle, BodyHtml: in.BodyHTML, ImageAssetID: in.ImageAssetID, SortOrder: catalogdb.CollectionSort(in.SortOrder),
@@ -172,6 +196,9 @@ func (s *Service) CreateCollection(ctx context.Context, in CollectionInput) (Col
 			}
 		}
 		if err := s.afterCollectionChange(ctx, tx, q, c, "collection.created", nil); err != nil {
+			return err
+		}
+		if err := s.writeMetafields(ctx, tx, q, "collection", id, in.Metafields, "metafields"); err != nil {
 			return err
 		}
 		c, err = q.GetCollection(ctx, id)
@@ -211,6 +238,9 @@ func (s *Service) UpdateCollection(ctx context.Context, id uuid.UUID, in Collect
 		if err != nil {
 			return err
 		}
+		if err := s.imageFromURL(ctx, tx, &in); err != nil {
+			return err
+		}
 		rules, _ := json.Marshal(nonNilRules(in.Rules))
 		c, err := q.UpdateCollection(ctx, catalogdb.UpdateCollectionParams{ID: id, Title: in.Title, Handle: handle, BodyHtml: in.BodyHTML,
 			ImageAssetID: in.ImageAssetID, SortOrder: catalogdb.CollectionSort(in.SortOrder), Rules: rules, Disjunctive: in.Disjunctive,
@@ -228,6 +258,9 @@ func (s *Service) UpdateCollection(ctx context.Context, id uuid.UUID, in Collect
 			}
 		}
 		if err := s.afterCollectionChange(ctx, tx, q, c, "collection.updated", audit.Diff(collectionView(cur), collectionView(c))); err != nil {
+			return err
+		}
+		if err := s.writeMetafields(ctx, tx, q, "collection", id, in.Metafields, "metafields"); err != nil {
 			return err
 		}
 		c, err = q.GetCollection(ctx, id)
@@ -630,4 +663,25 @@ func decodeTimeCursor(c string) (time.Time, uuid.UUID, error) {
 		return time.Time{}, uuid.Nil, errBadCursor
 	}
 	return t, id, nil
+}
+
+// CountCollections counts the collections a list filter selects.
+func (s *Service) CountCollections(ctx context.Context, f CollectionFilter) (int64, error) {
+	if err := authz.Require(ctx, authz.ProductsView); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := s.inStore(ctx, func(tx db.TenantTx, _ *catalogdb.Queries) error {
+		var kind *string
+		if f.Kind == "manual" || f.Kind == "smart" {
+			kind = &f.Kind
+		}
+		q := ""
+		if t := strings.TrimSpace(f.Query); t != "" {
+			q = "%" + escapeLike(strings.ToLower(t)) + "%"
+		}
+		return tx.QueryRow(ctx, `SELECT count(*) FROM collections c
+			WHERE ($1::text IS NULL OR c.kind::text = $1) AND ($2 = '' OR lower(c.title) LIKE $2)`, kind, q).Scan(&n)
+	})
+	return n, err
 }

@@ -517,6 +517,22 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Summary, PageInfo, erro
 	return out, info, err
 }
 
+// Count counts the orders a list filter selects.
+func (s *Service) Count(ctx context.Context, f Filter) (int64, error) {
+	if err := authz.Require(ctx, authz.OrdersView); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		w, args, err := where(ctx, f, nil)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRow(ctx, `SELECT count(*) FROM orders o WHERE `+strings.Join(w, " AND "), args...).Scan(&n) // nosemgrep: sql-string-concat -- where(): fixed conditions, $n values
+	})
+	return n, err
+}
+
 // Counts returns the number of orders in each index tab (badges).
 func (s *Service) Counts(ctx context.Context) (map[string]int64, error) {
 	if err := authz.Require(ctx, authz.OrdersView); err != nil {

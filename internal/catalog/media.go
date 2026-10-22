@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 
@@ -32,6 +33,149 @@ type MediaInput struct {
 
 var videoHosts = map[string]bool{"youtube.com": true, "www.youtube.com": true, "youtu.be": true, "vimeo.com": true, "player.vimeo.com": true}
 
+// ProductMediaInput is one entry of a product's media list (create and
+// update): media it already has (id), an image to fetch from a URL (url), a
+// file already in the store (asset_id) or a YouTube/Vimeo link
+// (external_url). Exactly one of them.
+type ProductMediaInput struct {
+	ID          *uuid.UUID `json:"id,omitempty"`
+	URL         string     `json:"url,omitempty"`
+	AssetID     *uuid.UUID `json:"asset_id,omitempty"`
+	ExternalURL string     `json:"external_url,omitempty"`
+	Alt         string     `json:"alt"`
+}
+
+// syncMedia makes the product's media exactly items, in that order, and
+// returns their ids in order. URLs become files fetched in the background
+// (status processing until resized). Media left out are removed from the
+// product; their files stay in the library.
+func (s *Service) syncMedia(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries, productID uuid.UUID, items []ProductMediaInput) ([]uuid.UUID, error) {
+	if len(items) > MaxMediaPerProduct {
+		return nil, fieldErr("media", "too_many", fmt.Sprintf("A product can have at most %d media.", MaxMediaPerProduct))
+	}
+	cur, err := q.ProductMedia(ctx, productID)
+	if err != nil {
+		return nil, err
+	}
+	have := map[uuid.UUID]string{} // id -> alt
+	for _, m := range cur {
+		have[m.ID] = m.Alt
+	}
+	order := make([]uuid.UUID, 0, len(items))
+	kept := map[uuid.UUID]bool{}
+	for i, it := range items {
+		field := fmt.Sprintf("media[%d]", i)
+		n := 0
+		for _, set := range []bool{it.ID != nil, strings.TrimSpace(it.URL) != "", it.AssetID != nil, strings.TrimSpace(it.ExternalURL) != ""} {
+			if set {
+				n++
+			}
+		}
+		if n != 1 {
+			return nil, fieldErr(field, "invalid", "Give exactly one of id, url, asset_id or external_url.")
+		}
+		if it.ID != nil {
+			alt, ok := have[*it.ID]
+			if !ok || kept[*it.ID] {
+				return nil, fieldErr(field+".id", "unknown", "This media doesn't belong to the product (or is listed twice).")
+			}
+			kept[*it.ID] = true
+			if a := clean(it.Alt, 512); a != alt {
+				if _, err := q.UpdateProductMedia(ctx, catalogdb.UpdateProductMediaParams{ID: *it.ID, ProductID: productID, Alt: a}); err != nil {
+					return nil, err
+				}
+			}
+			order = append(order, *it.ID)
+			continue
+		}
+		in := MediaInput{AssetID: it.AssetID, ExternalURL: it.ExternalURL, Alt: it.Alt}
+		if u := strings.TrimSpace(it.URL); u != "" {
+			a, err := s.media.ImportURLTx(ctx, tx, u, "product_media")
+			if err != nil {
+				return nil, fieldErr(field+".url", "invalid", errs.As(err).Message)
+			}
+			in.AssetID = &a.ID
+		}
+		p, err := s.newMediaRow(ctx, tx, productID, in)
+		if err != nil {
+			if e := errs.As(err); e.Kind == errs.KindInvalid {
+				return nil, fieldErr(field, e.Code, e.Message)
+			}
+			return nil, err
+		}
+		m, err := q.InsertProductMedia(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		order = append(order, m.ID)
+	}
+	for _, m := range cur {
+		if kept[m.ID] {
+			continue
+		}
+		if _, err := q.DeleteProductMedia(ctx, catalogdb.DeleteProductMediaParams{ID: m.ID, ProductID: productID}); err != nil {
+			return nil, err
+		}
+		id := m.ID
+		if err := q.UnsetVariantImage(ctx, &id); err != nil {
+			return nil, err
+		}
+	}
+	for i, id := range order {
+		if err := q.SetMediaPosition(ctx, catalogdb.SetMediaPositionParams{ID: id, ProductID: productID, Position: int32(i + 1)}); err != nil { //nolint:gosec // <= 250
+			return nil, err
+		}
+	}
+	ms, err := q.ProductMedia(ctx, productID)
+	if err != nil {
+		return nil, err
+	}
+	var assets []uuid.UUID
+	for _, m := range ms {
+		if m.AssetID != nil {
+			assets = append(assets, *m.AssetID)
+		}
+	}
+	return order, media.SetReferences(ctx, tx, resourceProduct, productID.String(), map[string][]uuid.UUID{"media": assets})
+}
+
+// newMediaRow validates one new media item: a file in this store (image,
+// video or 3D model) or a YouTube/Vimeo link.
+func (s *Service) newMediaRow(ctx context.Context, tx db.TenantTx, productID uuid.UUID, in MediaInput) (catalogdb.InsertProductMediaParams, error) {
+	p := catalogdb.InsertProductMediaParams{StoreID: tx.StoreID(), ID: ids.New(), ProductID: productID, Alt: clean(in.Alt, 512)}
+	switch {
+	case in.AssetID != nil:
+		assets, err := s.media.Views(ctx, tx, []uuid.UUID{*in.AssetID})
+		if err != nil {
+			return p, err
+		}
+		a, ok := assets[*in.AssetID]
+		if !ok {
+			return p, errs.Invalid("asset_not_found", "That file doesn't exist in this store.")
+		}
+		switch a.Kind {
+		case "image", "video", "model3d":
+			p.Kind = catalogdb.ProductMediaKind(a.Kind)
+		default:
+			return p, errs.Invalid("unsupported_media", "Only images, videos and 3D models can be product media.")
+		}
+		p.AssetID = in.AssetID
+		if p.Alt == "" {
+			p.Alt = a.Alt
+		}
+	case in.ExternalURL != "":
+		u, err := url.Parse(strings.TrimSpace(in.ExternalURL))
+		if err != nil || u.Scheme != "https" || !videoHosts[strings.ToLower(u.Hostname())] {
+			return p, errs.Invalid("invalid_video_url", "Use a YouTube or Vimeo link.")
+		}
+		link := u.String()
+		p.Kind, p.ExternalUrl = catalogdb.ProductMediaKindExternalVideo, &link
+	default:
+		return p, errs.Invalid("media_required", "Choose a file or enter a video link.")
+	}
+	return p, nil
+}
+
 func (s *Service) AttachMedia(ctx context.Context, productID uuid.UUID, in MediaInput) (MediaView, error) {
 	if err := authz.Require(ctx, authz.ProductsEdit); err != nil {
 		return MediaView{}, err
@@ -50,36 +194,9 @@ func (s *Service) AttachMedia(ctx context.Context, productID uuid.UUID, in Media
 		if len(existing) >= MaxMediaPerProduct {
 			return errs.Invalid("too_many_media", "A product can have at most 250 media.")
 		}
-		p := catalogdb.InsertProductMediaParams{StoreID: tx.StoreID(), ID: ids.New(), ProductID: productID, Alt: clean(in.Alt, 512)}
-		switch {
-		case in.AssetID != nil:
-			assets, err := s.media.Views(ctx, tx, []uuid.UUID{*in.AssetID})
-			if err != nil {
-				return err
-			}
-			a, ok := assets[*in.AssetID]
-			if !ok {
-				return errs.Invalid("asset_not_found", "That file doesn't exist in this store.")
-			}
-			switch a.Kind {
-			case "image", "video", "model3d":
-				p.Kind = catalogdb.ProductMediaKind(a.Kind)
-			default:
-				return errs.Invalid("unsupported_media", "Only images, videos and 3D models can be product media.")
-			}
-			p.AssetID = in.AssetID
-			if p.Alt == "" {
-				p.Alt = a.Alt
-			}
-		case in.ExternalURL != "":
-			u, err := url.Parse(strings.TrimSpace(in.ExternalURL))
-			if err != nil || u.Scheme != "https" || !videoHosts[strings.ToLower(u.Hostname())] {
-				return errs.Invalid("invalid_video_url", "Use a YouTube or Vimeo link.")
-			}
-			link := u.String()
-			p.Kind, p.ExternalUrl = catalogdb.ProductMediaKindExternalVideo, &link
-		default:
-			return errs.Invalid("media_required", "Choose a file or enter a video link.")
+		p, err := s.newMediaRow(ctx, tx, productID, in)
+		if err != nil {
+			return err
 		}
 		m, err := q.InsertProductMedia(ctx, p)
 		if err != nil {

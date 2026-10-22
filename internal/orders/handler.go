@@ -26,14 +26,20 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	idem := func(h http.HandlerFunc) http.HandlerFunc { return idempotency.Wrap(s.tdb, false, h) }
 
 	rt.Get("/orders", view, s.httpList)
+	rt.Get("/orders/count", view, s.httpCount)
+	rt.Post("/orders", authz.Decl{Permission: authz.OrdersCreate}, s.httpCreate)
 	rt.Get("/orders/counts", view, s.httpCounts)
 	rt.Get("/orders/carriers", view, s.httpCarriers)
 	rt.Get("/orders/{id}", view, s.httpGet)
+	rt.Get("/orders/{id}/transactions", view, s.httpTransactions)
 	rt.Patch("/orders/{id}", edit, s.httpUpdate)
 	rt.Get("/orders/{id}/timeline", view, s.httpTimeline)
 	rt.Post("/orders/{id}/comments", view, s.httpComment)
 	rt.Delete("/orders/{id}/comments/{event_id}", view, s.httpDeleteComment)
 	rt.Post("/orders/{id}/mark-paid", edit, idem(s.httpMarkPaid))
+	rt.Post("/orders/{id}/transactions", edit, idem(s.httpRecordTransaction))
+	rt.Post("/orders/{id}/edits", edit, idem(s.httpEdit(false)))
+	rt.Post("/orders/{id}/edits/calculate", authz.Decl{Permission: authz.OrdersEdit, NoAudit: true, Why: "read-only dry run"}, s.httpEdit(true))
 	rt.Post("/orders/{id}/cancel", authz.Decl{Permission: authz.OrdersCancel}, idem(s.httpCancel))
 	rt.Post("/orders/{id}/close", edit, s.httpArchive(true))
 	rt.Post("/orders/{id}/reopen", edit, s.httpArchive(false))
@@ -120,28 +126,7 @@ func list(v string) []string {
 }
 
 func (s *Service) httpList(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	f := Filter{Tab: q.Get("tab"), Query: q.Get("q"), FinancialStatus: list(q.Get("financial_status")), FulfillmentStatus: list(q.Get("fulfillment_status")),
-		State: q.Get("state"), DeliveryMethod: q.Get("delivery_method"), PaymentMethod: q.Get("payment_method"), Tag: q.Get("tag"),
-		Sort: q.Get("sort"), After: q.Get("after")}
-	f.Limit, _ = strconv.Atoi(q.Get("limit"))
-	var err error
-	for _, p := range []struct {
-		name string
-		dst  **uuid.UUID
-	}{{"customer_id", &f.CustomerID}, {"location_id", &f.LocationID}} {
-		if v := q.Get(p.name); v != "" {
-			id, perr := uuid.Parse(v)
-			if perr != nil {
-				httpx.WriteError(w, r, fieldErr(p.name, "invalid", "Invalid id."))
-				return
-			}
-			*p.dst = &id
-		}
-	}
-	if f.ProcessedMin, err = parseTime("processed_at_min", q.Get("processed_at_min")); err == nil {
-		f.ProcessedMax, err = parseTime("processed_at_max", q.Get("processed_at_max"))
-	}
+	f, err := orderFilterFrom(r)
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return
@@ -163,6 +148,14 @@ func (s *Service) httpGet(w http.ResponseWriter, r *http.Request) {
 	withIDs([]string{"id"}, func(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) {
 		o, err := s.Get(r.Context(), ids[0])
 		respond(w, r, http.StatusOK, o, err)
+	})(w, r)
+}
+
+// httpTransactions lists an order's payments and refunds.
+func (s *Service) httpTransactions(w http.ResponseWriter, r *http.Request) {
+	withIDs([]string{"id"}, func(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) {
+		o, err := s.Get(r.Context(), ids[0])
+		respond(w, r, http.StatusOK, map[string]any{"data": o.Transactions}, err)
 	})(w, r)
 }
 
@@ -207,6 +200,34 @@ func (s *Service) httpDeleteComment(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})(w, r)
+}
+
+// httpRecordTransaction records a payment received (partial or in full).
+func (s *Service) httpRecordTransaction(w http.ResponseWriter, r *http.Request) {
+	withIDs([]string{"id"}, func(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) {
+		in, ok := decode[TransactionInput](w, r)
+		if !ok {
+			return
+		}
+		key := ""
+		if k := r.Header.Get("Idempotency-Key"); k != "" {
+			key = "txn:" + ids[0].String() + ":" + k
+		}
+		o, err := s.RecordTransaction(r.Context(), ids[0], in, key)
+		respond(w, r, http.StatusCreated, o, err)
+	})(w, r)
+}
+
+// httpEdit adds items or changes quantities; calculate only previews.
+func (s *Service) httpEdit(preview bool) http.HandlerFunc {
+	return withIDs([]string{"id"}, func(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) {
+		in, ok := decode[OrderEditInput](w, r)
+		if !ok {
+			return
+		}
+		o, err := s.EditOrder(r.Context(), ids[0], in, preview)
+		respond(w, r, http.StatusOK, o, err)
+	})
 }
 
 func (s *Service) httpMarkPaid(w http.ResponseWriter, r *http.Request) {
@@ -403,4 +424,51 @@ func (s *Service) httpCompleteDraft(w http.ResponseWriter, r *http.Request) {
 		o, err := s.CompleteDraft(r.Context(), ids[0], in)
 		respond(w, r, http.StatusOK, o, err)
 	})(w, r)
+}
+
+func (s *Service) httpCount(w http.ResponseWriter, r *http.Request) {
+	f, err := orderFilterFrom(r)
+	var n int64
+	if err == nil {
+		n, err = s.Count(r.Context(), f)
+	}
+	respond(w, r, http.StatusOK, map[string]int64{"count": n}, err)
+}
+
+// orderFilterFrom reads the order list's filters (the list and its count).
+func orderFilterFrom(r *http.Request) (Filter, error) {
+	q := r.URL.Query()
+	f := Filter{Tab: q.Get("tab"), Query: q.Get("q"), FinancialStatus: list(q.Get("financial_status")), FulfillmentStatus: list(q.Get("fulfillment_status")),
+		State: q.Get("state"), DeliveryMethod: q.Get("delivery_method"), PaymentMethod: q.Get("payment_method"), Tag: q.Get("tag"),
+		Sort: q.Get("sort"), After: q.Get("after")}
+	f.Limit, _ = strconv.Atoi(q.Get("limit"))
+	var err error
+	for _, p := range []struct {
+		name string
+		dst  **uuid.UUID
+	}{{"customer_id", &f.CustomerID}, {"location_id", &f.LocationID}} {
+		if v := q.Get(p.name); v != "" {
+			id, perr := uuid.Parse(v)
+			if perr != nil {
+				return f, fieldErr(p.name, "invalid", "Invalid id.")
+			}
+			*p.dst = &id
+		}
+	}
+	if f.ProcessedMin, err = parseTime("processed_at_min", q.Get("processed_at_min")); err == nil {
+		f.ProcessedMax, err = parseTime("processed_at_max", q.Get("processed_at_max"))
+	}
+	if err != nil {
+		return f, err
+	}
+	return f, nil
+}
+
+func (s *Service) httpCreate(w http.ResponseWriter, r *http.Request) {
+	in, ok := decode[OrderCreateInput](w, r)
+	if !ok {
+		return
+	}
+	o, err := s.CreateOrder(r.Context(), in)
+	respond(w, r, http.StatusCreated, o, err)
 }

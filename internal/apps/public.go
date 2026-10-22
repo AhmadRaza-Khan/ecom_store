@@ -363,9 +363,12 @@ var rules = []rule{
 	{prefix: "/discounts/preview"}, {prefix: "/files/storage"}, {prefix: "/analytics/reports/{key}/export"},
 	{prefix: "/customers/{id}/comments"}, {prefix: "/customers/{id}/timeline"}, {prefix: "/customers/{id}/duplicates"},
 	{prefix: "/customers/{id}/merge-preview"}, {prefix: "/customers/{id}/merge"}, {prefix: "/customers/{id}/erase"},
+	// Product media are set with the product (media on create and update).
+	{prefix: "/products/{id}/media"},
 	{prefix: "/discounts/{id}/codes/export"}, {prefix: "/inventory/settings"}, {prefix: "/invoices/export"}, {prefix: "/themes/{id}/presence"},
 
 	{prefix: "/products", resource: "products"},
+	{prefix: "/variants", resource: "products"},
 	{prefix: "/collections", resource: "products"},
 	{prefix: "/taxonomy", resource: "products"},
 	{prefix: "/metafield-definitions", resource: "metaobjects"},

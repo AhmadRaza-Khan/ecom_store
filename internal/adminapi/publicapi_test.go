@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -471,4 +472,302 @@ func TestWrongTokensBlockTheAddress(t *testing.T) {
 	assert.Equal(t, http.StatusTooManyRequests, status, "blocked, even with a valid token: %v", out)
 	assert.Equal(t, "too_many_invalid_tokens", out["code"])
 	assert.NotEmpty(t, hdr.Get("Retry-After"))
+}
+
+// Images go with the product: create and update take the media list, in
+// order, and a variant can point at an image by its position.
+func TestPublicProductMedia(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	_, app := e.do(stepped(e.ownerID), http.MethodPost, e.store("/apps"), map[string]any{"name": "PIM", "scopes": []string{"write_products"}})
+	token := app["tokens"].([]any)[0].(map[string]any)["value"].(string)
+
+	status, p, _ := e.api(token, http.MethodPost, v1+"/products", map[string]any{
+		"title":   "Linen abaya",
+		"options": []map[string]any{{"name": "Color", "values": []map[string]any{{"value": "Black"}, {"value": "Sand"}}}},
+		"variants": []map[string]any{
+			{"options": []string{"Black"}, "price": "450.00", "image_position": 1},
+			{"options": []string{"Sand"}, "price": "450.00", "image_position": 2},
+		},
+		"media": []map[string]any{
+			{"url": "https://images.example.com/abaya-black.jpg", "alt": "Black, front"},
+			{"url": "https://images.example.com/abaya-sand.jpg", "alt": "Sand, front"},
+			{"external_url": "https://www.youtube.com/watch?v=abc123", "alt": "On the runway"},
+		},
+	})
+	require.Equal(t, http.StatusCreated, status, "%v", p)
+	media := p["media"].([]any)
+	require.Len(t, media, 3)
+	first, second, video := media[0].(map[string]any), media[1].(map[string]any), media[2].(map[string]any)
+	assert.Equal(t, "image", first["kind"])
+	assert.Equal(t, "Black, front", first["alt"])
+	assert.NotEqual(t, "ready", first["status"], "fetched and resized in the background")
+	assert.EqualValues(t, 1, first["position"])
+	assert.Equal(t, "external_video", video["kind"])
+	variants := p["variants"].([]any)
+	assert.Equal(t, first["id"], variants[0].(map[string]any)["image_media_id"])
+	assert.Equal(t, second["id"], variants[1].(map[string]any)["image_media_id"])
+
+	// Update: keep by id (new order, new alt), drop the video.
+	var vs []map[string]any
+	for _, v := range variants {
+		v := v.(map[string]any)
+		vs = append(vs, map[string]any{"id": v["id"], "options": v["options"], "price": v["price"], "image_media_id": v["image_media_id"]})
+	}
+	status, up, _ := e.api(token, http.MethodPut, v1+"/products/"+p["id"].(string), map[string]any{
+		"title": "Linen abaya", "version": p["version"], "status": "active", "variants": vs,
+		"options": []map[string]any{{"name": "Color", "values": []map[string]any{{"value": "Black"}, {"value": "Sand"}}}},
+		"media":   []map[string]any{{"id": second["id"], "alt": "Sand"}, {"id": first["id"], "alt": first["alt"]}},
+	})
+	require.Equal(t, http.StatusOK, status, "%v", up)
+	media = up["media"].([]any)
+	require.Len(t, media, 2)
+	assert.Equal(t, second["id"], media[0].(map[string]any)["id"])
+	assert.Equal(t, "Sand", media[0].(map[string]any)["alt"])
+
+	// Mistakes are field errors, and nothing is saved.
+	status, out, _ := e.api(token, http.MethodPost, v1+"/products", map[string]any{"title": "Bad", "variants": []map[string]any{{"price": "1.00"}},
+		"media": []map[string]any{{"url": "ftp://x/y.jpg"}}})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+	status, out, _ = e.api(token, http.MethodPost, v1+"/products", map[string]any{"title": "Bad",
+		"variants": []map[string]any{{"price": "1.00", "image_position": 2}}, "media": []map[string]any{{"external_url": "https://vimeo.com/1"}}})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+
+	// The separate media endpoint isn't part of the public API.
+	status, _, _ = e.api(token, http.MethodPost, v1+"/products/"+p["id"].(string)+"/media", map[string]any{"external_url": "https://vimeo.com/1"})
+	assert.Equal(t, http.StatusNotFound, status)
+}
+
+// The standard Admin API flows: resources take their parts in one call
+// (metafields, images by URL), one variant at a time, counts, and orders
+// created through the API.
+func TestPublicStandardFlows(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	e.storeSettings()
+	doha := e.location("Doha")
+	ctx := context.Background()
+	_, app := e.do(stepped(e.ownerID), http.MethodPost, e.store("/apps"), map[string]any{"name": "ERP", "scopes": []string{
+		"write_products", "write_customers", "read_customer_pii", "write_orders", "read_all_orders", "write_content", "read_metaobjects", "write_inventory"}})
+	token := app["tokens"].([]any)[0].(map[string]any)["value"].(string)
+	call := func(method, path string, body any) (int, map[string]any) {
+		status, out, _ := e.api(token, method, v1+path, body)
+		return status, out
+	}
+	mf := func(key, value string) map[string]any {
+		return map[string]any{"namespace": "erp", "key": key, "type": "single_line_text", "value": value}
+	}
+
+	// Products and variants take metafields inline.
+	in := tshirt("Flow Tee")
+	in["metafields"] = []map[string]any{mf("code", "P-100")}
+	in["variants"].([]map[string]any)[0]["metafields"] = []map[string]any{mf("code", "V-1")}
+	in["variants"].([]map[string]any)[0]["inventory_quantities"] = []map[string]any{{"location_id": doha, "available": 10}}
+	status, p := call(http.MethodPost, "/products", in)
+	require.Equal(t, http.StatusCreated, status, "%v", p)
+	pid := p["id"].(string)
+	v0 := p["variants"].([]any)[0].(map[string]any)
+	status, out := call(http.MethodGet, "/metafields?owner_type=product&owner_id="+pid, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Contains(t, fmt.Sprint(out["data"]), "P-100")
+	status, out = call(http.MethodGet, "/metafields?owner_type=variant&owner_id="+v0["id"].(string), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Contains(t, fmt.Sprint(out["data"]), "V-1")
+
+	// One variant at a time.
+	status, v := call(http.MethodGet, "/variants/"+v0["id"].(string), nil)
+	require.Equal(t, http.StatusOK, status, "%v", v)
+	assert.Equal(t, pid, v["product_id"])
+	status, v = call(http.MethodPut, "/variants/"+v0["id"].(string), map[string]any{"price": "19.99", "compare_at_price": ""})
+	require.Equal(t, http.StatusOK, status, "%v", v)
+	assert.Equal(t, "19.99", v["price"])
+	assert.Nil(t, v["compare_at_price"])
+	assert.Equal(t, "TS-S-R", v["sku"], "untouched fields stay")
+	status, out = call(http.MethodPut, "/variants/"+v0["id"].(string), map[string]any{"price": "1.00", "version": 999})
+	assert.Equal(t, http.StatusConflict, status, "%v", out)
+	status, added := call(http.MethodPost, "/products/"+pid+"/variants", map[string]any{"options": []string{"L", "Red"}, "price": "16.00", "sku": "TS-L-R"})
+	require.Equal(t, http.StatusCreated, status, "%v", added)
+	assert.Equal(t, "TS-L-R", added["sku"])
+	status, _ = call(http.MethodDelete, "/products/"+pid+"/variants/"+added["id"].(string), nil)
+	assert.Equal(t, http.StatusNoContent, status)
+	status, out = call(http.MethodGet, "/products/count?vendor=Acme", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.EqualValues(t, 1, out["count"])
+
+	// Collections and articles take their image by URL.
+	status, c := call(http.MethodPost, "/collections", map[string]any{"title": "Summer", "kind": "manual", "product_ids": []string{pid},
+		"image_url": "https://images.example.com/summer.jpg", "metafields": []map[string]any{mf("code", "C-1")}})
+	require.Equal(t, http.StatusCreated, status, "%v", c)
+	assert.NotNil(t, c["image_asset_id"])
+	status, out = call(http.MethodGet, "/collections/count", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.EqualValues(t, 1, out["count"])
+	status, b := call(http.MethodPost, "/blogs", map[string]any{"title": "News"})
+	require.Equal(t, http.StatusCreated, status, "%v", b)
+	status, a := call(http.MethodPost, "/articles", map[string]any{"blog_id": b["id"], "title": "Hello", "visible": true,
+		"image_url": "https://images.example.com/hello.jpg", "image_alt": "Hello"})
+	require.Equal(t, http.StatusCreated, status, "%v", a)
+	assert.NotNil(t, a["image_asset_id"])
+
+	// Customers take metafields inline.
+	status, cu := call(http.MethodPost, "/customers", map[string]any{"first_name": "Mona", "email": "mona@example.com",
+		"metafields": []map[string]any{mf("tier", "gold")}})
+	require.Equal(t, http.StatusCreated, status, "%v", cu)
+
+	// Orders created through the API: catalog and custom lines, matched to the
+	// customer by email, paid, and no receipt unless asked.
+	status, o := call(http.MethodPost, "/orders", map[string]any{
+		"email": "mona@example.com", "financial_status": "paid", "note": "From the marketplace", "tags": []string{"marketplace"},
+		"lines": []map[string]any{
+			{"variant_id": v0["id"], "quantity": 2},
+			{"custom": map[string]any{"title": "Gift wrap", "price": "5.00"}, "quantity": 1},
+		},
+		"shipping_address": map[string]any{"first_name": "Mona", "address1": "Street 1", "city": "Doha", "country_code": "QA"},
+	})
+	require.Equal(t, http.StatusCreated, status, "%v", o)
+	assert.Equal(t, "api", o["source"])
+	assert.Equal(t, "paid", o["financial_status"])
+	require.NotNil(t, o["customer"], "%v", o)
+	assert.Equal(t, cu["id"], o["customer"].(map[string]any)["id"], "matched to the customer by email")
+	var receipts int
+	require.NoError(t, e.owner.QueryRow(ctx, `SELECT count(*) FROM messages WHERE store_id = $1 AND type = 'order_confirmation'`, e.storeID).Scan(&receipts))
+	assert.Zero(t, receipts, "no receipt by default")
+	status, out = call(http.MethodGet, "/orders/"+o["id"].(string)+"/transactions", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Len(t, out["data"], 1, "the payment")
+	status, out = call(http.MethodGet, "/orders/count", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.EqualValues(t, 1, out["count"])
+	status, out = call(http.MethodPost, "/orders", map[string]any{"email": "x@example.com", "financial_status": "refunded",
+		"lines": []map[string]any{{"variant_id": v0["id"], "quantity": 1}}})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+	// Out of stock (the variant denies overselling): a clear error, not a 500.
+	status, out = call(http.MethodPost, "/orders", map[string]any{"email": "x@example.com",
+		"lines": []map[string]any{{"variant_id": v0["id"], "quantity": 50}}})
+	assert.Contains(t, []int{http.StatusConflict, http.StatusUnprocessableEntity}, status, "%v", out)
+}
+
+func TestPublicImagesMetafieldsEdits(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	e.storeSettings()
+	doha := e.location("Doha")
+	_, app := e.do(stepped(e.ownerID), http.MethodPost, e.store("/apps"), map[string]any{"name": "ERP", "scopes": []string{
+		"write_products", "write_customers", "read_customer_pii", "write_orders", "read_all_orders", "read_metaobjects", "write_inventory"}})
+	token := app["tokens"].([]any)[0].(map[string]any)["value"].(string)
+	call := func(method, path string, body any) (int, map[string]any) {
+		status, out, _ := e.api(token, method, v1+path, body)
+		return status, out
+	}
+	in := tshirt("Edit Tee")
+	in["variants"].([]map[string]any)[0]["inventory_quantities"] = []map[string]any{{"location_id": doha, "available": 10}}
+	status, p := call(http.MethodPost, "/products", in)
+	require.Equal(t, http.StatusCreated, status, "%v", p)
+	pid := p["id"].(string)
+	vid := p["variants"].([]any)[0].(map[string]any)["id"].(string)
+
+	// Images one at a time, next to the media list on the product.
+	status, im := call(http.MethodPost, "/products/"+pid+"/images", map[string]any{"src": "https://images.example.com/a.jpg", "alt": "Front"})
+	require.Equal(t, http.StatusCreated, status, "%v", im)
+	status, im2 := call(http.MethodPost, "/products/"+pid+"/images", map[string]any{"src": "https://images.example.com/b.jpg",
+		"position": 1, "variant_ids": []string{vid}})
+	require.Equal(t, http.StatusCreated, status, "%v", im2)
+	assert.EqualValues(t, 1, im2["position"])
+	assert.Equal(t, []any{vid}, im2["variant_ids"])
+	status, out := call(http.MethodGet, "/products/"+pid+"/images", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.Len(t, out["data"], 2)
+	assert.Equal(t, im2["id"], out["data"].([]any)[0].(map[string]any)["id"])
+	status, upd := call(http.MethodPut, "/products/"+pid+"/images/"+im["id"].(string), map[string]any{"alt": "Front view", "position": 1})
+	require.Equal(t, http.StatusOK, status, "%v", upd)
+	assert.Equal(t, "Front view", upd["alt"])
+	assert.EqualValues(t, 1, upd["position"])
+	status, _ = call(http.MethodDelete, "/products/"+pid+"/images/"+im2["id"].(string), nil)
+	assert.Equal(t, http.StatusNoContent, status)
+	status, out = call(http.MethodGet, "/products/"+pid+"/images/"+im2["id"].(string), nil)
+	assert.Equal(t, http.StatusNotFound, status, "%v", out)
+	status, out = call(http.MethodGet, "/products/"+pid, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Len(t, out["media"], 1, "the same media the product shows")
+
+	// Metafields under each resource.
+	status, cu := call(http.MethodPost, "/customers", map[string]any{"first_name": "Mona", "email": "mona@example.com"})
+	require.Equal(t, http.StatusCreated, status, "%v", cu)
+	for _, path := range []string{"/products/" + pid, "/variants/" + vid, "/customers/" + cu["id"].(string)} {
+		status, m := call(http.MethodPost, path+"/metafields", map[string]any{"namespace": "erp", "key": "code", "type": "single_line_text", "value": "A"})
+		require.Equal(t, http.StatusCreated, status, "%s %v", path, m)
+		status, m = call(http.MethodPut, path+"/metafields/"+m["id"].(string), map[string]any{"value": "B"})
+		require.Equal(t, http.StatusOK, status, "%s %v", path, m)
+		assert.Equal(t, "B", m["value"])
+		status, out = call(http.MethodGet, path+"/metafields", nil)
+		require.Equal(t, http.StatusOK, status, "%s %v", path, out)
+		require.Len(t, out["data"], 1, path)
+		status, _ = call(http.MethodDelete, path+"/metafields/"+m["id"].(string), nil)
+		assert.Equal(t, http.StatusNoContent, status, path)
+		status, out = call(http.MethodGet, path+"/metafields", nil)
+		require.Equal(t, http.StatusOK, status, "%s %v", path, out)
+		assert.Empty(t, out["data"], path)
+	}
+
+	// Payments recorded one by one: partial, then the rest.
+	status, o := call(http.MethodPost, "/orders", map[string]any{"email": "mona@example.com",
+		"lines": []map[string]any{{"variant_id": vid, "quantity": 2}}})
+	require.Equal(t, http.StatusCreated, status, "%v", o)
+	oid := o["id"].(string)
+	assert.Equal(t, "pending", o["financial_status"])
+	status, o = call(http.MethodPost, "/orders/"+oid+"/transactions", map[string]any{"kind": "sale", "amount": "10.00", "gateway": "cash"})
+	require.Equal(t, http.StatusCreated, status, "%v", o)
+	assert.Equal(t, "partially_paid", o["financial_status"])
+	status, out = call(http.MethodPost, "/orders/"+oid+"/transactions", map[string]any{"kind": "sale", "amount": "9999.00"})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+	status, o = call(http.MethodPost, "/orders/"+oid+"/transactions", map[string]any{"kind": "sale", "gateway": "bank_transfer"})
+	require.Equal(t, http.StatusCreated, status, "%v", o)
+	assert.Equal(t, "paid", o["financial_status"])
+	assert.Equal(t, "0.00", o["total_outstanding"])
+	status, out = call(http.MethodGet, "/orders/"+oid+"/transactions", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Len(t, out["data"], 2)
+
+	// Editing: preview first, then add an item and change a quantity.
+	lineID := o["lines"].([]any)[0].(map[string]any)["id"].(string)
+	before := o["total"]
+	edit := map[string]any{
+		"add":          []map[string]any{{"custom": map[string]any{"title": "Gift wrap", "price": "5.00"}, "quantity": 1}},
+		"set_quantity": []map[string]any{{"line_id": lineID, "quantity": 3}},
+	}
+	status, prev := call(http.MethodPost, "/orders/"+oid+"/edits/calculate", edit)
+	require.Equal(t, http.StatusOK, status, "%v", prev)
+	assert.Len(t, prev["lines"], 2)
+	status, out = call(http.MethodGet, "/orders/"+oid, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Equal(t, before, out["total"], "a preview saves nothing")
+	assert.Len(t, out["lines"], 1)
+	status, ed := call(http.MethodPost, "/orders/"+oid+"/edits", edit)
+	require.Equal(t, http.StatusOK, status, "%v", ed)
+	assert.Equal(t, prev["total"], ed["total"])
+	assert.NotEqual(t, before, ed["total"])
+	assert.Equal(t, "partially_paid", ed["financial_status"], "the order now owes more")
+	assert.EqualValues(t, 4, ed["item_count"])
+	var committed int
+	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT committed FROM inventory_levels l JOIN variants v ON v.inventory_item_id = l.inventory_item_id
+		WHERE l.store_id = $1 AND v.id = $2`, e.storeID, vid).Scan(&committed))
+	assert.Equal(t, 3, committed, "stock follows the quantity")
+	// Below what was fulfilled or refunded is refused; removing the new line works.
+	status, out = call(http.MethodPost, "/orders/"+oid+"/edits", map[string]any{"set_quantity": []map[string]any{{"line_id": lineID, "quantity": -1}}})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+	var wrap string
+	for _, l := range ed["lines"].([]any) {
+		if l.(map[string]any)["title"] == "Gift wrap" {
+			wrap = l.(map[string]any)["id"].(string)
+		}
+	}
+	require.NotEmpty(t, wrap)
+	status, ed = call(http.MethodPost, "/orders/"+oid+"/edits", map[string]any{"set_quantity": []map[string]any{{"line_id": wrap, "quantity": 0}}})
+	require.Equal(t, http.StatusOK, status, "%v", ed)
+	assert.EqualValues(t, 3, ed["item_count"])
+	for _, l := range ed["lines"].([]any) {
+		if l.(map[string]any)["id"] == wrap {
+			assert.EqualValues(t, 0, l.(map[string]any)["quantity"], "a removed line stays, at 0")
+		}
+	}
 }

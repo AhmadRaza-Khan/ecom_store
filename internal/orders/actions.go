@@ -1,8 +1,10 @@
 package orders
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -62,54 +64,114 @@ func actorName(ctx context.Context) string {
 // collected, bank transfer arrived (Sooquna "Mark as paid").
 func (s *Service) MarkAsPaid(ctx context.Context, id uuid.UUID) (Order, error) {
 	return s.mutate(ctx, authz.OrdersEdit, id, nil, func(tx db.TenantTx, o *Order) error {
-		if o.State == "cancelled" {
-			return ErrCancelled
-		}
 		due := outstanding(o.total, o.received, o.State)
-		if due <= 0 {
+		if o.State != "cancelled" && due <= 0 {
 			return ErrNothingOwed
 		}
-		method := o.PaymentMethod
-		if method == "" {
-			method = "manual"
+		return s.receive(ctx, tx, o, due, "", "", "mark_paid:"+id.String()+":"+itoa(o.received))
+	})
+}
+
+// TransactionInput records money received for an order outside a payment
+// provider: a deposit, cash collected on delivery, a bank transfer.
+type TransactionInput struct {
+	Kind    string `json:"kind"`    // sale (the only kind recorded by hand; refunds go through refunds)
+	Amount  string `json:"amount"`  // up to what's still owed; default all of it
+	Gateway string `json:"gateway"` // how it was paid: manual (default), cash, bank_transfer, cod, card_terminal
+	Note    string `json:"note"`
+}
+
+var gateways = []string{"manual", "cash", "bank_transfer", "cod", "card_terminal"}
+
+// RecordTransaction records a payment received for the order.
+func (s *Service) RecordTransaction(ctx context.Context, id uuid.UUID, in TransactionInput, idemKey string) (Order, error) {
+	if in.Kind != "" && in.Kind != "sale" {
+		return Order{}, fieldErr("kind", "invalid", "Record payments (sale); refunds go through /orders/{id}/refunds.")
+	}
+	gateway := cmp.Or(in.Gateway, "manual")
+	if !slices.Contains(gateways, gateway) {
+		return Order{}, fieldErr("gateway", "invalid", "Use manual, cash, bank_transfer, cod or card_terminal.")
+	}
+	return s.mutate(ctx, authz.OrdersEdit, id, nil, func(tx db.TenantTx, o *Order) error {
+		due := outstanding(o.total, o.received, o.State)
+		amount := due
+		if in.Amount != "" {
+			var err error
+			if amount, err = parseAmount("amount", in.Amount, o.Currency); err != nil {
+				return err
+			}
 		}
-		// The pending sale (cash on delivery) is settled by a new row: the
-		// ledger is append-only.
-		var parent *uuid.UUID
-		_ = tx.QueryRow(ctx, `SELECT id FROM payment_transactions WHERE order_id = $1 AND kind = 'sale' AND status = 'pending'
-			ORDER BY created_at DESC LIMIT 1`, id).Scan(&parent)
-		txnID := ids.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, parent_id, kind, status, provider, method, amount,
-			currency, actor, idempotency_key, test) VALUES ($1, $2, $3, $4, 'sale', 'success', $10, $5, $6, $7, $8, $9, $11)`,
-			tx.StoreID(), txnID, id, parent, method, due, o.Currency, actorName(ctx), "mark_paid:"+id.String()+":"+itoa(o.received),
-			manualProvider(o.Summary), o.Sample); err != nil {
-			return err
+		if amount <= 0 || amount > due {
+			if due <= 0 {
+				return ErrNothingOwed
+			}
+			return fieldErr("amount", "invalid", "Enter an amount up to the "+display(due, o.Currency)+" still owed.")
 		}
-		if err := s.emitData(ctx, tx, "order_transaction.created", id, map[string]any{"transaction_id": txnID}); err != nil {
-			return err
+		key := idemKey
+		if key == "" {
+			key = "txn:" + ids.New().String()
 		}
-		if _, err := tx.Exec(ctx, `UPDATE orders SET total_received = total_received + $2 WHERE id = $1`, id, due); err != nil {
-			return err
-		}
+		return s.receive(ctx, tx, o, amount, gateway, clean(in.Note, 500), key)
+	})
+}
+
+// receive records amount as received (a successful sale in the ledger) and
+// refreshes the order's payment status.
+func (s *Service) receive(ctx context.Context, tx db.TenantTx, o *Order, amount int64, method, note, idemKey string) error {
+	if o.State == "cancelled" {
+		return ErrCancelled
+	}
+	id := o.ID
+	if method == "" {
+		method = cmp.Or(o.PaymentMethod, "manual")
+	}
+	// The pending sale (cash on delivery) is settled by a new row: the
+	// ledger is append-only.
+	var parent *uuid.UUID
+	_ = tx.QueryRow(ctx, `SELECT id FROM payment_transactions WHERE order_id = $1 AND kind = 'sale' AND status = 'pending'
+		ORDER BY created_at DESC LIMIT 1`, id).Scan(&parent)
+	txnID := ids.New()
+	if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, parent_id, kind, status, provider, method, amount,
+		currency, actor, idempotency_key, test) VALUES ($1, $2, $3, $4, 'sale', 'success', $10, $5, $6, $7, $8, $9, $11)`,
+		tx.StoreID(), txnID, id, parent, method, amount, o.Currency, actorName(ctx), idemKey, manualProvider(o.Summary), o.Sample); err != nil {
+		return err
+	}
+	if err := s.emitData(ctx, tx, "order_transaction.created", id, map[string]any{"transaction_id": txnID}); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE orders SET total_received = total_received + $2 WHERE id = $1`, id, amount); err != nil {
+		return err
+	}
+	paidInFull := o.received+amount >= o.total
+	if paidInFull {
 		if _, err := tx.Exec(ctx, `UPDATE payment_attempts SET status = 'captured' WHERE order_id = $1 AND status = 'pending'`, id); err != nil {
 			return err
 		}
-		if err := refreshStatuses(ctx, tx, id); err != nil {
-			return err
-		}
-		msg := "A " + display(due, o.Currency) + " payment was manually marked as paid."
-		if method == "cod" {
-			msg = "Cash on delivery payment of " + display(due, o.Currency) + " was collected."
-		}
-		if err := event(ctx, tx, id, "paid", msg, map[string]any{"amount": decimal(due, o.Currency)}); err != nil {
-			return err
-		}
-		if err := audit.Write(ctx, tx, audit.Entry{Action: "order.mark_paid", ResourceType: "order", ResourceID: id.String(),
-			Metadata: map[string]any{"amount": decimal(due, o.Currency)}}); err != nil {
-			return err
-		}
+	}
+	if err := refreshStatuses(ctx, tx, id); err != nil {
+		return err
+	}
+	msg := "A " + display(amount, o.Currency) + " payment was manually marked as paid."
+	switch {
+	case method == "cod":
+		msg = "Cash on delivery payment of " + display(amount, o.Currency) + " was collected."
+	case !paidInFull:
+		msg = "A " + display(amount, o.Currency) + " payment was recorded; " + display(o.total-o.received-amount, o.Currency) + " is still owed."
+	}
+	if note != "" {
+		msg += " " + note
+	}
+	if err := event(ctx, tx, id, "paid", msg, map[string]any{"amount": decimal(amount, o.Currency), "gateway": method}); err != nil {
+		return err
+	}
+	if err := audit.Write(ctx, tx, audit.Entry{Action: "order.mark_paid", ResourceType: "order", ResourceID: id.String(),
+		Metadata: map[string]any{"amount": decimal(amount, o.Currency), "gateway": method}}); err != nil {
+		return err
+	}
+	if paidInFull {
 		return s.emit(ctx, tx, "order.paid", id)
-	})
+	}
+	return nil
 }
 
 // ---------- cancel ----------

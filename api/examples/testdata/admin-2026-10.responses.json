@@ -7,6 +7,14 @@
     "body": {},
     "status": 204
   },
+  "DELETE /collections/{id}/metafields/{metafield_id}": {
+    "body": {},
+    "status": 204
+  },
+  "DELETE /customers/{id}/metafields/{metafield_id}": {
+    "body": {},
+    "status": 204
+  },
   "DELETE /discounts/{id}": {
     "body": {},
     "status": 204
@@ -31,7 +39,23 @@
     "body": {},
     "status": 204
   },
+  "DELETE /products/{id}/images/{image_id}": {
+    "body": {},
+    "status": 204
+  },
+  "DELETE /products/{id}/metafields/{metafield_id}": {
+    "body": {},
+    "status": 204
+  },
+  "DELETE /products/{id}/variants/{variant_id}": {
+    "body": {},
+    "status": 204
+  },
   "DELETE /segments/{id}": {
+    "body": {},
+    "status": 204
+  },
+  "DELETE /variants/{id}/metafields/{metafield_id}": {
     "body": {},
     "status": 204
   },
@@ -132,11 +156,11 @@
       },
       "rows": [
         [
-          "2026-09-19",
+          "2026-09-23",
           0
         ],
         [
-          "2026-09-20",
+          "2026-09-24",
           0
         ]
       ],
@@ -274,7 +298,7 @@
           "disjunctive": false,
           "handle": "eid-edit",
           "id": "0193a1b2-c3d4-7e5f-8a6b-000000000004",
-          "image_asset_id": null,
+          "image_asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
           "kind": "manual",
           "products_count": 1,
           "published": true,
@@ -295,13 +319,19 @@
     },
     "status": 200
   },
+  "GET /collections/count": {
+    "body": {
+      "count": 1
+    },
+    "status": 200
+  },
   "GET /collections/{id}": {
     "body": {
       "body_html": "\u003cp\u003ePieces for Eid gatherings.\u003c/p\u003e",
       "disjunctive": false,
       "handle": "eid-edit",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000004",
-      "image_asset_id": null,
+      "image_asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
       "kind": "manual",
       "products_count": 1,
       "published": true,
@@ -317,12 +347,27 @@
     },
     "status": 200
   },
+  "GET /collections/{id}/metafields": {
+    "body": {
+      "data": [
+        {
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+          "key": "season",
+          "namespace": "erp",
+          "type": "single_line_text",
+          "updated_at": "2026-10-18T09:30:00Z",
+          "value": "Eid 2026"
+        }
+      ]
+    },
+    "status": 200
+  },
   "GET /collections/{id}/products": {
     "body": {
       "data": [
         {
           "handle": "embroidered-linen-abaya",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "position": 1,
           "status": "active",
           "title": "Embroidered linen abaya"
@@ -350,7 +395,7 @@
             "country_code": "QA",
             "extra": {},
             "first_name": "Noora",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
             "is_default": true,
             "last_name": "Al-Kuwari",
             "latitude": null,
@@ -368,7 +413,7 @@
           },
           "first_name": "Noora",
           "first_order_at": null,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
           "last_name": "Al-Kuwari",
           "last_order_at": null,
           "locale": "ar",
@@ -427,7 +472,7 @@
           "country_code": "QA",
           "extra": {},
           "first_name": "Noora",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
           "is_default": true,
           "last_name": "Al-Kuwari",
           "latitude": null,
@@ -449,7 +494,7 @@
         "country_code": "QA",
         "extra": {},
         "first_name": "Noora",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
         "is_default": true,
         "last_name": "Al-Kuwari",
         "latitude": null,
@@ -467,7 +512,7 @@
       },
       "first_name": "Noora",
       "first_order_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
       "last_name": "Al-Kuwari",
       "last_order_at": null,
       "locale": "ar",
@@ -498,7 +543,7 @@
           "actor": "Docs",
           "channel": "email",
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000010",
           "opt_in_level": "confirmed_opt_in",
           "source": "admin",
           "state": "subscribed"
@@ -507,10 +552,25 @@
           "actor": "Docs",
           "channel": "sms",
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000011",
           "opt_in_level": "single_opt_in",
           "source": "admin",
           "state": "unsubscribed"
+        }
+      ]
+    },
+    "status": 200
+  },
+  "GET /customers/{id}/metafields": {
+    "body": {
+      "data": [
+        {
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000012",
+          "key": "account_number",
+          "namespace": "erp",
+          "type": "single_line_text",
+          "updated_at": "2026-10-18T09:30:00Z",
+          "value": "C-10442"
         }
       ]
     },
@@ -550,7 +610,7 @@
         "segment_ids": []
       },
       "ends_at": "2026-10-18T09:30:00Z",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000010",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
       "method": "code",
       "min_requirement": {
         "amount": "200.00",
@@ -599,7 +659,7 @@
         "segment_ids": []
       },
       "ends_at": "2026-10-18T09:30:00Z",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000010",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
       "method": "code",
       "min_requirement": {
         "amount": "200.00",
@@ -629,13 +689,13 @@
         {
           "code": "EID10",
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000011",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
           "usage_count": 0
         },
         {
           "code": "EID10-STAFF",
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000012",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
           "usage_count": 0
         }
       ],
@@ -656,13 +716,13 @@
           "currency": "QAR",
           "customer": {
             "email": "noora@example.com",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
             "name": "Noora Al-Kuwari",
             "orders_count": 0,
             "phone": "+97455123456"
           },
           "email": "noora@example.com",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
           "item_count": 3,
           "name": "#D1",
           "order_id": null,
@@ -684,14 +744,14 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
         "orders_count": 0,
         "phone": "+97455123456"
       },
       "discount": null,
       "email": "noora@example.com",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "item_count": 3,
       "lines": [
         {
@@ -702,14 +762,14 @@
           "image": "",
           "missing": false,
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "quantity": 2,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
           "taxable": true,
           "title": "Embroidered linen abaya",
           "total": "900.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M"
         },
         {
@@ -774,7 +834,36 @@
   },
   "GET /files": {
     "body": {
-      "data": [],
+      "data": [
+        {
+          "alt": "",
+          "alt_translations": {},
+          "content_type": "application/octet-stream",
+          "created_at": "2026-10-18T09:30:00Z",
+          "filename": "eid-edit.jpg",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "kind": "image",
+          "public": true,
+          "size": 0,
+          "status": "uploading",
+          "variants": [],
+          "version": 1
+        },
+        {
+          "alt": "",
+          "alt_translations": {},
+          "content_type": "application/octet-stream",
+          "created_at": "2026-10-18T09:30:00Z",
+          "filename": "abaya-back.jpg",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000018",
+          "kind": "image",
+          "public": true,
+          "size": 0,
+          "status": "uploading",
+          "variants": [],
+          "version": 1
+        }
+      ],
       "page_info": {
         "has_next_page": false
       }
@@ -792,9 +881,9 @@
           "customer_id": null,
           "disabled_at": null,
           "expires_on": null,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
           "initial_value": 25000,
-          "last4": "5Z99",
+          "last4": "MRKN",
           "message": "Eid Mubarak!",
           "note": "",
           "order_id": null,
@@ -823,9 +912,9 @@
       "customer_id": null,
       "disabled_at": null,
       "expires_on": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "5Z99",
+      "last4": "MRKN",
       "message": "Eid Mubarak!",
       "note": "",
       "order_id": null,
@@ -841,7 +930,7 @@
           "amount": 25000,
           "balance_after": 25000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
           "kind": "issue",
           "note": "Issued",
           "order_id": null
@@ -860,19 +949,19 @@
           "committed": 0,
           "damaged": 0,
           "incoming": 0,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "inventory_policy": "deny",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000018",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
           "low_stock_threshold": 5,
           "on_hand": 0,
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "product_title": "Embroidered linen abaya",
           "quality_control": 0,
           "reserved": 0,
           "safety_stock": 0,
           "sku": "ABY-LIN-S",
           "tracked": true,
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
           "variant_title": "S"
         },
         {
@@ -881,19 +970,19 @@
           "committed": 0,
           "damaged": 0,
           "incoming": 0,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
           "inventory_policy": "deny",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000018",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
           "low_stock_threshold": 5,
           "on_hand": 0,
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "product_title": "Embroidered linen abaya",
           "quality_control": 0,
           "reserved": 0,
           "safety_stock": 0,
           "sku": "ABY-LIN-M",
           "tracked": true,
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M"
         }
       ],
@@ -908,14 +997,14 @@
       "data": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+          "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
           "destination_name": "Al Wakrah warehouse",
           "expected_at": null,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
           "name": "#T1001",
           "notes": "",
           "number": 1001,
-          "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "origin_name": "West Bay shop",
           "received_qty": 0,
           "reference": "TR-1001",
@@ -932,15 +1021,15 @@
   "GET /inventory-transfers/{id}": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "destination_name": "Al Wakrah warehouse",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
       "lines": [
         {
           "barcode": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000028",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "product_title": "Embroidered linen abaya",
           "qty": 2,
           "received_qty": 0,
@@ -952,7 +1041,7 @@
       "name": "#T1001",
       "notes": "",
       "number": 1001,
-      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "origin_name": "West Bay shop",
       "received_qty": 0,
       "reference": "TR-1001",
@@ -970,8 +1059,8 @@
           "actor": "Docs",
           "created_at": "2026-10-18T09:30:00Z",
           "delta": 1,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "location_name": "West Bay shop",
           "note": "Torn hem",
           "quantity_after": 1,
@@ -984,8 +1073,8 @@
           "actor": "Docs",
           "created_at": "2026-10-18T09:30:00Z",
           "delta": -1,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000030",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "location_name": "West Bay shop",
           "note": "Torn hem",
           "quantity_after": 11,
@@ -1004,14 +1093,14 @@
   "GET /inventory/levels": {
     "body": {
       "data": {
-        "01a14f9e-ff97-7e10-b684-5d874da1452f": [
+        "01a162a8-4595-7cca-9c95-e3d62f412453": [
           {
             "available": 0,
             "committed": 0,
             "damaged": 0,
             "incoming": 0,
-            "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
-            "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+            "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "location_name": "West Bay shop",
             "on_hand": 0,
             "quality_control": 0,
@@ -1023,8 +1112,8 @@
             "committed": 0,
             "damaged": 0,
             "incoming": 0,
-            "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
-            "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+            "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+            "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
             "location_name": "Al Wakrah warehouse",
             "on_hand": 0,
             "quality_control": 0,
@@ -1106,7 +1195,7 @@
             "zip": ""
           },
           "fulfils_online_orders": true,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "is_active": true,
           "name": "West Bay shop",
           "on_hand": 0,
@@ -1141,7 +1230,7 @@
         "zip": ""
       },
       "fulfils_online_orders": true,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "is_active": true,
       "name": "Al Wakrah warehouse",
       "on_hand": 0,
@@ -1161,19 +1250,19 @@
       "data": [
         {
           "handle": "eid-menu",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
           "items": [
             {
               "href": "/pages/about-us",
-              "id": "0193a1b2-c3d4-7e5f-8a6b-000000000028",
+              "id": "0193a1b2-c3d4-7e5f-8a6b-000000000032",
               "items": [],
-              "ref": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+              "ref": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
               "title": "About us",
               "type": "page"
             },
             {
               "href": "/custom/size-guide",
-              "id": "0193a1b2-c3d4-7e5f-8a6b-000000000030",
+              "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
               "items": [],
               "ref": "size-guide",
               "title": "Size guide",
@@ -1191,19 +1280,19 @@
   "GET /menus/{id}": {
     "body": {
       "handle": "eid-menu",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
       "items": [
         {
           "href": "/pages/about-us",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000028",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000032",
           "items": [],
-          "ref": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+          "ref": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
           "title": "About us",
           "type": "page"
         },
         {
           "href": "/custom/size-guide",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000030",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
           "items": [],
           "ref": "size-guide",
           "title": "Size guide",
@@ -1221,7 +1310,7 @@
       "data": [
         {
           "description": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
           "key": "fabric",
           "name": "Fabric",
           "namespace": "custom",
@@ -1241,7 +1330,7 @@
     "body": {
       "data": [
         {
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000032",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
           "key": "fabric",
           "namespace": "custom",
           "type": "single_line_text",
@@ -1280,7 +1369,7 @@
               "validations": {}
             }
           ],
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
           "name": "Designer",
           "storefront_access": false,
           "type": "designer",
@@ -1300,7 +1389,7 @@
             "name": "\"Layla Ahmad\""
           },
           "handle": "layla-ahmad",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000038",
           "status": "active",
           "type": "designer",
           "updated_at": "2026-10-18T09:30:00Z",
@@ -1321,7 +1410,7 @@
         "name": "\"Layla Ahmad\""
       },
       "handle": "layla-ahmad",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000038",
       "status": "active",
       "type": "designer",
       "updated_at": "2026-10-18T09:30:00Z",
@@ -1337,9 +1426,9 @@
           "currency": "QAR",
           "customer": {
             "email": "noora@example.com",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
             "name": "Noora Al-Kuwari",
-            "orders_count": 1,
+            "orders_count": 2,
             "phone": "+97455123456"
           },
           "delivery_method": "shipping",
@@ -1347,7 +1436,7 @@
           "email": "noora@example.com",
           "financial_status": "pending",
           "fulfillment_status": "unfulfilled",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
           "item_count": 1,
           "name": "#1001",
           "number": 1001,
@@ -1368,6 +1457,12 @@
     },
     "status": 200
   },
+  "GET /orders/count": {
+    "body": {
+      "count": 1
+    },
+    "status": 200
+  },
   "GET /orders/{id}": {
     "body": {
       "attributes": {},
@@ -1382,32 +1477,32 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "pending",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1,
               "remaining": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "open"
@@ -1417,7 +1512,7 @@
       "fulfillments": [],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
       "item_count": 1,
       "lines": [
         {
@@ -1430,12 +1525,12 @@
           ],
           "fulfilled_quantity": 0,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
           "quantity": 1,
           "refunded_quantity": 0,
@@ -1447,7 +1542,7 @@
           "title": "Embroidered linen abaya",
           "total": "405.00",
           "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
           "weight_grams": 0
@@ -1474,13 +1569,13 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
       "subtotal": "450.00",
       "tags": [],
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
+      "token": "01a162a88fdf73e198a603a91c319a23",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -1512,6 +1607,26 @@
     },
     "status": 200
   },
+  "GET /orders/{id}/transactions": {
+    "body": {
+      "data": [
+        {
+          "actor": "Docs",
+          "amount": "495.00",
+          "created_at": "2026-10-18T09:30:00Z",
+          "error_code": "",
+          "gateway_ref": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "kind": "sale",
+          "method": "manual",
+          "provider": "manual",
+          "status": "success",
+          "test": false
+        }
+      ]
+    },
+    "status": 200
+  },
   "GET /pages": {
     "body": {
       "data": [
@@ -1521,7 +1636,7 @@
           "created_at": "2026-10-18T09:30:00Z",
           "custom_page_name": "",
           "handle": "about-us",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
           "publish_at": null,
           "published_at": "2026-10-18T09:30:00Z",
           "seo_description": "Our story.",
@@ -1544,7 +1659,7 @@
       "created_at": "2026-10-18T09:30:00Z",
       "custom_page_name": "",
       "handle": "about-us",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
       "publish_at": null,
       "published_at": "2026-10-18T09:30:00Z",
       "seo_description": "Our story.",
@@ -1587,7 +1702,8 @@
           "category": null,
           "created_at": "2026-10-18T09:30:00Z",
           "handle": "embroidered-linen-abaya",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "image_alt": "Embroidered linen abaya, front",
           "price_max": "450.00",
           "price_min": "450.00",
           "product_type": "Abayas",
@@ -1611,6 +1727,12 @@
     },
     "status": 200
   },
+  "GET /products/count": {
+    "body": {
+      "count": 1
+    },
+    "status": 200
+  },
   "GET /products/{id}": {
     "body": {
       "body_html": "\u003cp\u003eSoft linen, hand-embroidered in Doha.\u003c/p\u003e",
@@ -1623,11 +1745,28 @@
       "currency": "QAR",
       "gift_card": false,
       "handle": "embroidered-linen-abaya",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
-      "media": [],
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "media": [
+        {
+          "alt": "Embroidered linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "kind": "image",
+          "position": 1,
+          "status": "uploading"
+        },
+        {
+          "alt": "The abaya in motion",
+          "external_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000045",
+          "kind": "external_video",
+          "position": 2,
+          "status": "ready"
+        }
+      ],
       "options": [
         {
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000038",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000046",
           "name": "Size",
           "position": 1,
           "values": [
@@ -1660,9 +1799,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
-          "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "image_media_id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -1685,9 +1824,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -1711,6 +1850,73 @@
     },
     "status": 200
   },
+  "GET /products/{id}/images": {
+    "body": {
+      "data": [
+        {
+          "alt": "Linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+          "position": 1,
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "src": "",
+          "status": "uploading",
+          "variant_ids": [
+            "0193a1b2-c3d4-7e5f-8a6b-000000000023"
+          ]
+        },
+        {
+          "alt": "Embroidered linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "position": 2,
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "src": "",
+          "status": "uploading",
+          "variant_ids": []
+        }
+      ]
+    },
+    "status": 200
+  },
+  "GET /products/{id}/images/{image_id}": {
+    "body": {
+      "alt": "Linen abaya, front",
+      "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "position": 1,
+      "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "src": "",
+      "status": "uploading",
+      "variant_ids": [
+        "0193a1b2-c3d4-7e5f-8a6b-000000000023"
+      ]
+    },
+    "status": 200
+  },
+  "GET /products/{id}/metafields": {
+    "body": {
+      "data": [
+        {
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "key": "fabric",
+          "namespace": "custom",
+          "type": "single_line_text",
+          "updated_at": "2026-10-18T09:30:00Z",
+          "value": "Linen"
+        },
+        {
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+          "key": "style_code",
+          "namespace": "erp",
+          "type": "single_line_text",
+          "updated_at": "2026-10-18T09:30:00Z",
+          "value": "ABY-2026"
+        }
+      ]
+    },
+    "status": 200
+  },
   "GET /products/{id}/variants": {
     "body": {
       "data": [
@@ -1719,9 +1925,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
-          "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "image_media_id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -1744,9 +1950,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -1774,10 +1980,10 @@
         {
           "created_at": "2026-10-18T09:30:00Z",
           "currency": "QAR",
-          "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "destination_name": "West Bay shop",
           "expected_at": null,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
           "name": "#PO1001",
           "notes": "",
           "number": 1001,
@@ -1787,7 +1993,7 @@
           "reference": "PO-2210",
           "shipping_cost": "0.00",
           "status": "draft",
-          "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
           "supplier_name": "Al Noor Textiles",
           "total_qty": 20,
           "version": 1
@@ -1801,16 +2007,16 @@
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
       "currency": "QAR",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "destination_name": "West Bay shop",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
       "lines": [
         {
           "barcode": "",
           "cost": "180.00",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000052",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
           "product_title": "Embroidered linen abaya",
           "qty": 20,
           "received_qty": 0,
@@ -1829,7 +2035,7 @@
       "shipping_cost": "0.00",
       "status": "draft",
       "subtotal": "3600.00",
-      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "supplier_name": "Al Noor Textiles",
       "total": "3600.00",
       "total_qty": 20,
@@ -1844,7 +2050,7 @@
           "automatic": false,
           "created_at": "2026-10-18T09:30:00Z",
           "force": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000054",
           "kind": 301,
           "path": "/abayas-old",
           "target": "/collections/abayas",
@@ -1869,7 +2075,7 @@
           "counted_at": "2026-10-18T09:30:00Z",
           "created_at": "2026-10-18T09:30:00Z",
           "default_key": null,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
           "materialized_at": null,
           "name": "Big spenders",
           "query": "amount_spent \u003e 500",
@@ -1929,7 +2135,7 @@
       "counted_at": "2026-10-18T09:30:00Z",
       "created_at": "2026-10-18T09:30:00Z",
       "default_key": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
       "materialized_at": null,
       "name": "Big spenders",
       "query": "amount_spent \u003e 500",
@@ -1950,7 +2156,7 @@
               "Doha"
             ],
             "country": "QA",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "is_active": true,
             "latitude": null,
             "longitude": null,
@@ -1965,7 +2171,7 @@
               "QA"
             ],
             "country": "QA",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
             "is_active": true,
             "latitude": null,
             "longitude": null,
@@ -1994,7 +2200,7 @@
               "Doha"
             ],
             "country": "QA",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "is_active": true,
             "latitude": null,
             "longitude": null,
@@ -2010,7 +2216,7 @@
               "QA"
             ],
             "country": "QA",
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
             "is_active": true,
             "latitude": null,
             "longitude": null,
@@ -2039,7 +2245,7 @@
         "en"
       ],
       "handle": "shop",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000045",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000056",
       "name": "Shop",
       "phone": "",
       "plan": "grow",
@@ -2068,7 +2274,7 @@
             "phone": "+97455001122"
           },
           "currency": "QAR",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
           "name": "Al Noor Textiles",
           "notes": "",
           "version": 1
@@ -2088,7 +2294,7 @@
       "data": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000046",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000057",
           "latest_version": "1.1.0",
           "library_key": "sahil",
           "library_version": "1.1.0",
@@ -2106,7 +2312,7 @@
   "GET /themes/{id}": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000046",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000057",
       "latest_version": "1.1.0",
       "library_key": "sahil",
       "library_version": "1.1.0",
@@ -2132,7 +2338,7 @@
         {
           "modified": false,
           "path": "assets/base.css",
-          "sha": "9b083fbe7035e7b32638a76653a84152e7a88fdfb7fe7e22061550a27a9981db",
+          "sha": "9ff238f62c2ec176653debfa2342e81baf5cd1483786190aab309b8332072926",
           "size": 50265,
           "updated_at": "2026-10-18T09:30:00Z"
         }
@@ -2181,7 +2387,7 @@
           "value": ""
         }
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
       "locale": "ar",
       "type": "product"
     },
@@ -2191,8 +2397,8 @@
     "body": {
       "data": [
         {
-          "fields": 6,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "fields": 7,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "outdated": 0,
           "title": "Embroidered linen abaya",
           "translated": 0,
@@ -2206,19 +2412,63 @@
     },
     "status": 200
   },
+  "GET /variants/{id}": {
+    "body": {
+      "barcode": "",
+      "compare_at_price": null,
+      "country_of_origin": null,
+      "hs_code": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000058",
+      "image_media_id": null,
+      "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000059",
+      "inventory_policy": "deny",
+      "inventory_tracked": true,
+      "options": [
+        "XL"
+      ],
+      "position": 4,
+      "price": "470.00",
+      "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "requires_shipping": true,
+      "sku": "ABY-LIN-XL",
+      "tax_code": "",
+      "taxable": true,
+      "title": "XL",
+      "version": 1,
+      "weight": 0,
+      "weight_grams": 0,
+      "weight_unit": "kg"
+    },
+    "status": 200
+  },
+  "GET /variants/{id}/metafields": {
+    "body": {
+      "data": [
+        {
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000060",
+          "key": "barcode_alt",
+          "namespace": "erp",
+          "type": "single_line_text",
+          "updated_at": "2026-10-18T09:30:00Z",
+          "value": "6281000000017"
+        }
+      ]
+    },
+    "status": 200
+  },
   "GET /webhooks": {
     "body": {
       "data": [
         {
           "api_version": "2026-10",
-          "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+          "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
           "app_name": "Docs",
           "created_at": "2026-10-18T09:30:00Z",
           "disabled_at": null,
           "endpoint": "https://erp.example.com/sooquna/orders",
           "failure_since": null,
           "fields": [],
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
           "metafield_namespaces": [],
           "status": "active",
           "topic": "orders/create",
@@ -2232,14 +2482,14 @@
   "GET /webhooks/{id}": {
     "body": {
       "api_version": "2026-10",
-      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
       "app_name": "Docs",
       "created_at": "2026-10-18T09:30:00Z",
       "disabled_at": null,
       "endpoint": "https://erp.example.com/sooquna/orders",
       "failure_since": null,
       "fields": [],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
       "metafield_namespaces": [],
       "status": "active",
       "topic": "orders/create",
@@ -2267,7 +2517,7 @@
           "country_code": "QA",
           "extra": {},
           "first_name": "Noora",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
           "is_default": true,
           "last_name": "Al-Kuwari",
           "latitude": null,
@@ -2289,7 +2539,7 @@
         "country_code": "QA",
         "extra": {},
         "first_name": "Noora",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
         "is_default": true,
         "last_name": "Al-Kuwari",
         "latitude": null,
@@ -2307,7 +2557,7 @@
       },
       "first_name": "Noora",
       "first_order_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
       "last_name": "Al-Kuwari",
       "last_order_at": null,
       "locale": "ar",
@@ -2341,7 +2591,7 @@
       "country_code": "QA",
       "extra": {},
       "first_name": "Noora",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
       "is_default": false,
       "last_name": "Al-Kuwari",
       "latitude": null,
@@ -2374,7 +2624,7 @@
         "zip": ""
       },
       "fulfils_online_orders": false,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "is_active": true,
       "name": "Al Wakrah warehouse",
       "on_hand": 0,
@@ -2392,7 +2642,7 @@
   "PATCH /metafield-definitions/{id}": {
     "body": {
       "description": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
       "key": "fabric",
       "name": "Fabric and care",
       "namespace": "custom",
@@ -2420,32 +2670,32 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "pending",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1,
               "remaining": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "open"
@@ -2455,7 +2705,7 @@
       "fulfillments": [],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
       "item_count": 1,
       "lines": [
         {
@@ -2468,12 +2718,12 @@
           ],
           "fulfilled_quantity": 0,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
           "quantity": 1,
           "refunded_quantity": 0,
@@ -2485,7 +2735,7 @@
           "title": "Embroidered linen abaya",
           "total": "405.00",
           "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
           "weight_grams": 0
@@ -2512,7 +2762,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
       "subtotal": "450.00",
       "tags": [
         "phone",
@@ -2521,7 +2771,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
+      "token": "01a162a88fdf73e198a603a91c319a23",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -2549,51 +2799,51 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "paid",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "quantity": 1,
-              "remaining": 0
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
+              "remaining": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
-          "status": "closed"
+          "status": "in_progress"
         }
       ],
-      "fulfillment_status": "fulfilled",
+      "fulfillment_status": "partially_fulfilled",
       "fulfillments": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
+          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000064",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "name": "#1001-F1",
@@ -2606,27 +2856,27 @@
       ],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
-      "item_count": 1,
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
       "lines": [
         {
           "discount_allocations": [
             {
-              "amount": 4500,
+              "amount": 4426,
               "class": "order",
-              "title": "Loyal customer"
+              "title": "Order discount"
             }
           ],
           "fulfilled_quantity": 1,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
-          "quantity": 1,
+          "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
@@ -2634,17 +2884,49 @@
           "tax_lines": [],
           "taxable": true,
           "title": "Embroidered linen abaya",
-          "total": "405.00",
-          "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
           "weight_grams": 0
         }
       ],
       "locale": "en",
       "name": "#1001",
-      "net_payment": "420.00",
+      "net_payment": "885.00",
       "note": "Call before delivery",
       "number": 1001,
       "order_discount": "45.00",
@@ -2663,8 +2945,8 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
-      "subtotal": "450.00",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
       "tags": [
         "phone",
         "priority"
@@ -2672,22 +2954,35 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
-      "total": "420.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
-      "total_received": "420.00",
+      "total_received": "885.00",
       "total_refunded": "0.00",
       "total_shipping": "15.00",
       "total_tax": "0.00",
       "transactions": [
         {
           "actor": "Docs",
-          "amount": "420.00",
+          "amount": "100.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
+          "kind": "sale",
+          "method": "bank_transfer",
+          "provider": "manual",
+          "status": "success",
+          "test": false
+        },
+        {
+          "actor": "Docs",
+          "amount": "785.00",
+          "created_at": "2026-10-18T09:30:00Z",
+          "error_code": "",
+          "gateway_ref": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000067",
           "kind": "sale",
           "method": "manual",
           "provider": "manual",
@@ -2696,7 +2991,7 @@
         }
       ],
       "updated_at": "2026-10-18T09:30:00Z",
-      "version": 5
+      "version": 7
     },
     "status": 200
   },
@@ -2773,7 +3068,7 @@
       "disjunctive": false,
       "handle": "eid-edit",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000004",
-      "image_asset_id": null,
+      "image_asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
       "kind": "manual",
       "products_count": 1,
       "published": true,
@@ -2786,6 +3081,17 @@
       "title": "Eid edit",
       "updated_at": "2026-10-18T09:30:00Z",
       "version": 1
+    },
+    "status": 201
+  },
+  "POST /collections/{id}/metafields": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+      "key": "season",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "Eid 2026"
     },
     "status": 201
   },
@@ -2810,7 +3116,7 @@
           "country_code": "QA",
           "extra": {},
           "first_name": "Noora",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
           "is_default": true,
           "last_name": "Al-Kuwari",
           "latitude": null,
@@ -2832,7 +3138,7 @@
         "country_code": "QA",
         "extra": {},
         "first_name": "Noora",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
         "is_default": true,
         "last_name": "Al-Kuwari",
         "latitude": null,
@@ -2850,7 +3156,7 @@
       },
       "first_name": "Noora",
       "first_order_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
       "last_name": "Al-Kuwari",
       "last_order_at": null,
       "locale": "ar",
@@ -2890,7 +3196,7 @@
       "country_code": "QA",
       "extra": {},
       "first_name": "Noora",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
       "is_default": false,
       "last_name": "Al-Kuwari",
       "latitude": null,
@@ -2904,6 +3210,17 @@
   "POST /customers/{id}/addresses/{address_id}/default": {
     "body": {},
     "status": 204
+  },
+  "POST /customers/{id}/metafields": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000012",
+      "key": "account_number",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "C-10442"
+    },
+    "status": 201
   },
   "POST /discounts": {
     "body": {
@@ -2930,7 +3247,7 @@
         "segment_ids": []
       },
       "ends_at": "2026-10-18T09:30:00Z",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000010",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
       "method": "code",
       "min_requirement": {
         "amount": "200.00",
@@ -2964,7 +3281,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "NGT2NMQSV8",
+      "code": "DA8UBKF3JZ",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -2979,7 +3296,7 @@
         "segment_ids": []
       },
       "ends_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000052",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000068",
       "method": "code",
       "min_requirement": {
         "type": "none"
@@ -2991,7 +3308,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "active",
-      "title": "NGT2NMQSV8",
+      "title": "DA8UBKF3JZ",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3024,7 +3341,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "NGT2NMQSV8",
+      "code": "DA8UBKF3JZ",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3039,7 +3356,7 @@
         "segment_ids": []
       },
       "ends_at": "2026-10-18T09:30:00Z",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000052",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000068",
       "method": "code",
       "min_requirement": {
         "type": "none"
@@ -3051,7 +3368,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "expired",
-      "title": "NGT2NMQSV8",
+      "title": "DA8UBKF3JZ",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3072,7 +3389,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "NGT2NMQSV8",
+      "code": "DA8UBKF3JZ",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3087,7 +3404,7 @@
         "segment_ids": []
       },
       "ends_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000052",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000068",
       "method": "code",
       "min_requirement": {
         "type": "none"
@@ -3099,7 +3416,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "active",
-      "title": "NGT2NMQSV8",
+      "title": "DA8UBKF3JZ",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3118,14 +3435,14 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
         "orders_count": 0,
         "phone": "+97455123456"
       },
       "discount": null,
       "email": "noora@example.com",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "item_count": 3,
       "lines": [
         {
@@ -3136,14 +3453,14 @@
           "image": "",
           "missing": false,
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "quantity": 2,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
           "taxable": true,
           "title": "Embroidered linen abaya",
           "total": "900.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M"
         },
         {
@@ -3214,14 +3531,14 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
         "orders_count": 0,
         "phone": "+97455123456"
       },
       "discount": null,
       "email": "noora@example.com",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000018",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
       "item_count": 1,
       "lines": [
         {
@@ -3232,14 +3549,14 @@
           "image": "",
           "missing": false,
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "quantity": 1,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
           "taxable": true,
           "title": "Embroidered linen abaya",
           "total": "450.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M"
         }
       ],
@@ -3282,7 +3599,7 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
         "orders_count": 1,
         "phone": "+97455123456"
@@ -3291,23 +3608,23 @@
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "pending",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1,
               "remaining": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "open"
@@ -3317,7 +3634,7 @@
       "fulfillments": [],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
       "item_count": 1,
       "lines": [
         {
@@ -3330,12 +3647,12 @@
           ],
           "fulfilled_quantity": 0,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
           "quantity": 1,
           "refunded_quantity": 0,
@@ -3347,7 +3664,7 @@
           "title": "Embroidered linen abaya",
           "total": "405.00",
           "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
           "weight_grams": 0
@@ -3374,13 +3691,13 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
       "subtotal": "450.00",
       "tags": [],
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
+      "token": "01a162a88fdf73e198a603a91c319a23",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -3397,16 +3714,16 @@
   "POST /gift-cards": {
     "body": {
       "balance": 25000,
-      "code": "F99N Y2QF CNQ5 5Z99",
+      "code": "HGH8 8G5K V5JG MRKN",
       "created_at": "2026-10-18T09:30:00Z",
       "created_by": "Docs",
       "currency": "QAR",
       "customer_id": null,
       "disabled_at": null,
       "expires_on": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "5Z99",
+      "last4": "MRKN",
       "message": "Eid Mubarak!",
       "note": "",
       "order_id": null,
@@ -3422,7 +3739,7 @@
           "amount": 25000,
           "balance_after": 25000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
           "kind": "issue",
           "note": "Issued",
           "order_id": null
@@ -3441,9 +3758,9 @@
       "customer_id": null,
       "disabled_at": null,
       "expires_on": "2027-12-31",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "5Z99",
+      "last4": "MRKN",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -3459,7 +3776,7 @@
           "amount": 5000,
           "balance_after": 30000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000069",
           "kind": "adjust",
           "note": "Delivery delay apology",
           "order_id": null
@@ -3469,7 +3786,7 @@
           "amount": 25000,
           "balance_after": 25000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
           "kind": "issue",
           "note": "Issued",
           "order_id": null
@@ -3488,9 +3805,9 @@
       "customer_id": null,
       "disabled_at": "2026-10-18T09:30:00Z",
       "expires_on": "2027-12-31",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "5Z99",
+      "last4": "MRKN",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -3506,7 +3823,7 @@
           "amount": 5000,
           "balance_after": 30000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000069",
           "kind": "adjust",
           "note": "Delivery delay apology",
           "order_id": null
@@ -3516,7 +3833,7 @@
           "amount": 25000,
           "balance_after": 25000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
           "kind": "issue",
           "note": "Issued",
           "order_id": null
@@ -3535,9 +3852,9 @@
       "customer_id": null,
       "disabled_at": null,
       "expires_on": "2027-12-31",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "5Z99",
+      "last4": "MRKN",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -3553,7 +3870,7 @@
           "amount": 5000,
           "balance_after": 30000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000069",
           "kind": "adjust",
           "note": "Delivery delay apology",
           "order_id": null
@@ -3563,7 +3880,7 @@
           "amount": 25000,
           "balance_after": 25000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
           "kind": "issue",
           "note": "Issued",
           "order_id": null
@@ -3576,15 +3893,15 @@
   "POST /inventory-transfers": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "destination_name": "Al Wakrah warehouse",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
       "lines": [
         {
           "barcode": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000028",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "product_title": "Embroidered linen abaya",
           "qty": 2,
           "received_qty": 0,
@@ -3596,7 +3913,7 @@
       "name": "#T1001",
       "notes": "",
       "number": 1001,
-      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "origin_name": "West Bay shop",
       "received_qty": 0,
       "reference": "TR-1001",
@@ -3610,15 +3927,15 @@
   "POST /inventory-transfers/{id}/receive": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "destination_name": "Al Wakrah warehouse",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
       "lines": [
         {
           "barcode": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000054",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000070",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "product_title": "Embroidered linen abaya",
           "qty": 3,
           "received_qty": 3,
@@ -3630,7 +3947,7 @@
       "name": "#T1001",
       "notes": "Eid stock for the warehouse",
       "number": 1001,
-      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "origin_name": "West Bay shop",
       "received_qty": 3,
       "reference": "TR-1001",
@@ -3644,15 +3961,15 @@
   "POST /inventory-transfers/{id}/ship": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "destination_name": "Al Wakrah warehouse",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
       "lines": [
         {
           "barcode": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000054",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000070",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "product_title": "Embroidered linen abaya",
           "qty": 3,
           "received_qty": 0,
@@ -3664,7 +3981,7 @@
       "name": "#T1001",
       "notes": "Eid stock for the warehouse",
       "number": 1001,
-      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "origin_name": "West Bay shop",
       "received_qty": 0,
       "reference": "TR-1001",
@@ -3683,8 +4000,8 @@
           "committed": 0,
           "damaged": 0,
           "incoming": 0,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "on_hand": 12,
           "quality_control": 0,
           "reserved": 0,
@@ -3695,8 +4012,8 @@
           "committed": 0,
           "damaged": 0,
           "incoming": 0,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "on_hand": 5,
           "quality_control": 0,
           "reserved": 0,
@@ -3714,8 +4031,8 @@
           "committed": 0,
           "damaged": 1,
           "incoming": 0,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "on_hand": 12,
           "quality_control": 0,
           "reserved": 0,
@@ -3743,7 +4060,7 @@
         "zip": ""
       },
       "fulfils_online_orders": true,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "is_active": true,
       "name": "West Bay shop",
       "on_hand": 0,
@@ -3776,7 +4093,7 @@
         "zip": ""
       },
       "fulfils_online_orders": false,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "is_active": true,
       "name": "Al Wakrah warehouse",
       "on_hand": 0,
@@ -3809,7 +4126,7 @@
         "zip": ""
       },
       "fulfils_online_orders": false,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "is_active": false,
       "name": "Al Wakrah warehouse",
       "on_hand": 0,
@@ -3827,19 +4144,19 @@
   "POST /menus": {
     "body": {
       "handle": "eid-menu",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
       "items": [
         {
           "href": "/pages/about-us",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000028",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000032",
           "items": [],
-          "ref": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+          "ref": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
           "title": "About us",
           "type": "page"
         },
         {
           "href": "/custom/size-guide",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000030",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
           "items": [],
           "ref": "size-guide",
           "title": "Size guide",
@@ -3855,7 +4172,7 @@
   "POST /metafield-definitions": {
     "body": {
       "description": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
       "key": "fabric",
       "name": "Fabric",
       "namespace": "custom",
@@ -3895,7 +4212,7 @@
           "validations": {}
         }
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
       "name": "Designer",
       "storefront_access": false,
       "type": "designer",
@@ -3911,11 +4228,201 @@
         "name": "\"Layla Ahmad\""
       },
       "handle": "layla-ahmad",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000038",
       "status": "active",
       "type": "designer",
       "updated_at": "2026-10-18T09:30:00Z",
       "version": 1
+    },
+    "status": 201
+  },
+  "POST /orders": {
+    "body": {
+      "attributes": {},
+      "billing_address": {
+        "address1": "Zone 66, Street 801, Building 12",
+        "address2": "",
+        "city": "Doha",
+        "company": "",
+        "country_code": "QA",
+        "extra": null,
+        "first_name": "Noora",
+        "last_name": "Al-Kuwari",
+        "latitude": null,
+        "longitude": null,
+        "phone": "+97455123456",
+        "province_code": "",
+        "zip": ""
+      },
+      "buyer_accepts_marketing": false,
+      "cancel_reason": "",
+      "cancelled_at": null,
+      "checkout_id": null,
+      "closed_at": null,
+      "cod_status": "",
+      "created_at": "2026-10-18T09:30:00Z",
+      "currency": "QAR",
+      "customer": {
+        "email": "noora@example.com",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+        "name": "Noora Al-Kuwari",
+        "orders_count": 2,
+        "phone": "+97455123456"
+      },
+      "delivery_method": "shipping",
+      "delivery_title": "Doha delivery",
+      "discount_applications": [],
+      "discount_codes": [],
+      "draft_order_id": null,
+      "email": "noora@example.com",
+      "financial_status": "paid",
+      "fulfillment_orders": [
+        {
+          "delivery_method": "shipping",
+          "hold_reason": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000071",
+          "lines": [
+            {
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000072",
+              "quantity": 1,
+              "remaining": 1
+            }
+          ],
+          "location": {
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+            "name": "West Bay shop"
+          },
+          "status": "open"
+        }
+      ],
+      "fulfillment_status": "unfulfilled",
+      "fulfillments": [],
+      "gift": false,
+      "gift_message": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000073",
+      "item_count": 2,
+      "lines": [
+        {
+          "discount_allocations": [],
+          "fulfilled_quantity": 0,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000072",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "520.00",
+          "price": "450.00",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": true,
+          "sku": "ABY-LIN-M",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": true,
+          "title": "Embroidered linen abaya",
+          "total": "450.00",
+          "total_discount": "0.00",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "variant_title": "M",
+          "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000074",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "30.00",
+          "price": "30.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Alterations",
+          "total": "30.00",
+          "total_discount": "0.00",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
+          "weight_grams": 0
+        }
+      ],
+      "locale": "en",
+      "name": "#1002",
+      "net_payment": "495.00",
+      "note": "Marketplace order 4471",
+      "number": 1002,
+      "order_discount": "0.00",
+      "payment_fee": "0.00",
+      "payment_method": "manual",
+      "phone": "",
+      "processed_at": "2026-10-18T09:30:00Z",
+      "refunds": [],
+      "sample": false,
+      "shipping_address": {
+        "address1": "Zone 66, Street 801, Building 12",
+        "address2": "",
+        "city": "Doha",
+        "company": "",
+        "country_code": "QA",
+        "extra": null,
+        "first_name": "Noora",
+        "last_name": "Al-Kuwari",
+        "latitude": null,
+        "longitude": null,
+        "phone": "+97455123456",
+        "province_code": "",
+        "zip": ""
+      },
+      "shipping_line": {
+        "final": 1500,
+        "kind": "shipping",
+        "price": 1500,
+        "title": "Doha delivery"
+      },
+      "source": "api",
+      "state": "open",
+      "status_url": "https://shop.sooquna.test/orders/01a162a893e97e708f8f5938d78ec633",
+      "subtotal": "480.00",
+      "tags": [
+        "marketplace"
+      ],
+      "tax_lines": [],
+      "taxes_included": true,
+      "tip": "0.00",
+      "token": "01a162a893e97e708f8f5938d78ec633",
+      "total": "495.00",
+      "total_discounts": "0.00",
+      "total_outstanding": "0.00",
+      "total_received": "495.00",
+      "total_refunded": "0.00",
+      "total_shipping": "15.00",
+      "total_tax": "0.00",
+      "transactions": [
+        {
+          "actor": "Docs",
+          "amount": "495.00",
+          "created_at": "2026-10-18T09:30:00Z",
+          "error_code": "",
+          "gateway_ref": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "kind": "sale",
+          "method": "manual",
+          "provider": "manual",
+          "status": "success",
+          "test": false
+        }
+      ],
+      "updated_at": "2026-10-18T09:30:00Z",
+      "version": 2
     },
     "status": 201
   },
@@ -3933,32 +4440,32 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "partially_refunded",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "quantity": 1,
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
               "remaining": 0
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "closed"
@@ -3968,16 +4475,16 @@
       "fulfillments": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
+          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000064",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "name": "#1001-F1",
@@ -3990,27 +4497,27 @@
       ],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
-      "item_count": 1,
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
       "lines": [
         {
           "discount_allocations": [
             {
-              "amount": 4500,
+              "amount": 4426,
               "class": "order",
-              "title": "Loyal customer"
+              "title": "Order discount"
             }
           ],
           "fulfilled_quantity": 1,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
-          "quantity": 1,
+          "quantity": 2,
           "refunded_quantity": 1,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
@@ -4018,17 +4525,49 @@
           "tax_lines": [],
           "taxable": true,
           "title": "Embroidered linen abaya",
-          "total": "405.00",
-          "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
           "weight_grams": 0
         }
       ],
       "locale": "en",
       "name": "#1001",
-      "net_payment": "15.00",
+      "net_payment": "457.13",
       "note": "Call before delivery",
       "number": 1001,
       "order_discount": "45.00",
@@ -4038,17 +4577,17 @@
       "processed_at": "2026-10-18T09:30:00Z",
       "refunds": [
         {
-          "amount": "405.00",
+          "amount": "427.87",
           "created_at": "2026-10-18T09:30:00Z",
           "created_by": "Docs",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000075",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
               "quantity": 1,
-              "restock_type": "return",
-              "subtotal": "405.00",
+              "restock_type": "cancel",
+              "subtotal": "427.87",
               "tax": "0.00"
             }
           ],
@@ -4067,8 +4606,8 @@
       },
       "source": "draft",
       "state": "archived",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
-      "subtotal": "450.00",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
       "tags": [
         "phone",
         "priority"
@@ -4076,36 +4615,36 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
-      "total": "420.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
-      "total_received": "420.00",
-      "total_refunded": "405.00",
+      "total_received": "885.00",
+      "total_refunded": "427.87",
       "total_shipping": "15.00",
       "total_tax": "0.00",
       "transactions": [
         {
           "actor": "Docs",
-          "amount": "420.00",
+          "amount": "100.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
           "kind": "sale",
-          "method": "manual",
+          "method": "bank_transfer",
           "provider": "manual",
           "status": "success",
           "test": false
         },
         {
           "actor": "Docs",
-          "amount": "405.00",
+          "amount": "785.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000056",
-          "kind": "refund",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000067",
+          "kind": "sale",
           "method": "manual",
           "provider": "manual",
           "status": "success",
@@ -4113,7 +4652,329 @@
         }
       ],
       "updated_at": "2026-10-18T09:30:00Z",
-      "version": 7
+      "version": 9
+    },
+    "status": 200
+  },
+  "POST /orders/{id}/edits": {
+    "body": {
+      "attributes": {},
+      "billing_address": null,
+      "buyer_accepts_marketing": false,
+      "cancel_reason": "",
+      "cancelled_at": null,
+      "checkout_id": null,
+      "closed_at": null,
+      "cod_status": "",
+      "created_at": "2026-10-18T09:30:00Z",
+      "currency": "QAR",
+      "customer": {
+        "email": "noora@example.com",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+        "name": "Noora Al-Kuwari",
+        "orders_count": 2,
+        "phone": "+97455123456"
+      },
+      "delivery_method": "shipping",
+      "delivery_title": "Doha delivery",
+      "discount_applications": [],
+      "discount_codes": [],
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "email": "noora@example.com",
+      "financial_status": "pending",
+      "fulfillment_orders": [
+        {
+          "delivery_method": "shipping",
+          "hold_reason": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "lines": [
+            {
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
+              "remaining": 2
+            }
+          ],
+          "location": {
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+            "name": "West Bay shop"
+          },
+          "status": "open"
+        }
+      ],
+      "fulfillment_status": "unfulfilled",
+      "fulfillments": [],
+      "gift": false,
+      "gift_message": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
+      "lines": [
+        {
+          "discount_allocations": [
+            {
+              "amount": 4426,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 0,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "520.00",
+          "price": "450.00",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "properties": {},
+          "quantity": 2,
+          "refunded_quantity": 0,
+          "requires_shipping": true,
+          "sku": "ABY-LIN-M",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": true,
+          "title": "Embroidered linen abaya",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "variant_title": "M",
+          "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
+          "weight_grams": 0
+        }
+      ],
+      "locale": "en",
+      "name": "#1001",
+      "net_payment": "0.00",
+      "note": "Call before delivery",
+      "number": 1001,
+      "order_discount": "45.00",
+      "payment_fee": "0.00",
+      "payment_method": "manual",
+      "phone": "+97455123456",
+      "processed_at": "2026-10-18T09:30:00Z",
+      "refunds": [],
+      "sample": false,
+      "shipping_address": null,
+      "shipping_line": {
+        "final": 1500,
+        "kind": "shipping",
+        "price": 1500,
+        "title": "Doha delivery"
+      },
+      "source": "draft",
+      "state": "open",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
+      "tags": [
+        "phone",
+        "priority"
+      ],
+      "tax_lines": [],
+      "taxes_included": true,
+      "tip": "0.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
+      "total_discounts": "45.00",
+      "total_outstanding": "885.00",
+      "total_received": "0.00",
+      "total_refunded": "0.00",
+      "total_shipping": "15.00",
+      "total_tax": "0.00",
+      "transactions": [],
+      "updated_at": "2026-10-18T09:30:00Z",
+      "version": 4
+    },
+    "status": 200
+  },
+  "POST /orders/{id}/edits/calculate": {
+    "body": {
+      "attributes": {},
+      "billing_address": null,
+      "buyer_accepts_marketing": false,
+      "cancel_reason": "",
+      "cancelled_at": null,
+      "checkout_id": null,
+      "closed_at": null,
+      "cod_status": "",
+      "created_at": "2026-10-18T09:30:00Z",
+      "currency": "QAR",
+      "customer": {
+        "email": "noora@example.com",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+        "name": "Noora Al-Kuwari",
+        "orders_count": 2,
+        "phone": "+97455123456"
+      },
+      "delivery_method": "shipping",
+      "delivery_title": "Doha delivery",
+      "discount_applications": [],
+      "discount_codes": [],
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "email": "noora@example.com",
+      "financial_status": "pending",
+      "fulfillment_orders": [
+        {
+          "delivery_method": "shipping",
+          "hold_reason": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "lines": [
+            {
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
+              "remaining": 2
+            }
+          ],
+          "location": {
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+            "name": "West Bay shop"
+          },
+          "status": "open"
+        }
+      ],
+      "fulfillment_status": "unfulfilled",
+      "fulfillments": [],
+      "gift": false,
+      "gift_message": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
+      "lines": [
+        {
+          "discount_allocations": [
+            {
+              "amount": 4426,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 0,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "520.00",
+          "price": "450.00",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "properties": {},
+          "quantity": 2,
+          "refunded_quantity": 0,
+          "requires_shipping": true,
+          "sku": "ABY-LIN-M",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": true,
+          "title": "Embroidered linen abaya",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "variant_title": "M",
+          "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000076",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
+          "weight_grams": 0
+        }
+      ],
+      "locale": "en",
+      "name": "#1001",
+      "net_payment": "0.00",
+      "note": "Call before delivery",
+      "number": 1001,
+      "order_discount": "45.00",
+      "payment_fee": "0.00",
+      "payment_method": "manual",
+      "phone": "+97455123456",
+      "processed_at": "2026-10-18T09:30:00Z",
+      "refunds": [],
+      "sample": false,
+      "shipping_address": null,
+      "shipping_line": {
+        "final": 1500,
+        "kind": "shipping",
+        "price": 1500,
+        "title": "Doha delivery"
+      },
+      "source": "draft",
+      "state": "open",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
+      "tags": [
+        "phone",
+        "priority"
+      ],
+      "tax_lines": [],
+      "taxes_included": true,
+      "tip": "0.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
+      "total_discounts": "45.00",
+      "total_outstanding": "885.00",
+      "total_received": "0.00",
+      "total_refunded": "0.00",
+      "total_shipping": "15.00",
+      "total_tax": "0.00",
+      "transactions": [],
+      "updated_at": "2026-10-18T09:30:00Z",
+      "version": 4
     },
     "status": 200
   },
@@ -4131,51 +4992,51 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "paid",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "quantity": 1,
-              "remaining": 0
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
+              "remaining": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
-          "status": "closed"
+          "status": "in_progress"
         }
       ],
-      "fulfillment_status": "fulfilled",
+      "fulfillment_status": "partially_fulfilled",
       "fulfillments": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
+          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000064",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "name": "#1001-F1",
@@ -4188,27 +5049,27 @@
       ],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
-      "item_count": 1,
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
       "lines": [
         {
           "discount_allocations": [
             {
-              "amount": 4500,
+              "amount": 4426,
               "class": "order",
-              "title": "Loyal customer"
+              "title": "Order discount"
             }
           ],
           "fulfilled_quantity": 1,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
-          "quantity": 1,
+          "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
@@ -4216,17 +5077,49 @@
           "tax_lines": [],
           "taxable": true,
           "title": "Embroidered linen abaya",
-          "total": "405.00",
-          "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
           "weight_grams": 0
         }
       ],
       "locale": "en",
       "name": "#1001",
-      "net_payment": "420.00",
+      "net_payment": "885.00",
       "note": "Call before delivery",
       "number": 1001,
       "order_discount": "45.00",
@@ -4245,8 +5138,8 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
-      "subtotal": "450.00",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
       "tags": [
         "phone",
         "priority"
@@ -4254,22 +5147,35 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
-      "total": "420.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
-      "total_received": "420.00",
+      "total_received": "885.00",
       "total_refunded": "0.00",
       "total_shipping": "15.00",
       "total_tax": "0.00",
       "transactions": [
         {
           "actor": "Docs",
-          "amount": "420.00",
+          "amount": "100.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
+          "kind": "sale",
+          "method": "bank_transfer",
+          "provider": "manual",
+          "status": "success",
+          "test": false
+        },
+        {
+          "actor": "Docs",
+          "amount": "785.00",
+          "created_at": "2026-10-18T09:30:00Z",
+          "error_code": "",
+          "gateway_ref": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000067",
           "kind": "sale",
           "method": "manual",
           "provider": "manual",
@@ -4278,7 +5184,7 @@
         }
       ],
       "updated_at": "2026-10-18T09:30:00Z",
-      "version": 5
+      "version": 7
     },
     "status": 201
   },
@@ -4296,32 +5202,32 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "paid",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "quantity": 1,
-              "remaining": 1
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
+              "remaining": 2
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "open"
@@ -4331,27 +5237,27 @@
       "fulfillments": [],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
-      "item_count": 1,
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
       "lines": [
         {
           "discount_allocations": [
             {
-              "amount": 4500,
+              "amount": 4426,
               "class": "order",
-              "title": "Loyal customer"
+              "title": "Order discount"
             }
           ],
           "fulfilled_quantity": 0,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
-          "quantity": 1,
+          "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
@@ -4359,17 +5265,49 @@
           "tax_lines": [],
           "taxable": true,
           "title": "Embroidered linen abaya",
-          "total": "405.00",
-          "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
           "weight_grams": 0
         }
       ],
       "locale": "en",
       "name": "#1001",
-      "net_payment": "420.00",
+      "net_payment": "885.00",
       "note": "Call before delivery",
       "number": 1001,
       "order_discount": "45.00",
@@ -4388,8 +5326,8 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
-      "subtotal": "450.00",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
       "tags": [
         "phone",
         "priority"
@@ -4397,22 +5335,35 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
-      "total": "420.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
-      "total_received": "420.00",
+      "total_received": "885.00",
       "total_refunded": "0.00",
       "total_shipping": "15.00",
       "total_tax": "0.00",
       "transactions": [
         {
           "actor": "Docs",
-          "amount": "420.00",
+          "amount": "100.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
+          "kind": "sale",
+          "method": "bank_transfer",
+          "provider": "manual",
+          "status": "success",
+          "test": false
+        },
+        {
+          "actor": "Docs",
+          "amount": "785.00",
+          "created_at": "2026-10-18T09:30:00Z",
+          "error_code": "",
+          "gateway_ref": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000067",
           "kind": "sale",
           "method": "manual",
           "provider": "manual",
@@ -4421,7 +5372,7 @@
         }
       ],
       "updated_at": "2026-10-18T09:30:00Z",
-      "version": 4
+      "version": 6
     },
     "status": 200
   },
@@ -4439,32 +5390,32 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "partially_refunded",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "quantity": 1,
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
               "remaining": 0
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "closed"
@@ -4474,16 +5425,16 @@
       "fulfillments": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
+          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000064",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "name": "#1001-F1",
@@ -4496,27 +5447,27 @@
       ],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
-      "item_count": 1,
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
       "lines": [
         {
           "discount_allocations": [
             {
-              "amount": 4500,
+              "amount": 4426,
               "class": "order",
-              "title": "Loyal customer"
+              "title": "Order discount"
             }
           ],
           "fulfilled_quantity": 1,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
-          "quantity": 1,
+          "quantity": 2,
           "refunded_quantity": 1,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
@@ -4524,17 +5475,49 @@
           "tax_lines": [],
           "taxable": true,
           "title": "Embroidered linen abaya",
-          "total": "405.00",
-          "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
           "weight_grams": 0
         }
       ],
       "locale": "en",
       "name": "#1001",
-      "net_payment": "15.00",
+      "net_payment": "457.13",
       "note": "Call before delivery",
       "number": 1001,
       "order_discount": "45.00",
@@ -4544,17 +5527,17 @@
       "processed_at": "2026-10-18T09:30:00Z",
       "refunds": [
         {
-          "amount": "405.00",
+          "amount": "427.87",
           "created_at": "2026-10-18T09:30:00Z",
           "created_by": "Docs",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000075",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
               "quantity": 1,
-              "restock_type": "return",
-              "subtotal": "405.00",
+              "restock_type": "cancel",
+              "subtotal": "427.87",
               "tax": "0.00"
             }
           ],
@@ -4573,8 +5556,8 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
-      "subtotal": "450.00",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
       "tags": [
         "phone",
         "priority"
@@ -4582,36 +5565,36 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
-      "total": "420.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
-      "total_received": "420.00",
-      "total_refunded": "405.00",
+      "total_received": "885.00",
+      "total_refunded": "427.87",
       "total_shipping": "15.00",
       "total_tax": "0.00",
       "transactions": [
         {
           "actor": "Docs",
-          "amount": "420.00",
+          "amount": "100.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
           "kind": "sale",
-          "method": "manual",
+          "method": "bank_transfer",
           "provider": "manual",
           "status": "success",
           "test": false
         },
         {
           "actor": "Docs",
-          "amount": "405.00",
+          "amount": "785.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000056",
-          "kind": "refund",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000067",
+          "kind": "sale",
           "method": "manual",
           "provider": "manual",
           "status": "success",
@@ -4619,25 +5602,25 @@
         }
       ],
       "updated_at": "2026-10-18T09:30:00Z",
-      "version": 6
+      "version": 8
     },
     "status": 201
   },
   "POST /orders/{id}/refunds/calculate": {
     "body": {
-      "available": "420.00",
+      "available": "885.00",
       "lines": [
         {
-          "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "quantity": 1,
-          "subtotal": "405.00",
+          "subtotal": "427.87",
           "tax": "0.00"
         }
       ],
       "shipping": "0.00",
       "shipping_refundable": "15.00",
-      "subtotal": "405.00",
-      "suggested": "405.00",
+      "subtotal": "427.87",
+      "suggested": "427.87",
       "tax": "0.00"
     },
     "status": 200
@@ -4656,32 +5639,32 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
-        "orders_count": 1,
+        "orders_count": 2,
         "phone": "+97455123456"
       },
       "delivery_method": "shipping",
       "delivery_title": "Doha delivery",
       "discount_applications": [],
       "discount_codes": [],
-      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "email": "noora@example.com",
       "financial_status": "partially_refunded",
       "fulfillment_orders": [
         {
           "delivery_method": "shipping",
           "hold_reason": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "quantity": 1,
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
               "remaining": 0
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "status": "closed"
@@ -4691,16 +5674,16 @@
       "fulfillments": [
         {
           "created_at": "2026-10-18T09:30:00Z",
-          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
+          "fulfillment_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000064",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
               "quantity": 1
             }
           ],
           "location": {
-            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
             "name": "West Bay shop"
           },
           "name": "#1001-F1",
@@ -4713,27 +5696,27 @@
       ],
       "gift": false,
       "gift_message": "",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000035",
-      "item_count": 1,
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
       "lines": [
         {
           "discount_allocations": [
             {
-              "amount": 4500,
+              "amount": 4426,
               "class": "order",
-              "title": "Loyal customer"
+              "title": "Order discount"
             }
           ],
           "fulfilled_quantity": 1,
           "gift_card": false,
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
           "image": "",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "original_price": "520.00",
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "properties": {},
-          "quantity": 1,
+          "quantity": 2,
           "refunded_quantity": 1,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
@@ -4741,17 +5724,49 @@
           "tax_lines": [],
           "taxable": true,
           "title": "Embroidered linen abaya",
-          "total": "405.00",
-          "total_discount": "45.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M",
           "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
           "weight_grams": 0
         }
       ],
       "locale": "en",
       "name": "#1001",
-      "net_payment": "15.00",
+      "net_payment": "457.13",
       "note": "Call before delivery",
       "number": 1001,
       "order_discount": "45.00",
@@ -4761,17 +5776,17 @@
       "processed_at": "2026-10-18T09:30:00Z",
       "refunds": [
         {
-          "amount": "405.00",
+          "amount": "427.87",
           "created_at": "2026-10-18T09:30:00Z",
           "created_by": "Docs",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000075",
           "lines": [
             {
-              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
-              "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
               "quantity": 1,
-              "restock_type": "return",
-              "subtotal": "405.00",
+              "restock_type": "cancel",
+              "subtotal": "427.87",
               "tax": "0.00"
             }
           ],
@@ -4790,8 +5805,8 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a14f9f314a7de682d35010a325f162",
-      "subtotal": "450.00",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
       "tags": [
         "phone",
         "priority"
@@ -4799,36 +5814,36 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a14f9f314a7de682d35010a325f162",
-      "total": "420.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
-      "total_received": "420.00",
-      "total_refunded": "405.00",
+      "total_received": "885.00",
+      "total_refunded": "427.87",
       "total_shipping": "15.00",
       "total_tax": "0.00",
       "transactions": [
         {
           "actor": "Docs",
-          "amount": "420.00",
+          "amount": "100.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
           "kind": "sale",
-          "method": "manual",
+          "method": "bank_transfer",
           "provider": "manual",
           "status": "success",
           "test": false
         },
         {
           "actor": "Docs",
-          "amount": "405.00",
+          "amount": "785.00",
           "created_at": "2026-10-18T09:30:00Z",
           "error_code": "",
           "gateway_ref": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000056",
-          "kind": "refund",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000067",
+          "kind": "sale",
           "method": "manual",
           "provider": "manual",
           "status": "success",
@@ -4836,9 +5851,184 @@
         }
       ],
       "updated_at": "2026-10-18T09:30:00Z",
-      "version": 8
+      "version": 10
     },
     "status": 200
+  },
+  "POST /orders/{id}/transactions": {
+    "body": {
+      "attributes": {},
+      "billing_address": null,
+      "buyer_accepts_marketing": false,
+      "cancel_reason": "",
+      "cancelled_at": null,
+      "checkout_id": null,
+      "closed_at": null,
+      "cod_status": "",
+      "created_at": "2026-10-18T09:30:00Z",
+      "currency": "QAR",
+      "customer": {
+        "email": "noora@example.com",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+        "name": "Noora Al-Kuwari",
+        "orders_count": 2,
+        "phone": "+97455123456"
+      },
+      "delivery_method": "shipping",
+      "delivery_title": "Doha delivery",
+      "discount_applications": [],
+      "discount_codes": [],
+      "draft_order_id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "email": "noora@example.com",
+      "financial_status": "partially_paid",
+      "fulfillment_orders": [
+        {
+          "delivery_method": "shipping",
+          "hold_reason": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+          "lines": [
+            {
+              "line_id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+              "quantity": 2,
+              "remaining": 2
+            }
+          ],
+          "location": {
+            "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+            "name": "West Bay shop"
+          },
+          "status": "open"
+        }
+      ],
+      "fulfillment_status": "unfulfilled",
+      "fulfillments": [],
+      "gift": false,
+      "gift_message": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "item_count": 3,
+      "lines": [
+        {
+          "discount_allocations": [
+            {
+              "amount": 4426,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 0,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "520.00",
+          "price": "450.00",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "properties": {},
+          "quantity": 2,
+          "refunded_quantity": 0,
+          "requires_shipping": true,
+          "sku": "ABY-LIN-M",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": true,
+          "title": "Embroidered linen abaya",
+          "total": "855.74",
+          "total_discount": "44.26",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "variant_title": "M",
+          "vendor": "Layla",
+          "weight_grams": 0
+        },
+        {
+          "discount_allocations": [
+            {
+              "amount": 74,
+              "class": "order",
+              "title": "Order discount"
+            }
+          ],
+          "fulfilled_quantity": 1,
+          "gift_card": false,
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "image": "",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "original_price": "15.00",
+          "price": "15.00",
+          "product_id": null,
+          "properties": {},
+          "quantity": 1,
+          "refunded_quantity": 0,
+          "requires_shipping": false,
+          "sku": "",
+          "tax": "0.00",
+          "tax_lines": [],
+          "taxable": false,
+          "title": "Gift wrap",
+          "total": "14.26",
+          "total_discount": "0.74",
+          "variant_id": null,
+          "variant_title": "",
+          "vendor": "",
+          "weight_grams": 0
+        }
+      ],
+      "locale": "en",
+      "name": "#1001",
+      "net_payment": "100.00",
+      "note": "Call before delivery",
+      "number": 1001,
+      "order_discount": "45.00",
+      "payment_fee": "0.00",
+      "payment_method": "manual",
+      "phone": "+97455123456",
+      "processed_at": "2026-10-18T09:30:00Z",
+      "refunds": [],
+      "sample": false,
+      "shipping_address": null,
+      "shipping_line": {
+        "final": 1500,
+        "kind": "shipping",
+        "price": 1500,
+        "title": "Doha delivery"
+      },
+      "source": "draft",
+      "state": "open",
+      "status_url": "https://shop.sooquna.test/orders/01a162a88fdf73e198a603a91c319a23",
+      "subtotal": "915.00",
+      "tags": [
+        "phone",
+        "priority"
+      ],
+      "tax_lines": [],
+      "taxes_included": true,
+      "tip": "0.00",
+      "token": "01a162a88fdf73e198a603a91c319a23",
+      "total": "885.00",
+      "total_discounts": "45.00",
+      "total_outstanding": "785.00",
+      "total_received": "100.00",
+      "total_refunded": "0.00",
+      "total_shipping": "15.00",
+      "total_tax": "0.00",
+      "transactions": [
+        {
+          "actor": "Docs",
+          "amount": "100.00",
+          "created_at": "2026-10-18T09:30:00Z",
+          "error_code": "",
+          "gateway_ref": "",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000066",
+          "kind": "sale",
+          "method": "bank_transfer",
+          "provider": "manual",
+          "status": "success",
+          "test": false
+        }
+      ],
+      "updated_at": "2026-10-18T09:30:00Z",
+      "version": 5
+    },
+    "status": 201
   },
   "POST /pages": {
     "body": {
@@ -4847,7 +6037,7 @@
       "created_at": "2026-10-18T09:30:00Z",
       "custom_page_name": "",
       "handle": "about-us",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
       "publish_at": null,
       "published_at": "2026-10-18T09:30:00Z",
       "seo_description": "Our story.",
@@ -4878,11 +6068,28 @@
       "currency": "QAR",
       "gift_card": false,
       "handle": "embroidered-linen-abaya",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
-      "media": [],
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "media": [
+        {
+          "alt": "Embroidered linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "kind": "image",
+          "position": 1,
+          "status": "uploading"
+        },
+        {
+          "alt": "The abaya in motion",
+          "external_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000045",
+          "kind": "external_video",
+          "position": 2,
+          "status": "ready"
+        }
+      ],
       "options": [
         {
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000038",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000046",
           "name": "Size",
           "position": 1,
           "values": [
@@ -4915,9 +6122,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
-          "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+          "image_media_id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -4940,9 +6147,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -4982,11 +6189,28 @@
       "currency": "QAR",
       "gift_card": false,
       "handle": "embroidered-linen-abaya-black",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000057",
-      "media": [],
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000077",
+      "media": [
+        {
+          "alt": "Linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000078",
+          "kind": "image",
+          "position": 1,
+          "status": "uploading"
+        },
+        {
+          "alt": "Embroidered linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000079",
+          "kind": "image",
+          "position": 2,
+          "status": "uploading"
+        }
+      ],
       "options": [
         {
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000058",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000080",
           "name": "Size",
           "position": 1,
           "values": [
@@ -5019,9 +6243,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000059",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000081",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000060",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000082",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -5044,9 +6268,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000083",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000084",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -5066,7 +6290,62 @@
         }
       ],
       "vendor": "Layla",
-      "version": 1
+      "version": 5
+    },
+    "status": 201
+  },
+  "POST /products/{id}/images": {
+    "body": {
+      "alt": "Linen abaya, front",
+      "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "position": 1,
+      "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "src": "",
+      "status": "uploading",
+      "variant_ids": [
+        "0193a1b2-c3d4-7e5f-8a6b-000000000023"
+      ]
+    },
+    "status": 201
+  },
+  "POST /products/{id}/metafields": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+      "key": "style_code",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "ABY-2026"
+    },
+    "status": 201
+  },
+  "POST /products/{id}/variants": {
+    "body": {
+      "barcode": "",
+      "compare_at_price": null,
+      "country_of_origin": null,
+      "hs_code": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000058",
+      "image_media_id": null,
+      "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000059",
+      "inventory_policy": "deny",
+      "inventory_tracked": true,
+      "options": [
+        "XL"
+      ],
+      "position": 4,
+      "price": "470.00",
+      "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "requires_shipping": true,
+      "sku": "ABY-LIN-XL",
+      "tax_code": "",
+      "taxable": true,
+      "title": "XL",
+      "version": 1,
+      "weight": 0,
+      "weight_grams": 0,
+      "weight_unit": "kg"
     },
     "status": 201
   },
@@ -5074,16 +6353,16 @@
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
       "currency": "QAR",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "destination_name": "West Bay shop",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
       "lines": [
         {
           "barcode": "",
           "cost": "180.00",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000041",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000052",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
           "product_title": "Embroidered linen abaya",
           "qty": 20,
           "received_qty": 0,
@@ -5102,7 +6381,7 @@
       "shipping_cost": "0.00",
       "status": "draft",
       "subtotal": "3600.00",
-      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "supplier_name": "Al Noor Textiles",
       "total": "3600.00",
       "total_qty": 20,
@@ -5114,16 +6393,16 @@
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
       "currency": "QAR",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "destination_name": "West Bay shop",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
       "lines": [
         {
           "barcode": "",
           "cost": "180.00",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000085",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
           "product_title": "Embroidered linen abaya",
           "qty": 24,
           "received_qty": 0,
@@ -5142,7 +6421,7 @@
       "shipping_cost": "0.00",
       "status": "ordered",
       "subtotal": "4320.00",
-      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "supplier_name": "Al Noor Textiles",
       "total": "4320.00",
       "total_qty": 24,
@@ -5154,16 +6433,16 @@
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
       "currency": "QAR",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "destination_name": "West Bay shop",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
       "lines": [
         {
           "barcode": "",
           "cost": "180.00",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000085",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
           "product_title": "Embroidered linen abaya",
           "qty": 24,
           "received_qty": 24,
@@ -5182,7 +6461,7 @@
       "shipping_cost": "0.00",
       "status": "received",
       "subtotal": "4320.00",
-      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "supplier_name": "Al Noor Textiles",
       "total": "4320.00",
       "total_qty": 24,
@@ -5195,7 +6474,7 @@
       "automatic": false,
       "created_at": "2026-10-18T09:30:00Z",
       "force": false,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000054",
       "kind": 301,
       "path": "/abayas-old",
       "target": "/collections/abayas",
@@ -5215,7 +6494,7 @@
       "counted_at": "2026-10-18T09:30:00Z",
       "created_at": "2026-10-18T09:30:00Z",
       "default_key": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
       "materialized_at": null,
       "name": "Big spenders",
       "query": "amount_spent \u003e 500",
@@ -5240,7 +6519,7 @@
         "phone": "+97455001122"
       },
       "currency": "QAR",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "name": "Al Noor Textiles",
       "notes": "",
       "version": 1
@@ -5250,7 +6529,7 @@
   "POST /themes": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000046",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000057",
       "latest_version": "1.1.0",
       "library_key": "sahil",
       "library_version": "1.1.0",
@@ -5276,17 +6555,28 @@
     },
     "status": 200
   },
+  "POST /variants/{id}/metafields": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000060",
+      "key": "barcode_alt",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "6281000000017"
+    },
+    "status": 201
+  },
   "POST /webhooks": {
     "body": {
       "api_version": "2026-10",
-      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
       "app_name": "Docs",
       "created_at": "2026-10-18T09:30:00Z",
       "disabled_at": null,
       "endpoint": "https://erp.example.com/sooquna/orders",
       "failure_since": null,
       "fields": [],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
       "metafield_namespaces": [],
       "status": "active",
       "topic": "orders/create",
@@ -5298,7 +6588,7 @@
   "POST /webhooks/{id}/disable": {
     "body": {
       "api_version": "2026-10",
-      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
       "app_name": "Docs",
       "created_at": "2026-10-18T09:30:00Z",
       "disabled_at": "2026-10-18T09:30:00Z",
@@ -5308,7 +6598,7 @@
         "id",
         "name"
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
       "metafield_namespaces": [],
       "status": "disabled",
       "topic": "orders/create",
@@ -5320,7 +6610,7 @@
   "POST /webhooks/{id}/enable": {
     "body": {
       "api_version": "2026-10",
-      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
       "app_name": "Docs",
       "created_at": "2026-10-18T09:30:00Z",
       "disabled_at": null,
@@ -5330,7 +6620,7 @@
         "id",
         "name"
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
       "metafield_namespaces": [],
       "status": "active",
       "topic": "orders/create",
@@ -5404,6 +6694,17 @@
     },
     "status": 200
   },
+  "PUT /collections/{id}/metafields/{metafield_id}": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+      "key": "season",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "Eid 2027"
+    },
+    "status": 200
+  },
   "PUT /collections/{id}/products/order": {
     "body": {},
     "status": 204
@@ -5421,7 +6722,7 @@
           "country_code": "QA",
           "extra": {},
           "first_name": "Noora",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
           "is_default": true,
           "last_name": "Al-Kuwari",
           "latitude": null,
@@ -5438,7 +6739,7 @@
           "country_code": "QA",
           "extra": {},
           "first_name": "Noora",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000006",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000008",
           "is_default": false,
           "last_name": "Al-Kuwari",
           "latitude": null,
@@ -5460,7 +6761,7 @@
         "country_code": "QA",
         "extra": {},
         "first_name": "Noora",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
         "is_default": true,
         "last_name": "Al-Kuwari",
         "latitude": null,
@@ -5478,7 +6779,7 @@
       },
       "first_name": "Noora",
       "first_order_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
       "last_name": "Al-Kuwari",
       "last_order_at": null,
       "locale": "ar",
@@ -5500,6 +6801,17 @@
       "tax_exemptions": [],
       "updated_at": "2026-10-18T09:30:00Z",
       "version": 6
+    },
+    "status": 200
+  },
+  "PUT /customers/{id}/metafields/{metafield_id}": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000012",
+      "key": "account_number",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "C-10443"
     },
     "status": 200
   },
@@ -5528,7 +6840,7 @@
         "segment_ids": []
       },
       "ends_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000010",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
       "method": "code",
       "min_requirement": {
         "type": "none"
@@ -5559,7 +6871,7 @@
       "currency": "QAR",
       "customer": {
         "email": "noora@example.com",
-        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
         "name": "Noora Al-Kuwari",
         "orders_count": 0,
         "phone": "+97455123456"
@@ -5570,7 +6882,7 @@
         "value": "10"
       },
       "email": "noora@example.com",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000013",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "item_count": 1,
       "lines": [
         {
@@ -5581,14 +6893,14 @@
           "image": "",
           "missing": false,
           "price": "450.00",
-          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
           "quantity": 1,
           "requires_shipping": true,
           "sku": "ABY-LIN-M",
           "taxable": true,
           "title": "Embroidered linen abaya",
           "total": "450.00",
-          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "variant_title": "M"
         }
       ],
@@ -5626,9 +6938,9 @@
       "customer_id": null,
       "disabled_at": null,
       "expires_on": "2027-12-31",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000015",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "5Z99",
+      "last4": "MRKN",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -5644,7 +6956,7 @@
           "amount": 25000,
           "balance_after": 25000,
           "created_at": "2026-10-18T09:30:00Z",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
           "kind": "issue",
           "note": "Issued",
           "order_id": null
@@ -5657,15 +6969,15 @@
   "PUT /inventory-transfers/{id}": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000025",
       "destination_name": "Al Wakrah warehouse",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000026",
       "lines": [
         {
           "barcode": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000054",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000070",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "product_title": "Embroidered linen abaya",
           "qty": 3,
           "received_qty": 0,
@@ -5677,7 +6989,7 @@
       "name": "#T1001",
       "notes": "Eid stock for the warehouse",
       "number": 1001,
-      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "origin_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "origin_name": "West Bay shop",
       "received_qty": 0,
       "reference": "TR-1001",
@@ -5691,11 +7003,11 @@
   "PUT /menus/{id}": {
     "body": {
       "handle": "eid-menu",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000031",
       "items": [
         {
           "href": "/collections/all",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000064",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000086",
           "items": [],
           "title": "Shop all",
           "type": "url",
@@ -5712,7 +7024,7 @@
     "body": {
       "data": [
         {
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000032",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000036",
           "key": "fabric",
           "namespace": "custom",
           "type": "single_line_text",
@@ -5749,7 +7061,7 @@
           "validations": {}
         }
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000037",
       "name": "Designers",
       "storefront_access": false,
       "type": "designer",
@@ -5765,7 +7077,7 @@
         "name": "\"Layla Ahmad\""
       },
       "handle": "layla-ahmad",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000034",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000038",
       "status": "active",
       "type": "designer",
       "updated_at": "2026-10-18T09:30:00Z",
@@ -5780,7 +7092,7 @@
       "created_at": "2026-10-18T09:30:00Z",
       "custom_page_name": "",
       "handle": "about-us",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000029",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000033",
       "publish_at": null,
       "published_at": "2026-10-18T09:30:00Z",
       "seo_description": "",
@@ -5805,11 +7117,28 @@
       "currency": "QAR",
       "gift_card": false,
       "handle": "embroidered-linen-abaya",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
-      "media": [],
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "media": [
+        {
+          "alt": "Embroidered linen abaya, front",
+          "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+          "kind": "image",
+          "position": 1,
+          "status": "uploading"
+        },
+        {
+          "alt": "The abaya in motion",
+          "external_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000045",
+          "kind": "external_video",
+          "position": 2,
+          "status": "ready"
+        }
+      ],
       "options": [
         {
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000065",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000087",
           "name": "Size",
           "position": 1,
           "values": [
@@ -5842,9 +7171,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -5867,9 +7196,9 @@
           "compare_at_price": "520.00",
           "country_of_origin": null,
           "hs_code": "",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000014",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
           "image_media_id": null,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000020",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
           "inventory_policy": "deny",
           "inventory_tracked": true,
           "options": [
@@ -5893,20 +7222,44 @@
     },
     "status": 200
   },
+  "PUT /products/{id}/images/{image_id}": {
+    "body": {
+      "alt": "Linen abaya, back view",
+      "asset_id": "0193a1b2-c3d4-7e5f-8a6b-000000000018",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000088",
+      "position": 1,
+      "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "src": "",
+      "status": "uploading",
+      "variant_ids": []
+    },
+    "status": 200
+  },
+  "PUT /products/{id}/metafields/{metafield_id}": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000049",
+      "key": "style_code",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "ABY-2026-B"
+    },
+    "status": 200
+  },
   "PUT /purchase-orders/{id}": {
     "body": {
       "created_at": "2026-10-18T09:30:00Z",
       "currency": "QAR",
-      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000023",
+      "destination_location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
       "destination_name": "West Bay shop",
       "expected_at": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000039",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000050",
       "lines": [
         {
           "barcode": "",
           "cost": "180.00",
-          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000063",
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000042",
+          "id": "0193a1b2-c3d4-7e5f-8a6b-000000000085",
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000053",
           "product_title": "Embroidered linen abaya",
           "qty": 24,
           "received_qty": 0,
@@ -5925,7 +7278,7 @@
       "shipping_cost": "0.00",
       "status": "draft",
       "subtotal": "4320.00",
-      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "supplier_id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "supplier_name": "Al Noor Textiles",
       "total": "4320.00",
       "total_qty": 24,
@@ -5938,7 +7291,7 @@
       "automatic": false,
       "created_at": "2026-10-18T09:30:00Z",
       "force": false,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000043",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000054",
       "kind": 301,
       "path": "/abayas-old",
       "target": "/collections/eid-edit",
@@ -5952,7 +7305,7 @@
       "counted_at": "2026-10-18T09:30:00Z",
       "created_at": "2026-10-18T09:30:00Z",
       "default_key": null,
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000044",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000055",
       "materialized_at": null,
       "name": "Big spenders",
       "query": "amount_spent \u003e 1000",
@@ -5977,7 +7330,7 @@
         "phone": ""
       },
       "currency": "QAR",
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000040",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000051",
       "name": "Al Noor Textiles",
       "notes": "Net 30",
       "version": 2
@@ -6002,16 +7355,56 @@
           "value": "\u003cp\u003eكتان ناعم مطرز يدوياً في الدوحة.\u003c/p\u003e"
         }
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000005",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
       "locale": "ar",
       "type": "product"
+    },
+    "status": 200
+  },
+  "PUT /variants/{id}": {
+    "body": {
+      "barcode": "",
+      "compare_at_price": "520.00",
+      "country_of_origin": null,
+      "hs_code": "",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000058",
+      "image_media_id": null,
+      "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000059",
+      "inventory_policy": "deny",
+      "inventory_tracked": true,
+      "options": [
+        "XL"
+      ],
+      "position": 4,
+      "price": "455.00",
+      "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+      "requires_shipping": true,
+      "sku": "ABY-LIN-XL",
+      "tax_code": "",
+      "taxable": true,
+      "title": "XL",
+      "version": 2,
+      "weight": 0,
+      "weight_grams": 0,
+      "weight_unit": "kg"
+    },
+    "status": 200
+  },
+  "PUT /variants/{id}/metafields/{metafield_id}": {
+    "body": {
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000060",
+      "key": "barcode_alt",
+      "namespace": "erp",
+      "type": "single_line_text",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "value": "6281000000024"
     },
     "status": 200
   },
   "PUT /webhooks/{id}": {
     "body": {
       "api_version": "2026-10",
-      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000047",
+      "app_id": "0193a1b2-c3d4-7e5f-8a6b-000000000061",
       "app_name": "Docs",
       "created_at": "2026-10-18T09:30:00Z",
       "disabled_at": null,
@@ -6021,7 +7414,7 @@
         "id",
         "name"
       ],
-      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000048",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000062",
       "metafield_namespaces": [],
       "status": "active",
       "topic": "orders/create",

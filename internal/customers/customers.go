@@ -16,6 +16,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/customers/customersdb"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/platform/db"
@@ -44,9 +45,11 @@ type CustomerInput struct {
 	EmailMarketing *ConsentInput  `json:"email_marketing"`
 	SMSMarketing   *ConsentInput  `json:"sms_marketing"`
 	Addresses      []AddressInput `json:"addresses"` // create only
-	Version        int32          `json:"version"`   // update: optimistic concurrency
-	Source         string         `json:"-"`         // consent source: admin | import | account | checkout
-	IP             *netip.Addr    `json:"-"`
+	// Metafields are set with the customer (null deletes one); others stay.
+	Metafields []catalog.MetafieldInput `json:"metafields,omitempty"`
+	Version    int32                    `json:"version"` // update: optimistic concurrency
+	Source     string                   `json:"-"`       // consent source: admin | import | account | checkout
+	IP         *netip.Addr              `json:"-"`
 }
 
 var (
@@ -172,8 +175,11 @@ func (s *Service) Create(ctx context.Context, in CustomerInput) (Customer, error
 	var id uuid.UUID
 	err := s.inStore(ctx, func(tx db.TenantTx, q *customersdb.Queries) error {
 		c, err := s.create(ctx, tx, q, in)
+		if err != nil {
+			return err
+		}
 		id = c.ID
-		return err
+		return s.catalog.WriteMetafields(ctx, tx, "customer", id, in.Metafields, "metafields")
 	})
 	if err != nil {
 		return Customer{}, err
@@ -318,6 +324,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in CustomerInput) (C
 		}
 		if cur.ErasedAt != nil {
 			return errs.Conflict("customer_erased", "This customer's data was erased.")
+		}
+		if err := s.catalog.WriteMetafields(ctx, tx, "customer", id, in.Metafields, "metafields"); err != nil {
+			return err
 		}
 		p := customersdb.UpdateCustomerParams{ID: id, Email: cur.Email, Phone: cur.Phone, FirstName: cur.FirstName, LastName: cur.LastName,
 			Locale: cur.Locale, State: cur.State, Note: cur.Note, TaxExempt: cur.TaxExempt, TaxExemptions: cur.TaxExemptions}

@@ -1096,6 +1096,49 @@
         "x-sooquna-scope": "write_products"
       }
     },
+    "/collections/count": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_collections_count",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /collections/count",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      }
+    },
     "/collections/{id}": {
       "delete": {
         "description": "Needs the write_products scope (write_ includes read_).",
@@ -1254,6 +1297,248 @@
           }
         ],
         "summary": "PUT /collections/{id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/collections/{id}/metafields": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_collections_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /collections/{id}/metafields",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
+      "post": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "post_collections_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /collections/{id}/metafields",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/collections/{id}/metafields/{metafield_id}": {
+      "delete": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "delete_collections_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /collections/{id}/metafields/{metafield_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      },
+      "put": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "put_collections_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /collections/{id}/metafields/{metafield_id}",
         "tags": [
           "products"
         ],
@@ -2262,6 +2547,248 @@
           }
         ],
         "summary": "PUT /customers/{id}/marketing",
+        "tags": [
+          "customers"
+        ],
+        "x-sooquna-scope": "write_customers"
+      }
+    },
+    "/customers/{id}/metafields": {
+      "get": {
+        "description": "Needs the read_customers scope (write_ includes read_).",
+        "operationId": "get_customers_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /customers/{id}/metafields",
+        "tags": [
+          "customers"
+        ],
+        "x-sooquna-scope": "read_customers"
+      },
+      "post": {
+        "description": "Needs the write_customers scope (write_ includes read_).",
+        "operationId": "post_customers_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /customers/{id}/metafields",
+        "tags": [
+          "customers"
+        ],
+        "x-sooquna-scope": "write_customers"
+      }
+    },
+    "/customers/{id}/metafields/{metafield_id}": {
+      "delete": {
+        "description": "Needs the write_customers scope (write_ includes read_).",
+        "operationId": "delete_customers_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /customers/{id}/metafields/{metafield_id}",
+        "tags": [
+          "customers"
+        ],
+        "x-sooquna-scope": "write_customers"
+      },
+      "put": {
+        "description": "Needs the write_customers scope (write_ includes read_).",
+        "operationId": "put_customers_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /customers/{id}/metafields/{metafield_id}",
         "tags": [
           "customers"
         ],
@@ -6781,6 +7308,99 @@
           "orders"
         ],
         "x-sooquna-scope": "read_orders"
+      },
+      "post": {
+        "description": "Needs the write_orders scope (write_ includes read_).",
+        "operationId": "post_orders",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /orders",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "write_orders"
+      }
+    },
+    "/orders/count": {
+      "get": {
+        "description": "Needs the read_orders scope (write_ includes read_).",
+        "operationId": "get_orders_count",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /orders/count",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "read_orders"
       }
     },
     "/orders/{id}": {
@@ -7076,6 +7696,130 @@
           }
         ],
         "summary": "POST /orders/{id}/cod-confirm",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "write_orders"
+      }
+    },
+    "/orders/{id}/edits": {
+      "post": {
+        "description": "Needs the write_orders scope (write_ includes read_).",
+        "operationId": "post_orders_by_id_edits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /orders/{id}/edits",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "write_orders"
+      }
+    },
+    "/orders/{id}/edits/calculate": {
+      "post": {
+        "description": "Needs the write_orders scope (write_ includes read_).",
+        "operationId": "post_orders_by_id_edits_calculate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /orders/{id}/edits/calculate",
         "tags": [
           "orders"
         ],
@@ -8085,6 +8829,119 @@
         "x-sooquna-scope": "write_fulfillments"
       }
     },
+    "/orders/{id}/transactions": {
+      "get": {
+        "description": "Needs the read_orders scope (write_ includes read_).",
+        "operationId": "get_orders_by_id_transactions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /orders/{id}/transactions",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "read_orders"
+      },
+      "post": {
+        "description": "Needs the write_orders scope (write_ includes read_).",
+        "operationId": "post_orders_by_id_transactions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /orders/{id}/transactions",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "write_orders"
+      }
+    },
     "/pages": {
       "get": {
         "description": "Needs the read_content scope (write_ includes read_).",
@@ -8593,6 +9450,49 @@
         "x-sooquna-scope": "write_products"
       }
     },
+    "/products/count": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_products_count",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /products/count",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      }
+    },
     "/products/{id}": {
       "delete": {
         "description": "Needs the write_products scope (write_ includes read_).",
@@ -8819,10 +9719,61 @@
         "x-sooquna-scope": "write_products"
       }
     },
-    "/products/{id}/media": {
+    "/products/{id}/images": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_products_by_id_images",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /products/{id}/images",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
       "post": {
         "description": "Needs the write_products scope (write_ includes read_).",
-        "operationId": "post_products_by_id_media",
+        "operationId": "post_products_by_id_images",
         "parameters": [
           {
             "in": "path",
@@ -8874,79 +9825,17 @@
             "accessToken": []
           }
         ],
-        "summary": "POST /products/{id}/media",
+        "summary": "POST /products/{id}/images",
         "tags": [
           "products"
         ],
         "x-sooquna-scope": "write_products"
       }
     },
-    "/products/{id}/media/order": {
-      "put": {
-        "description": "Needs the write_products scope (write_ includes read_).",
-        "operationId": "put_products_by_id_media_order",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "422": {
-            "$ref": "#/components/responses/Invalid"
-          },
-          "429": {
-            "$ref": "#/components/responses/RateLimited"
-          }
-        },
-        "security": [
-          {
-            "accessToken": []
-          }
-        ],
-        "summary": "PUT /products/{id}/media/order",
-        "tags": [
-          "products"
-        ],
-        "x-sooquna-scope": "write_products"
-      }
-    },
-    "/products/{id}/media/{media_id}": {
+    "/products/{id}/images/{image_id}": {
       "delete": {
         "description": "Needs the write_products scope (write_ includes read_).",
-        "operationId": "delete_products_by_id_media_by_media_id",
+        "operationId": "delete_products_by_id_images_by_image_id",
         "parameters": [
           {
             "in": "path",
@@ -8958,7 +9847,7 @@
           },
           {
             "in": "path",
-            "name": "media_id",
+            "name": "image_id",
             "required": true,
             "schema": {
               "type": "string"
@@ -8997,15 +9886,15 @@
             "accessToken": []
           }
         ],
-        "summary": "DELETE /products/{id}/media/{media_id}",
+        "summary": "DELETE /products/{id}/images/{image_id}",
         "tags": [
           "products"
         ],
         "x-sooquna-scope": "write_products"
       },
-      "patch": {
-        "description": "Needs the write_products scope (write_ includes read_).",
-        "operationId": "patch_products_by_id_media_by_media_id",
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_products_by_id_images_by_image_id",
         "parameters": [
           {
             "in": "path",
@@ -9017,7 +9906,66 @@
           },
           {
             "in": "path",
-            "name": "media_id",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /products/{id}/images/{image_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
+      "put": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "put_products_by_id_images_by_image_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
             "required": true,
             "schema": {
               "type": "string"
@@ -9065,7 +10013,249 @@
             "accessToken": []
           }
         ],
-        "summary": "PATCH /products/{id}/media/{media_id}",
+        "summary": "PUT /products/{id}/images/{image_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/products/{id}/metafields": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_products_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /products/{id}/metafields",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
+      "post": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "post_products_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /products/{id}/metafields",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/products/{id}/metafields/{metafield_id}": {
+      "delete": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "delete_products_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /products/{id}/metafields/{metafield_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      },
+      "put": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "put_products_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /products/{id}/metafields/{metafield_id}",
         "tags": [
           "products"
         ],
@@ -9123,6 +10313,127 @@
           "products"
         ],
         "x-sooquna-scope": "read_products"
+      },
+      "post": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "post_products_by_id_variants",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /products/{id}/variants",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/products/{id}/variants/{variant_id}": {
+      "delete": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "delete_products_by_id_variants_by_variant_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /products/{id}/variants/{variant_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
       }
     },
     "/purchase-orders": {
@@ -12817,6 +14128,361 @@
         "x-sooquna-scope": "read_translations"
       }
     },
+    "/variants/{id}": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_variants_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /variants/{id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
+      "put": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "put_variants_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /variants/{id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/variants/{id}/metafields": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_variants_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /variants/{id}/metafields",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
+      "post": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "post_variants_by_id_metafields",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /variants/{id}/metafields",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/variants/{id}/metafields/{metafield_id}": {
+      "delete": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "delete_variants_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /variants/{id}/metafields/{metafield_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      },
+      "put": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "put_variants_by_id_metafields_by_metafield_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "metafield_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /variants/{id}/metafields/{metafield_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
     "/webhooks": {
       "get": {
         "operationId": "get_webhooks",
@@ -13417,7 +15083,7 @@
       "name": "metaobjects"
     },
     {
-      "description": "Orders, transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders).",
+      "description": "Orders (create and change), transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders).",
       "name": "orders"
     },
     {

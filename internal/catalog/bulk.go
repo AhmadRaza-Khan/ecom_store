@@ -329,7 +329,26 @@ func filterSQL(f ProductFilter) (string, []any) {
 	if f.Query != "" {
 		add("lower(p.title) LIKE $%d", "%"+escapeLike(strings.ToLower(f.Query))+"%")
 	}
+	if len(f.IDs) > 0 {
+		add("p.id = ANY($%d::uuid[])", f.IDs)
+	}
+	if f.UpdatedMin != nil {
+		add("p.updated_at >= $%d", *f.UpdatedMin)
+	}
 	return where, args
+}
+
+// CountProducts counts the products a list filter selects.
+func (s *Service) CountProducts(ctx context.Context, f ProductFilter) (int64, error) {
+	if err := authz.Require(ctx, authz.ProductsView); err != nil {
+		return 0, err
+	}
+	var n int64
+	err := s.inStore(ctx, func(tx db.TenantTx, _ *catalogdb.Queries) error {
+		where, args := filterSQL(f)
+		return tx.QueryRow(ctx, "SELECT count(*) FROM products p WHERE "+where, args...).Scan(&n) // nosemgrep: sql-string-concat -- filterSQL: fixed conditions, $n values
+	})
+	return n, err
 }
 
 // matchingIDs lists the products a filter selects (worker side).

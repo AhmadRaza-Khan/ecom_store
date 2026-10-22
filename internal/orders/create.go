@@ -60,6 +60,7 @@ type newOrder struct {
 	ShipFrom       *uuid.UUID // pickup / local delivery location
 	PaymentEvent   string     // timeline line for the payment
 	Sample         bool       // sample data (specs 32)
+	NoReceipt      bool       // no confirmation to the buyer (API imports)
 }
 
 type newLine struct {
@@ -451,10 +452,12 @@ func (s *Service) notifyPlaced(ctx context.Context, tx db.TenantTx, id uuid.UUID
 	if o.PaymentMethod == "cod" && s.codConfirm != nil && s.codConfirm(ctx, tx) {
 		phone = ""
 	}
-	if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_confirmation", To: o.Email, Phone: phone, Name: o.Buyer.FirstName, Locale: o.Locale,
-		EventID: "order_confirmation:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: s.statusURL(ctx, o.Token),
-		ButtonPath: "orders/" + o.Token, Vars: map[string]string{"order": name, "total": display(o.Total, o.Currency)}, Summary: summaryOf(o)}); err != nil {
-		return err
+	if !o.NoReceipt {
+		if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_confirmation", To: o.Email, Phone: phone, Name: o.Buyer.FirstName, Locale: o.Locale,
+			EventID: "order_confirmation:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: s.statusURL(ctx, o.Token),
+			ButtonPath: "orders/" + o.Token, Vars: map[string]string{"order": name, "total": display(o.Total, o.Currency)}, Summary: summaryOf(o)}); err != nil {
+			return err
+		}
 	}
 	return s.notify.Notify(ctx, tx, notify.AdminNotification{Type: "new_order", Title: "New order " + name,
 		Body: display(o.Total, o.Currency), Link: s.adminURL(ctx, "/orders/"+id.String()), Permission: "orders.view",

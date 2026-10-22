@@ -217,15 +217,18 @@ type Article struct {
 }
 
 type ArticleInput struct {
-	Version        int        `json:"version"`
-	BlogID         uuid.UUID  `json:"blog_id"`
-	Title          string     `json:"title"`
-	Handle         string     `json:"handle"`
-	Author         string     `json:"author"`
-	BodyHTML       string     `json:"body_html"`
-	SummaryHTML    string     `json:"summary_html"`
-	ImageAssetID   *uuid.UUID `json:"image_asset_id"`
-	ImageAlt       string     `json:"image_alt"`
+	Version      int        `json:"version"`
+	BlogID       uuid.UUID  `json:"blog_id"`
+	Title        string     `json:"title"`
+	Handle       string     `json:"handle"`
+	Author       string     `json:"author"`
+	BodyHTML     string     `json:"body_html"`
+	SummaryHTML  string     `json:"summary_html"`
+	ImageAssetID *uuid.UUID `json:"image_asset_id"`
+	ImageAlt     string     `json:"image_alt"`
+	// ImageURL fetches the image from a URL (in the background) and sets
+	// image_asset_id; the two are alternatives.
+	ImageURL       string     `json:"image_url,omitempty"`
 	Tags           []string   `json:"tags"`
 	TemplateSuffix string     `json:"template_suffix"`
 	Visible        bool       `json:"visible"`
@@ -386,6 +389,16 @@ func (s *Service) SaveArticle(ctx context.Context, id *uuid.UUID, in ArticleInpu
 		blog, err := getBlog(ctx, tx, in.BlogID, false)
 		if err != nil {
 			return fieldErr("blog_id", "invalid", "Choose a blog.")
+		}
+		if u := strings.TrimSpace(in.ImageURL); u != "" {
+			if in.ImageAssetID != nil {
+				return fieldErr("image_url", "invalid", "Give image_url or image_asset_id, not both.")
+			}
+			a, err := s.media.ImportURLTx(ctx, tx, u, "library")
+			if err != nil {
+				return fieldErr("image_url", "invalid", errs.As(err).Message)
+			}
+			in.ImageAssetID = &a.ID
 		}
 		var cur Article
 		self := uuid.Nil

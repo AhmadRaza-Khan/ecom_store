@@ -68,9 +68,17 @@ POST /products:
       - name: Size
         values: [{ value: S }, { value: M }, { value: L }]
     variants:
-      - { options: [S], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-S }
+      - { options: [S], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-S, image_position: 1 }
       - { options: [M], price: "450.00", compare_at_price: "520.00", sku: ABY-LIN-M }
       - { options: [L], price: "450.00", sku: ABY-LIN-L }
+    metafields:
+      - { namespace: custom, key: fabric, type: single_line_text, value: "Linen" }
+    # Images and videos, in order. Images are fetched and resized in the
+    # background (status "uploading", then "ready").
+    media:
+      - { url: "https://images.example.com/abaya-front.jpg", alt: "Embroidered linen abaya, front" }
+      - { external_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", alt: "The abaya in motion" }
+      - { url: "https://images.example.com/abaya-back.jpg", alt: "Embroidered linen abaya, back" }
   run: true
   save: product
 GET /products:
@@ -81,7 +89,7 @@ GET /products/{id}: { summary: Get a product, params: { id: $product.id }, run: 
 GET /products/{id}/variants: { summary: List a product's variants, params: { id: $product.id }, run: true }
 PUT /products/{id}:
   summary: Update a product
-  description: "Send the whole product with the version you read: variants left out are deleted, and a stale version gets 409."
+  description: "Send the whole product with the version you read: variants left out are deleted, and a stale version gets 409. To change images, send media: the full list in order (existing ones by id, new ones by url, asset_id or external_url); media left out are removed. Without media, images stay as they are."
   params: { id: $product.id }
   body:
     title: Embroidered linen abaya
@@ -99,6 +107,71 @@ PUT /products/{id}:
     version: $product.version
   run: true
   save: product
+GET /products/count: { summary: Count products, description: Takes the list's filters., query: { status: active }, run: true }
+POST /products/{id}/images:
+  summary: Add a product image
+  description: "src is an image URL, fetched in the background (status processing until it's ready), or asset_id a file already in the store. position 1 puts it first (default last); variant_ids makes those variants show it. The same images are the product's media: PUT /products/{id} with media replaces them all at once."
+  params: { id: $product.id }
+  body: { src: "https://images.example.com/abaya-front.jpg", alt: "Linen abaya, front", position: 1, variant_ids: [$product.variants.0.id] }
+  run: true
+  save: image
+POST /products/{id}/images__back:
+  summary: Add a product image
+  params: { id: $product.id }
+  body: { src: "https://images.example.com/abaya-back.jpg", alt: "Linen abaya, back" }
+  run: true
+  save: image_back
+GET /products/{id}/images: { summary: List a product's images, params: { id: $product.id }, run: true }
+GET /products/{id}/images/{image_id}: { summary: Get a product image, params: { id: $product.id, image_id: $image.id }, run: true }
+PUT /products/{id}/images/{image_id}:
+  summary: Update a product image
+  description: Send only what changes; variant_ids replaces the variants that show it.
+  params: { id: $product.id, image_id: $image_back.id }
+  body: { alt: "Linen abaya, back view", position: 1 }
+  run: true
+DELETE /products/{id}/images/{image_id}: { summary: Delete a product image, params: { id: $product.id, image_id: $image_back.id }, run: true }
+POST /products/{id}/metafields:
+  summary: Set a product custom field
+  description: Creates the field, or changes its value if the product already has one with that namespace and key.
+  params: { id: $product.id }
+  body: { namespace: erp, key: style_code, type: single_line_text, value: ABY-2026 }
+  run: true
+  save: product_field
+GET /products/{id}/metafields: { summary: List a product's custom fields, params: { id: $product.id }, run: true }
+PUT /products/{id}/metafields/{metafield_id}:
+  summary: Change a product custom field
+  params: { id: $product.id, metafield_id: $product_field.id }
+  body: { value: ABY-2026-B }
+  run: true
+DELETE /products/{id}/metafields/{metafield_id}: { summary: Delete a product custom field, params: { id: $product.id, metafield_id: $product_field.id }, run: true }
+POST /products/{id}/variants:
+  summary: Add a variant
+  description: One value per product option, in order; a value the option doesn't have yet is added to it.
+  params: { id: $product.id }
+  body: { options: [XL], price: "470.00", sku: ABY-LIN-XL }
+  run: true
+  save: variant
+GET /variants/{id}: { summary: Get a variant, params: { id: $variant.id }, run: true }
+PUT /variants/{id}:
+  summary: Update a variant
+  description: "Send only what changes (price, stock policy, SKU…); the rest stays. compare_at_price \"\" clears it. version, when sent, must be the variant's current one."
+  params: { id: $variant.id }
+  body: { price: "455.00", compare_at_price: "520.00" }
+  run: true
+POST /variants/{id}/metafields:
+  summary: Set a variant custom field
+  params: { id: $variant.id }
+  body: { namespace: erp, key: barcode_alt, type: single_line_text, value: "6281000000017" }
+  run: true
+  save: variant_field
+GET /variants/{id}/metafields: { summary: List a variant's custom fields, params: { id: $variant.id }, run: true }
+PUT /variants/{id}/metafields/{metafield_id}:
+  summary: Change a variant custom field
+  params: { id: $variant.id, metafield_id: $variant_field.id }
+  body: { value: "6281000000024" }
+  run: true
+DELETE /variants/{id}/metafields/{metafield_id}: { summary: Delete a variant custom field, params: { id: $variant.id, metafield_id: $variant_field.id }, run: true }
+DELETE /products/{id}/variants/{variant_id}: { summary: Delete a variant, params: { id: $product.id, variant_id: $variant.id }, run: true }
 POST /products/{id}/duplicate:
   summary: Duplicate a product
   params: { id: $product.id }
@@ -111,20 +184,6 @@ POST /products/bulk:
   body: { action: add_tags, ids: [$product.id, $copy.id], tags: [eid-edit] }
   run: true
 DELETE /products/{id}: { summary: Delete a product, params: { id: $copy.id }, run: true }
-POST /products/{id}/media:
-  summary: Add an image to a product
-  description: Pass an uploaded file's asset_id (see Files) or an external_url to import.
-  params: { id: $product.id }
-  body: { external_url: "https://cdn.example.com/abaya-front.jpg", alt: Embroidered linen abaya, front }
-PUT /products/{id}/media/order:
-  summary: Reorder a product's media
-  params: { id: $product.id }
-  body: { ids: ["0193a1b2-0000-7000-8000-00000000a001", "0193a1b2-0000-7000-8000-00000000a002"] }
-PATCH /products/{id}/media/{media_id}:
-  summary: Update an image's alt text
-  params: { id: $product.id }
-  body: { alt: Embroidered linen abaya, back }
-DELETE /products/{id}/media/{media_id}: { summary: Remove an image from a product, params: { id: $product.id } }
 
 # ---------- collections ----------
 POST /collections:
@@ -136,9 +195,11 @@ POST /collections:
     body_html: <p>Pieces for Eid gatherings.</p>
     published: true
     product_ids: [$product.id]
+    image_url: "https://images.example.com/eid-edit.jpg"
   run: true
   save: collection
 GET /collections: { summary: List collections, query: { limit: 10 }, run: true }
+GET /collections/count: { summary: Count collections, query: { kind: manual }, run: true }
 GET /collections/{id}: { summary: Get a collection, params: { id: $collection.id }, run: true }
 PUT /collections/{id}:
   summary: Update a collection
@@ -146,6 +207,19 @@ PUT /collections/{id}:
   body: { kind: manual, title: Eid edit, sort_order: price_asc, version: $collection.version }
   run: true
 GET /collections/{id}/products: { summary: List a collection's products, params: { id: $collection.id }, query: { limit: 24 }, run: true }
+POST /collections/{id}/metafields:
+  summary: Set a collection custom field
+  params: { id: $collection.id }
+  body: { namespace: erp, key: season, type: single_line_text, value: Eid 2026 }
+  run: true
+  save: collection_field
+GET /collections/{id}/metafields: { summary: List a collection's custom fields, params: { id: $collection.id }, run: true }
+PUT /collections/{id}/metafields/{metafield_id}:
+  summary: Change a collection custom field
+  params: { id: $collection.id, metafield_id: $collection_field.id }
+  body: { value: Eid 2027 }
+  run: true
+DELETE /collections/{id}/metafields/{metafield_id}: { summary: Delete a collection custom field, params: { id: $collection.id, metafield_id: $collection_field.id }, run: true }
 POST /collections/{id}/products:
   summary: Add products to a manual collection
   params: { id: $collection.id }
@@ -356,6 +430,19 @@ GET /customers: { summary: List customers, query: { q: noora, limit: 10 }, run: 
 GET /customers/count: { summary: Count customers, query: { tag: vip }, run: true }
 GET /customers/tags: { summary: List customer tags, run: true }
 GET /customers/{id}: { summary: Get a customer, params: { id: $customer.id }, run: true }
+POST /customers/{id}/metafields:
+  summary: Set a customer custom field
+  params: { id: $customer.id }
+  body: { namespace: erp, key: account_number, type: single_line_text, value: C-10442 }
+  run: true
+  save: customer_field
+GET /customers/{id}/metafields: { summary: List a customer's custom fields, params: { id: $customer.id }, run: true }
+PUT /customers/{id}/metafields/{metafield_id}:
+  summary: Change a customer custom field
+  params: { id: $customer.id, metafield_id: $customer_field.id }
+  body: { value: C-10443 }
+  run: true
+DELETE /customers/{id}/metafields/{metafield_id}: { summary: Delete a customer custom field, params: { id: $customer.id, metafield_id: $customer_field.id }, run: true }
 PATCH /customers/{id}:
   summary: Update a customer
   description: Fields you leave out stay as they are.
@@ -448,6 +535,25 @@ POST /draft-orders/{id}/complete:
   run: true
   save: order
 DELETE /draft-orders/{id}: { summary: Delete a draft order, params: { id: $draft.id } }
+POST /orders:
+  idempotent: true
+  summary: Create an order
+  description: "Orders from another channel, a marketplace or an import, in one call: lines from the catalog (variant_id) or custom, the customer (customer_id, or matched or created from email/phone), addresses, discount and shipping, priced and taxed as a draft order is. financial_status pending (default) or paid. send_receipt emails the buyer the confirmation (off by default). Stock is committed as for any order."
+  body:
+    email: noora@example.com
+    financial_status: paid
+    lines:
+      - { variant_id: $product.variants.1.id, quantity: 1 }
+      - { custom: { title: Alterations, price: "30.00", requires_shipping: false }, quantity: 1 }
+    shipping: { title: Doha delivery, price: "15.00" }
+    shipping_address: { first_name: Noora, last_name: Al-Kuwari, address1: "Zone 66, Street 801, Building 12", city: Doha, country_code: QA, phone: "+97455123456" }
+    note: Marketplace order 4471
+    tags: [marketplace]
+    send_receipt: false
+  run: true
+  save: api_order
+GET /orders/count: { summary: Count orders, description: Takes the list's filters., query: { financial_status: paid }, run: true }
+GET /orders/{id}/transactions: { summary: List an order's transactions, params: { id: $api_order.id }, run: true }
 GET /orders:
   summary: List orders
   query: { financial_status: pending, fulfillment_status: unfulfilled, limit: 20 }
@@ -458,6 +564,31 @@ PATCH /orders/{id}:
   description: Change the note, tags, contact details, addresses or attributes; leave out what doesn't change.
   params: { id: $order.id }
   body: { note: Call before delivery, tags: [phone, priority], version: $order.version }
+  run: true
+POST /orders/{id}/edits/calculate:
+  summary: Preview an order edit
+  description: Takes the same body as POST /orders/{id}/edits and returns the order as the edit would leave it; nothing is saved.
+  params: { id: $order.id }
+  body:
+    add: [{ custom: { title: Gift wrap, price: "15.00", requires_shipping: false }, quantity: 1 }]
+    set_quantity: [{ line_id: $order.lines.0.id, quantity: 2 }]
+  run: true
+POST /orders/{id}/edits:
+  idempotent: true
+  summary: Edit an order
+  description: "Add items (variant_id or custom) and change quantities of a placed order. quantity 0 removes a line (it stays on the order at 0); a line can't go below what was fulfilled or refunded. Stock, fulfillment orders, taxes and totals follow; money already received stays, so the order may owe more (partially_paid) or be owed a refund. Orders with an invoice can't be edited."
+  params: { id: $order.id }
+  body:
+    add: [{ custom: { title: Gift wrap, price: "15.00", requires_shipping: false }, quantity: 1 }]
+    set_quantity: [{ line_id: $order.lines.0.id, quantity: 2 }]
+    staff_note: Customer asked by phone
+  run: true
+POST /orders/{id}/transactions:
+  idempotent: true
+  summary: Record a payment
+  description: "A payment received outside checkout (cash, bank transfer, card terminal): kind sale, amount (default: all that's due, never more), gateway manual, cash, bank_transfer, cod or card_terminal. A partial payment leaves the order partially_paid; refunds go through POST /orders/{id}/refunds."
+  params: { id: $order.id }
+  body: { kind: sale, amount: "100.00", gateway: bank_transfer, note: Transfer ref 88213 }
   run: true
 POST /orders/{id}/mark-paid: { summary: Record payment of an order, params: { id: $order.id }, run: true, idempotent: true }
 POST /orders/{id}/fulfillments:

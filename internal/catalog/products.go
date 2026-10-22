@@ -51,8 +51,13 @@ type VariantInput struct {
 	WeightUnit       string     `json:"weight_unit"`
 	InventoryPolicy  string     `json:"inventory_policy"`
 	ImageMediaID     *uuid.UUID `json:"image_media_id"`
-	HSCode           string     `json:"hs_code"`
-	CountryOfOrigin  *string    `json:"country_of_origin"`
+	// Metafields are set with the variant (null deletes one).
+	Metafields []MetafieldInput `json:"metafields,omitempty"`
+	// ImagePosition picks the variant's image by its place in the product's
+	// media list (1 = first), so one request can add images and use them.
+	ImagePosition   *int    `json:"image_position,omitempty"`
+	HSCode          string  `json:"hs_code"`
+	CountryOfOrigin *string `json:"country_of_origin"`
 	// New variants only (Sooquna's inventoryItem.tracked and
 	// inventoryQuantities on productCreate); existing variants change stock
 	// through the inventory API.
@@ -84,7 +89,12 @@ type ProductInput struct {
 	Options        []OptionInput  `json:"options"`
 	Variants       []VariantInput `json:"variants"`
 	CollectionIDs  *[]uuid.UUID   `json:"collection_ids"` // manual collections; nil = unchanged
-	Version        int32          `json:"version"`
+	// Metafields are set with the product: listed ones are added or changed
+	// (null deletes one); others stay.
+	Metafields []MetafieldInput `json:"metafields,omitempty"`
+	// Media is the product's images and videos, in order; nil = unchanged.
+	Media   *[]ProductMediaInput `json:"media,omitempty"`
+	Version int32                `json:"version"`
 }
 
 // ---------- view ----------
@@ -432,6 +442,9 @@ func (s *Service) Create(ctx context.Context, in ProductInput) (Product, error) 
 		if err := s.writeChildren(ctx, tx, q, p, n, nil); err != nil {
 			return err
 		}
+		if err := s.writeMetafields(ctx, tx, q, "product", p.ID, n.in.Metafields, "metafields"); err != nil {
+			return err
+		}
 		if err := s.setChannel(ctx, tx, q, p.ID, published != nil); err != nil {
 			return err
 		}
@@ -498,6 +511,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in ProductInput) (Pr
 			return categoryErr(err)
 		}
 		if err := s.writeChildren(ctx, tx, q, p, n, existing); err != nil {
+			return err
+		}
+		if err := s.writeMetafields(ctx, tx, q, "product", p.ID, n.in.Metafields, "metafields"); err != nil {
 			return err
 		}
 		if err := s.setChannel(ctx, tx, q, p.ID, published != nil); err != nil {
@@ -610,16 +626,37 @@ func (s *Service) writeChildren(ctx context.Context, tx db.TenantTx, q *catalogd
 		}
 	}
 
-	// Media referenced by variants must belong to this product.
-	mediaIDs := map[uuid.UUID]bool{}
-	if existing != nil {
+	// The media list first, so variants can point at what it adds.
+	var order []uuid.UUID
+	if n.in.Media != nil {
+		var err error
+		if order, err = s.syncMedia(ctx, tx, q, p.ID, *n.in.Media); err != nil {
+			return err
+		}
+	} else if existing != nil {
 		ms, err := q.ProductMedia(ctx, p.ID)
 		if err != nil {
 			return err
 		}
 		for _, m := range ms {
-			mediaIDs[m.ID] = true
+			order = append(order, m.ID)
 		}
+	}
+	// Media referenced by variants must belong to this product.
+	mediaIDs := map[uuid.UUID]bool{}
+	for _, id := range order {
+		mediaIDs[id] = true
+	}
+	for i := range n.variants {
+		if i >= len(n.in.Variants) || n.in.Variants[i].ImagePosition == nil {
+			continue
+		}
+		pos := *n.in.Variants[i].ImagePosition
+		if pos < 1 || pos > len(order) {
+			return fieldErr(fmt.Sprintf("variants[%d].image_position", i), "invalid",
+				fmt.Sprintf("Use a position in the product's media list (1 to %d).", len(order)))
+		}
+		n.variants[i].ImageMediaID = &order[pos-1]
 	}
 	byID := map[uuid.UUID]catalogdb.Variant{}
 	for _, v := range existing {
@@ -667,6 +704,9 @@ func (s *Service) writeChildren(ctx context.Context, tx db.TenantTx, q *catalogd
 			if err != nil {
 				return err
 			}
+			if err := s.variantMetafields(ctx, tx, q, n, i, *id); err != nil {
+				return err
+			}
 			keep = append(keep, *id)
 			continue
 		}
@@ -677,6 +717,9 @@ func (s *Service) writeChildren(ctx context.Context, tx db.TenantTx, q *catalogd
 			WeightGrams: v.WeightGrams, WeightUnit: v.WeightUnit, InventoryPolicy: v.InventoryPolicy, ImageMediaID: v.ImageMediaID,
 			Position: v.Position, HsCode: v.HsCode, CountryOfOrigin: v.CountryOfOrigin})
 		if err != nil {
+			return err
+		}
+		if err := s.variantMetafields(ctx, tx, q, n, i, vid); err != nil {
 			return err
 		}
 		keep = append(keep, vid)
@@ -908,4 +951,12 @@ func (s *Service) Duplicate(ctx context.Context, id uuid.UUID, in DuplicateInput
 		}
 	}
 	return s.Get(ctx, dup.ID)
+}
+
+// variantMetafields sets the metafields given with variant i.
+func (s *Service) variantMetafields(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries, n normalized, i int, id uuid.UUID) error {
+	if i >= len(n.in.Variants) {
+		return nil
+	}
+	return s.writeMetafields(ctx, tx, q, "variant", id, n.in.Variants[i].Metafields, fmt.Sprintf("variants[%d].metafields", i))
 }

@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
 	"github.com/sooquna/sooquna/internal/inventory/inventorydb"
 	"github.com/sooquna/sooquna/internal/platform/cache"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 )
 
@@ -31,6 +33,10 @@ type Line struct {
 	Qty        int
 }
 
+// ErrNoFulfilmentLocation: every location is off or doesn't fulfil online orders.
+var ErrNoFulfilmentLocation = errs.Invalid("no_fulfilment_location",
+	"No active location fulfils online orders: turn one on in Settings > Locations.")
+
 // Allocate picks a location for each line: the first active, online-fulfilling
 // location (by position) with enough available; otherwise the first one (it
 // only succeeds there for "continue selling" variants). Routing rules (09 §4)
@@ -47,6 +53,9 @@ func (e *Engine) Allocate(ctx context.Context, tx db.TenantTx, lines []Line) ([]
 			LEFT JOIN inventory_levels lv ON lv.store_id = loc.store_id AND lv.location_id = loc.id AND lv.inventory_item_id = $1
 			WHERE loc.is_active AND loc.fulfils_online_orders
 			ORDER BY (coalesce(lv.available, 0) >= $2) DESC, loc.position, loc.created_at LIMIT 1`, l.ItemID, l.Qty).Scan(&loc)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrNoFulfilmentLocation
+		}
 		if err != nil {
 			return nil, err
 		}
