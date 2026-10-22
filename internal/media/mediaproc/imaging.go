@@ -17,6 +17,11 @@ var Widths = []int{160, 320, 480, 640, 800, 1080, 1440, 1920, 2560}
 
 const maxPixels = 100_000_000 // refuse decompression bombs (e.g. 1x1 KB PNG of 50k x 50k)
 
+// MaxEdge caps the stored original's longest side: above the largest width
+// served (2560 at 2x is plenty), and small enough that decoding it for each
+// rendition fits the worker's memory. A 6000 px PNG decoded whole is 144 MB.
+const MaxEdge = 4096
+
 var (
 	startOnce sync.Once
 	startErr  error
@@ -107,11 +112,19 @@ func (r Rendition) ContentType() string {
 // Sanitized re-encodes the original in a web format without metadata: EXIF,
 // GPS, XMP and comments are dropped (privacy), orientation is applied and
 // colour converted to sRGB. Animated GIFs are kept as uploaded (no EXIF in GIF).
+// Larger than MaxEdge, it's scaled down while loading: the thumbnailer
+// streams the source instead of decoding it whole.
 func Sanitized(src []byte, info ImageInfo) (Rendition, error) {
 	if info.Format == vips.ImageTypeGIF && info.Animated {
 		return Rendition{Width: info.Width, Height: info.Height, Format: "gif", Data: src}, nil
 	}
-	img, err := vips.NewImageFromBuffer(src)
+	var img *vips.ImageRef
+	var err error
+	if max(info.Width, info.Height) > MaxEdge {
+		img, err = vips.NewThumbnailWithSizeFromBuffer(src, MaxEdge, MaxEdge, vips.InterestingNone, vips.SizeDown)
+	} else {
+		img, err = vips.NewImageFromBuffer(src)
+	}
 	if err != nil {
 		return Rendition{}, err
 	}

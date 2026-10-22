@@ -771,3 +771,38 @@ func TestPublicImagesMetafieldsEdits(t *testing.T) {
 		}
 	}
 }
+
+// Removing an image or deleting a product deletes the files nothing else
+// uses, so their pending imports stop and the cleanup can purge them.
+func TestDeletedProductMediaFilesGo(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	ctx := context.Background()
+	_, app := e.do(stepped(e.ownerID), http.MethodPost, e.store("/apps"), map[string]any{"name": "ERP", "scopes": []string{"write_products"}})
+	token := app["tokens"].([]any)[0].(map[string]any)["value"].(string)
+	in := tshirt("Gone Tee")
+	in["media"] = []map[string]any{{"url": "https://images.example.com/a.jpg"}, {"url": "https://images.example.com/b.jpg"}}
+	status, p, _ := e.api(token, http.MethodPost, v1+"/products", in)
+	require.Equal(t, http.StatusCreated, status, "%v", p)
+	pid := p["id"].(string)
+	media := p["media"].([]any)
+	require.Len(t, media, 2)
+	assetOf := func(m any) string { return m.(map[string]any)["asset_id"].(string) }
+	deleted := func(assetID string) bool {
+		var gone bool
+		require.NoError(t, e.owner.QueryRow(ctx, `SELECT deleted_at IS NOT NULL FROM assets WHERE id = $1`, assetID).Scan(&gone))
+		return gone
+	}
+
+	status, _, _ = e.api(token, http.MethodDelete, v1+"/products/"+pid+"/images/"+media[0].(map[string]any)["id"].(string), nil)
+	require.Equal(t, http.StatusNoContent, status)
+	assert.True(t, deleted(assetOf(media[0])), "a removed image's file goes")
+	assert.False(t, deleted(assetOf(media[1])), "the product still shows the other")
+
+	status, _, _ = e.api(token, http.MethodDelete, v1+"/products/"+pid, nil)
+	require.Equal(t, http.StatusNoContent, status)
+	assert.True(t, deleted(assetOf(media[1])), "a deleted product's files go")
+	var rows int
+	require.NoError(t, e.owner.QueryRow(ctx, `SELECT count(*) FROM product_media WHERE product_id = $1`, pid).Scan(&rows))
+	assert.Zero(t, rows, "nothing keeps the files from being purged")
+}

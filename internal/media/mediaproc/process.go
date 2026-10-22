@@ -22,6 +22,7 @@ import (
 	"github.com/davidbyttow/govips/v2/vips"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 	"github.com/riverqueue/river"
@@ -258,7 +259,12 @@ func (p *Processor) storeImage(ctx context.Context, gen string, src []byte, res 
 	widths := WidthsFor(orig.Width)
 	variants := make([]media.Variant, len(widths))
 	g, gctx := errgroup.WithContext(ctx)
+	// Each rendition decodes the original; PNGs can't shrink on load, so
+	// large ones render two at a time to stay within the worker's memory.
 	g.SetLimit(4)
+	if orig.Format == "png" && orig.Width*orig.Height > 4_000_000 {
+		g.SetLimit(2)
+	}
 	for i, w := range widths {
 		g.Go(func() error {
 			r, err := Resized(orig.Data, w, 0, vips.InterestingNone, "webp")
@@ -540,6 +546,12 @@ func (w *CleanupWorker) Work(ctx context.Context, _ *river.Job[media.CleanupArgs
 			return err
 		}
 		if err := q.HardDeleteAsset(ctx, mediadb.HardDeleteAssetParams{StoreID: a.StoreID, ID: a.ID}); err != nil {
+			// Still referenced (e.g. force-deleted while a product showed it):
+			// skip it rather than stop purging every other store's files.
+			if pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "23503" { // foreign_key_violation
+				w.Log.WarnContext(ctx, "media cleanup: deleted asset still referenced", slog.String("asset_id", a.ID.String()))
+				continue
+			}
 			return err
 		}
 	}

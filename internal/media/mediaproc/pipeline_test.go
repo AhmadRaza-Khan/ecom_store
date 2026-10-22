@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/jpeg"
+	"image/png"
 	"io"
 	"log/slog"
 	"math/rand/v2"
@@ -217,9 +218,10 @@ func TestImagePipeline(t *testing.T) {
 	}
 	require.Equal(t, "ready", a.Status, "%v", a.Error)
 
-	// EXIF orientation applied: the landscape source is stored portrait.
-	assert.EqualValues(t, 3800, *a.Width)
-	assert.EqualValues(t, 5200, *a.Height)
+	// EXIF orientation applied: the landscape source is stored portrait,
+	// capped at MaxEdge (5200 x 3800 -> 2993 x 4096).
+	assert.EqualValues(t, 2993, *a.Width)
+	assert.EqualValues(t, MaxEdge, *a.Height)
 	assert.NotNil(t, a.Blurhash)
 	assert.Regexp(t, `^#[0-9a-f]{6}$`, *a.DominantColor)
 
@@ -437,4 +439,23 @@ func TestWidthsFor(t *testing.T) {
 	assert.Equal(t, []int{160, 320, 480, 640}, WidthsFor(700))
 	assert.Equal(t, Widths, WidthsFor(4000))
 	assert.Equal(t, []int{90}, WidthsFor(90))
+}
+
+// Shopify exports carry multi-megapixel PNGs: the original is stored at most
+// MaxEdge wide, scaled while loading, so renditions decode a bounded image.
+func TestLargeOriginalIsCapped(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 6000, 400))
+	for i := range img.Pix {
+		img.Pix[i] = uint8(i % 251) //nolint:gosec // test data
+	}
+	var buf bytes.Buffer
+	require.NoError(t, png.Encode(&buf, img))
+	info, err := Inspect(buf.Bytes())
+	require.NoError(t, err)
+	assert.Equal(t, 6000, info.Width)
+	orig, err := Sanitized(buf.Bytes(), info)
+	require.NoError(t, err)
+	assert.Equal(t, "png", orig.Format)
+	assert.Equal(t, MaxEdge, orig.Width)
+	assert.Equal(t, 273, orig.Height, "aspect ratio kept")
 }

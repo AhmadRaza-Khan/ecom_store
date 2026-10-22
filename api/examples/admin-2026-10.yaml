@@ -183,7 +183,7 @@ POST /products/bulk:
   description: "Actions: add_tags, remove_tags, set_status, publish, unpublish, add_to_collections, remove_from_collections, delete."
   body: { action: add_tags, ids: [$product.id, $copy.id], tags: [eid-edit] }
   run: true
-DELETE /products/{id}: { summary: Delete a product, params: { id: $copy.id }, run: true }
+DELETE /products/{id}: { summary: Delete a product, description: "Its images go with it, unless something else (another product, a collection, the theme) still uses the file.", params: { id: $copy.id }, run: true }
 
 # ---------- collections ----------
 POST /collections:

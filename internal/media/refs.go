@@ -13,9 +13,16 @@ import (
 
 // SetReferences records which assets a resource uses (field -> asset ids), so
 // the library shows "used in" and refuses silent deletion (specs 24 §5). It
-// replaces the resource's previous references; nil clears them.
+// replaces the resource's previous references; nil clears them. Product
+// media files nothing uses any more (the image was removed or the product
+// deleted) are deleted with them.
 func SetReferences(ctx context.Context, tx db.TenantTx, refType, refID string, refs map[string][]uuid.UUID) error {
 	q := mediadb.New(tx)
+	var before []uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(asset_id), '{}') FROM asset_references WHERE ref_type = $1 AND ref_id = $2`,
+		refType, refID).Scan(&before); err != nil {
+		return err
+	}
 	if err := q.RemoveAssetReferences(ctx, mediadb.RemoveAssetReferencesParams{RefType: refType, RefID: refID}); err != nil {
 		return err
 	}
@@ -27,7 +34,23 @@ func SetReferences(ctx context.Context, tx db.TenantTx, refType, refID string, r
 			}
 		}
 	}
-	return nil
+	return deleteOrphans(ctx, tx, before)
+}
+
+// deleteOrphans deletes the product media files among ids that no resource
+// references and no live product shows. Pending imports and processing of
+// them stop (workers skip deleted assets); the cleanup job purges the files
+// after 30 days. Files uploaded to the library stay until deleted there.
+func deleteOrphans(ctx context.Context, tx db.TenantTx, ids []uuid.UUID) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	_, err := tx.Exec(ctx, `UPDATE assets a SET deleted_at = now(), version = version + 1
+		WHERE a.id = ANY($1) AND a.deleted_at IS NULL AND a.purpose = 'product_media'
+		  AND NOT EXISTS (SELECT 1 FROM asset_references r WHERE r.store_id = a.store_id AND r.asset_id = a.id)
+		  AND NOT EXISTS (SELECT 1 FROM product_media pm JOIN products p ON p.store_id = pm.store_id AND p.id = pm.product_id
+		                  WHERE pm.store_id = a.store_id AND pm.asset_id = a.id AND p.deleted_at IS NULL)`, ids)
+	return err
 }
 
 // Views loads assets (in the caller's transaction) for embedding in other

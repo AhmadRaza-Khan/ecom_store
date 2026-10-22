@@ -892,6 +892,11 @@ func (s *Service) deleteOne(ctx context.Context, tx db.TenantTx, q *catalogdb.Qu
 			return err
 		}
 	}
+	// The product is gone for good: its media rows go too (they'd keep its
+	// files from being purged), and the files nothing else uses with them.
+	if _, err := tx.Exec(ctx, `DELETE FROM product_media WHERE product_id = $1`, id); err != nil {
+		return err
+	}
 	if err := media.SetReferences(ctx, tx, resourceProduct, id.String(), nil); err != nil {
 		return err
 	}
