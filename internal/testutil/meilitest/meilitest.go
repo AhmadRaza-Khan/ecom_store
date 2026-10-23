@@ -18,7 +18,7 @@ import (
 )
 
 // Image matches deploy/compose.
-const Image = "getmeili/meilisearch:v1.15"
+const Image = "getmeili/meilisearch:v1.55.0"
 
 const masterKey = "test-master-key-0123456789abcdef"
 

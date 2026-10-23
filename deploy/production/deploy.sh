@@ -46,6 +46,14 @@ fi
 echo "== services"
 dc up -d --remove-orphans valkey meilisearch gotenberg
 dc run --rm sooqunactl search setup >/dev/null
+# A new Meilisearch version starts on its own empty volume: rebuild it from
+# Postgres before the new release serves search.
+meili_image=$(dc config --images | grep meilisearch || true)
+if [[ "$(cat .meili-image 2>/dev/null)" != "$meili_image" ]]; then
+  echo "== search reindex ($meili_image)"
+  dc run --rm sooqunactl search reindex all
+  echo "$meili_image" > .meili-image
+fi
 # A new database has no OAuth signing key yet, and the api won't start without one.
 if ! dc run --rm sooqunactl keys list | grep -q '^sign'; then
   dc run --rm sooqunactl keys rotate

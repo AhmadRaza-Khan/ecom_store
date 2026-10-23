@@ -36,13 +36,13 @@ services:
       retries: 30
 
   meilisearch:
-    image: getmeili/meilisearch:v1.15
+    image: getmeili/meilisearch:v1.55.0
     environment:
       MEILI_MASTER_KEY: local-dev-master-key-change-me
       MEILI_ENV: development
       MEILI_NO_ANALYTICS: "true"
     ports: ["57700:7700"]
-    volumes: [meilidata:/meili_data]
+    volumes: [meilidata_1_55:/meili_data] # new volume per version: reindex after
 
   # R2 stand-in: SeaweedFS S3 gateway at http://localhost:58333
   # (access key sooquna-local / sooquna-local-secret; sooquna-assets is publicly readable).
@@ -105,6 +105,6 @@ volumes:
   # `docker volume rm sooquna_pgdata` once 18 has been fine for a while.
   pgdata18:
   valkeydata:
-  meilidata:
+  meilidata_1_55:
   s3data:
   caddydata:

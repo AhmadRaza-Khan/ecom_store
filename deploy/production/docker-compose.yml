@@ -93,9 +93,11 @@ services:
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 
   # Product search. Rebuildable from Postgres (sooqunactl reindex), so its
-  # volume needn't be backed up.
+  # volume needn't be backed up. A new Meilisearch version can't open an
+  # older one's data: upgrading, rename the volume too; deploy.sh reindexes
+  # when the image changes.
   meilisearch:
-    image: getmeili/meilisearch:v1.15
+    image: getmeili/meilisearch:v1.55.0
     restart: unless-stopped
     environment:
       MEILI_ENV: production
@@ -103,7 +105,7 @@ services:
       MEILI_NO_ANALYTICS: "true"
       MEILI_MAX_INDEXING_MEMORY: 192Mb
       MEILI_MAX_INDEXING_THREADS: "1"
-    volumes: ["meili:/meili_data"]
+    volumes: ["meili_1_55:/meili_data"]
     ports: ["127.0.0.1:7700:7700"]   # loopback only, for ops-api
     mem_limit: 512m
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
@@ -123,4 +125,4 @@ services:
 
 volumes:
   valkey:
-  meili:
+  meili_1_55:
