@@ -8,8 +8,9 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import {
   ArrowLeft, ChevronDown, ChevronRight, Code2, Copy, Eye, EyeOff, GripVertical, Laptop, Link2, Maximize2, MoreHorizontal, MousePointerClick,
-  Plus, Redo2, Search, Smartphone, Tablet, Trash2, Undo2, X,
-} from "lucide-react";
+  Plus, Redo2, Search, Smartphone, Tablet, Trash2, Undo2, X, Sparkles } from "lucide-react";
+import { AIPanel } from "../../../components/AIPanel";
+import { useAIEnabled } from "../../../lib/ai";
 import { useI18n } from "../../../lib/i18n";
 import { useStore, meQuery } from "../../../lib/store";
 import { useStoreEvents } from "../../../lib/realtime";
@@ -61,6 +62,8 @@ export function CustomizePage() {
   const [, tick] = useState(0);
   const [remount, setRemount] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiEnabled = useAIEnabled(storeId ?? undefined);
 
   useEffect(() => {
     if (!s) return;
@@ -478,6 +481,7 @@ export function CustomizePage() {
             {storeLangs.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}
           </Select>
         )}
+        {aiEnabled && <IconBtn label={t("ai.open")} pressed={aiOpen} onClick={() => setAiOpen(!aiOpen)}><Sparkles className="size-4" /></IconBtn>}
         <IconBtn label={`${t("ve.undo")} (${isMac ? "⌘" : "Ctrl"}+Z)`} disabled={!undoStack.current.length} onClick={undo}><Undo2 className="size-4" /></IconBtn>
         <IconBtn label={`${t("ve.redo")} (${isMac ? "⌘⇧" : "Ctrl+"}${isMac ? "Z" : "Y"})`} disabled={!redoStack.current.length} onClick={redo}><Redo2 className="size-4" /></IconBtn>
         <IconBtn label={t("ve.inspector")} pressed={inspect} onClick={() => setInspect(!inspect)}><MousePointerClick className="size-4" /></IconBtn>
@@ -543,8 +547,15 @@ export function CustomizePage() {
           </div>
         </main>
 
+        {/* AI Builder: docked on desktop, a bottom sheet on phones */}
+        {aiOpen && storeId && (
+          <AIPanel storeId={storeId} themeId={themeId} onClose={() => setAiOpen(false)}
+            onChanged={() => { void qc.invalidateQueries({ queryKey: ["theme-editor", storeId, themeId] }).then(() => toFrame({ type: "reload" })); }}
+            className="fixed inset-x-0 bottom-0 z-40 h-[75vh] rounded-t-2xl border-t border-line shadow-pop md:static md:z-auto md:h-auto md:w-96 md:shrink-0 md:rounded-none md:border-s md:border-t-0 md:shadow-none" />
+        )}
+
         {/* settings panel */}
-        {selected && sel && device !== "full" && (
+        {selected && sel && device !== "full" && !aiOpen && (
           <aside className="flex w-80 shrink-0 flex-col border-s border-line bg-white" aria-label={t("ve.settings_panel")}>
             <div className="flex h-12 items-center gap-2 border-b border-line px-3">
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{selected.name}</span>

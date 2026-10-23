@@ -116,6 +116,10 @@ var tables = map[string]policy{
 	"store_settings": {redact: []string{"storefront_password_hash"}},
 	"store_features": {},
 	"store_counters": {skip: derived},
+	// AI Builder: the merchant's conversations and the changes made with it
+	"ai_sessions": {}, "ai_messages": {}, "ai_jobs": {}, "ai_changesets": {}, "ai_changeset_items": {},
+	"ai_calls":      {skip: logs},
+	"ai_tool_calls": {skip: logs},
 	// Sample data bookkeeping and provisioning
 	"seed_batches":       {skip: transient},
 	"seed_records":       {skip: transient},

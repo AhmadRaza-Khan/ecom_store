@@ -1,0 +1,16 @@
+<div class="offers" style="color: #ff0000; margin-left: 10px">
+  <h2>Ramadan deals</h2>
+  <img src="https://cdn.example.com/x.png" alt="Lantern">
+  <button onclick="buy()">{{ 'sections.ai_offers.missing' | t }}</button>
+  <span>{{ product.price }} QAR</span>
+  <iframe src="/x"></iframe>
+  <script>alert(1)</script>
+  {{ section.settings.subtitle }}
+</div>
+{% stylesheet %}
+@import url("https://fonts.example.com/f.css");
+.offers { float: left; text-align: right; background: rgb(1,2,3); width: 900px; border: 1px solid black; }
+{% endstylesheet %}
+{% schema %}
+{ "name": "Offers", "settings": [ { "type": "text", "id": "unused", "label": "Unused" } ] }
+{% endschema %}

@@ -16,6 +16,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/adminapi"
 	"github.com/sooquna/sooquna/internal/analytics"
+	"github.com/sooquna/sooquna/internal/ai"
 	"github.com/sooquna/sooquna/internal/app"
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/audit"
@@ -174,6 +175,7 @@ func run() error {
 	svc.Apps.Subscribe(bus)                 // webhooks (every event that has a topic)
 	svc.Apps.SetFetcher(adminapi.PublicResources(adminapi.ServiceDeps(svc)))
 	svc.Search.Workers(workers, b.Platform.Pool())
+	svc.AI.Register(workers) // AI Builder: batch results, retention
 	if err := svc.Search.Indexer().Setup(ctx); err != nil {
 		// Not fatal: storefront search falls back to the database until
 		// Meilisearch is reachable; index jobs retry.
@@ -239,6 +241,7 @@ func run() error {
 			oauth.CleanupJob(),
 			audit.PartitionsJob(),
 			mediaproc.CleanupJob(),
+			ai.RetentionJob(),
 			billing.TrialRemindersJob(),
 			partner.ExpireTransfersJob(),
 			catalog.PublishScheduledJob(),

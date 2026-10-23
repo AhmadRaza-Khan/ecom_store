@@ -11,6 +11,9 @@ import (
 	"github.com/redis/go-redis/v9"
 
 	"github.com/sooquna/sooquna/internal/account"
+	"github.com/sooquna/sooquna/internal/ai"
+	"github.com/sooquna/sooquna/internal/ai/aiconfig"
+	"github.com/sooquna/sooquna/internal/ai/llm"
 	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/authz"
@@ -86,6 +89,11 @@ type Config struct {
 	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
 	// DEEPL_API_KEY enables automatic translation (specs 28 §2).
 	DeepLKey string `env:"DEEPL_API_KEY"`
+	// ANTHROPIC_API_KEY turns the AI Builder on (backend only; never sent to
+	// the browser). AI_CONFIG_FILE replaces the embedded model/price/credit
+	// config (internal/ai/aiconfig/ai-models.yaml).
+	AnthropicKey string `env:"ANTHROPIC_API_KEY"`
+	AIConfigFile string `env:"AI_CONFIG_FILE"`
 }
 
 type Deps struct {
@@ -134,6 +142,7 @@ type Services struct {
 	Domains       *domains.Service
 	Search        *search.Service
 	Localize      *localize.Service
+	AI            *ai.Service
 	Sample        *sample.Service
 	StoreExport   *storeexport.Service
 }
@@ -263,6 +272,17 @@ func Build(c Config, d Deps) *Services {
 			has, err := smp.HasSampleData(ctx, id)
 			return !has, err
 		}}, true)
-	return &Services{StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+	aiCfg, err := aiconfig.Load(c.AIConfigFile)
+	var model llm.Client
+	if err != nil {
+		d.Log.Error("ai: config unreadable; AI Builder is off", "error", err)
+		aiCfg = aiconfig.Default()
+	} else if a := llm.NewAnthropic(c.AnthropicKey); a != nil {
+		model = a
+	}
+	aiSvc := ai.NewService(ai.Deps{Tenant: d.Tenant, Cache: d.Cache, Jobs: d.Jobs, Model: model, Config: aiCfg, Themes: themes,
+		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
+		Platform: d.Platform, Log: d.Log})
+	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

@@ -11,6 +11,9 @@ import { useDebounced } from "./ProductList";
 import { CategoryPicker } from "./CategoryPicker";
 import type { Key } from "../../locales/en";
 import { SampleBadge, useSampleIds } from "../../components/SampleData";
+import { AIDrawer } from "../../components/AIPanel";
+import { useAIEnabled } from "../../lib/ai";
+import { Sparkles } from "lucide-react";
 
 const RichText = lazy(() => import("../../components/RichText"));
 
@@ -35,7 +38,15 @@ export function CollectionList() {
     getNextPageParam: (last) => (last.page_info.has_next_page ? last.page_info.end_cursor : undefined),
   });
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
-  const add = can("products.edit") && <Link to="/store/$handle/collections/$collectionId" params={{ handle, collectionId: "new" }}><Button variant="primary">{t("collections.add")}</Button></Link>;
+  const [aiOpen, setAiOpen] = useState(false);
+  const aiEnabled = useAIEnabled(id);
+  const add = can("products.edit") && (
+    <>
+      {aiEnabled && <Button onClick={() => setAiOpen(true)}><Sparkles className="size-4" />{t("ai.open")}</Button>}
+      <Link to="/store/$handle/collections/$collectionId" params={{ handle, collectionId: "new" }}><Button variant="primary">{t("collections.add")}</Button></Link>
+      {aiOpen && id && <AIDrawer storeId={id} onClose={() => setAiOpen(false)} />}
+    </>
+  );
   if (list.isSuccess && rows.length === 0 && !q) {
     return <Page title={t("collections.title")} actions={add}><Card><EmptyState title={t("collections.empty_title")} body={t("collections.empty_body")} action={add} /></Card></Page>;
   }

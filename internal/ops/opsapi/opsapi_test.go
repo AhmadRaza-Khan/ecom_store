@@ -523,7 +523,7 @@ func TestReadRoutes(t *testing.T) {
 		"/v1/trust/blocklist", "/v1/trust/keywords", "/v1/platform/flags", "/v1/platform/announcements", "/v1/platform/maintenance",
 		"/v1/platform/jobs", "/v1/platform/webhooks", "/v1/platform/email", "/v1/platform/themes", "/v1/platform/taxonomy",
 		"/v1/platform/taxonomy?q=shirt", "/v1/platform/tax-rates", "/v1/platform/providers", "/v1/support/canned", "/v1/metrics",
-		"/v1/metrics?days=90", "/v1/privacy/requests", "/v1/deletions",
+		"/v1/metrics?days=90", "/v1/ai/metrics", "/v1/ai/metrics?days=7", "/v1/privacy/requests", "/v1/deletions",
 	} {
 		status, out := op.call(http.MethodGet, p, nil, nil)
 		assert.Equal(t, http.StatusOK, status, "%s: %v", p, out)
