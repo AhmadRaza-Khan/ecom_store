@@ -1,0 +1,54 @@
+{%- paginate search.results by 24 -%}
+<div class="section section--tight">
+  <div class="page-width">
+    <h1 class="h1">{{ 'general.search.title' | t }}</h1>
+    <form action="{{ routes.search_url }}" method="get" role="search" class="search-page__form">
+      <label for="SearchPage" class="visually-hidden">{{ 'general.search.search' | t }}</label>
+      <input id="SearchPage" type="search" name="q" value="{{ search.terms }}" placeholder="{{ 'general.search.placeholder' | t }}">
+      <button type="submit" class="button button--primary">{% render 'icon', name: 'search' %}<span class="visually-hidden">{{ 'general.search.search' | t }}</span></button>
+    </form>
+    {%- if search.performed -%}
+      {%- capture clear_url -%}{{ routes.search_url }}?q={{ search.terms | url_param_escape }}{%- endcapture -%}
+      {% if features.product_search %}{% render 'facets', results: search, clear_url: clear_url %}{% endif %}
+      <div class="toolbar">
+        <p class="toolbar__count">{{ 'general.search.results_with_count' | t: terms: search.terms, count: paginate.items }}</p>
+        {%- if search.results_count > 0 -%}
+          <form class="toolbar__sort" method="get" data-sort-form>
+            <input type="hidden" name="q" value="{{ search.terms }}">
+            {%- for filter in search.filters -%}{%- for value in filter.active_values -%}{%- if filter.type != 'price_range' -%}<input type="hidden" name="{{ value.param_name }}" value="{{ value.value }}">{%- endif -%}{%- endfor -%}{%- endfor -%}
+            <label for="SearchSortBy" class="visually-hidden">{{ 'collections.sorting.title' | t }}</label>
+            <div class="select">
+              <select id="SearchSortBy" name="sort_by" onchange="this.form.submit()">
+                {%- for option in search.sort_options -%}<option value="{{ option.value }}"{% if option.value == search.sort_by %} selected{% endif %}>{{ option.name }}</option>{%- endfor -%}
+              </select>
+            </div>
+            <noscript><button type="submit" class="button button--secondary button--small">{{ 'collections.sorting.apply' | t }}</button></noscript>
+          </form>
+        {%- endif -%}
+      </div>
+      {%- if search.results.size > 0 -%}
+        <ul class="grid grid--4" role="list">
+          {%- for item in search.results -%}
+            {%- if item.object_type == 'product' -%}
+              <li>{% render 'product-card', product: item, sizes: '(min-width: 990px) 25vw, 50vw' %}</li>
+            {%- else -%}
+              <li class="search-hit">
+                <a href="{{ item.url }}" class="search-hit__link">
+                  <span class="caption">{{ 'general.search.types.' | append: item.object_type | t }}</span>
+                  <span class="search-hit__title">{{ item.title }}</span>
+                </a>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+        {% render 'pagination', paginate: paginate %}
+      {%- else -%}
+        <div class="empty-state"><p>{{ 'general.search.no_results' | t: terms: search.terms }}</p></div>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</div>
+{%- endpaginate -%}
+{% schema %}
+{ "name": "Search results", "tag": "section", "settings": [], "enabled_on": { "templates": ["search"] } }
+{% endschema %}

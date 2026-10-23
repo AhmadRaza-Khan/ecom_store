@@ -1,0 +1,28 @@
+{%- comment -%} A product as a menu line: picture, name, description, labels, price, add. {% render 'menu-row', product: product %} {%- endcomment -%}
+{%- liquid
+  assign img = product.featured_media | default: product.featured_image
+  assign variant = product.selected_or_first_available_variant
+  assign image_alt = img.alt | default: product.title
+-%}
+<div class="menu-row">
+  <a href="{{ product.url }}" class="menu-row__media" tabindex="-1">
+    {%- if img -%}{{ img | image_url: width: 240 | image_tag: sizes: '7rem', loading: 'lazy', alt: image_alt, width: 240, height: 240 }}{%- else -%}{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+  </a>
+  <div class="menu-row__info">
+    <h4 class="menu-row__title"><a href="{{ product.url }}">{{ product.title }}</a></h4>
+    {%- if product.description != blank -%}<p class="menu-row__desc">{{ product.description | strip_html | truncatewords: 20 | escape_once }}</p>{%- endif -%}
+    {%- if settings.dietary_on_cards -%}{% render 'dietary-badges', product: product, compact: true %}{%- endif -%}
+  </div>
+  <div class="menu-row__buy">
+    {% render 'price', product: product, show_from: true %}
+    {%- if product.available == false -%}
+      <span class="menu-row__out">{{ 'products.product.sold_out' | t }}</span>
+    {%- elsif product.has_only_default_variant -%}
+      {% render 'card-add', product: product, variant: variant %}
+    {%- elsif features.quick_view -%}
+      <button type="button" class="card__choose" data-quick-view="{{ product.url }}" aria-label="{{ 'products.product.choose_options' | t }}: {{ product.title | escape }}">{% render 'icon', name: 'plus' %}<span>{{ 'sufra.card.choose' | t }}</span></button>
+    {%- else -%}
+      <a class="card__choose" href="{{ product.url }}" aria-label="{{ 'products.product.choose_options' | t }}: {{ product.title | escape }}">{% render 'icon', name: 'plus' %}<span>{{ 'sufra.card.choose' | t }}</span></a>
+    {%- endif -%}
+  </div>
+</div>

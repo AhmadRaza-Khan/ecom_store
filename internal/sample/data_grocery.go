@@ -3,7 +3,7 @@ package sample
 func grocery() Dataset {
 	datesT, sweets, coffee := T{"Dates", "تمور"}, T{"Sweets", "حلويات"}, T{"Coffee & tea", "قهوة وشاي"}
 	spices, pantry, dairy := T{"Spices", "بهارات"}, T{"Pantry", "مؤونة"}, T{"Dairy", "ألبان"}
-	honey := T{"Honey", "عسل"}
+	honey, kitchen := T{"Honey", "عسل"}, T{"Kitchen", "المطبخ"}
 	weight := func(vs ...string) Option {
 		o := Option{Name: T{"Weight", "الوزن"}}
 		ar := map[string]string{"250 g": "٢٥٠ غ", "500 g": "٥٠٠ غ", "1 kg": "١ كغ", "100 g": "١٠٠ غ", "50 g": "٥٠ غ", "2 kg": "٢ كغ", "5 kg": "٥ كغ", "1 g": "١ غ", "5 g": "٥ غ"}
@@ -46,6 +46,23 @@ func grocery() Dataset {
 		p("date-syrup", "bottle", "#4a2414", T{"Date Syrup (Dibs)", "دبس التمر"}, T{"<p>Pure date syrup, no added sugar.</p>", "<p>دبس تمر خالص بدون سكر مضاف.</p>"}, sweets, "Nakheel", 25, 450),
 		p("mixed-nuts", "jar", "#a5652b", T{"Roasted Mixed Nuts", "مكسرات مشكلة محمصة"}, T{"<p>Cashews, almonds and pistachios, lightly salted.</p>", "<p>كاجو ولوز وفستق مملحة بخفة.</p>"}, pantry, "Al Hasad", 75, 500),
 		p("green-tea", "tin", "#7d9a86", T{"Mint Green Tea", "شاي أخضر بالنعناع"}, T{"<p>Gunpowder green tea with dried mint. 100 g.</p>", "<p>شاي أخضر مع النعناع المجفف. ١٠٠ غ.</p>"}, coffee, "Dallah", 22, 100),
+		// Made to order (home kitchens, bakeries; the Sufra theme's menu).
+		p("kunafa-tray", "tray", "#e08a2e", T{"Kunafa Tray", "صينية كنافة"}, T{"<p>Crisp kataifi over soft cheese, finished with orange-blossom syrup and pistachio. Serves six; order a day ahead.</p>", "<p>كنافة مقرمشة فوق جبنة طرية، مع قطر بماء الزهر والفستق. تكفي ستة أشخاص؛ اطلبها قبلها بيوم.</p>"}, kitchen, "Bait Al Halwa", 120, 1500),
+		p("saffron-cake", "cake", "#e7b04a", T{"Saffron & Cardamom Cake", "كيكة الزعفران والهيل"}, T{"<p>Soft sponge with saffron milk and cardamom cream, topped with pistachio. Serves eight.</p>", "<p>كيك إسفنجي طري بحليب الزعفران وكريمة الهيل، مزيّن بالفستق. تكفي ثمانية أشخاص.</p>"}, kitchen, "Bait Al Halwa", 140, 1200,
+			Option{Name: T{"Flavour", "النكهة"}, Values: []Value{{Name: T{"Saffron", "زعفران"}}, {Name: T{"Pistachio", "فستق"}}}}),
+		p("fresh-luqaimat", "box", "#d89a3a", T{"Fresh Luqaimat (20 pieces)", "لقيمات طازجة (٢٠ حبة)"}, T{"<p>Golden dumplings fried to order and drizzled with date syrup and sesame.</p>", "<p>لقيمات ذهبية تُقلى عند الطلب مع دبس التمر والسمسم.</p>"}, kitchen, "Bait Al Halwa", 25, 400),
+		p("karak-pastries", "giftbox", "#9a4d2e", T{"Karak & Pastries for Two", "كرك ومعجنات لشخصين"}, T{"<p>Two cups of karak with a box of zaatar and cheese fatayer, packed hot.</p>", "<p>كوبان من الكرك مع علبة فطائر بالزعتر والجبنة، تصل ساخنة.</p>"}, kitchen, "Dallah", 45, 800),
+	}
+	// Dietary labels (diet:* tags, shown by the Sufra theme).
+	diet := map[string][]string{
+		"khalas-dates": {"diet:vegan", "diet:gluten-free"}, "sukkari-dates": {"diet:vegan", "diet:gluten-free"},
+		"medjool-dates": {"diet:vegan", "diet:gluten-free"}, "stuffed-dates": {"diet:vegan", "diet:contains-nuts"},
+		"pistachio-maamoul": {"diet:vegetarian", "diet:contains-nuts"}, "date-maamoul": {"diet:vegetarian"},
+		"bezar": {"diet:vegan", "diet:spicy"}, "sidr-honey": {"diet:gluten-free"}, "samar-honey": {"diet:gluten-free"},
+		"olive-oil": {"diet:vegan", "diet:gluten-free"}, "mixed-nuts": {"diet:vegan", "diet:contains-nuts"},
+		"halloumi": {"diet:vegetarian", "diet:gluten-free"}, "labneh": {"diet:vegetarian", "diet:gluten-free"},
+		"kunafa-tray": {"diet:vegetarian", "diet:contains-nuts"}, "saffron-cake": {"diet:vegetarian", "diet:contains-nuts"},
+		"fresh-luqaimat": {"diet:vegetarian"}, "karak-pastries": {"diet:vegetarian"},
 	}
 	for i := range products {
 		switch products[i].Key {
@@ -58,7 +75,10 @@ func grocery() Dataset {
 		case "medjool-dates", "arabic-coffee":
 			products[i].Stock = stockMixed
 		}
+		products[i].Tags = append(products[i].Tags, diet[products[i].Key]...)
 		switch products[i].Type.EN {
+		case "Kitchen":
+			products[i].Collections = []string{"kitchen"}
 		case "Dates", "Sweets":
 			products[i].Collections = []string{"dates-sweets"}
 		case "Coffee & tea":
@@ -74,6 +94,7 @@ func grocery() Dataset {
 	return Dataset{
 		Industry: "grocery", Name: T{"Grocery", "بقالة"}, BlogTitle: T{"Recipes", "وصفات"}, FreeShipQAR: 150, Shipping: 15,
 		Collections: []Collection{
+			{Key: "kitchen", Title: T{"From our kitchen", "من مطبخنا"}, Body: T{"<p>Trays, cakes and treats made to order.</p>", "<p>صوانٍ وكيك وحلويات تُحضَّر حسب الطلب.</p>"}, Art: "tray", Color: "#e08a2e"},
 			{Key: "dates-sweets", Title: T{"Dates & sweets", "تمور وحلويات"}, Body: T{"<p>From the palm to your majlis.</p>", "<p>من النخلة إلى مجلسك.</p>"}, Art: "dates", Color: "#7a3b1d"},
 			{Key: "pantry", Title: T{"Pantry", "المؤونة"}, Body: T{"<p>Everyday essentials, well chosen.</p>", "<p>أساسيات يومية مختارة بعناية.</p>"}, Art: "sack", Color: "#e9e1d6"},
 			{Key: "coffee-tea", Title: T{"Coffee & tea", "قهوة وشاي"}, Body: T{"<p>For the dallah, the kettle and the karak pot.</p>", "<p>للدلة والإبريق وقدر الكرك.</p>"}, Art: "pouch", Color: "#c8a27a"},

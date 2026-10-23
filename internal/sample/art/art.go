@@ -36,7 +36,7 @@ var painters = map[string]painter{
 	"controller": controller, "glass": glassProtector,
 	"dates": dates, "pouch": pouch, "jar": jar, "bottle": tallBottle, "box": box, "bar": bar, "sack": sack, "tin": tin,
 	"cheese": cheese, "dropper": dropper, "spray": spray, "tube": tube, "balm": balm, "soap": soap, "burner": burner,
-	"giftbox": giftbox, "cream": cream,
+	"giftbox": giftbox, "cream": cream, "tray": tray, "cake": cake,
 }
 
 // Kinds lists every kind Render draws.
@@ -547,6 +547,35 @@ func tin(b *canvas, s Spec) {
 	b.rect(370, 360, 460, 70, 0, "url(#acc)")
 	b.rect(370, 560, 460, 200, 0, light(s.Accent, 0.6), `opacity="0.85"`)
 	b.circle(600, 660, 60, s.Accent)
+}
+
+// tray: a round serving tray seen from above at an angle (kunafa, harees).
+func tray(b *canvas, s Spec) {
+	b.ellipse(600, 760, 420, 210, "url(#gold)")
+	b.ellipse(600, 740, 380, 180, dark(s.Accent, 0.15))
+	b.ellipse(600, 730, 360, 168, "url(#body)")
+	for i := 0; i < 9; i++ {
+		x := 400 + float64(i%3)*200 + float64(s.Seed%2)*10
+		y := 650 + float64(i/3)*80
+		b.ellipse(x, y, 34, 14, light(s.Color, 0.3), `opacity="0.6"`)
+	}
+	b.ellipse(600, 700, 120, 40, s.Accent, `opacity="0.55"`)
+}
+
+// cake: a round layer cake on a stand.
+func cake(b *canvas, s Spec) {
+	b.ellipse(600, 930, 300, 50, dark(s.Accent, 0.2))
+	b.rect(560, 860, 80, 70, 10, dark(s.Accent, 0.1))
+	b.ellipse(600, 860, 330, 60, s.Accent)
+	b.rect(330, 520, 540, 320, 0, "url(#body)")
+	b.ellipse(600, 840, 270, 60, dark(s.Color, 0.15))
+	b.rect(330, 650, 540, 40, 0, light(s.Accent, 0.4))
+	b.ellipse(600, 520, 270, 60, light(s.Color, 0.25))
+	for i := 0; i < 7; i++ {
+		x := 380 + float64(i)*73
+		b.circle(x, 512+math.Sin(float64(i))*14, 18, s.Accent)
+	}
+	b.sheen(360, 560, 26, 240, 13)
 }
 
 func cheese(b *canvas, s Spec) {

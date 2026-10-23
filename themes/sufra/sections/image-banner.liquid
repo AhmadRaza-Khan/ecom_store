@@ -1,0 +1,40 @@
+{%- liquid
+  assign img = section.settings.image
+  assign mobile = section.settings.image_mobile | default: img
+-%}
+{%- unless section.settings.full_width -%}<div class="page-width banner-wrap">{%- endunless -%}
+<div class="banner{% unless section.settings.full_width %} banner--inset{% endunless %} banner--{{ section.settings.height }} banner--{{ section.settings.position }} scheme-{{ section.settings.color_scheme }}" style="--overlay: {{ section.settings.overlay | divided_by: 100.0 }}">
+  <div class="banner__media">
+    {%- if img -%}
+      <picture>
+        <source media="(max-width: 749px)" srcset="{{ mobile | image_url: width: 750 }} 750w, {{ mobile | image_url: width: 1100 }} 1100w">
+        {{ img | image_url: width: 1920 | image_tag: sizes: '100vw', loading: 'eager', preload: true, alt: img.alt }}
+      </picture>
+    {%- else -%}
+      {{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder' }}
+    {%- endif -%}
+  </div>
+  <div class="banner__content page-width">
+    <div class="banner__box{% if section.settings.boxed %} banner__box--boxed{% endif %}">{% content_for 'blocks' %}</div>
+  </div>
+</div>
+{%- unless section.settings.full_width -%}</div>{%- endunless -%}
+{% schema %}
+{
+  "name": "Image banner",
+  "tag": "section",
+  "class": "section-banner",
+  "settings": [
+    { "type": "image_picker", "id": "image", "label": "Image" },
+    { "type": "image_picker", "id": "image_mobile", "label": "Mobile image" },
+    { "type": "select", "id": "height", "label": "Height", "default": "large", "options": [{ "value": "small", "label": "Small" }, { "value": "medium", "label": "Medium" }, { "value": "large", "label": "Large" }, { "value": "full", "label": "Full screen" }] },
+    { "type": "select", "id": "position", "label": "Content position", "default": "bottom-start", "options": [{ "value": "center", "label": "Center" }, { "value": "bottom-start", "label": "Bottom start" }, { "value": "bottom-center", "label": "Bottom center" }, { "value": "top-start", "label": "Top start" }] },
+    { "type": "range", "id": "overlay", "label": "Image overlay", "min": 0, "max": 80, "step": 5, "unit": "%", "default": 25 },
+    { "type": "checkbox", "id": "boxed", "label": "Show box behind text", "default": true },
+    { "type": "checkbox", "id": "full_width", "label": "Full width", "info": "Off: the banner sits inside the page with rounded corners.", "default": false },
+    { "type": "select", "id": "color_scheme", "label": "Text color scheme", "default": "3", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Image banner", "blocks": [{ "type": "heading", "settings": { "size": "h1", "tag": "h1" } }, { "type": "text" }, { "type": "button" }] }]
+}
+{% endschema %}

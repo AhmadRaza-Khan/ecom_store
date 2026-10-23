@@ -1,0 +1,26 @@
+{%- liquid
+  assign og_title = page_title | default: shop.name
+  assign og_type = 'website'
+  if request.page_type == 'product'
+    assign og_type = 'product'
+  endif
+-%}
+<meta property="og:site_name" content="{{ shop.name }}">
+<meta property="og:url" content="{{ canonical_url }}">
+<meta property="og:title" content="{{ og_title }}">
+<meta property="og:type" content="{{ og_type }}">
+<meta property="og:description" content="{{ page_description | default: shop.name }}">
+{%- if request.page_type == 'product' and product.featured_image %}
+<meta property="og:image" content="{{ product.featured_image | image_url: width: 1200 }}">
+<meta property="og:price:amount" content="{{ product.price | money_without_currency }}">
+<meta property="og:price:currency" content="{{ shop.currency }}">
+{%- endif %}
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ og_title }}">
+{%- if request.page_type == 'product' %}{{ product | structured_data }}{% endif %}
+{%- if request.page_type == 'index' %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":{{ shop.name | json }},"url":{{ shop.url | json }},"potentialAction":{"@type":"SearchAction","target":{{ shop.url | append: '/search?q={query}' | json }},"query-input":"required name=query"}}</script>
+{%- endif %}
+{%- for locale in localization.available_languages %}
+<link rel="alternate" hreflang="{{ locale.iso_code }}" href="{{ shop.url }}{% unless locale.primary %}/{{ locale.iso_code }}{% endunless %}{{ request.path }}">
+{%- endfor %}

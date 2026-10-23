@@ -1,0 +1,35 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width page-width--narrow" id="contact_form">
+    {%- if section.settings.heading != blank -%}<h2 class="h2">{{ section.settings.heading }}</h2>{%- endif -%}
+    {%- form 'contact', id: 'ContactForm', class: 'contact-form' -%}
+      {%- if form.posted_successfully? -%}
+        <p class="form-message form-message--success" role="status">{% render 'icon', name: 'check' %} {{ 'contact.form.success' | t }}</p>
+      {%- elsif form.errors -%}
+        <p class="form-message form-message--error" role="alert">{{ form.errors.form }}</p>
+      {%- endif -%}
+      <div class="contact-form__grid">
+        <div class="field"><label class="label" for="ContactName">{{ 'contact.form.name' | t }}</label>
+          <input id="ContactName" type="text" name="contact[name]" autocomplete="name"></div>
+        <div class="field"><label class="label" for="ContactEmail">{{ 'contact.form.email' | t }} *</label>
+          <input id="ContactEmail" type="email" name="contact[email]" autocomplete="email" required></div>
+      </div>
+      <div class="field"><label class="label" for="ContactPhone">{{ 'contact.form.phone' | t }}</label>
+        <input id="ContactPhone" type="tel" name="contact[phone]" autocomplete="tel" dir="ltr"></div>
+      <div class="field"><label class="label" for="ContactBody">{{ 'contact.form.comment' | t }}</label>
+        <textarea id="ContactBody" name="contact[body]" rows="6"></textarea></div>
+      <div class="visually-hidden" aria-hidden="true"><label>Website<input type="text" name="contact[website]" tabindex="-1" autocomplete="off"></label></div>
+      <button type="submit" class="button button--primary">{{ 'contact.form.send' | t }}</button>
+    {%- endform -%}
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Contact form",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Send us a message" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Contact form" }]
+}
+{% endschema %}

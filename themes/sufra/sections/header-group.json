@@ -1,0 +1,17 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "announcement": {
+      "type": "announcement-bar",
+      "blocks": {
+        "a1": { "type": "announcement", "settings": { "text": "Freshly made every morning in our kitchen" } },
+        "a2": { "type": "announcement", "settings": { "text": "Order ahead for gatherings and Eid", "link": "/collections/all" } }
+      },
+      "block_order": ["a1", "a2"],
+      "settings": { "color_scheme": "brand", "rotate_seconds": 5 }
+    },
+    "header": { "type": "header", "settings": { "menu": "main-menu", "show_search": true, "show_delivery": true, "delivery_text": "Delivery across Doha", "sticky": true, "color_scheme": "1" } }
+  },
+  "order": ["announcement", "header"]
+}

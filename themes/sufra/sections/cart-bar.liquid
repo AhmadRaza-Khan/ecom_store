@@ -1,0 +1,13 @@
+{%- comment -%} Phones: what's in the cart, always one tap away (Theme settings › Cart). Re-rendered with the cart drawer. {%- endcomment -%}
+<div class="cart-bar-wrap" data-cart-bar>
+  {%- if cart.item_count > 0 -%}
+  <a href="{{ routes.cart_url }}" class="cart-bar" data-cart-toggle>
+    <span class="cart-bar__count">{% render 'icon', name: 'cart' %}<span>{{ 'sufra.cart_bar.items' | t: count: cart.item_count }}</span></span>
+    <span class="cart-bar__label">{{ 'sections.cart.view_cart' | t }}</span>
+    <span class="cart-bar__total">{{ cart.total_price | money }}</span>
+  </a>
+  {%- endif -%}
+</div>
+{% schema %}
+{ "name": "Cart bar", "tag": "div", "settings": [] }
+{% endschema %}

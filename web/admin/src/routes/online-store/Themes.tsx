@@ -16,9 +16,23 @@ type Theme = {
 };
 type LibraryTheme = { key: string; name: string; version: string; description: string; author: string; default: boolean };
 
-// A theme's preview card: a stylised storefront in the theme's colours
-// (screenshots come with the visual editor, module 20).
-function ThemeArt({ name, live }: { name: string; live?: boolean }) {
+// Library themes with screenshots (public/theme-previews/<key>-<desktop|mobile>-<en|ar>.webp).
+const previews = new Set(["sufra"]);
+
+// A theme's preview card: screenshots of the library theme it came from
+// when there are some, else a stylised storefront.
+function ThemeArt({ name, live, small, themeKey }: { name: string; live?: boolean; small?: boolean; themeKey?: string }) {
+  const { locale } = useI18n();
+  if (themeKey && previews.has(themeKey)) {
+    const lang = locale === "ar" ? "ar" : "en";
+    return (
+      <div className={cx("relative overflow-hidden rounded-lg ring-1 ring-stone-200", live ? "aspect-[16/10]" : "aspect-[16/11]")} aria-hidden>
+        <img src={`/theme-previews/${themeKey}-desktop-${lang}.webp`} alt="" width={960} height={600} loading="lazy" className="size-full object-cover object-top" />
+        {!small && <img src={`/theme-previews/${themeKey}-mobile-${lang}.webp`} alt="" width={390} height={844} loading="lazy"
+          className="absolute bottom-2 end-2 w-[18%] rounded-md shadow-lg ring-1 ring-black/10" />}
+      </div>
+    );
+  }
   return (
     <div className={cx("relative overflow-hidden rounded-lg ring-1 ring-stone-200", live ? "aspect-[16/10]" : "aspect-[16/11]")} style={{ background: "#FBF8F3" }} aria-hidden>
       <div className="flex h-[12%] items-center justify-between px-[6%]" style={{ background: "#1F1B16" }}>
@@ -133,7 +147,7 @@ export function ThemesPage() {
           {live ? (
             <Card>
               <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_1fr] md:items-center">
-                <ThemeArt name={live.name} live />
+                <ThemeArt name={live.name} live themeKey={live.library_key} />
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone="success">{t("themes.current")}</Badge>
@@ -166,7 +180,7 @@ export function ThemesPage() {
               <ul className="-mx-5 -mb-5 divide-y divide-stone-100 border-t border-stone-100">
                 {others.map((th) => (
                   <li key={th.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                    <div className="w-28 shrink-0"><ThemeArt name="" /></div>
+                    <div className="w-28 shrink-0"><ThemeArt name="" small themeKey={th.library_key} /></div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{th.name}</p>
                       <p className="text-xs text-stone-500">{t(`themes.source.${th.source}` as Key)} · {t("themes.saved", { when: relative(th.updated_at) })}</p>
@@ -254,7 +268,7 @@ function LibraryModal({ onClose, onAdded }: { onClose: () => void; onAdded: () =
         <ul className="grid gap-4 sm:grid-cols-2">
           {lib.data?.map((l) => (
             <li key={l.key} className="space-y-2">
-              <ThemeArt name={l.name} />
+              <ThemeArt name={l.name} themeKey={l.key} />
               <div className="flex items-center justify-between gap-2">
                 <div><p className="font-medium">{l.name} <span className="text-xs text-stone-500">v{l.version}</span></p><p className="text-xs text-stone-500">{l.author}</p></div>
                 <Button onClick={() => add.mutate(l.key)} loading={add.isPending && add.variables === l.key}>{t("themes.add_short")}</Button>

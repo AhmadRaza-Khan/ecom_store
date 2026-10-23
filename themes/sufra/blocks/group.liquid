@@ -1,0 +1,16 @@
+<div class="block-group block-group--{{ block.settings.direction }} gap-{{ block.settings.gap }} align-{{ block.settings.alignment }}{% if block.settings.color_scheme != 'none' %} scheme-{{ block.settings.color_scheme }} block-group--boxed{% endif %}" {{ block.sooquna_attributes }}>
+  {% content_for 'blocks' %}
+</div>
+{% schema %}
+{
+  "name": "Group",
+  "settings": [
+    { "type": "select", "id": "direction", "label": "Direction", "default": "column", "options": [{ "value": "column", "label": "Vertical" }, { "value": "row", "label": "Horizontal" }] },
+    { "type": "select", "id": "gap", "label": "Gap", "default": "md", "options": [{ "value": "sm", "label": "Small" }, { "value": "md", "label": "Medium" }, { "value": "lg", "label": "Large" }] },
+    { "type": "text_alignment", "id": "alignment", "label": "Alignment", "default": "start" },
+    { "type": "select", "id": "color_scheme", "label": "Background", "default": "none", "options": [{ "value": "none", "label": "None" }, { "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Group", "blocks": [{ "type": "heading" }, { "type": "text" }] }]
+}
+{% endschema %}

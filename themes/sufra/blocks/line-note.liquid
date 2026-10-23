@@ -1,0 +1,26 @@
+{%- comment -%}
+  A note the shopper writes for this item ("Write on the cake: Happy Eid
+  Noor"). It goes with the item to the cart and the order as an item property.
+{%- endcomment -%}
+{%- liquid
+  assign label = block.settings.label
+  if label == blank
+    assign label = 'sufra.note.label' | t
+  endif
+-%}
+<div class="line-note field" {{ block.sooquna_attributes }}>
+  <label class="label" for="LineNote-{{ section.id }}-{{ block.id }}">{{ label }}{% unless block.settings.required %} <span class="muted">{{ 'sufra.note.optional' | t }}</span>{% endunless %}</label>
+  <textarea id="LineNote-{{ section.id }}-{{ block.id }}" name="properties[{{ label | escape }}]" form="product-form-{{ section.id }}" rows="2" maxlength="{{ block.settings.max }}"{% if block.settings.placeholder != blank %} placeholder="{{ block.settings.placeholder | escape }}"{% endif %}{% if block.settings.required %} required{% endif %}></textarea>
+</div>
+{% schema %}
+{
+  "name": "Special request",
+  "settings": [
+    { "type": "text", "id": "label", "label": "Label", "default": "Special request" },
+    { "type": "text", "id": "placeholder", "label": "Placeholder", "default": "E.g. less sugar, or a name to write on the cake" },
+    { "type": "range", "id": "max", "label": "Longest note", "min": 20, "max": 250, "step": 10, "unit": "ch", "default": 120 },
+    { "type": "checkbox", "id": "required", "label": "Required", "default": false }
+  ],
+  "presets": [{ "name": "Special request" }]
+}
+{% endschema %}

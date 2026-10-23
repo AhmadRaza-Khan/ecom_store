@@ -1,0 +1,4 @@
+{
+  "sections": { "main": { "type": "main-collection", "settings": { "per_page": 24, "columns": 4, "layout": "cards", "show_description": true } } },
+  "order": ["main"]
+}

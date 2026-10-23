@@ -1,0 +1,27 @@
+{%- liquid
+  assign number = section.settings.number | default: settings.whatsapp_number | remove: '+' | remove: ' ' | remove: '-'
+  assign message = section.settings.message
+  if request.page_type == 'product'
+    assign message = message | append: ' ' | append: shop.url | append: product.url
+  endif
+-%}
+{%- if number != blank -%}
+<a class="whatsapp-float whatsapp-float--{{ section.settings.position }}" href="https://wa.me/{{ number }}?text={{ message | url_param_escape }}" target="_blank" rel="noopener" aria-label="{{ 'sections.whatsapp.label' | t }}">
+  {% render 'icon', name: 'whatsapp' %}
+  {%- if section.settings.label != blank -%}<span>{{ section.settings.label }}</span>{%- endif -%}
+</a>
+{%- endif -%}
+{% schema %}
+{
+  "capability": "whatsapp_share",
+  "name": "WhatsApp chat button",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "number", "label": "WhatsApp number", "info": "Leave empty to use the number in theme settings" },
+    { "type": "text", "id": "label", "label": "Label", "default": "Chat with us" },
+    { "type": "textarea", "id": "message", "label": "Prefilled message", "default": "Hello! I have a question" },
+    { "type": "select", "id": "position", "label": "Position", "default": "end", "options": [{ "value": "end", "label": "Bottom end" }, { "value": "start", "label": "Bottom start" }] }
+  ],
+  "presets": [{ "name": "WhatsApp chat button" }]
+}
+{% endschema %}

@@ -1,0 +1,24 @@
+{%- comment -%} Cart lines, shared by the cart drawer and the cart page. {%- endcomment -%}
+<ul class="cart-items" role="list">
+  {%- for item in cart.items -%}
+    <li class="cart-item" data-line="{{ forloop.index }}" data-key="{{ item.key }}">
+      <a href="{{ item.url }}" class="cart-item__media">
+        {%- if item.image -%}<img src="{{ item.image }}" alt="{{ item.product_title }}" width="120" height="160" loading="lazy">{%- else -%}{{ 'product-1' | placeholder_svg_tag }}{%- endif -%}
+      </a>
+      <div class="cart-item__info">
+        <a href="{{ item.url }}" class="cart-item__title">{{ item.product_title }}</a>
+        {%- if item.variant_title != blank -%}<p class="cart-item__variant">{{ item.variant_title }}</p>{%- endif -%}
+        {%- for p in item.properties -%}{%- unless p[0] contains '_' -%}<p class="cart-item__variant">{{ p[0] }}: {{ p[1] }}</p>{%- endunless -%}{%- endfor -%}
+        <div class="price{% if item.original_line_price > item.final_line_price %} price--sale{% endif %}">
+          <span class="price__current">{{ item.final_line_price | money }}</span>
+          {%- if item.original_line_price > item.final_line_price -%}<s class="price__compare">{{ item.original_line_price | money }}</s>{%- endif -%}
+        </div>
+        {%- for d in item.discounts -%}<p class="cart-item__discount">{% render 'icon', name: 'gift' %}{{ d.title }}</p>{%- endfor -%}
+        <div class="cart-item__actions">
+          {% render 'quantity-input', name: 'updates[]', value: item.quantity, min: 0, data: 'data-cart-quantity' %}
+          <button type="button" class="link link--muted" data-cart-remove>{{ 'sections.cart.remove' | t }}</button>
+        </div>
+      </div>
+    </li>
+  {%- endfor -%}
+</ul>

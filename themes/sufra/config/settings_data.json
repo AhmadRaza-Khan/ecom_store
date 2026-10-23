@@ -1,0 +1,46 @@
+{
+  "current": "Saffron",
+  "presets": {
+    "Saffron": {},
+    "Pistachio": {
+      "scheme_1_background": "#F6F8EE",
+      "scheme_1_text": "#1F2A1B",
+      "scheme_1_accent": "#436B26",
+      "scheme_1_accent_text": "#FFFFFF",
+      "scheme_2_background": "#E6EED6",
+      "scheme_2_text": "#1F2A1B",
+      "scheme_2_accent": "#A93A1A",
+      "scheme_2_accent_text": "#FFFFFF",
+      "scheme_3_background": "#1F2A1B",
+      "scheme_3_text": "#F6F8EE",
+      "scheme_3_accent": "#C8DB7A",
+      "scheme_3_accent_text": "#1F2A1B",
+      "secondary_color": "#436B26",
+      "highlight_color": "#E9C46A",
+      "highlight_text_color": "#1F2A1B",
+      "brand_color": "#436B26",
+      "brand_text_color": "#FFFFFF"
+    },
+    "Date": {
+      "scheme_1_background": "#FBF4EA",
+      "scheme_1_text": "#3B2418",
+      "scheme_1_accent": "#3B2418",
+      "scheme_1_accent_text": "#FBF4EA",
+      "scheme_2_background": "#F1E3CF",
+      "scheme_2_text": "#3B2418",
+      "scheme_2_accent": "#A93A1A",
+      "scheme_2_accent_text": "#FFFFFF",
+      "scheme_3_background": "#3B2418",
+      "scheme_3_text": "#FBF4EA",
+      "scheme_3_accent": "#E0A458",
+      "scheme_3_accent_text": "#3B2418",
+      "highlight_color": "#E0A458",
+      "highlight_text_color": "#3B2418",
+      "brand_color": "#3B2418",
+      "brand_text_color": "#FBF4EA",
+      "font_pairing": "young",
+      "radius": 12,
+      "button_shape": "rounded"
+    }
+  }
+}

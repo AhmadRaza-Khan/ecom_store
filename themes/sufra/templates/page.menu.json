@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "main": { "type": "main-page" },
+    "menu": {
+      "type": "menu",
+      "settings": { "heading": "", "sticky_chips": true, "layout": "rows", "limit": 24, "columns": 4, "color_scheme": "1" },
+      "blocks": {
+        "c1": { "type": "category", "settings": { "collection": "kitchen" } },
+        "c2": { "type": "category", "settings": { "collection": "dates-sweets" } },
+        "c3": { "type": "category", "settings": { "collection": "coffee-tea" } },
+        "c4": { "type": "category", "settings": { "collection": "pantry" } }
+      },
+      "block_order": ["c1", "c2", "c3", "c4"]
+    }
+  },
+  "order": ["main", "menu"]
+}

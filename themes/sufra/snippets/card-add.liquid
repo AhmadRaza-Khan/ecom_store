@@ -1,0 +1,25 @@
+{%- comment -%}
+  Quick add for a product without options: "Add", then − n + for the amount
+  in the cart (theme.js keeps every copy on the page in step with the cart).
+  {% render 'card-add', product: product, variant: variant %}
+{%- endcomment -%}
+{%- liquid
+  assign in_cart = 0
+  for item in cart.items
+    if item.variant.id == variant.id
+      assign in_cart = in_cart | plus: item.quantity
+    endif
+  endfor
+-%}
+<card-add class="card-add" data-variant-id="{{ variant.id }}">
+  <form method="post" action="{{ routes.cart_add_url }}" class="card-add__form"{% if in_cart > 0 %} hidden{% endif %}>
+    <input type="hidden" name="id" value="{{ variant.id }}">
+    <input type="hidden" name="quantity" value="1">
+    <button type="submit" class="card-add__add" aria-label="{{ 'sufra.card.add_named' | t: title: product.title }}">{% render 'icon', name: 'plus' %}<span>{{ 'sufra.card.add' | t }}</span></button>
+  </form>
+  <div class="card-add__stepper" role="group" aria-label="{{ 'sufra.card.in_cart' | t: title: product.title }}"{% if in_cart == 0 %} hidden{% endif %}>
+    <button type="button" data-step="-1" aria-label="{{ 'sufra.card.decrease' | t: title: product.title }}">{% render 'icon', name: 'minus' %}</button>
+    <span class="card-add__qty" data-qty aria-live="polite">{{ in_cart }}</span>
+    <button type="button" data-step="1" aria-label="{{ 'sufra.card.increase' | t: title: product.title }}">{% render 'icon', name: 'plus' %}</button>
+  </div>
+</card-add>

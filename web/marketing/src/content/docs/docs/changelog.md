@@ -14,6 +14,10 @@ The first public version of the theme platform.
 - Cart AJAX API, section rendering API, predictive search, recommendations, collection filters, customer events.
 - Code editor with theme check, history, restore points and live preview; visual editor.
 
+## Sufra 1.0.0
+
+- First release: a menu-style theme for home kitchens, sweets, cafés, bakeries and groceries. See [Sufra](/docs/themes/sufra).
+
 ## Sahil 1.1.0
 
 - The announcement bar and store name use a new **Brand** colour (theme settings › Brand), with a matching scheme.

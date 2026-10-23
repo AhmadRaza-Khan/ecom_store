@@ -1,0 +1,43 @@
+{%- comment -%} How ordering works: numbered steps the merchant writes. {%- endcomment -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}<div class="section__head section__head--center"><h2 class="h2">{{ section.settings.heading }}</h2></div>{%- endif -%}
+    <ol class="steps" role="list">
+      {%- for block in section.blocks -%}
+        <li class="step" {{ block.sooquna_attributes }}>
+          <span class="step__num" aria-hidden="true">{{ forloop.index }}</span>
+          <span class="step__icon">{% render 'icon', name: block.settings.icon %}</span>
+          <h3 class="step__title h4"><span class="visually-hidden">{{ 'sufra.steps.step' | t: number: forloop.index }}: </span>{{ block.settings.title }}</h3>
+          {%- if block.settings.text != blank -%}<div class="step__text rte">{{ block.settings.text }}</div>{%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ol>
+    {%- if section.settings.button_label != blank -%}
+      <div class="steps__cta"><a class="button button--primary" href="{{ section.settings.button_link | default: routes.all_products_collection_url }}">{{ section.settings.button_label }}</a></div>
+    {%- endif -%}
+  </div>
+</div>
+{% schema %}
+{
+  "name": "How ordering works",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "How ordering works" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Start your order" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "2", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "step", "name": "Step", "settings": [
+    { "type": "select", "id": "icon", "label": "Icon", "default": "cart", "options": [
+      { "value": "cart", "label": "Cart" }, { "value": "clock", "label": "Clock" }, { "value": "truck", "label": "Delivery" },
+      { "value": "cash", "label": "Cash" }, { "value": "chat", "label": "Chat" }, { "value": "whatsapp", "label": "WhatsApp" },
+      { "value": "gift", "label": "Gift" }, { "value": "leaf", "label": "Leaf" }, { "value": "check", "label": "Check" } ] },
+    { "type": "text", "id": "title", "label": "Title", "default": "Pick your dishes" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Add what you like straight from the menu.</p>" } ] }],
+  "max_blocks": 4,
+  "presets": [{ "name": "How ordering works", "blocks": [
+    { "type": "step", "settings": { "icon": "cart", "title": "Pick your dishes", "text": "<p>Add what you like straight from the menu.</p>" } },
+    { "type": "step", "settings": { "icon": "clock", "title": "Choose a time", "text": "<p>Pick a delivery slot at checkout.</p>" } },
+    { "type": "step", "settings": { "icon": "truck", "title": "We cook and deliver", "text": "<p>Freshly made and brought to your door.</p>" } } ] }]
+}
+{% endschema %}
