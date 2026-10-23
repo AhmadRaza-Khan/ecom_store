@@ -150,6 +150,11 @@ export function findBlockPath(sec: SectionData | undefined, id: string): string[
   return walkB(sec?.blocks, []);
 }
 
+// Blocks in display order: block_order, or (without one) by id, as the
+// storefront renders them.
+export const orderOf = (parent: { blocks?: Record<string, BlockData>; block_order?: string[] }) =>
+  parent.block_order ?? Object.keys(parent.blocks ?? {}).sort();
+
 export const blocksPtr = (key: string, path: string[]) => ptr("sections", key, ...path.flatMap((id) => ["blocks", id]));
 
 export const asTemplate = (v: unknown) => (v ?? { sections: {}, order: [] }) as TemplateDoc;

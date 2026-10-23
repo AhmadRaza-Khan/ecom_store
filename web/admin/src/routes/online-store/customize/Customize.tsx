@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "@tanstack/react-router";
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, pointerWithin, useDndMonitor, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
@@ -18,7 +18,7 @@ import { MenuButton } from "../../../components/FilterPill";
 import type { Key } from "../../../locales/en";
 import { editorApi, type EditorState, type Op, type Schema, type SectionData, type SettingsData } from "./api";
 import {
-  allowedIn, applyOps, asTemplate, capOn, blockAt, blockFromPreset, blocksPtr, domSectionId, findBlockPath, newId, ptr, sectionFromPreset, templateSuffix,
+  allowedIn, applyOps, asTemplate, capOn, blockAt, blockFromPreset, blocksPtr, domSectionId, findBlockPath, newId, orderOf, ptr, sectionFromPreset, templateSuffix,
   templateType, themeValues, type Docs, type Place,
 } from "./model";
 import { SettingField, type FieldCtx } from "./inputs";
@@ -264,7 +264,7 @@ export function CustomizePage() {
     const base = blocksPtr(key, path);
     const ops: Op[] = [{ op: "set", file, path: `${base}/blocks/${id.replace(/~/g, "~0").replace(/\//g, "~1")}`, value: data }];
     ops.push({ op: "add", file, path: `${base}/block_order/-`, value: id });
-    if (!parent?.block_order) ops.unshift({ op: "set", file, path: `${base}/block_order`, value: Object.keys(parent?.blocks ?? {}) });
+    if (!parent?.block_order) ops.unshift({ op: "set", file, path: `${base}/block_order`, value: orderOf(parent ?? {}) });
     change(ops, sectionHint(file, key));
     select({ file, key, blocks: [...path, id] });
   };
@@ -295,8 +295,14 @@ export function CustomizePage() {
       { op: "add", file, path: `${base}/block_order/${i >= 0 ? i + 1 : "-"}`, value: nid }], sectionHint(file, key));
   };
   const moveBlock = (file: string, key: string, parentPath: string[], from: number, to: number) => {
+    if (from < 0 || to < 0 || from === to) return;
     const base = blocksPtr(key, parentPath);
-    change([{ op: "move", file, from: `${base}/block_order/${from}`, path: `${base}/block_order/${to}` }], sectionHint(file, key));
+    const parent = blockContainer(file, key, parentPath);
+    const ops: Op[] = [];
+    // No block_order yet: write down the order shown first, then move in it.
+    if (!parent?.block_order) ops.push({ op: "set", file, path: `${base}/block_order`, value: orderOf(parent ?? {}) });
+    ops.push({ op: "move", file, from: `${base}/block_order/${from}`, path: `${base}/block_order/${to}` });
+    change(ops, sectionHint(file, key));
   };
 
   const setSetting = (target: NonNullable<Sel>, id: string, v: unknown) => {
@@ -711,6 +717,18 @@ type ContainerProps = {
   duplicateBlock: (file: string, key: string, path: string[]) => void; moveBlock: (file: string, key: string, parent: string[], from: number, to: number) => void;
 };
 
+// The row under the pointer is the drop target. Otherwise (between rows, or
+// moving with the keyboard) the dragged item's own row decides, not its
+// centre: an expanded section is tall, its centre far below its title.
+const underPointer: CollisionDetection = (args) => {
+  if (args.pointerCoordinates) {
+    const hits = pointerWithin(args);
+    if (hits.length) return hits;
+  }
+  const r = args.collisionRect, h = Math.min(r.height, 32);
+  return closestCenter({ ...args, collisionRect: { ...r, height: h, bottom: r.top + h } });
+};
+
 function useDnd() {
   return useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 }
@@ -727,7 +745,7 @@ function Container(p: ContainerProps) {
   return (
     <section aria-label={p.title}>
       <h3 className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-subtle">{p.title}</h3>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={underPointer} onDragEnd={onDragEnd}>
         <SortableContext items={doc.order} strategy={verticalListSortingStrategy}>
           <ul>{doc.order.filter((k) => doc.sections[k]).map((k) => <SectionRow key={k} {...p} k={k} data={doc.sections[k]} />)}</ul>
         </SortableContext>
@@ -740,15 +758,26 @@ function Container(p: ContainerProps) {
   );
 }
 
-function Row({ id, selected, depth, label, disabled, expandable, expanded, onToggleExpand, onSelect, onHover, actions, sortable }: {
-  id: string; selected: boolean; depth: number; label: string; disabled?: boolean; expandable?: boolean; expanded?: boolean;
-  onToggleExpand?: () => void; onSelect: () => void; onHover: () => void; actions: React.ReactNode; sortable: boolean;
+// useSortableItem makes a whole list item (a row and the blocks under it)
+// the thing that moves, so an expanded section drags with its blocks.
+function useSortableItem(id: string) {
+  const s = useSortable({ id });
+  return {
+    ref: s.setNodeRef,
+    style: { transform: CSS.Translate.toString(s.transform), transition: s.transition },
+    className: s.isDragging ? "relative z-10 rounded-md bg-white shadow-pop" : undefined,
+    handle: { ...s.attributes, ...s.listeners },
+  };
+}
+
+function Row({ selected, depth, label, disabled, expandable, expanded, onToggleExpand, onSelect, onHover, actions, handle }: {
+  selected: boolean; depth: number; label: string; disabled?: boolean; expandable?: boolean; expanded?: boolean;
+  onToggleExpand?: () => void; onSelect: () => void; onHover: () => void; actions: React.ReactNode; handle?: React.HTMLAttributes<HTMLButtonElement>;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id, disabled: !sortable });
   const { t } = useI18n();
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, paddingInlineStart: 4 + depth * 14 }}
-      className={cx("group flex h-8 items-center gap-1 rounded-md pe-1 text-[13px]", selected ? "bg-brand-tint text-brand" : "hover:bg-subtle", isDragging && "relative z-10 bg-white shadow-pop", disabled && "opacity-50")}
+    <div style={{ paddingInlineStart: 4 + depth * 14 }}
+      className={cx("group flex h-8 items-center gap-1 rounded-md pe-1 text-[13px]", selected ? "bg-brand-tint text-brand" : "hover:bg-subtle", disabled && "opacity-50")}
       onMouseEnter={onHover}>
       {expandable ? (
         <button type="button" onClick={onToggleExpand} aria-label={expanded ? t("ve.collapse") : t("ve.expand")} className="rounded p-0.5 text-ink-subtle hover:text-ink">
@@ -757,8 +786,8 @@ function Row({ id, selected, depth, label, disabled, expandable, expanded, onTog
       ) : <span className="w-4.5" />}
       <button type="button" onClick={onSelect} className="min-w-0 flex-1 truncate text-start" title={label}>{label}</button>
       <span className="flex items-center opacity-0 focus-within:opacity-100 group-hover:opacity-100">{actions}</span>
-      {sortable && (
-        <button type="button" {...attributes} {...listeners} aria-label={t("ve.drag", { name: label })} className="cursor-grab rounded p-0.5 text-ink-subtle hover:text-ink active:cursor-grabbing">
+      {handle && (
+        <button type="button" {...handle} aria-label={t("ve.drag", { name: label })} className="cursor-grab touch-none rounded p-0.5 text-ink-subtle hover:text-ink active:cursor-grabbing">
           <GripVertical className="size-3.5" />
         </button>
       )}
@@ -792,13 +821,21 @@ function SectionRow(p: ContainerProps & { k: string; data: SectionData }) {
   const isSel = p.sel?.file === p.file && p.sel.key === p.k;
   useEffect(() => { if (isSel) setOpen(true); }, [isSel]);
   const canBlocks = (schema?.blocks?.length ?? 0) > 0;
+  const item = useSortableItem(p.k);
+  // A section's blocks fold away while it's dragged (as in Shopify), so every
+  // row is one line high and lands where it's dropped; they reopen after.
+  const [dragging, setDragging] = useState(false);
+  useDndMonitor({
+    onDragStart: (e) => { if (e.active.id === p.k) setDragging(true); },
+    onDragEnd: () => setDragging(false), onDragCancel: () => setDragging(false),
+  });
   return (
-    <li>
-      <Row id={p.k} depth={0} sortable selected={isSel && !p.sel?.blocks.length} label={offLabel(p.s, schema?.capability, schema?.name ?? p.data.type, t("ve.feature_off"))} disabled={p.data.disabled || !capOn(p.s, schema?.capability)}
+    <li ref={item.ref} style={item.style} className={item.className}>
+      <Row depth={0} handle={item.handle} selected={isSel && !p.sel?.blocks.length} label={offLabel(p.s, schema?.capability, schema?.name ?? p.data.type, t("ve.feature_off"))} disabled={p.data.disabled || !capOn(p.s, schema?.capability)}
         expandable={canBlocks || Object.keys(p.data.blocks ?? {}).length > 0} expanded={open} onToggleExpand={() => setOpen(!open)}
         onSelect={() => p.select({ file: p.file, key: p.k, blocks: [] })} onHover={() => p.onHover(p.file, p.k)}
         actions={<RowActions disabled={p.data.disabled} onToggle={() => p.toggleSection(p.file, p.k)} onDuplicate={() => p.duplicateSection(p.file, p.k)} onRemove={() => void p.removeSection(p.file, p.k)} />} />
-      {open && <BlockList {...p} sectionKey={p.k} path={[]} parent={p.data} parentSchema={schema} depth={1} />}
+      {open && !dragging && <BlockList {...p} sectionKey={p.k} path={[]} parent={p.data} parentSchema={schema} depth={1} />}
     </li>
   );
 }
@@ -806,7 +843,7 @@ function SectionRow(p: ContainerProps & { k: string; data: SectionData }) {
 function BlockList(p: ContainerProps & { sectionKey: string; path: string[]; parent: { blocks?: Record<string, import("./api").BlockData>; block_order?: string[] }; parentSchema?: Schema; depth: number }) {
   const { t } = useI18n();
   const sensors = useDnd();
-  const order = (p.parent.block_order ?? Object.keys(p.parent.blocks ?? {})).filter((id) => p.parent.blocks?.[id] && !p.parent.blocks[id].static);
+  const order = orderOf(p.parent).filter((id) => p.parent.blocks?.[id] && !p.parent.blocks[id].static);
   const [adding, setAdding] = useState(false);
   const existing = order.map((id) => p.parent.blocks![id].type);
   const options = blockOptions(p.s, p.parentSchema, existing);
@@ -815,12 +852,12 @@ function BlockList(p: ContainerProps & { sectionKey: string; path: string[]; par
   const full = !!p.parentSchema?.max_blocks && count >= p.parentSchema.max_blocks;
   const onDragEnd = (e: DragEndEvent) => {
     if (!e.over || e.active.id === e.over.id) return;
-    const full = p.parent.block_order ?? Object.keys(p.parent.blocks ?? {});
+    const full = orderOf(p.parent);
     p.moveBlock(p.file, p.sectionKey, p.path, full.indexOf(String(e.active.id)), full.indexOf(String(e.over.id)));
   };
   return (
     <div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={underPointer} onDragEnd={onDragEnd}>
         <SortableContext items={order} strategy={verticalListSortingStrategy}>
           <ul>{order.map((id) => <BlockRow key={id} {...p} id={id} />)}</ul>
         </SortableContext>
@@ -859,9 +896,10 @@ function BlockRow(p: ContainerProps & { sectionKey: string; path: string[]; pare
   const [open, setOpen] = useState(false);
   const isSel = p.sel?.file === p.file && p.sel.key === p.sectionKey && p.sel.blocks.join("/") === path.join("/");
   const nested = !local?.settings?.length && (themeSchema?.blocks?.length ?? 0) > 0;
+  const item = useSortableItem(p.id);
   return (
-    <li>
-      <Row id={p.id} depth={p.depth} sortable selected={isSel} label={offLabel(p.s, local?.capability ?? themeSchema?.capability, stripTags(name), t("ve.feature_off"))} disabled={b.disabled || !capOn(p.s, local?.capability ?? themeSchema?.capability)} expandable={nested} expanded={open} onToggleExpand={() => setOpen(!open)}
+    <li ref={item.ref} style={item.style} className={item.className}>
+      <Row depth={p.depth} handle={item.handle} selected={isSel} label={offLabel(p.s, local?.capability ?? themeSchema?.capability, stripTags(name), t("ve.feature_off"))} disabled={b.disabled || !capOn(p.s, local?.capability ?? themeSchema?.capability)} expandable={nested} expanded={open} onToggleExpand={() => setOpen(!open)}
         onSelect={() => p.select({ file: p.file, key: p.sectionKey, blocks: path })} onHover={() => p.onHover(p.file, p.sectionKey, path)}
         actions={<RowActions disabled={b.disabled} onToggle={() => p.toggleBlock(p.file, p.sectionKey, path)} onDuplicate={() => p.duplicateBlock(p.file, p.sectionKey, path)} onRemove={() => p.removeBlock(p.file, p.sectionKey, path)} />} />
       {open && nested && <BlockList {...p} path={path} parent={b} parentSchema={themeSchema} depth={p.depth + 1} />}

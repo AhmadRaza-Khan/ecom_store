@@ -34,7 +34,7 @@ var label = mk("background:#8A1538;color:#fff;font:600 11px/1 system-ui,sans-ser
 var line = mk("height:3px;background:#8A1538;border-radius:2px;display:none");
 var bar = mk("display:none;gap:2px;pointer-events:auto;background:#fff;border:1px solid #D4D4D8;border-radius:8px;padding:2px;box-shadow:0 4px 16px rgba(0,0,0,.12)");
 function btn(txt, title) { var b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.title = title; b.setAttribute("aria-label", title); b.style.cssText = "all:unset;cursor:pointer;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;font:14px/1 system-ui;color:#111"; b.onmouseenter = function () { b.style.background = "#F8EEF1"; }; b.onmouseleave = function () { b.style.background = ""; }; bar.appendChild(b); return b; }
-var handle = btn("⠿", "Drag to move"); handle.draggable = true; handle.style.cursor = "grab";
+var handle = btn("⠿", "Drag to move"); handle.style.cursor = "grab"; handle.style.touchAction = "none";
 var up = btn("↑", "Move up"), down = btn("↓", "Move down");
 var barFor = null;
 
@@ -87,7 +87,9 @@ function sel(sectionId, blockId) {
   return s;
 }
 
-document.addEventListener("mousemove", function (e) { if (!inspect || dragId) return; var t = target(e.target); if (t !== hovered) { hovered = t; layout(); } }, true);
+// Over the editor's own toolbar the hovered section stays: moving onto its
+// drag handle or arrows must not hide them.
+document.addEventListener("mousemove", function (e) { if (!inspect || dragId) return; if (e.target.closest && e.target.closest("[data-sooquna-ui]")) return; var t = target(e.target); if (t !== hovered) { hovered = t; layout(); } }, true);
 document.addEventListener("mouseleave", function () { hovered = null; layout(); });
 addEventListener("scroll", layout, true); addEventListener("resize", layout);
 
@@ -118,22 +120,61 @@ document.addEventListener("submit", function (e) {
 up.onclick = function () { if (barFor) post({ type: "move", sectionId: barFor.dataset.sectionId, delta: -1 }); };
 down.onclick = function () { if (barFor) post({ type: "move", sectionId: barFor.dataset.sectionId, delta: 1 }); };
 var group = function (id) { return id.indexOf("template--") === 0 ? "template" : id.split("__")[0]; };
-handle.addEventListener("dragstart", function (e) { if (!barFor) return; dragId = barFor.dataset.sectionId; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId); });
-document.addEventListener("dragover", function (e) {
-  if (!dragId) return;
-  var s = sectionOf(e.target);
-  if (!s || group(s.dataset.sectionId) !== group(dragId)) { line.style.display = "none"; return; }
-  e.preventDefault();
-  var r = s.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+// Dragging a section by its handle: pointer events with capture (mouse,
+// touch and pen alike; native drag and drop doesn't start from a button in
+// every browser). A line shows where it lands; near the top or bottom edge
+// the page scrolls; Escape cancels.
+var lastY = 0, lastX = 0, scroller = 0;
+// Off its own group (over the header, the footer, a gap), the nearest
+// section of the group takes the drop: past the last one means "at the end".
+function overAt(x, y) {
+  var s = sectionOf(document.elementFromPoint(x, y));
+  if (!s || group(s.dataset.sectionId) !== group(dragId)) {
+    s = null;
+    var best = Infinity;
+    document.querySelectorAll("[data-section-id]").forEach(function (c) {
+      if (group(c.dataset.sectionId) !== group(dragId)) return;
+      var b = c.getBoundingClientRect(), d = y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0;
+      if (b.height > 0 && d < best) { best = d; s = c; }
+    });
+  }
+  if (!s || s === dragged) { line.style.display = "none"; line.dataset.target = ""; return; }
+  var r = s.getBoundingClientRect(), after = y > r.top + r.height / 2;
   line.style.display = "block"; line.style.left = r.left + "px"; line.style.width = r.width + "px"; line.style.top = (after ? r.bottom : r.top) - 1 + "px";
   line.dataset.target = s.dataset.sectionId; line.dataset.place = after ? "after" : "before";
-}, true);
-document.addEventListener("drop", function (e) {
-  if (!dragId) return; e.preventDefault();
-  if (line.style.display !== "none" && line.dataset.target && line.dataset.target !== dragId) post({ type: "move", sectionId: dragId, targetId: line.dataset.target, place: line.dataset.place });
-  dragId = null; line.style.display = "none";
-}, true);
-document.addEventListener("dragend", function () { dragId = null; line.style.display = "none"; }, true);
+}
+function autoscroll() {
+  if (!dragId) { scroller = 0; return; }
+  var edge = 64, v = lastY < edge ? -(edge - lastY) / 3 : lastY > innerHeight - edge ? (lastY - innerHeight + edge) / 3 : 0;
+  if (v) { scrollBy(0, v); overAt(lastX, lastY); }
+  scroller = requestAnimationFrame(autoscroll);
+}
+function endDrag(drop) {
+  if (!dragId) return;
+  var id = dragId, tgt = line.dataset.target, place = line.dataset.place;
+  if (dragged) dragged.style.opacity = "";
+  dragId = null; dragged = null; line.style.display = "none"; line.dataset.target = "";
+  bar.style.pointerEvents = "auto"; handle.style.cursor = "grab"; document.documentElement.style.cursor = "";
+  cancelAnimationFrame(scroller); scroller = 0;
+  if (drop && tgt && tgt !== id) post({ type: "move", sectionId: id, targetId: tgt, place: place });
+  layout();
+}
+var dragged = null;
+handle.addEventListener("pointerdown", function (e) {
+  if (!barFor || e.button !== 0) return;
+  e.preventDefault(); e.stopPropagation();
+  dragId = barFor.dataset.sectionId; dragged = barFor; dragged.style.opacity = "0.5";
+  lastX = e.clientX; lastY = e.clientY;
+  try { handle.setPointerCapture(e.pointerId); } catch (x) {}
+  bar.style.pointerEvents = "none"; handle.style.cursor = "grabbing"; document.documentElement.style.cursor = "grabbing";
+  hoverBox.style.display = label.style.display = "none";
+  scroller = requestAnimationFrame(autoscroll);
+});
+handle.addEventListener("pointermove", function (e) { if (!dragId) return; lastX = e.clientX; lastY = e.clientY; overAt(lastX, lastY); });
+handle.addEventListener("pointerup", function () { endDrag(true); });
+handle.addEventListener("pointercancel", function () { endDrag(false); });
+handle.addEventListener("lostpointercapture", function () { endDrag(false); });
+document.addEventListener("keydown", function (e) { if (e.key === "Escape" && dragId) { e.preventDefault(); endDrag(false); } }, true);
 
 function rerender(id) {
   var u = withToken(location.href); u.searchParams.set("section_id", id); u.hash = "";
