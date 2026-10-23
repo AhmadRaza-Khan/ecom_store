@@ -7,7 +7,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml"; // the ES build has named exports only
 
 const BASE = "https://api.sooquna.com/admin/api";
 

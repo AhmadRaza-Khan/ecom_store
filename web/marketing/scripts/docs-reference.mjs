@@ -14,7 +14,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import * as yaml from "js-yaml"; // the ES build has named exports only
 import { apiReference } from "./docs-api.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
