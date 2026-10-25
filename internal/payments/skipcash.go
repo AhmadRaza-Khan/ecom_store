@@ -142,6 +142,17 @@ func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPay
 		p.PostalCode = "00000" // Qatar has no postal codes; SkipCash requires the field
 	}
 	p.State = stateCode(p.State, p.City, p.Country)
+	// SkipCash rejects any field over its limit (manual 2.1): long names
+	// and two-line addresses are cut rather than failing the payment.
+	p.FirstName, p.LastName, p.Email = clip(p.FirstName, 60), clip(p.LastName, 60), clip(p.Email, 255)
+	p.Phone = clip(strings.Map(func(r rune) rune {
+		if strings.ContainsRune(" -().", r) {
+			return -1
+		}
+		return r
+	}, p.Phone), 15)
+	p.Street, p.City, p.Country = clip(p.Street, 60), clip(p.City, 50), clip(strings.ToUpper(p.Country), 2)
+	p.PostalCode, p.TransactionID = clip(p.PostalCode, 10), clip(p.TransactionID, 40)
 	auth := signature(c["key_secret"], [][2]string{
 		{"Uid", uid}, {"KeyId", c["key_id"]}, {"Amount", p.Amount}, {"FirstName", p.FirstName}, {"LastName", p.LastName},
 		{"Phone", p.Phone}, {"Email", p.Email}, {"Street", p.Street}, {"City", p.City}, {"State", p.State},
@@ -169,6 +180,16 @@ func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPay
 		return "", "", &GatewayError{Provider: ProviderSkipCash, Code: "no_pay_url", Message: "SkipCash didn't return a payment page."}
 	}
 	return res.ID, res.PayURL, nil
+}
+
+// clip shortens s to n characters (not bytes: Arabic names stay whole
+// letters), without trailing spaces.
+func clip(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if r := []rune(s); len(r) > n {
+		s = strings.TrimSpace(string(r[:n]))
+	}
+	return s
 }
 
 // qatarMunicipalities maps Qatari city names to their
