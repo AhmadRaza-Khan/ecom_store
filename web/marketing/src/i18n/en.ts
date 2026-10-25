@@ -74,6 +74,8 @@ const en = {
     partners: "Partner program",
     status: "Status",
     rights: "© {year} Sooquna",
+    operatedBy: "Operated by",
+    registrationNo: "Registration no.",
     language: "Language",
   },
   cta: {
@@ -653,7 +655,8 @@ const en = {
     companyTitle: "Company details",
     legalName: "Legal name",
     address: "Registered address",
-    registration: "Commercial registration",
+    registration: "Registration number",
+    website: "Website",
   },
   legal: {
     eyebrow: "Legal",

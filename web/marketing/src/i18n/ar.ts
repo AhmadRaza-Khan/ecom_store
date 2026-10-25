@@ -75,6 +75,8 @@ const ar: Dict = {
     partners: "برنامج الشركاء",
     status: "حالة الخدمة",
     rights: "© {year} سوقنا",
+    operatedBy: "تديرها",
+    registrationNo: "رقم التسجيل",
     language: "اللغة",
   },
   cta: {
@@ -653,7 +655,8 @@ const ar: Dict = {
     companyTitle: "بيانات الشركة",
     legalName: "الاسم القانوني",
     address: "العنوان المسجّل",
-    registration: "السجل التجاري",
+    registration: "رقم التسجيل",
+    website: "الموقع الإلكتروني",
   },
   legal: {
     eyebrow: "قانوني",
