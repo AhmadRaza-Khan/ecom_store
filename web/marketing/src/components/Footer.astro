@@ -55,10 +55,9 @@ const cols = [
       ))}
     </div>
     <div class="footer-bottom">
-      <span>{fill(d.footer.rights, { year: new Date().getFullYear() })}</span>
       <span class="footer-company">
-        {d.footer.operatedBy} <a href={site.company.url} rel="noopener">{site.company.legalName}</a>
-        <span aria-hidden="true"> · </span>{d.footer.registrationNo} <span dir="ltr">{site.company.registration}</span>
+        {fill(d.footer.rights, { year: new Date().getFullYear() })} {d.footer.developedBy} <a href={site.company.url} rel="noopener">{site.company.legalName}</a>
+        <span aria-hidden="true"> · </span>{d.footer.licence} <span dir="ltr">{site.company.licence}</span>
       </span>
       {QA_SITE_URL && (
         // The other region's site. ?region=intl tells sooquna.com not to send a

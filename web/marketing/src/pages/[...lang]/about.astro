@@ -44,7 +44,7 @@ const a = d.about;
       <dl class="company-details">
         <div><dt>{a.legalName}</dt><dd>{site.company.legalName}</dd></div>
         {site.company.address && <div><dt>{a.address}</dt><dd>{site.company.address}</dd></div>}
-        {site.company.registration && <div><dt>{a.registration}</dt><dd dir="ltr">{site.company.registration}</dd></div>}
+        {site.company.licence && <div><dt>{a.licence}</dt><dd dir="ltr">{site.company.licence}</dd></div>}
         {site.company.url && <div><dt>{a.website}</dt><dd dir="ltr"><a class="text-link" href={site.company.url} rel="noopener">{site.company.url.replace("https://", "")}</a></dd></div>}
       </dl>
     </div>

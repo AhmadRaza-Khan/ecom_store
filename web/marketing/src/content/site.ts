@@ -20,8 +20,8 @@ export const site = {
     legalName: "Cyberboost LLC",
     /** Registered address; "" hides the line. */
     address: "" as string,
-    /** Registration number (Qatar Financial Centre). */
-    registration: "QFC03085",
+    /** Qatar Financial Centre licence number. */
+    licence: "03085",
     url: "https://cyberboost.ai",
   },
   /** Social profiles, e.g. { instagram: "https://instagram.com/sooquna" }. Empty: none shown. */
