@@ -542,9 +542,9 @@ const en = {
   },
   themes: {
     eyebrow: "Themes",
-    title: "Sahil, an Arabic-first",
-    titleEm: "storefront theme.",
-    text: "Image-led, fast and built right-to-left from the start, with a cart drawer, quick view and cash on delivery badges. Every store gets it for free.",
+    title: "Arabic-first themes,",
+    titleEm: "free on every store.",
+    text: "Two first-party themes, fast and built right-to-left from the start. Sahil is image-led, for fashion, fragrance and beauty. Sufra works like a menu you order from, for food.",
     stylesTitle: "Three styles to start from",
     styles: {
       sand: { name: "Sand", text: "Warm off-white with a serif display face. For fashion, abayas and lifestyle brands." },
@@ -555,6 +555,13 @@ const en = {
     features: ["Right-to-left layouts for Arabic", "Arabic and English on the same page", "Cart drawer and quick view", "Cash on delivery badges", "Sections you rearrange in the visual editor", "Product filters and search", "Fast pages, optimised images", "Liquid code you can edit"],
     editorTitle: "Make it yours",
     editorText: "Every section can be moved, hidden or changed in the visual editor. Developers can open the code editor and change any template.",
+    sufra: {
+      title: "Sufra, a menu customers order from",
+      text: "For home kitchens, sweets and bakeries, cafés and grocers. Customers browse by category and add dishes without leaving the page, and your delivery details stay in view.",
+      features: ["A menu with category chips that follow the scroll", "Add from the menu, then change the amount with − and +", "Cart bar with the total on phones", "Dietary labels from product tags", "Special requests on each item", "Search always in the header", "Saffron, Pistachio and Date presets", "Arabic fonts of its own"],
+      docs: "Read the Sufra docs",
+      shot: "Sufra's home page on a computer and a phone",
+    },
   },
   help: {
     eyebrow: "Help",
