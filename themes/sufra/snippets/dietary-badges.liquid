@@ -1,0 +1,39 @@
+{%- comment -%}
+  Dietary labels from product tags (diet:vegetarian, diet:vegan, diet:gluten-free,
+  diet:dairy-free, diet:contains-nuts, diet:spicy). Nothing renders without them.
+  {% render 'dietary-badges', product: product, compact: true %}
+{%- endcomment -%}
+{%- liquid
+  assign keys = 'vegan,vegetarian,gluten-free,dairy-free,contains-nuts,spicy' | split: ','
+  assign tags = product.tags | join: '|' | downcase | split: '|'
+  assign found = ''
+  for key in keys
+    assign tag = 'diet:' | append: key
+    if tags contains tag
+      assign found = found | append: key | append: ','
+    endif
+  endfor
+  assign found = found | split: ','
+-%}
+{%- if found.size > 0 -%}
+<ul class="diet{% if compact %} diet--compact{% endif %}" role="list" aria-label="{{ 'sufra.diet.label' | t }}">
+  {%- for key in found -%}
+    {%- liquid
+      case key
+        when 'vegan', 'vegetarian'
+          assign icon = 'leaf'
+        when 'gluten-free'
+          assign icon = 'wheat'
+        when 'dairy-free'
+          assign icon = 'milk'
+        when 'contains-nuts'
+          assign icon = 'nut'
+        when 'spicy'
+          assign icon = 'chili'
+      endcase
+      assign label_key = 'sufra.diet.' | append: key | replace: '-', '_'
+    -%}
+    <li class="diet__item diet__item--{{ key }}" {% if compact %}title="{{ label_key | t }}"{% endif %}>{% render 'icon', name: icon %}<span{% if compact %} class="visually-hidden"{% endif %}>{{ label_key | t }}</span></li>
+  {%- endfor -%}
+</ul>
+{%- endif -%}

@@ -1,0 +1,40 @@
+{%- comment -%} Product badges (store feature "product_badges"): sale, new, bestseller, low stock, cash on delivery, sold out. {%- endcomment -%}
+{%- if features.product_badges -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign sale = false
+  if v.compare_at_price > v.price
+    assign sale = true
+  endif
+  assign is_new = false
+  if settings.show_new_badge and product.published_at
+    assign limit = settings.new_badge_days | times: 86400
+    assign since = product.published_at | date: '%s'
+    assign now = 'now' | date: '%s'
+    assign elapsed = now | minus: since
+    if elapsed < limit
+      assign is_new = true
+    endif
+  endif
+  assign low = false
+  if settings.show_low_stock_badge and v.inventory_management and v.inventory_policy != 'continue' and v.inventory_quantity > 0 and v.inventory_quantity <= settings.low_stock_threshold
+    assign low = true
+  endif
+-%}
+<div class="badges">
+  {%- unless product.available -%}
+    {%- if settings.show_sold_out_badge -%}<span class="badge badge--muted">{{ 'products.product.sold_out' | t }}</span>{%- endif -%}
+  {%- else -%}
+    {%- if sale and settings.show_sale_badge -%}
+      {%- assign off = v.compare_at_price | minus: v.price | times: 100 | divided_by: v.compare_at_price -%}
+      <span class="badge badge--sale">{{ 'products.product.badge_off' | t: percent: off }}</span>
+    {%- endif -%}
+    {%- if is_new -%}<span class="badge badge--new">{{ 'products.product.badge_new' | t }}</span>{%- endif -%}
+    {%- if product.bestseller and settings.show_bestseller_badge -%}<span class="badge badge--accent">{{ 'products.product.badge_bestseller' | t }}</span>{%- endif -%}
+    {%- if low -%}<span class="badge badge--outline">{{ 'products.product.badge_low_stock' | t: count: v.inventory_quantity }}</span>{%- endif -%}
+    {%- if show_cod and settings.show_cod_badge and shop.enabled_payment_types contains 'cod' -%}
+      <span class="badge badge--outline">{% render 'icon', name: 'cash' %}{{ 'products.product.cod_available' | t }}</span>
+    {%- endif -%}
+  {%- endunless -%}
+</div>
+{%- endif -%}

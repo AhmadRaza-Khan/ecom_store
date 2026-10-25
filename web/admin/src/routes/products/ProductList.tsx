@@ -5,6 +5,9 @@ import { api, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Collection, Page as PageT, ProductSummary } from "../../lib/catalog";
+import { Sparkles } from "lucide-react";
+import { AIDrawer } from "../../components/AIPanel";
+import { useAIEnabled } from "../../lib/ai";
 import { Badge, BulkBar, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Modal, Page, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
@@ -49,6 +52,8 @@ export function ProductList() {
   useEffect(() => setF((x) => ({ ...x, q })), [q]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [allMatching, setAllMatching] = useState(false);
+  const [aiFor, setAiFor] = useState<string[] | null>(null); // the AI panel, with the picked products
+  const aiEnabled = useAIEnabled(id);
   const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags" | "add_to_collections" | "remove_from_collections">("");
   useEffect(() => { setSelected(new Set()); setAllMatching(false); }, [f]);
 
@@ -99,6 +104,7 @@ export function ProductList() {
 
   const actions = (
     <>
+      {can("products.edit") && aiEnabled && <Button onClick={() => setAiFor([])}><Sparkles className="size-4" />{t("ai.open")}</Button>}
       {can("products.edit") && <Button onClick={() => setDialog("import")}>{t("products.import")}</Button>}
       <Button onClick={() => setDialog("export")}>{t("products.export")}</Button>
       {can("products.edit") && <Link to="/store/$handle/products/new" params={{ handle }}><Button variant="primary">{t("products.add")}</Button></Link>}
@@ -154,6 +160,7 @@ export function ProductList() {
               )}
               {can("products.edit") && (
                 <>
+                  {!allMatching && aiEnabled && <Button onClick={() => setAiFor([...selected])}><Sparkles className="size-4" />{t("ai.write_with_ai")}</Button>}
                   <Button disabled={bulk.isPending} onClick={() => bulk.mutate({ action: "set_status", status: "active" })}>{t("products.bulk.active")}</Button>
                   <Button disabled={bulk.isPending} onClick={() => bulk.mutate({ action: "set_status", status: "draft" })}>{t("products.bulk.draft")}</Button>
                   <MenuButton placement="top" label={t("products.bulk.more")}>
@@ -244,6 +251,7 @@ export function ProductList() {
         <BulkCollectionsModal remove={dialog === "remove_from_collections"} count={count} collections={manualCollections} saving={bulk.isPending}
           onClose={() => setDialog("")} onSave={(ids) => bulk.mutate({ action: dialog, collection_ids: ids })} />
       )}
+      {aiFor && id && <AIDrawer storeId={id} productIds={aiFor} onClose={() => setAiFor(null)} />}
     </Page>
   );
 }

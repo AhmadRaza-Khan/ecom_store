@@ -125,6 +125,12 @@ var Before = map[string]Prereq{
 	"theme_file_versions": themePrereq,
 	"theme_snapshots":     themePrereq,
 	"theme_editor_drafts": themePrereq,
+	"ai_messages":         aiSessionPrereq,
+	"ai_jobs":             aiSessionPrereq,
+	"ai_calls":            aiJobPrereq,
+	"ai_tool_calls":       aiJobPrereq,
+	"ai_changesets":       aiJobPrereq,
+	"ai_changeset_items":  aiChangesetPrereq,
 	"order_lines":         orderPrereq,
 	"order_tags":          orderPrereq,
 	"order_events":        orderPrereq,
@@ -385,6 +391,28 @@ var Rows = map[string]RowFunc{
 	},
 	"theme_editor_drafts": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "theme_id": fixedID(s, n, "theme"), "base_version": 1}
+	},
+	"ai_sessions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "user_id": "u", "title": "T"}
+	},
+	"ai_messages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "session_id": fixedID(s, n, "ai_session"), "seq": 1, "role": "user", "content": `{"role":"user","content":[]}`}
+	},
+	"ai_jobs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "session_id": fixedID(s, n, "ai_session"), "task_type": "meta", "status": "finished"}
+	},
+	"ai_calls": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "job_id": fixedID(s, n, "ai_job"), "tier": "fast", "model": "m"}
+	},
+	"ai_tool_calls": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "job_id": fixedID(s, n, "ai_job"), "name": "finish"}
+	},
+	"ai_changesets": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "job_id": fixedID(s, n, "ai_job"), "session_id": fixedID(s, n, "ai_session")}
+	},
+	"ai_changeset_items": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "changeset_id": fixedID(s, n, "ai_changeset"), "position": 1, "kind": "content",
+			"resource_type": "product", "resource_id": fmt.Sprint(n), "field": "title"}
 	},
 	"theme_snapshots": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "name": "R", "theme_version": 1, "files": "[]"}
@@ -790,4 +818,23 @@ func appPrereq(s uuid.UUID, n int) []Row {
 // seedBatchRow: a finished batch (only one live batch per store is allowed).
 func seedBatchRow(s uuid.UUID, n int) map[string]any {
 	return map[string]any{"store_id": s, "id": fixedID(s, n, "seed_batch"), "kind": "merchant", "industry": "fashion", "status": "removed"}
+}
+
+func aiSessionPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"ai_sessions", map[string]any{"store_id": s, "id": fixedID(s, n, "ai_session"), "user_id": "u"}}}
+}
+
+func aiJobPrereq(s uuid.UUID, n int) []Row {
+	return append(aiSessionPrereq(s, n), Row{"ai_jobs", map[string]any{"store_id": s, "id": fixedID(s, n, "ai_job"),
+		"session_id": fixedID(s, n, "ai_session"), "task_type": "meta", "status": "finished"}})
+}
+
+// aiChangesetPrereq uses its own job: a job has one changeset, and the
+// ai_changesets fixture takes the shared one.
+func aiChangesetPrereq(s uuid.UUID, n int) []Row {
+	return append(aiSessionPrereq(s, n),
+		Row{"ai_jobs", map[string]any{"store_id": s, "id": fixedID(s, n, "ai_item_job"), "session_id": fixedID(s, n, "ai_session"),
+			"task_type": "meta", "status": "finished"}},
+		Row{"ai_changesets", map[string]any{"store_id": s, "id": fixedID(s, n, "ai_changeset"),
+			"job_id": fixedID(s, n, "ai_item_job"), "session_id": fixedID(s, n, "ai_session")}})
 }

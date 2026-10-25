@@ -150,6 +150,7 @@ func (s *Service) routes(r chi.Router) {
 	put("/support/canned/{cid}", Spec{Action: "support.canned_save", Perm: PermSupport, TargetType: "canned_response", TargetArg: "cid"}, s.httpSaveCanned)
 	del("/support/canned/{cid}", Spec{Action: "support.canned_delete", Perm: PermSupport, TargetType: "canned_response", TargetArg: "cid"}, s.httpDeleteCanned)
 	get("/metrics", Spec{Action: "metrics.view", Perm: PermMetricsView}, s.httpMetrics)
+	get("/ai/metrics", Spec{Action: "ai_metrics.view", Perm: PermMetricsView}, s.httpAIMetrics)
 	get("/privacy/requests", Spec{Action: "privacy.requests", Perm: PermPrivacy}, s.httpPrivacyRequests)
 	get("/deletions", Spec{Action: "deletions.list", Perm: PermStoresClose}, s.httpDeletions)
 	post("/deletions/{id}/cancel", Spec{Action: "deletions.cancel", Perm: PermStoresClose, Reason: true, TargetType: "store", TargetArg: "id"}, s.httpCancelDeletion)

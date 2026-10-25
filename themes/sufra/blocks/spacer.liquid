@@ -1,0 +1,4 @@
+<div class="block-spacer" style="height: {{ block.settings.height }}px" aria-hidden="true" {{ block.sooquna_attributes }}></div>
+{% schema %}
+{ "name": "Spacer", "settings": [{ "type": "range", "id": "height", "label": "Height", "min": 4, "max": 120, "step": 4, "unit": "px", "default": 24 }], "presets": [{ "name": "Spacer" }] }
+{% endschema %}

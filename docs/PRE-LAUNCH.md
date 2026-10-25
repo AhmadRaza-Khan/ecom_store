@@ -24,7 +24,22 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       interim software keys (`deploy/ops/README.md` > "Switching to security keys").
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 
+- [ ] **AI Builder: Anthropic account**: organisation, billing card, rate-limit tier, and two API keys
+      (staging, production). Put the production key in `/etc/sooquna/sooquna.env` as `ANTHROPIC_API_KEY`.
+- [ ] **AI Builder: staged rollout**: copy `internal/ai/aiconfig/ai-models.yaml` to
+      `/etc/sooquna/ai/ai-models.yaml` on the server (chmod 644), list the pilot stores under `enabled_stores`,
+      set `AI_CONFIG_FILE=/etc/sooquna/ai/ai-models.yaml`, restart api and worker. Empty the list to open it to
+      every store. Until `ANTHROPIC_API_KEY` is set, the AI Builder is off everywhere.
+- [ ] **AI Builder: credits and price**: confirm the credits per plan and the 2.0 cost multiplier in
+      `ai-models.yaml` (defaults decided in `internal/ai/AI_NOTES.md`).
+- [ ] **AI Builder: native Arabic review** of the system prompt's Arabic guidance and of eval outputs.
+- [ ] **AI Builder: lawyer's review** of the AI paragraphs added to the Terms, Privacy policy and DPA.
+
 ## Developer
+
+- [ ] **AI Builder evals**: run `AI_EVALS=1 ANTHROPIC_API_KEY=… go test ./internal/adminapi -run TestAIEvals -timeout 2h`
+      once the key exists, review `internal/ai/evals/report.json`, and save it as `baseline.json`. Re-run on every
+      prompt, tool, router or model-ID change.
 
 - [ ] First monthly restore drill after backups are on (`/opt/sooquna/restore-drill.sh`), result in the runbook.
 - [ ] SSH over a private network (Tailscale), then close port 22 to the internet.

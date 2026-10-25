@@ -1,0 +1,241 @@
+{
+  "sections": {
+    "hero": {
+      "type": "image-banner",
+      "settings": {
+        "height": "medium",
+        "position": "bottom-start",
+        "overlay": 20,
+        "boxed": true,
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "eyebrow": {
+          "type": "text",
+          "settings": {
+            "text": "<p>This week's offer</p>",
+            "style": "caption"
+          }
+        },
+        "heading": {
+          "type": "heading",
+          "settings": {
+            "heading": "Kunafa trays, fresh for your gathering",
+            "size": "h1",
+            "tag": "h1"
+          }
+        },
+        "text": {
+          "type": "text",
+          "settings": {
+            "text": "<p>Order a day ahead and we'll have it warm and ready.</p>"
+          }
+        },
+        "button": {
+          "type": "button",
+          "settings": {
+            "label": "Order now",
+            "link": "/collections/kitchen",
+            "style": "primary"
+          }
+        }
+      },
+      "block_order": [
+        "eyebrow",
+        "heading",
+        "text",
+        "button"
+      ]
+    },
+    "menu": {
+      "type": "menu",
+      "settings": {
+        "heading": "Our menu",
+        "sticky_chips": true,
+        "layout": "rows",
+        "limit": 6,
+        "columns": 4,
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "c1": {
+          "type": "category",
+          "settings": {
+            "collection": "kitchen",
+            "title": "",
+            "text": "Made to order in our kitchen."
+          }
+        },
+        "c2": {
+          "type": "category",
+          "settings": {
+            "collection": "dates-sweets",
+            "title": ""
+          }
+        },
+        "c3": {
+          "type": "category",
+          "settings": {
+            "collection": "coffee-tea",
+            "title": ""
+          }
+        },
+        "c4": {
+          "type": "category",
+          "settings": {
+            "collection": "pantry",
+            "title": ""
+          }
+        }
+      },
+      "block_order": [
+        "c1",
+        "c2",
+        "c3",
+        "c4"
+      ]
+    },
+    "specials": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Today's specials",
+        "collection": "under-50",
+        "limit": 8,
+        "columns": 4,
+        "mobile_scroll": true,
+        "show_view_all": true,
+        "color_scheme": "2"
+      }
+    },
+    "steps": {
+      "type": "order-steps",
+      "settings": {
+        "heading": "How ordering works",
+        "button_label": "Start your order",
+        "button_link": "",
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "s1": {
+          "type": "step",
+          "settings": {
+            "icon": "cart",
+            "title": "Pick your dishes",
+            "text": "<p>Add what you like straight from the menu.</p>"
+          }
+        },
+        "s2": {
+          "type": "step",
+          "settings": {
+            "icon": "clock",
+            "title": "Choose a time",
+            "text": "<p>Pick a delivery time at checkout, or order ahead.</p>"
+          }
+        },
+        "s3": {
+          "type": "step",
+          "settings": {
+            "icon": "truck",
+            "title": "We cook and deliver",
+            "text": "<p>Freshly made and brought to your door.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    "story": {
+      "type": "image-with-text",
+      "settings": {
+        "image_position": "end",
+        "ratio": "square",
+        "color_scheme": "2"
+      },
+      "blocks": {
+        "h": {
+          "type": "heading",
+          "settings": {
+            "heading": "Cooked like at home"
+          }
+        },
+        "t": {
+          "type": "text",
+          "settings": {
+            "text": "<p>Family recipes, good ingredients and small batches. Everything is made fresh in our kitchen, the way we cook for our own table.</p>"
+          }
+        },
+        "b": {
+          "type": "button",
+          "settings": {
+            "label": "Our story",
+            "link": "/pages/about",
+            "style": "secondary"
+          }
+        }
+      },
+      "block_order": [
+        "h",
+        "t",
+        "b"
+      ]
+    },
+    "faq": {
+      "type": "collapsible-content",
+      "settings": {
+        "heading": "Good to know",
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "q1": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Where do you deliver?",
+            "icon": "truck",
+            "content": "<p>Tell your customers which areas you deliver to and what it costs.</p>"
+          }
+        },
+        "q2": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "How early should I order?",
+            "icon": "clock",
+            "content": "<p>Explain your timings, e.g. trays and cakes need a day's notice.</p>"
+          }
+        },
+        "q3": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Do you list allergens?",
+            "icon": "leaf",
+            "content": "<p>Each dish shows its dietary labels. Ask us about anything else before you order.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "q1",
+        "q2",
+        "q3"
+      ]
+    },
+    "signup": {
+      "type": "newsletter",
+      "settings": {
+        "heading": "This week's specials, first",
+        "text": "<p>One short email a week with what's fresh.</p>",
+        "color_scheme": "2"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "menu",
+    "specials",
+    "steps",
+    "story",
+    "faq",
+    "signup"
+  ]
+}

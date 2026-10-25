@@ -1,0 +1,15 @@
+{
+  "sections": {
+    "header": {
+      "name": "الترويسة"
+    },
+    "footer": {
+      "name": "التذييل"
+    }
+  },
+  "settings_schema": {
+    "colors": {
+      "name": "الألوان"
+    }
+  }
+}

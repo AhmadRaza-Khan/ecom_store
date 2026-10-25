@@ -1,0 +1,12 @@
+{%- assign product = closest.product | default: product -%}
+<div class="product__quantity" {{ block.sooquna_attributes }}>
+  <label class="label" for="Quantity-{{ section.id }}">{{ 'products.product.quantity.label' | t }}</label>
+  <quantity-input class="quantity">
+    <button type="button" class="quantity__button" name="minus" aria-label="{{ 'products.product.quantity.decrease' | t }}">{% render 'icon', name: 'minus' %}</button>
+    <input class="quantity__input" type="number" id="Quantity-{{ section.id }}" name="quantity" value="1" min="1" form="product-form-{{ section.id }}">
+    <button type="button" class="quantity__button" name="plus" aria-label="{{ 'products.product.quantity.increase' | t }}">{% render 'icon', name: 'plus' %}</button>
+  </quantity-input>
+</div>
+{% schema %}
+{ "name": "Quantity", "settings": [], "presets": [{ "name": "Quantity" }] }
+{% endschema %}

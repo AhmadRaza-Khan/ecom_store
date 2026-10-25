@@ -1,0 +1,77 @@
+{%- comment -%}
+  Sufra's menu: one block per collection, a row of category chips that stays
+  on screen while scrolling and jumps to each one. Rows are compact so a
+  whole menu fits on a phone; each row adds to the cart in one tap.
+{%- endcomment -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width menu" data-menu>
+    {%- if section.settings.heading != blank or section.settings.text != blank -%}
+      <div class="section__head section__head--stack">
+        {%- if section.settings.heading != blank -%}<h2 class="h2">{{ section.settings.heading }}</h2>{%- endif -%}
+        {%- if section.settings.text != blank -%}<div class="rte subtitle">{{ section.settings.text }}</div>{%- endif -%}
+      </div>
+    {%- endif -%}
+    {%- if section.blocks.size > 1 -%}
+      <nav class="menu__chips{% if section.settings.sticky_chips %} menu__chips--sticky{% endif %}" aria-label="{{ 'sufra.menu.categories' | t }}">
+        <ul role="list" class="chips">
+          {%- for block in section.blocks -%}
+            {%- assign c = block.settings.collection -%}
+            <li><a class="chip" href="#Menu-{{ section.id }}-{{ block.id }}" data-menu-chip{% if forloop.first %} aria-current="true"{% endif %}>{%- if block.settings.title != blank -%}{{ block.settings.title }}{%- elsif c -%}{{ c.title }}{%- else -%}{{ 'sections.collection_list.collection_title' | t }}{%- endif -%}</a></li>
+          {%- endfor -%}
+        </ul>
+      </nav>
+    {%- endif -%}
+    {%- for block in section.blocks -%}
+      {%- assign c = block.settings.collection -%}
+      <section class="menu__group" id="Menu-{{ section.id }}-{{ block.id }}" aria-labelledby="MenuTitle-{{ section.id }}-{{ block.id }}" data-menu-group {{ block.sooquna_attributes }}>
+        <div class="menu__head">
+          <h3 class="h3" id="MenuTitle-{{ section.id }}-{{ block.id }}">{%- if block.settings.title != blank -%}{{ block.settings.title }}{%- elsif c -%}{{ c.title }}{%- else -%}{{ 'sections.collection_list.collection_title' | t }}{%- endif -%}</h3>
+          {%- if c and c.all_products_count > section.settings.limit -%}
+            <a class="link link--muted" href="{{ c.url }}">{{ 'sufra.menu.view_all' | t: count: c.all_products_count }} {% render 'icon', name: 'arrow', class: 'flip-rtl' %}</a>
+          {%- endif -%}
+        </div>
+        {%- if block.settings.text != blank -%}<p class="menu__note">{{ block.settings.text }}</p>{%- endif -%}
+        {%- if section.settings.layout == 'cards' -%}
+          <ul class="grid grid--{{ section.settings.columns }}" role="list">
+            {%- for product in c.products limit: section.settings.limit -%}
+              <li>{% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw' %}</li>
+            {%- else -%}
+              {%- for i in (1..4) -%}<li class="card card--placeholder">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}<p class="card__title">{{ 'sections.featured_collection.example_product' | t }}</p></li>{%- endfor -%}
+            {%- endfor -%}
+          </ul>
+        {%- else -%}
+          <ul class="menu__rows" role="list">
+            {%- for product in c.products limit: section.settings.limit -%}
+              <li>{% render 'menu-row', product: product %}</li>
+            {%- else -%}
+              {%- for i in (1..3) -%}<li class="menu-row menu-row--placeholder"><span class="menu-row__media">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}</span><span class="menu-row__title">{{ 'sections.featured_collection.example_product' | t }}</span></li>{%- endfor -%}
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </section>
+    {%- endfor -%}
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Menu",
+  "tag": "section",
+  "class": "section-menu",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Our menu" },
+    { "type": "richtext", "id": "text", "label": "Text" },
+    { "type": "checkbox", "id": "sticky_chips", "label": "Keep the category chips on screen", "default": true },
+    { "type": "select", "id": "layout", "label": "Products as", "default": "rows",
+      "options": [{ "value": "rows", "label": "Menu rows" }, { "value": "cards", "label": "Cards" }] },
+    { "type": "range", "id": "limit", "label": "Products per category", "min": 2, "max": 24, "step": 1, "default": 6 },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 4, "info": "Menu rows use two columns on wide screens." },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "category", "name": "Category", "settings": [
+    { "type": "collection", "id": "collection", "label": "Collection" },
+    { "type": "text", "id": "title", "label": "Title (optional)" },
+    { "type": "text", "id": "text", "label": "Note (optional)", "info": "E.g. \"Baked every morning; order before 11 am.\"" } ] }],
+  "max_blocks": 12,
+  "presets": [{ "name": "Menu", "blocks": [{ "type": "category" }, { "type": "category" }, { "type": "category" }] }]
+}
+{% endschema %}

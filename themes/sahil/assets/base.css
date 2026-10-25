@@ -194,7 +194,9 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--fg); outlin
 /* ---------- banners & slideshow ---------- */
 .banner { position: relative; display: grid; overflow: hidden; color: var(--fg); background: var(--bg); }
 .banner > * { grid-area: 1 / 1; }
-.banner__media { position: relative; }
+/* The picture fills the banner; the height setting sizes it (a tall or
+   portrait image, or the placeholder, never stretches the hero). */
+.banner__media { position: absolute; inset: 0; overflow: hidden; }
 .banner__media img, .banner__media .placeholder { width: 100%; height: 100%; object-fit: cover; }
 .banner__media .placeholder { color: transparent; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 40%, #d9c3a5), #8a5a3b 55%, #3b2a20); }
 .banner__media::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--overlay, .25); }
@@ -203,7 +205,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--fg); outlin
 .banner--small { min-height: 22rem; } .banner--medium { min-height: 30rem; }
 .banner--large { min-height: min(42rem, calc(100svh - var(--header-group-h, 6.5rem))); }
 .banner--full { min-height: calc(100svh - var(--header-group-h, 6.5rem)); }
-.banner__content { position: relative; z-index: 1; display: flex; padding-block: 2.5rem; }
+.banner__content { position: relative; z-index: 1; display: flex; padding-block: 2.5rem; min-height: inherit; }
 .banner--center .banner__content { align-items: center; justify-content: center; text-align: center; }
 .banner--bottom-start .banner__content { align-items: end; }
 .banner--bottom-center .banner__content { align-items: end; justify-content: center; text-align: center; }

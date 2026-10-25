@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/sooquna/sooquna/internal/ai"
 	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/authz"
@@ -94,6 +95,7 @@ type Deps struct {
 	Domains      *domains.Service
 	Search       *search.Service
 	Localize     *localize.Service
+	AI           *ai.Service // AI Builder; nil: not mounted
 	Billing      *billing.Service
 	Notify       *notify.Service
 	Store        *store.Service
@@ -126,6 +128,11 @@ func NewRouter(d Deps) chi.Router {
 		r.Group(func(r chi.Router) { // ticket-authenticated SSE stream
 			d.Shell.PublicRoutes(d.Registry.Router(r, Prefix, d.Identity, d.Log))
 		})
+		if d.AI != nil {
+			r.Group(func(r chi.Router) { // the AI job stream, also ticket-authenticated
+				d.AI.PublicRoutes(d.Registry.Router(r, Prefix, d.Identity, d.Log))
+			})
+		}
 		r.Group(func(r chi.Router) {
 			r.Use(d.Authenticate("admin"))
 			if d.Controls != nil {
@@ -212,6 +219,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Controls != nil {
 		d.Controls.StoreRoutes(store)
+	}
+	if d.AI != nil {
+		d.AI.StoreRoutes(store)
 	}
 	// Later modules mount their store routes here.
 }

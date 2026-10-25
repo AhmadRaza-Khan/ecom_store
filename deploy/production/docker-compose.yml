@@ -17,6 +17,9 @@
 x-app: &app
   restart: unless-stopped
   env_file: /etc/sooquna/sooquna.env
+  # The AI Builder's optional config (AI_CONFIG_FILE=/etc/sooquna/ai/ai-models.yaml,
+  # readable by the containers' non-root user: chmod 644).
+  volumes: ["/etc/sooquna/ai:/etc/sooquna/ai:ro"]
   logging:
     driver: json-file
     options: { max-size: "20m", max-file: "5" }

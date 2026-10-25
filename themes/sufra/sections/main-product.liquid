@@ -1,0 +1,69 @@
+{%- assign v = product.selected_or_first_available_variant -%}
+<div class="section section--tight">
+  <div class="page-width product product--{{ section.settings.media_layout }}{% if section.settings.quick_view %} product--quick{% endif %}">
+    <media-gallery class="product__media gallery" data-section="{{ section.id }}">
+      <ul class="gallery__list" role="list" data-gallery>
+        {%- for media in product.media -%}
+          <li class="gallery__item{% if media.media_type == 'external_video' %} gallery__item--video{% endif %}" data-media-id="{{ media.id }}" id="Media-{{ section.id }}-{{ media.id }}">
+            {%- if media.media_type == 'external_video' -%}
+              <lazy-video class="lazy-video ratio-square" data-src="https://www.youtube-nocookie.com/embed/{{ media.external_id | split: '=' | last | split: '/' | last }}?autoplay=1">
+                {{ 'image' | placeholder_svg_tag: 'placeholder' }}
+                <button type="button" class="lazy-video__play" aria-label="{{ 'sections.video.play' | t }}">{% render 'icon', name: 'play' %}</button>
+              </lazy-video>
+            {%- else -%}
+              {%- assign loading = 'lazy' -%}{%- if forloop.first -%}{%- assign loading = 'eager' -%}{%- endif -%}
+              {%- assign image_alt = media.alt | default: product.title -%}
+              {%- if features.image_zoom -%}
+              <a href="{{ media | image_url: width: 2400 }}" class="gallery__zoom" data-zoom aria-label="{{ 'products.product.zoom' | t }}">
+                {{ media | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 55vw, 100vw', loading: loading, preload: forloop.first, alt: image_alt }}
+              </a>
+              {%- else -%}
+                {{ media | image_url: width: 1440 | image_tag: sizes: '(min-width: 990px) 55vw, 100vw', loading: loading, preload: forloop.first, alt: image_alt }}
+              {%- endif -%}
+            {%- endif -%}
+          </li>
+        {%- else -%}
+          <li class="gallery__item">{{ 'product-1' | placeholder_svg_tag: 'placeholder' }}</li>
+        {%- endfor -%}
+      </ul>
+      {%- if product.media.size > 1 -%}
+        <ul class="gallery__thumbs" role="list">
+          {%- for media in product.media -%}
+            <li><button type="button" data-thumb="{{ media.id }}" aria-label="{{ 'products.product.media' | t: index: forloop.index }}"{% if forloop.first %} aria-current="true"{% endif %}>
+              {%- if media.media_type == 'image' -%}{{ media | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}{%- else -%}{% render 'icon', name: 'play' %}{%- endif -%}
+            </button></li>
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </media-gallery>
+
+    <product-info class="product__info" data-section="{{ section.id }}" data-url="{{ product.url }}" data-update-url="{{ section.settings.quick_view | default: false | json }}">
+      <div class="product__sticky">{% content_for 'blocks' %}</div>
+      {%- if section.settings.quick_view -%}<a href="{{ product.url }}" class="link">{{ 'products.product.view_full_details' | t }}</a>{%- endif -%}
+    </product-info>
+  </div>
+</div>
+{%- if section.settings.sticky_cart and section.settings.quick_view == false -%}
+<sticky-cart class="sticky-cart scheme-1" data-form="product-form-{{ section.id }}" hidden>
+  <div class="page-width sticky-cart__inner">
+    {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '', class: 'sticky-cart__img' }}{%- endif -%}
+    <div class="sticky-cart__info"><p class="sticky-cart__title">{{ product.title }}</p>{% render 'price', product: product, variant: v %}</div>
+    <button type="submit" form="product-form-{{ section.id }}" class="button button--primary" data-add-button {% unless v.available %}disabled{% endunless %}>{{ 'products.product.add_to_cart' | t }}</button>
+  </div>
+</sticky-cart>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Product information",
+  "tag": "section",
+  "class": "section-main-product",
+  "settings": [
+    { "type": "select", "id": "media_layout", "label": "Media layout", "default": "stacked", "options": [{ "value": "stacked", "label": "Stacked" }, { "value": "carousel", "label": "Carousel with thumbnails" }] },
+    { "type": "checkbox", "id": "sticky_cart", "label": "Sticky add to cart bar", "default": true },
+    { "type": "checkbox", "id": "quick_view", "label": "Quick view layout", "default": false }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Product information" }],
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

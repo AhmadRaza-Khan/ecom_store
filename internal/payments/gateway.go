@@ -191,8 +191,19 @@ func decimal(amount int64, currency string) string {
 }
 
 // sameAmount: the provider's decimal amount is what we asked for.
+// Providers may pad decimals (SkipCash reports "19.000" for QAR 19): zeros
+// past the currency's precision don't change the amount.
 func sameAmount(dec, currency string, want int64) bool {
-	m, err := money.Parse(strings.TrimSpace(dec), currency)
+	dec = strings.TrimSpace(dec)
+	if exp, err := money.Currency(currency).Exponent(); err == nil {
+		if i := strings.IndexByte(dec, '.'); i >= 0 {
+			for len(dec)-i-1 > exp && strings.HasSuffix(dec, "0") {
+				dec = dec[:len(dec)-1]
+			}
+			dec = strings.TrimSuffix(dec, ".")
+		}
+	}
+	m, err := money.Parse(dec, currency)
 	return err == nil && m.Amount == want
 }
 

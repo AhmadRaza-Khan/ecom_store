@@ -1,0 +1,27 @@
+<div class="section ai-offers scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}
+      <h2 class="h2">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+    <p class="ai-offers__note">{{ 'sections.ai_offers.note' | t }}</p>
+    {%- if section.settings.product != blank -%}
+      {%- assign p = all_products[section.settings.product] -%}
+      <a class="ai-offers__link" href="{{ p.url }}" aria-label="{{ 'sections.ai_offers.view' | t }}">{{ p.title }} · {{ p.price | money }}</a>
+    {%- endif -%}
+  </div>
+</div>
+{% stylesheet %}
+.ai-offers__note { margin-inline-start: 0; padding-inline-end: 1rem; text-align: start; color: var(--color-foreground); }
+.ai-offers__link { max-width: 100%; border-inline-start: 2px solid var(--color-accent); }
+{% endstylesheet %}
+{% schema %}
+{
+  "name": "Ramadan offers",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Ramadan offers" },
+    { "type": "product", "id": "product", "label": "Product" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }] }
+  ],
+  "presets": [{ "name": "Ramadan offers" }]
+}
+{% endschema %}

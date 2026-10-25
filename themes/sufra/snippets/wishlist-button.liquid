@@ -1,0 +1,10 @@
+{%- comment -%}
+  Wishlist heart (store feature "wishlist"). wishlist.js keeps its state.
+  {% render 'wishlist-button', product: product, variant: variant, class: 'card__wish' %}
+{%- endcomment -%}
+{%- if features.wishlist -%}
+<button type="button" class="wish-button{% if class %} {{ class }}{% endif %}" data-wishlist-toggle data-product-id="{{ product.id }}"{% if variant %} data-variant-id="{{ variant.id }}"{% endif %}
+  aria-pressed="false" aria-label="{{ 'wishlist.add' | t: title: product.title }}" data-label-add="{{ 'wishlist.add' | t: title: product.title }}" data-label-remove="{{ 'wishlist.remove' | t: title: product.title }}">
+  {% render 'icon', name: 'heart' %}{% if label %}<span class="wish-button__label" data-label-text>{{ 'wishlist.save' | t }}</span>{% endif %}
+</button>
+{%- endif -%}

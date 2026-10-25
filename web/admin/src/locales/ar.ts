@@ -12,6 +12,7 @@ import domainsAr from "./domains.ar";
 import searchAr from "./search.ar";
 import codeAr from "./code.ar";
 import veAr from "./ve.ar";
+import aiAr from "./ai.ar";
 import locAr from "./loc.ar";
 import redesignAr from "./redesign.ar";
 import ordersAr from "./orders.ar";
@@ -57,6 +58,7 @@ const ar: Record<Key, string> = {
   ...searchAr,
   ...codeAr,
   ...veAr,
+  ...aiAr,
   ...locAr,
   ...redesignAr,
   "app.name": "سوقنا",

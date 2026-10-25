@@ -1,0 +1,104 @@
+{%- comment -%} Product reviews (store feature "reviews"): summary, reviews, write a review. {%- endcomment -%}
+{%- assign reviews = product.reviews -%}
+{%- if reviews -%}
+{%- assign summary = reviews.summary -%}
+<div class="section scheme-{{ section.settings.color_scheme }}" id="reviews">
+  <product-reviews class="page-width reviews" data-section="{{ section.id }}" data-product-id="{{ product.id }}">
+    <div class="section__head"><h2 class="h2">{{ section.settings.heading }}</h2></div>
+    <div class="reviews__layout">
+      <aside class="reviews__summary">
+        {%- if summary.count > 0 -%}
+          <p class="reviews__average"><span class="reviews__score">{{ summary.average_text }}</span>{% render 'stars', rating: summary.average %}</p>
+          <p class="reviews__based">{{ 'reviews.based_on' | t: count: summary.count }}</p>
+          <ul class="reviews__bars" role="list">
+            {%- for row in summary.histogram -%}
+              <li><span>{{ row.stars }} ★</span><span class="reviews__bar"><span style="width: {{ row.percent }}%"></span></span><span>{{ row.count }}</span></li>
+            {%- endfor -%}
+          </ul>
+        {%- else -%}
+          <p class="reviews__none">{{ 'reviews.none' | t }}</p>
+        {%- endif -%}
+        <button type="button" class="button button--secondary reviews__write" data-review-open>{{ 'reviews.write' | t }}</button>
+      </aside>
+      <div class="reviews__main">
+        {%- if summary.count > 1 -%}
+        <div class="reviews__sort">
+          <label for="ReviewsSort-{{ section.id }}">{{ 'reviews.sort' | t }}</label>
+          <select id="ReviewsSort-{{ section.id }}" data-review-sort>
+            {%- for opt in 'newest,highest,lowest,helpful' | split: ',' -%}
+              <option value="{{ opt }}"{% if reviews.sort == opt %} selected{% endif %}>{{ 'reviews.sort_' | append: opt | t }}</option>
+            {%- endfor -%}
+          </select>
+        </div>
+        {%- endif -%}
+        <ul class="reviews__list" role="list">
+          {%- for r in reviews.items -%}
+          <li class="review">
+            <div class="review__head">
+              {% render 'stars', rating: r.rating %}
+              <span class="review__author">{{ r.author }}</span>
+              {%- if r.verified_buyer -%}<span class="review__verified">{% render 'icon', name: 'check' %} {{ 'reviews.verified' | t }}</span>{%- endif -%}
+              <time class="review__date" datetime="{{ r.created_at | date: '%Y-%m-%d' }}">{{ r.created_at | date: '%b %d, %Y' }}</time>
+            </div>
+            {%- if r.title != blank -%}<p class="review__title">{{ r.title }}</p>{%- endif -%}
+            {%- if r.body != blank -%}<p class="review__body">{{ r.body | newline_to_br }}</p>{%- endif -%}
+            {%- if r.reply != blank -%}
+              <div class="review__reply"><p class="review__reply-by">{{ 'reviews.reply_from' | t: store: shop.name }}</p><p>{{ r.reply | newline_to_br }}</p></div>
+            {%- endif -%}
+            <p class="review__helpful">{{ 'reviews.helpful' | t }}
+              <button type="button" class="link" data-review-vote="{{ r.vote_url }}" data-helpful="true">{{ 'reviews.yes' | t }} (<span>{{ r.helpful_count }}</span>)</button>
+            </p>
+          </li>
+          {%- endfor -%}
+        </ul>
+        {%- if reviews.pages > 1 -%}
+          <nav class="reviews__pages" aria-label="{{ 'reviews.pages' | t }}">
+            {%- for p in (1..reviews.pages) -%}
+              {%- if p == reviews.page -%}<span aria-current="page">{{ p }}</span>
+              {%- else -%}<a href="?reviews_page={{ p }}&reviews_sort={{ reviews.sort }}#reviews" data-review-page="{{ p }}">{{ p }}</a>{%- endif -%}
+            {%- endfor -%}
+          </nav>
+        {%- endif -%}
+      </div>
+    </div>
+
+    <dialog class="review-dialog" data-review-dialog aria-labelledby="ReviewTitle-{{ section.id }}">
+      <form class="review-form" novalidate data-review-form>
+        <button type="button" class="icon-button review-dialog__close" data-review-close aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+        <h3 class="h3" id="ReviewTitle-{{ section.id }}">{{ 'reviews.write' | t }}</h3>
+        <p class="review-form__product">{{ product.title }}</p>
+        <input type="hidden" name="product_id" value="{{ product.id }}">
+        <fieldset class="rating-input">
+          <legend>{{ 'reviews.your_rating' | t }}</legend>
+          {%- for i in (1..5) reversed -%}
+            <input type="radio" id="Rate{{ i }}-{{ section.id }}" name="rating" value="{{ i }}"{% if i == 5 %} checked{% endif %}><label for="Rate{{ i }}-{{ section.id }}" title="{{ i }}">★</label>
+          {%- endfor -%}
+        </fieldset>
+        {%- unless customer -%}
+          <div class="field"><label for="RName-{{ section.id }}">{{ 'reviews.name' | t }}</label><input class="input" id="RName-{{ section.id }}" name="name" required maxlength="80" autocomplete="name"></div>
+          <div class="field"><label for="REmail-{{ section.id }}">{{ 'reviews.email' | t }}</label><input class="input" id="REmail-{{ section.id }}" name="email" type="email" required autocomplete="email"><small>{{ 'reviews.email_hint' | t }}</small></div>
+        {%- endunless -%}
+        <div class="field"><label for="RTitle-{{ section.id }}">{{ 'reviews.title' | t }}</label><input class="input" id="RTitle-{{ section.id }}" name="title" maxlength="150"></div>
+        <div class="field"><label for="RBody-{{ section.id }}">{{ 'reviews.body' | t }}</label><textarea class="input" id="RBody-{{ section.id }}" name="body" rows="5" maxlength="5000"></textarea></div>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
+        <p class="review-form__msg" role="status" data-review-msg hidden></p>
+        <button type="submit" class="button">{{ 'reviews.submit' | t }}</button>
+      </form>
+    </dialog>
+  </product-reviews>
+</div>
+<script src="{{ 'reviews.js' | asset_url }}" defer></script>
+{%- endif -%}
+{% schema %}
+{
+  "capability": "reviews",
+  "name": "Product reviews",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Customer reviews" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Product reviews" }],
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

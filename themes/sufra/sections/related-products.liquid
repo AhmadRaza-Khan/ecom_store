@@ -1,0 +1,24 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <product-recommendations class="page-width" data-url="{{ routes.product_recommendations_url }}?section_id={{ section.id | url_param_escape }}&product_id={{ product.id }}&limit={{ section.settings.limit }}">
+    {%- if recommendations.performed and recommendations.products_count > 0 -%}
+      <div class="section__head"><h2 class="h2">{{ section.settings.heading }}</h2></div>
+      <ul class="grid grid--4 grid--scroll" role="list">
+        {%- for product in recommendations.products -%}<li>{% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw' %}</li>{%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </product-recommendations>
+</div>
+{% schema %}
+{
+  "capability": "related_products",
+  "name": "Related products",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "You may also like" },
+    { "type": "range", "id": "limit", "label": "Products to show", "min": 2, "max": 10, "step": 1, "default": 4 },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Related products" }],
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

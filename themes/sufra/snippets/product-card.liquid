@@ -1,0 +1,66 @@
+{%- comment -%}
+  Sufra's card: picture, name, a line of description, dietary labels, price
+  and quick add. Products without options are added right from the card; it
+  then shows a − / + stepper for the amount already in the cart.
+  {% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw', eager: false %}
+{%- endcomment -%}
+{%- liquid
+  assign img = product.featured_media | default: product.featured_image
+  assign variant = product.selected_or_first_available_variant
+  assign loading = 'lazy'
+  if eager
+    assign loading = 'eager'
+  endif
+  assign wish = false
+  if features.wishlist and settings.wishlist_on_cards
+    assign wish = true
+  endif
+  assign wish_pos = settings.wishlist_card_position | default: 'top_end'
+-%}
+<div class="card{% if wish %} card--wish-{{ wish_pos | replace: '_', '-' }}{% if settings.wishlist_card_hover %} card--wish-hover{% endif %}{% endif %}">
+  <div class="card__media-wrap">
+  <a href="{{ product.url }}" class="card__media" tabindex="-1">
+    {%- if img -%}
+      {%- assign image_alt = img.alt | default: product.title -%}{{ img | image_url: width: 720 | image_tag: sizes: sizes, loading: loading, class: 'card__img', alt: image_alt }}
+    {%- else -%}
+      {{ 'product-1' | placeholder_svg_tag: 'placeholder' }}
+    {%- endif -%}
+    {% render 'badges', product: product %}
+  </a>
+  {%- if wish and wish_pos != 'title' -%}{% render 'wishlist-button', product: product, class: 'card__wish' %}{%- endif -%}
+  </div>
+  <div class="card__info">
+    {%- if settings.card_show_vendor and product.vendor != blank -%}<p class="card__vendor">{{ product.vendor }}</p>{%- endif -%}
+    {%- if wish and wish_pos == 'title' -%}
+      <div class="card__title-row">
+        <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+        {% render 'wishlist-button', product: product, class: 'card__wish card__wish--inline' %}
+      </div>
+    {%- else -%}
+      <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+    {%- endif -%}
+    {%- if settings.card_show_description and product.description != blank -%}
+      <p class="card__desc">{{ product.description | strip_html | truncatewords: 16 | escape_once }}</p>
+    {%- endif -%}
+    {%- if settings.dietary_on_cards -%}{% render 'dietary-badges', product: product, compact: true %}{%- endif -%}
+    {%- if product.rating and settings.card_show_rating -%}{% render 'stars', rating: product.rating, count: product.rating_count %}{%- endif -%}
+    {%- if features.stock_status and settings.card_stock_status -%}
+      {%- if product.available == false -%}<p class="card__stock card__stock--out">{{ 'products.product.sold_out' | t }}</p>
+      {%- elsif variant.inventory_management and variant.inventory_policy != 'continue' and variant.inventory_quantity > 0 and variant.inventory_quantity <= settings.low_stock_threshold -%}
+        <p class="card__stock card__stock--low">{{ 'products.product.low_stock' | t: count: variant.inventory_quantity }}</p>
+      {%- endif -%}
+    {%- endif -%}
+    <div class="card__foot">
+      {% render 'price', product: product, show_from: true %}
+      {%- if settings.card_quick_add and product.available -%}
+        {%- if product.has_only_default_variant -%}
+          {% render 'card-add', product: product, variant: variant %}
+        {%- elsif features.quick_view -%}
+          <button type="button" class="card__choose" data-quick-view="{{ product.url }}" aria-label="{{ 'products.product.choose_options' | t }}: {{ product.title | escape }}">{% render 'icon', name: 'plus' %}<span>{{ 'sufra.card.choose' | t }}</span></button>
+        {%- else -%}
+          <a class="card__choose" href="{{ product.url }}" aria-label="{{ 'products.product.choose_options' | t }}: {{ product.title | escape }}">{% render 'icon', name: 'plus' %}<span>{{ 'sufra.card.choose' | t }}</span></a>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+  </div>
+</div>

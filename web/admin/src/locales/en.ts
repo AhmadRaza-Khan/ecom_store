@@ -11,6 +11,7 @@ import domainsEn from "./domains.en";
 import searchEn from "./search.en";
 import codeEn from "./code.en";
 import veEn from "./ve.en";
+import aiEn from "./ai.en";
 import locEn from "./loc.en";
 import redesignEn from "./redesign.en";
 import ordersEn from "./orders.en";
@@ -56,6 +57,7 @@ const en = {
   ...searchEn,
   ...codeEn,
   ...veEn,
+  ...aiEn,
   ...locEn,
   ...redesignEn,
   "app.name": "Sooquna",

@@ -1,0 +1,68 @@
+{%- paginate collection.products by section.settings.per_page -%}
+<div class="section section--tight">
+  <div class="page-width">
+    <header class="collection-hero{% if section.settings.show_image and collection.image %} collection-hero--image{% endif %}">
+      {%- if section.settings.show_image and collection.image -%}
+        <div class="collection-hero__media">{{ collection.image | image_url: width: 400 | image_tag: loading: 'eager', alt: '', sizes: '8rem' }}</div>
+      {%- endif -%}
+      <div class="collection-hero__text">
+      <h1 class="h1">{{ collection.title }}</h1>
+      {%- if section.settings.show_description and collection.description != blank -%}<div class="rte subtitle">{{ collection.description }}</div>{%- endif -%}
+      </div>
+    </header>
+    {%- assign chips = section.settings.chips_menu -%}
+    {%- if chips.links.size > 0 -%}
+      <nav class="menu__chips menu__chips--sticky" aria-label="{{ 'sufra.menu.categories' | t }}">
+        <ul role="list" class="chips">
+          {%- for link in chips.links -%}<li><a class="chip" href="{{ link.url }}"{% if link.url == collection.url or link.active %} aria-current="page"{% endif %}>{{ link.title }}</a></li>{%- endfor -%}
+        </ul>
+      </nav>
+    {%- endif -%}
+    {% if features.product_search %}{% render 'facets', results: collection, clear_url: collection.url %}{% endif %}
+    <div class="toolbar">
+      <p class="toolbar__count">{{ 'collections.general.products_count' | t: count: paginate.items }}</p>
+      <form class="toolbar__sort" method="get" data-sort-form>
+        <label for="SortBy" class="visually-hidden">{{ 'collections.sorting.title' | t }}</label>
+        <div class="select">
+          <select id="SortBy" name="sort_by" onchange="this.form.submit()">
+            {%- for option in collection.sort_options -%}<option value="{{ option.value }}"{% if option.value == collection.sort_by %} selected{% endif %}>{{ option.name }}</option>{%- endfor -%}
+          </select>
+        </div>
+        <noscript><button type="submit" class="button button--secondary button--small">{{ 'collections.sorting.apply' | t }}</button></noscript>
+      </form>
+    </div>
+    {%- if collection.products.size > 0 -%}
+      {%- if section.settings.layout == 'rows' -%}
+        <ul class="menu__rows" role="list">
+          {%- for product in collection.products -%}<li>{% render 'menu-row', product: product %}</li>{%- endfor -%}
+        </ul>
+      {%- else -%}
+      <ul class="grid grid--{{ section.settings.columns }}" role="list">
+        {%- for product in collection.products -%}
+          {%- assign eager = false -%}{%- if forloop.index <= 2 -%}{%- assign eager = true -%}{%- endif -%}
+          <li>{% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw', eager: eager %}</li>
+        {%- endfor -%}
+      </ul>
+      {%- endif -%}
+      {% render 'pagination', paginate: paginate %}
+    {%- else -%}
+      <div class="empty-state"><p>{{ 'collections.general.no_matches' | t }}</p><a class="button button--secondary" href="{{ routes.all_products_collection_url }}">{{ 'general.continue_shopping' | t }}</a></div>
+    {%- endif -%}
+  </div>
+</div>
+{%- endpaginate -%}
+{% schema %}
+{
+  "name": "Product grid",
+  "tag": "section",
+  "settings": [
+    { "type": "range", "id": "per_page", "label": "Products per page", "min": 8, "max": 48, "step": 4, "default": 24 },
+    { "type": "select", "id": "layout", "label": "Products as", "default": "cards", "options": [{ "value": "cards", "label": "Cards" }, { "value": "rows", "label": "Menu rows" }] },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 4, "info": "Cards only." },
+    { "type": "checkbox", "id": "show_image", "label": "Show collection image", "default": true },
+    { "type": "link_list", "id": "chips_menu", "label": "Category chips", "info": "A menu of your collections, shown as chips above the products. Leave empty to hide them." },
+    { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true }
+  ],
+  "enabled_on": { "templates": ["collection"] }
+}
+{% endschema %}

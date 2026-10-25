@@ -1,0 +1,20 @@
+{
+  "type": "footer",
+  "name": "Footer group",
+  "sections": {
+    "footer": {
+      "type": "footer",
+      "blocks": {
+        "shop": { "type": "menu", "settings": { "heading": "Shop", "menu": "main-menu" } },
+        "help": { "type": "menu", "settings": { "heading": "Help", "menu": "footer" } },
+        "contact": { "type": "contact", "settings": { "heading": "Contact", "phone": "", "address": "" } },
+        "news": { "type": "newsletter", "settings": { "heading": "Stay in touch", "text": "This week's specials, straight to your inbox." } }
+      },
+      "block_order": ["shop", "help", "contact", "news"],
+      "settings": { "color_scheme": "3", "show_whatsapp_band": true, "band_heading": "Prefer to order by message?", "whatsapp_message": "Hello! I'd like to order", "show_payment_icons": true, "show_powered_by": true }
+    },
+    "whatsapp": { "type": "whatsapp-button", "settings": { "label": "Order on WhatsApp", "message": "Hello! I'd like to order", "position": "end" } },
+    "popup": { "type": "newsletter-popup", "disabled": true, "settings": { "heading": "Join for this week's specials", "delay": 8, "days": 14 } }
+  },
+  "order": ["footer", "whatsapp", "popup"]
+}

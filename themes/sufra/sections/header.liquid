@@ -1,0 +1,138 @@
+{%- liquid
+  assign menu = section.settings.menu
+  if menu == blank
+    assign menu = linklists['main-menu']
+  endif
+  assign placeholder = section.settings.search_placeholder
+  if placeholder == blank
+    assign placeholder = 'general.search.placeholder' | t
+  endif
+  assign predictive = false
+  if settings.predictive_search and features.product_search
+    assign predictive = true
+  endif
+-%}
+<header class="header{% if section.settings.sticky %} header--sticky{% endif %} scheme-{{ section.settings.color_scheme }}" data-header>
+  <div class="page-width header__inner">
+    <details class="menu-drawer" data-menu-drawer>
+      <summary class="icon-button header__menu-toggle" aria-label="{{ 'sections.header.menu' | t }}">{% render 'icon', name: 'menu' %}</summary>
+      <div class="menu-drawer__panel scheme-1">
+        <div class="menu-drawer__head">
+          <span class="h4">{{ 'sections.header.menu' | t }}</span>
+          <button type="button" class="icon-button" data-close-details aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+        </div>
+        <nav class="menu-drawer__nav">
+          <ul role="list">
+            {%- for link in menu.links -%}
+              <li>
+                {%- if link.links.size > 0 -%}
+                  <details>
+                    <summary>{{ link.title }} {% render 'icon', name: 'chevron' %}</summary>
+                    <ul role="list">
+                      {%- for child in link.links -%}<li><a href="{{ child.url }}">{{ child.title }}</a></li>{%- endfor -%}
+                      <li><a href="{{ link.url }}" class="link--muted">{{ 'sections.header.view_all' | t }}</a></li>
+                    </ul>
+                  </details>
+                {%- else -%}
+                  <a href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.title }}</a>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+        <div class="menu-drawer__foot">
+          <a href="{{ routes.account_url }}" class="menu-drawer__account">{% render 'icon', name: 'account' %} {{ 'customer.account.title' | t }}</a>
+          {% render 'language-links' %}
+          {% render 'social-icons' %}
+        </div>
+      </div>
+    </details>
+
+    <a href="{{ routes.root_url }}" class="header__logo" aria-label="{{ shop.name }}">
+      {%- if settings.logo -%}
+        {{ settings.logo | image_url: width: 520 | image_tag: width: settings.logo_width, alt: shop.name, loading: 'eager', class: 'header__logo-img', widths: '130,260,390,520' }}
+      {%- else -%}
+        <span class="header__shop-name">{{ shop.name }}</span>
+      {%- endif -%}
+    </a>
+
+    {%- if section.settings.show_search -%}
+      <div class="header__search" data-search>
+        <form action="{{ routes.search_url }}" method="get" role="search" class="search-field">
+          <label class="visually-hidden" for="HeaderSearch-{{ section.id }}">{{ 'general.search.search' | t }}</label>
+          {% render 'icon', name: 'search' %}
+          <input id="HeaderSearch-{{ section.id }}" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ placeholder | escape }}" autocomplete="off"{% if predictive %} data-predictive aria-controls="HeaderResults-{{ section.id }}" aria-expanded="false"{% endif %}>
+        </form>
+        {%- if predictive -%}<div class="search-field__results scheme-1" id="HeaderResults-{{ section.id }}" data-predictive-results hidden></div>{%- endif -%}
+      </div>
+    {%- endif -%}
+
+    {%- if section.settings.show_delivery and section.settings.delivery_text != blank -%}
+      {%- if section.settings.delivery_link != blank -%}
+        <a href="{{ section.settings.delivery_link }}" class="delivery-pill header__delivery"><span class="delivery-pill__dot" aria-hidden="true"></span>{% render 'icon', name: 'truck' %}<span>{{ section.settings.delivery_text }}</span></a>
+      {%- else -%}
+        <p class="delivery-pill header__delivery"><span class="delivery-pill__dot" aria-hidden="true"></span>{% render 'icon', name: 'truck' %}<span>{{ section.settings.delivery_text }}</span></p>
+      {%- endif -%}
+    {%- endif -%}
+
+    <div class="header__icons">
+      {% render 'language-links', class: 'header__lang' %}
+      {%- unless section.settings.show_search -%}
+        <a href="{{ routes.search_url }}" class="icon-button" aria-label="{{ 'general.search.search' | t }}">{% render 'icon', name: 'search' %}</a>
+      {%- endunless -%}
+      <a href="{{ routes.account_url }}" class="icon-button header__account" aria-label="{{ 'customer.account.title' | t }}">{% render 'icon', name: 'account' %}</a>
+      {%- if features.wishlist and settings.wishlist_in_header -%}
+        <a href="{{ routes.root_url }}wishlist" class="icon-button header__wishlist" aria-label="{{ 'wishlist.title' | t }}">
+          {% render 'icon', name: 'heart' %}<span class="cart-count is-empty" data-wishlist-count></span>
+        </a>
+      {%- endif -%}
+      <a href="{{ routes.cart_url }}" class="icon-button header__cart" data-cart-toggle aria-label="{{ 'sections.cart.title' | t }}">
+        {% render 'icon', name: 'cart' %}
+        <span class="cart-count{% if cart.item_count == 0 %} is-empty{% endif %}" data-cart-count>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+
+  {%- if menu.links.size > 0 -%}
+  <nav class="header__nav" aria-label="{{ 'sections.header.menu' | t }}">
+    <div class="page-width"><ul role="list" class="header__menu">
+      {%- for link in menu.links -%}
+        <li class="header__menu-item{% if link.links.size > 0 %} has-dropdown{% endif %}">
+          <a href="{{ link.url }}" class="header__link{% if link.active %} is-active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{{ link.title }}{% if link.links.size > 0 %} {% render 'icon', name: 'chevron' %}{% endif %}</a>
+          {%- if link.links.size > 0 -%}
+            <div class="dropdown scheme-1">
+              <ul role="list" class="dropdown__list{% if link.links.size > 6 %} dropdown__list--mega{% endif %}">
+                {%- for child in link.links -%}
+                  <li><a href="{{ child.url }}">{{ child.title }}</a>
+                    {%- if child.links.size > 0 -%}<ul role="list">{%- for g in child.links -%}<li><a href="{{ g.url }}" class="link--muted">{{ g.title }}</a></li>{%- endfor -%}</ul>{%- endif -%}
+                  </li>
+                {%- endfor -%}
+              </ul>
+            </div>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul></div>
+  </nav>
+  {%- endif -%}
+</header>
+{% schema %}
+{
+  "name": "Header",
+  "tag": "div",
+  "class": "section-header",
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" },
+    { "type": "checkbox", "id": "show_search", "label": "Search field in the header", "info": "Always visible, also on phones.", "default": true },
+    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "info": "Leave empty for \"Search products\"." },
+    { "type": "header", "content": "Delivery pill" },
+    { "type": "checkbox", "id": "show_delivery", "label": "Show the delivery pill", "default": true },
+    { "type": "text", "id": "delivery_text", "label": "Text", "info": "Write your own promise, e.g. \"Delivery in ~45 min · Al Sadd\". Only promise what you deliver.", "default": "Delivery across Doha" },
+    { "type": "url", "id": "delivery_link", "label": "Link (optional)", "info": "For example your shipping policy." },
+    { "type": "header", "content": "Look" },
+    { "type": "checkbox", "id": "sticky", "label": "Sticky header", "default": true },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "enabled_on": { "groups": ["header"] }
+}
+{% endschema %}

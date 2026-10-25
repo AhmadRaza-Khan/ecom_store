@@ -1,0 +1,135 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "settings": {
+        "media_layout": "carousel",
+        "sticky_cart": true
+      },
+      "blocks": {
+        "title": {
+          "type": "product-title",
+          "settings": {
+            "size": "h1"
+          }
+        },
+        "rating": {
+          "type": "product-rating",
+          "settings": {
+            "show_empty": false
+          }
+        },
+        "price": {
+          "type": "product-price",
+          "settings": {
+            "show_tax_note": false
+          }
+        },
+        "diet": {
+          "type": "dietary",
+          "settings": {
+            "note": ""
+          }
+        },
+        "description": {
+          "type": "product-description",
+          "settings": {
+            "collapsible": false
+          }
+        },
+        "variants": {
+          "type": "variant-picker",
+          "settings": {
+            "style": "pills",
+            "size_chart": ""
+          }
+        },
+        "note": {
+          "type": "line-note",
+          "settings": {
+            "label": "Special request",
+            "placeholder": "E.g. less sugar, or a name to write on the cake",
+            "max": 120,
+            "required": false
+          }
+        },
+        "quantity": {
+          "type": "quantity"
+        },
+        "buy": {
+          "type": "buy-buttons",
+          "settings": {
+            "buy_now": false
+          }
+        },
+        "restock": {
+          "type": "back-in-stock"
+        },
+        "whatsapp": {
+          "type": "whatsapp-cta"
+        },
+        "ingredients": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Ingredients & allergens",
+            "icon": "leaf",
+            "content": "<p>Everything that goes into each dish is listed in its description. Ask us before you order if you have an allergy.</p>"
+          }
+        },
+        "delivery": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Delivery & storage",
+            "icon": "truck",
+            "content": "<p>Packed fresh on the day it's delivered. Keep chilled items in the fridge once they arrive.</p>"
+          }
+        },
+        "share": {
+          "type": "share"
+        }
+      },
+      "block_order": [
+        "title",
+        "rating",
+        "price",
+        "diet",
+        "description",
+        "variants",
+        "note",
+        "quantity",
+        "buy",
+        "restock",
+        "whatsapp",
+        "ingredients",
+        "delivery",
+        "share"
+      ]
+    },
+    "related": {
+      "type": "related-products",
+      "settings": {
+        "heading": "Goes well with",
+        "limit": 4
+      }
+    },
+    "reviews": {
+      "type": "product-reviews",
+      "settings": {
+        "heading": "What customers say"
+      }
+    },
+    "recent": {
+      "type": "recently-viewed",
+      "settings": {
+        "heading": "Recently viewed",
+        "limit": 4
+      }
+    }
+  },
+  "order": [
+    "main",
+    "related",
+    "reviews",
+    "recent"
+  ]
+}

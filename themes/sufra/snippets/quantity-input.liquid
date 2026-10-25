@@ -1,0 +1,5 @@
+<quantity-input class="quantity">
+  <button type="button" class="quantity__button" name="minus" aria-label="{{ 'products.product.quantity.decrease' | t }}">{% render 'icon', name: 'minus' %}</button>
+  <input class="quantity__input" type="number" name="{{ name | default: 'quantity' }}" value="{{ value | default: 1 }}" min="{{ min | default: 1 }}" {% if max %}max="{{ max }}"{% endif %} aria-label="{{ 'products.product.quantity.label' | t }}" {% if data %}{{ data }}{% endif %}>
+  <button type="button" class="quantity__button" name="plus" aria-label="{{ 'products.product.quantity.increase' | t }}">{% render 'icon', name: 'plus' %}</button>
+</quantity-input>

@@ -1,0 +1,210 @@
+{
+  "templates/404.json/sections/popular/settings/heading": [
+    "Popular right now",
+    "الأكثر رواجاً الآن"
+  ],
+  "templates/cart.json/sections/more/settings/heading": [
+    "Add something sweet",
+    "أضف شيئاً حلواً"
+  ],
+  "templates/index.json/sections/hero/blocks/eyebrow/settings/text": [
+    "<p>This week's offer</p>",
+    "<p>عرض هذا الأسبوع</p>"
+  ],
+  "templates/index.json/sections/hero/blocks/heading/settings/heading": [
+    "Kunafa trays, fresh for your gathering",
+    "صواني كنافة طازجة لجمعتكم"
+  ],
+  "templates/index.json/sections/hero/blocks/text/settings/text": [
+    "<p>Order a day ahead and we'll have it warm and ready.</p>",
+    "<p>اطلب قبلها بيوم وسنجهّزها لك ساخنة.</p>"
+  ],
+  "templates/index.json/sections/hero/blocks/button/settings/label": [
+    "Order now",
+    "اطلب الآن"
+  ],
+  "templates/index.json/sections/menu/settings/heading": [
+    "Our menu",
+    "قائمتنا"
+  ],
+  "templates/index.json/sections/menu/blocks/c1/settings/text": [
+    "Made to order in our kitchen.",
+    "تُحضَّر حسب الطلب في مطبخنا."
+  ],
+  "templates/index.json/sections/specials/settings/heading": [
+    "Today's specials",
+    "أطباق اليوم"
+  ],
+  "templates/index.json/sections/steps/settings/heading": [
+    "How ordering works",
+    "كيف تطلب"
+  ],
+  "templates/index.json/sections/steps/settings/button_label": [
+    "Start your order",
+    "ابدأ طلبك"
+  ],
+  "templates/index.json/sections/steps/blocks/s1/settings/title": [
+    "Pick your dishes",
+    "اختر أطباقك"
+  ],
+  "templates/index.json/sections/steps/blocks/s1/settings/text": [
+    "<p>Add what you like straight from the menu.</p>",
+    "<p>أضف ما يعجبك مباشرة من القائمة.</p>"
+  ],
+  "templates/index.json/sections/steps/blocks/s2/settings/title": [
+    "Choose a time",
+    "اختر الوقت"
+  ],
+  "templates/index.json/sections/steps/blocks/s2/settings/text": [
+    "<p>Pick a delivery time at checkout, or order ahead.</p>",
+    "<p>اختر وقت التوصيل عند إتمام الطلب، أو اطلب مسبقاً.</p>"
+  ],
+  "templates/index.json/sections/steps/blocks/s3/settings/title": [
+    "We cook and deliver",
+    "نطبخ ونوصّل"
+  ],
+  "templates/index.json/sections/steps/blocks/s3/settings/text": [
+    "<p>Freshly made and brought to your door.</p>",
+    "<p>محضّر طازجاً ويصل إلى بابك.</p>"
+  ],
+  "templates/index.json/sections/story/blocks/h/settings/heading": [
+    "Cooked like at home",
+    "مطبوخ كما في البيت"
+  ],
+  "templates/index.json/sections/story/blocks/t/settings/text": [
+    "<p>Family recipes, good ingredients and small batches. Everything is made fresh in our kitchen, the way we cook for our own table.</p>",
+    "<p>وصفات عائلية ومكونات جيدة وكميات صغيرة. كل شيء يُحضَّر طازجاً في مطبخنا، كما نطبخ لمائدتنا.</p>"
+  ],
+  "templates/index.json/sections/story/blocks/b/settings/label": [
+    "Our story",
+    "قصتنا"
+  ],
+  "templates/index.json/sections/faq/settings/heading": [
+    "Good to know",
+    "معلومات تهمّك"
+  ],
+  "templates/index.json/sections/faq/blocks/q1/settings/heading": [
+    "Where do you deliver?",
+    "إلى أين توصلون؟"
+  ],
+  "templates/index.json/sections/faq/blocks/q1/settings/content": [
+    "<p>Tell your customers which areas you deliver to and what it costs.</p>",
+    "<p>أخبر عملاءك بالمناطق التي توصل إليها وبتكلفة التوصيل.</p>"
+  ],
+  "templates/index.json/sections/faq/blocks/q2/settings/heading": [
+    "How early should I order?",
+    "متى يجب أن أطلب؟"
+  ],
+  "templates/index.json/sections/faq/blocks/q2/settings/content": [
+    "<p>Explain your timings, e.g. trays and cakes need a day's notice.</p>",
+    "<p>وضّح مواعيدك، مثلاً الصواني والكيك تحتاج إلى طلب قبلها بيوم.</p>"
+  ],
+  "templates/index.json/sections/faq/blocks/q3/settings/heading": [
+    "Do you list allergens?",
+    "هل تذكرون مسببات الحساسية؟"
+  ],
+  "templates/index.json/sections/faq/blocks/q3/settings/content": [
+    "<p>Each dish shows its dietary labels. Ask us about anything else before you order.</p>",
+    "<p>يعرض كل طبق معلوماته الغذائية. اسألنا عن أي شيء آخر قبل الطلب.</p>"
+  ],
+  "templates/index.json/sections/signup/settings/heading": [
+    "This week's specials, first",
+    "عروض الأسبوع أولاً بأول"
+  ],
+  "templates/index.json/sections/signup/settings/text": [
+    "<p>One short email a week with what's fresh.</p>",
+    "<p>رسالة قصيرة واحدة في الأسبوع بكل ما هو طازج.</p>"
+  ],
+  "templates/list-collections.json/sections/main/settings/title": [
+    "Collections",
+    "المجموعات"
+  ],
+  "templates/product.json/sections/main/blocks/note/settings/label": [
+    "Special request",
+    "طلب خاص"
+  ],
+  "templates/product.json/sections/main/blocks/note/settings/placeholder": [
+    "E.g. less sugar, or a name to write on the cake",
+    "مثلاً: سكر أقل، أو اسم يُكتب على الكيك"
+  ],
+  "templates/product.json/sections/main/blocks/ingredients/settings/heading": [
+    "Ingredients & allergens",
+    "المكونات ومسببات الحساسية"
+  ],
+  "templates/product.json/sections/main/blocks/ingredients/settings/content": [
+    "<p>Everything that goes into each dish is listed in its description. Ask us before you order if you have an allergy.</p>",
+    "<p>مكونات كل طبق مذكورة في وصفه. اسألنا قبل الطلب إن كانت لديك حساسية.</p>"
+  ],
+  "templates/product.json/sections/main/blocks/delivery/settings/heading": [
+    "Delivery & storage",
+    "التوصيل والحفظ"
+  ],
+  "templates/product.json/sections/main/blocks/delivery/settings/content": [
+    "<p>Packed fresh on the day it's delivered. Keep chilled items in the fridge once they arrive.</p>",
+    "<p>يُغلَّف طازجاً في يوم التوصيل. احفظ الأصناف المبردة في الثلاجة فور وصولها.</p>"
+  ],
+  "templates/product.json/sections/related/settings/heading": [
+    "Goes well with",
+    "يناسبه أيضاً"
+  ],
+  "templates/product.json/sections/reviews/settings/heading": [
+    "What customers say",
+    "ماذا يقول عملاؤنا"
+  ],
+  "templates/product.json/sections/recent/settings/heading": [
+    "Recently viewed",
+    "شاهدتها مؤخراً"
+  ],
+  "sections/footer-group.json/sections/footer/settings/band_heading": [
+    "Prefer to order by message?",
+    "تفضّل الطلب برسالة؟"
+  ],
+  "sections/footer-group.json/sections/footer/settings/whatsapp_message": [
+    "Hello! I'd like to order",
+    "مرحباً! أود أن أطلب"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/shop/settings/heading": [
+    "Shop",
+    "تسوّق"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/help/settings/heading": [
+    "Help",
+    "المساعدة"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/contact/settings/heading": [
+    "Contact",
+    "تواصل معنا"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/news/settings/heading": [
+    "Stay in touch",
+    "ابقَ على تواصل"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/news/settings/text": [
+    "This week's specials, straight to your inbox.",
+    "عروض الأسبوع مباشرة إلى بريدك."
+  ],
+  "sections/footer-group.json/sections/whatsapp/settings/label": [
+    "Order on WhatsApp",
+    "اطلب عبر واتساب"
+  ],
+  "sections/footer-group.json/sections/whatsapp/settings/message": [
+    "Hello! I'd like to order",
+    "مرحباً! أود أن أطلب"
+  ],
+  "sections/footer-group.json/sections/popup/settings/heading": [
+    "Join for this week's specials",
+    "اشترك لتصلك عروض الأسبوع"
+  ],
+  "sections/header-group.json/sections/announcement/blocks/a1/settings/text": [
+    "Freshly made every morning in our kitchen",
+    "يُحضَّر طازجاً كل صباح في مطبخنا"
+  ],
+  "sections/header-group.json/sections/announcement/blocks/a2/settings/text": [
+    "Order ahead for gatherings and Eid",
+    "اطلب مسبقاً للعزائم والعيد"
+  ],
+  "sections/header-group.json/sections/header/settings/delivery_text": [
+    "Delivery across Doha",
+    "توصيل في جميع أنحاء الدوحة"
+  ]
+}

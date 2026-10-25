@@ -1,0 +1,18 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}<div class="section__head section__head--center"><h2 class="h3">{{ section.settings.heading }}</h2></div>{%- endif -%}
+    <div class="logo-list">{% content_for 'blocks' %}</div>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Logo list",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "As seen in" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Logo list", "blocks": [{ "type": "logo" }, { "type": "logo" }, { "type": "logo" }, { "type": "logo" }] }]
+}
+{% endschema %}

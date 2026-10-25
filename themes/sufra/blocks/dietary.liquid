@@ -1,0 +1,18 @@
+{%- assign product = closest.product | default: product -%}
+{%- capture labels -%}{% render 'dietary-badges', product: product %}{%- endcapture -%}
+{%- if labels != blank or block.settings.note != blank -%}
+<div class="product__diet" {{ block.sooquna_attributes }}>
+  {{ labels }}
+  {%- if block.settings.note != blank -%}<p class="product__diet-note">{% render 'icon', name: 'leaf' %}<span>{{ block.settings.note }}</span></p>{%- endif -%}
+</div>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Dietary labels",
+  "settings": [
+    { "type": "paragraph", "content": "Labels come from product tags: diet:vegetarian, diet:vegan, diet:gluten-free, diet:dairy-free, diet:contains-nuts and diet:spicy." },
+    { "type": "text", "id": "note", "label": "Allergen note", "info": "Shown on every product, e.g. \"Made in a kitchen that uses nuts, dairy and wheat.\"", "default": "" }
+  ],
+  "presets": [{ "name": "Dietary labels" }]
+}
+{% endschema %}

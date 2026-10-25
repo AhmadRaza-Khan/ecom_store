@@ -20,9 +20,10 @@ const images: Record<Style, { hero: string; products: string[] }> = {
   bloom: { hero: img.beauty, products: [img.beauty, img.fashion, img.home] },
 };
 const styles = ["sand", "night", "bloom"] as const;
+const shot = locale === "ar" ? "ar" : "en";
 ---
 <Layout locale={locale} path="/themes" title={d.footer.themes} description={th.text}>
-  <PageHero locale={locale} eyebrow={th.eyebrow} title={th.title} em={th.titleEm} text={th.text} picture="fashion" caption="Sahil" />
+  <PageHero locale={locale} eyebrow={th.eyebrow} title={th.title} em={th.titleEm} text={th.text} picture="fashion" caption="Sahil · Sufra" />
 
   <section class="section">
     <div class="wrap">
@@ -53,6 +54,22 @@ const styles = ["sand", "night", "bloom"] as const;
         <p class="after-list"><a class="text-link" href={href(locale, "/features/online-store")}>{th.editorTitle}<Icon name="arrow-right" size={14} /></a></p>
       </div>
       <ul class="check-list">{th.features.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap content-split theme-sufra">
+      <div>
+        <span class="eyebrow">Sufra</span>
+        <h2 class="section-title">{th.sufra.title}</h2>
+        <p class="section-intro">{th.sufra.text}</p>
+        <ul class="check-list one">{th.sufra.features.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+        <p class="after-list"><a class="text-link" href={href(locale, "/docs/themes/sufra")}>{th.sufra.docs}<Icon name="arrow-right" size={14} /></a></p>
+      </div>
+      <figure class="theme-shot">
+        <img src={`/themes/sufra/desktop-${shot}.webp`} width="960" height="600" alt={th.sufra.shot} loading="lazy" decoding="async" />
+        <img class="theme-shot-phone" src={`/themes/sufra/mobile-${shot}.webp`} width="390" height="844" alt="" loading="lazy" decoding="async" />
+      </figure>
     </div>
   </section>
 

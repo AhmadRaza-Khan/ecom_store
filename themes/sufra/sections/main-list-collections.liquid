@@ -1,0 +1,31 @@
+<div class="section section--tight">
+  <div class="page-width">
+    <h1 class="h1">{{ section.settings.title | default: page_title }}</h1>
+    <ul class="grid grid--{{ section.settings.columns }}" role="list">
+      {%- for c in collections -%}
+        <li>
+          <a class="collection-card" href="{{ c.url }}">
+            <div class="collection-card__media ratio-portrait">
+              {%- assign img = c.image | default: c.products.first.featured_image -%}
+              {%- if img -%}{{ img | image_url: width: 720 | image_tag: sizes: '(min-width: 990px) 33vw, 50vw', alt: c.title }}{%- else -%}{{ 'collection-1' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+            </div>
+            <p class="collection-card__title">{{ c.title }} <span class="muted">({{ c.products_count }})</span></p>
+          </a>
+        </li>
+      {%- else -%}
+        <li class="empty-state">{{ 'collections.general.no_collections' | t }}</li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Collections list page",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Heading", "default": "Collections" },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 3 }
+  ],
+  "enabled_on": { "templates": ["list-collections"] }
+}
+{% endschema %}

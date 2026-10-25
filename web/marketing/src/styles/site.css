@@ -653,6 +653,9 @@ p { text-wrap: pretty; }
 .theme-style-copy h3 { font: 600 22px var(--font-display); color: var(--brand-deep); margin: 6px 0 6px; }
 .theme-style-copy p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.7; }
 @media (max-width: 900px) { .theme-styles { grid-template-columns: 1fr; } }
+.theme-shot { position: relative; margin: 0 0 40px; }
+.theme-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); box-shadow: var(--shadow-float); }
+.theme-shot .theme-shot-phone { position: absolute; inset-inline-end: 12px; inset-block-end: -36px; width: 24%; border-radius: 18px; }
 .help-aside { position: sticky; inset-block-start: 130px; display: grid; gap: 24px; }
 .help-toc { display: grid; gap: 2px; }
 .help-toc a { padding: 8px 12px; border-inline-start: 2px solid var(--line); color: var(--ink-muted); font-size: 14px; }
