@@ -15,11 +15,14 @@ export const site = {
     /** WhatsApp number in international format, e.g. "+97455555555"; "" hides it. */
     whatsapp: "" as string,
   },
+  /** The company that operates Sooquna (named in the footer and on the About page). */
   company: {
-    legalName: "Sooquna",
-    /** Registered address and commercial registration (CR) number; "" hides the line. */
+    legalName: "Cyberboost LLC",
+    /** Registered address; "" hides the line. */
     address: "" as string,
-    registration: "" as string,
+    /** Registration number (Qatar Financial Centre). */
+    registration: "QFC03085",
+    url: "https://cyberboost.ai",
   },
   /** Social profiles, e.g. { instagram: "https://instagram.com/sooquna" }. Empty: none shown. */
   social: {} as Record<string, string>,

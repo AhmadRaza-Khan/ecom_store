@@ -345,6 +345,8 @@ p { text-wrap: pretty; }
 .footer-col a:hover { color: var(--on-brand); text-decoration: underline; text-underline-offset: 3px; }
 .footer-bottom { border-block-start: 1px solid var(--line-on-dark); padding-block-start: 21px; display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 12px; color: var(--on-dark-subtle); flex-wrap: wrap; }
 .footer-bottom .lang-switch { color: var(--on-dark-muted); }
+.footer-company a { color: var(--on-dark-muted); text-decoration: underline; text-underline-offset: 3px; }
+.footer-company a:hover { color: var(--on-brand); }
 .footer-bottom .lang-switch:hover { color: var(--on-brand); }
 
 /* ---------- inner pages ---------- */
