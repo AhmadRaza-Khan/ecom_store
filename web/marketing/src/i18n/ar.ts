@@ -74,9 +74,9 @@ const ar: Dict = {
     regionIntl: "سوقنا الدولي",
     partners: "برنامج الشركاء",
     status: "حالة الخدمة",
-    rights: "© {year} سوقنا",
-    operatedBy: "تديرها",
-    registrationNo: "رقم التسجيل",
+    rights: "© {year} سوقنا.",
+    developedBy: "تطوير",
+    licence: "رقم ترخيص مركز قطر للمال",
     language: "اللغة",
   },
   cta: {
@@ -655,7 +655,7 @@ const ar: Dict = {
     companyTitle: "بيانات الشركة",
     legalName: "الاسم القانوني",
     address: "العنوان المسجّل",
-    registration: "رقم التسجيل",
+    licence: "رقم ترخيص مركز قطر للمال",
     website: "الموقع الإلكتروني",
   },
   legal: {
