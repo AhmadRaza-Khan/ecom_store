@@ -80,6 +80,14 @@ rules:
             $S.subscriber($CTX, ...)
             ...
           }
+      # AI Builder: a changeset is its conversation owner's draft; applying
+      # it goes through the modules' own permission checks.
+      - pattern-not-inside: |
+          func ($S *Service) $F($CTX context.Context, ...) {
+            ...
+            $S.ownJob($CTX, ...)
+            ...
+          }
       # Buyer-facing: a checkout token or a signed-in customer's session.
       - pattern-not-inside: func ($S *Service) $F($CTX context.Context, $T string, ...) { ... }
       - pattern-not-inside: func ($S *Service) $F($CTX context.Context, $SESS Session, ...) { ... }
