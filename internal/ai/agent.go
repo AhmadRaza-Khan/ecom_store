@@ -253,7 +253,7 @@ func (s *Service) run(ctx context.Context, jobID uuid.UUID, spec router.Job) {
 		})
 	}
 	if spec.Task == router.BulkContent && spec.Async { // the real item count decides (startBatch)
-		if err := s.startBatch(ctx, &job, sess, profile, spec); err == nil {
+		if err := s.startBatch(ctx, &job, sess, profile); err == nil {
 			return
 		} else if !errors.Is(err, errNotBatchable) {
 			s.Log.ErrorContext(ctx, "ai: batch start failed", "job", jobID, "error", err)

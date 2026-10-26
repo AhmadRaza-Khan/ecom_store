@@ -100,7 +100,7 @@ func TestStreamRetries(t *testing.T) {
 }
 
 func TestNoKey(t *testing.T) {
-	var a *Anthropic = NewAnthropic("")
+	a := NewAnthropic("")
 	_, err := a.Stream(context.Background(), request("x"), nil)
 	assert.ErrorIs(t, err, ErrNoKey)
 }

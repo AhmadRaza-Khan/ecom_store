@@ -15,8 +15,8 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/sooquna/sooquna/internal/adminapi"
-	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/ai"
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/app"
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/audit"
@@ -134,6 +134,7 @@ func run() error {
 	processor := &mediaproc.Processor{TDB: b.Tenant, Store: objects, RC: b.Cache, Fetcher: netsafe.New(netsafe.Options{}), Log: b.Log}
 	processor.Register(workers)
 	river.AddWorker(workers, &mediaproc.CleanupWorker{Pool: b.Platform.Pool(), Store: objects, Log: b.Log})
+	river.AddWorker(workers, &mediaproc.PurgeWorker{Pool: b.Platform.Pool(), Store: objects, Log: b.Log})
 
 	keyring, err := crypto.ParseKeyring(c.EncryptionKeys)
 	if err != nil {
@@ -241,6 +242,7 @@ func run() error {
 			oauth.CleanupJob(),
 			audit.PartitionsJob(),
 			mediaproc.CleanupJob(),
+			mediaproc.PurgeJob(),
 			ai.RetentionJob(),
 			billing.TrialRemindersJob(),
 			partner.ExpireTransfersJob(),

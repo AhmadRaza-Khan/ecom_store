@@ -3,6 +3,7 @@ package media
 import (
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 )
@@ -49,3 +50,16 @@ const QueueMedia = "media"
 type CleanupArgs struct{}
 
 func (CleanupArgs) Kind() string { return "media.cleanup" }
+
+// PurgeArgs removes deleted files for good: their stored objects and their
+// rows (mediaproc.PurgeWorker). Queued right after a delete, and every
+// minute in case a delete didn't queue one (products' files).
+type PurgeArgs struct{}
+
+func (PurgeArgs) Kind() string { return "media.purge" }
+func (PurgeArgs) InsertOpts() river.InsertOpts {
+	// One waiting purge is enough; a delete during a running one is caught by
+	// the next.
+	return river.InsertOpts{UniqueOpts: river.UniqueOpts{ByArgs: true, ByState: []rivertype.JobState{
+		rivertype.JobStateAvailable, rivertype.JobStatePending, rivertype.JobStateRunning, rivertype.JobStateScheduled}}}
+}

@@ -39,9 +39,10 @@ type claim struct {
 
 var never = func(Facts) bool { return false }
 
-func has(list []string, v string) func(Facts) bool {
+// offers: the store has this payment or delivery option.
+func offers(v string) func(Facts) bool {
 	return func(f Facts) bool {
-		return slices.Contains(list, v) || slices.Contains(f.Payments, v) || slices.Contains(f.Delivery, v)
+		return slices.Contains(f.Payments, v) || slices.Contains(f.Delivery, v)
 	}
 }
 
@@ -51,14 +52,14 @@ var claims = []claim{
 	{"urgency", regexp.MustCompile(`(?i)\bonly\s+\d+\s+(left|remaining)\b|\bselling fast\b|\blimited stock\b|\balmost gone\b|\bhurry\b|\bwhile stocks? last\b|لم يتبق سوى|آخر\s*\d+\s*قطع|الكمية محدودة|أسرع قبل نفاد`), never},
 	{"certification", regexp.MustCompile(`(?i)\bcertified\b|\baward[- ]winning\b|\bwon\s+(the\s+)?\w+\s+award\b|\biso\s?\d{3,5}\b|\bfda[- ]approved\b|\bdermatologist[- ]tested\b|\bclinically proven\b|حاصل على شهادة|معتمد من|حائز على جائزة|مثبت سريرياً`), never},
 	{"free_shipping", regexp.MustCompile(`(?i)\bfree\s+(shipping|delivery)\b|توصيل مجاني|شحن مجاني|التوصيل المجاني|الشحن المجاني`), func(f Facts) bool { return f.FreeShipping }},
-	{"same_day", regexp.MustCompile(`(?i)\bsame[- ]day\b|\bwithin\s+(\d+|one|two)\s+hours?\b|نفس اليوم|خلال\s*\d*\s*ساع`), has(nil, "same_day")},
-	{"next_day", regexp.MustCompile(`(?i)\bnext[- ]day\b|\bovernight\b|اليوم التالي`), has(nil, "same_day")},
-	{"cod", regexp.MustCompile(`(?i)\bcash on delivery\b|\bcod\b|الدفع عند الاستلام`), has(nil, "cod")},
-	{"apple_pay", regexp.MustCompile(`(?i)\bapple\s?pay\b|آبل باي|أبل باي`), has(nil, "apple_pay")},
-	{"google_pay", regexp.MustCompile(`(?i)\bgoogle\s?pay\b|جوجل باي`), has(nil, "google_pay")},
-	{"bnpl", regexp.MustCompile(`(?i)\b(tabby|tamara|installments?|buy now,? pay later|pay in \d)\b|تقسيط|تابي|تمارا|ادفع لاحقاً`), has(nil, "bnpl")},
-	{"pickup", regexp.MustCompile(`(?i)\b(in-store|store) pickup\b|\bclick and collect\b|استلام من المتجر`), has(nil, "pickup")},
-	{"international", regexp.MustCompile(`(?i)\bworldwide (shipping|delivery)\b|\bwe ship (internationally|worldwide)\b|شحن دولي|نشحن لجميع دول العالم`), has(nil, "international")},
+	{"same_day", regexp.MustCompile(`(?i)\bsame[- ]day\b|\bwithin\s+(\d+|one|two)\s+hours?\b|نفس اليوم|خلال\s*\d*\s*ساع`), offers("same_day")},
+	{"next_day", regexp.MustCompile(`(?i)\bnext[- ]day\b|\bovernight\b|اليوم التالي`), offers("same_day")},
+	{"cod", regexp.MustCompile(`(?i)\bcash on delivery\b|\bcod\b|الدفع عند الاستلام`), offers("cod")},
+	{"apple_pay", regexp.MustCompile(`(?i)\bapple\s?pay\b|آبل باي|أبل باي`), offers("apple_pay")},
+	{"google_pay", regexp.MustCompile(`(?i)\bgoogle\s?pay\b|جوجل باي`), offers("google_pay")},
+	{"bnpl", regexp.MustCompile(`(?i)\b(tabby|tamara|installments?|buy now,? pay later|pay in \d)\b|تقسيط|تابي|تمارا|ادفع لاحقاً`), offers("bnpl")},
+	{"pickup", regexp.MustCompile(`(?i)\b(in-store|store) pickup\b|\bclick and collect\b|استلام من المتجر`), offers("pickup")},
+	{"international", regexp.MustCompile(`(?i)\bworldwide (shipping|delivery)\b|\bwe ship (internationally|worldwide)\b|شحن دولي|نشحن لجميع دول العالم`), offers("international")},
 }
 
 // Claims finds promises the store can't keep: invented reviews, sold

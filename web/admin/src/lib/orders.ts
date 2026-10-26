@@ -14,7 +14,7 @@ export type FinancialStatus = "pending" | "authorized" | "partially_paid" | "pai
 export type FulfillmentStatus = "unfulfilled" | "partially_fulfilled" | "fulfilled" | "scheduled" | "on_hold";
 
 export type OrderLine = {
-  id: string; variant_id: string | null; product_id: string | null; location_id: string | null; title: string; variant_title: string; sku: string;
+  id: string; variant_id: string | null; product_id: string | null; product_exists: boolean; location_id: string | null; title: string; variant_title: string; sku: string;
   vendor: string; image: string; quantity: number; price: string; original_price: string; total_discount: string; total: string; tax: string;
   properties: Record<string, string>; requires_shipping: boolean; taxable: boolean; gift_card: boolean; weight_grams: number;
   fulfilled_quantity: number; refunded_quantity: number;

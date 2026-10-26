@@ -469,7 +469,7 @@ func (s *Service) Apply(ctx context.Context, csID uuid.UUID, in ApplyInput) (App
 			if !it.Accepted {
 				continue
 			}
-			now, _, err := s.readField(ctx, *it.Target)
+			now, err := s.readField(ctx, *it.Target)
 			if err != nil {
 				return ApplyResult{}, err
 			}
@@ -693,7 +693,7 @@ func (s *Service) Undo(ctx context.Context, csID uuid.UUID) (Changeset, error) {
 		if it.Kind != "content" || !it.Accepted {
 			continue
 		}
-		now, _, err := s.readField(ctx, *it.Target)
+		now, err := s.readField(ctx, *it.Target)
 		if err != nil {
 			return c, err
 		}

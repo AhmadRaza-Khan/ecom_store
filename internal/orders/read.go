@@ -57,6 +57,7 @@ type Line struct {
 	ID                  uuid.UUID         `json:"id"`
 	VariantID           *uuid.UUID        `json:"variant_id"`
 	ProductID           *uuid.UUID        `json:"product_id"`
+	ProductExists       bool              `json:"product_exists"` // false once the product is deleted: no link to it
 	InventoryItemID     *uuid.UUID        `json:"-"`
 	LocationID          *uuid.UUID        `json:"location_id"`
 	Title               string            `json:"title"`
@@ -641,7 +642,9 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, id uuid.UUID, lock b
 func loadLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, cur string) ([]Line, error) {
 	rows, err := tx.Query(ctx, `SELECT id, variant_id, product_id, inventory_item_id, location_id, title, variant_title, sku, vendor, image,
 		quantity, price, original_price, total_discount, tax, tax_lines, discount_allocations, properties, requires_shipping, taxable,
-		gift_card, weight_grams, fulfilled_quantity, refunded_quantity FROM order_lines WHERE order_id = $1 ORDER BY position`, orderID)
+		gift_card, weight_grams, fulfilled_quantity, refunded_quantity,
+		EXISTS (SELECT 1 FROM products p WHERE p.store_id = order_lines.store_id AND p.id = order_lines.product_id AND p.deleted_at IS NULL)
+		FROM order_lines WHERE order_id = $1 ORDER BY position`, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -653,7 +656,7 @@ func loadLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, cur strin
 		var props []byte
 		if err := rows.Scan(&l.ID, &l.VariantID, &l.ProductID, &l.InventoryItemID, &l.LocationID, &l.Title, &l.VariantTitle, &l.SKU, &l.Vendor,
 			&l.Image, &l.Quantity, &l.price, &orig, &l.discount, &l.tax, &l.TaxLines, &l.DiscountAllocations, &props, &l.RequiresShipping,
-			&l.Taxable, &l.GiftCard, &l.WeightGrams, &l.FulfilledQuantity, &l.RefundedQuantity); err != nil {
+			&l.Taxable, &l.GiftCard, &l.WeightGrams, &l.FulfilledQuantity, &l.RefundedQuantity, &l.ProductExists); err != nil {
 			return nil, err
 		}
 		l.Price, l.OriginalPrice, l.TotalDiscount = decimal(l.price, cur), decimal(orig, cur), decimal(l.discount, cur)

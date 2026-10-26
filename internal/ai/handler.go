@@ -58,10 +58,11 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 		respond(w, r, http.StatusOK, map[string]any{"data": out}, err)
 	})
 	rt.Get("/ai/sessions", read, func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		var out []Session
-		err := s.inStore(r.Context(), func(tx db.TenantTx) error {
+		err := s.inStore(ctx, func(tx db.TenantTx) error {
 			var err error
-			out, err = listSessions(r.Context(), tx, audit.ActorFrom(r.Context()).ID, 30)
+			out, err = listSessions(ctx, tx, audit.ActorFrom(ctx).ID, 30)
 			return err
 		})
 		if out == nil {

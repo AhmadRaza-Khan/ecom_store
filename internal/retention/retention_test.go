@@ -18,7 +18,7 @@ import (
 	"github.com/sooquna/sooquna/internal/testutil/tenantfixtures"
 )
 
-func insert(t *testing.T, ctx context.Context, conn *pgx.Conn, table string, row map[string]any) {
+func insert(ctx context.Context, t *testing.T, conn *pgx.Conn, table string, row map[string]any) {
 	t.Helper()
 	cols := make([]string, 0, len(row))
 	for c := range row {
@@ -52,10 +52,10 @@ func TestSchedule(t *testing.T) {
 			for n := 1; n <= 2; n++ {
 				if pre, ok := tenantfixtures.Before[r.Table]; ok {
 					for _, p := range pre(store, n) {
-						insert(t, ctx, owner, p.Table, p.Values)
+						insert(ctx, t, owner, p.Table, p.Values)
 					}
 				}
-				insert(t, ctx, owner, r.Table, tenantfixtures.Rows[r.Table](store, n))
+				insert(ctx, t, owner, r.Table, tenantfixtures.Rows[r.Table](store, n))
 			}
 			// Row 1 is past retention, row 2 is a day younger than it.
 			col := pgx.Identifier{r.Column}.Sanitize()

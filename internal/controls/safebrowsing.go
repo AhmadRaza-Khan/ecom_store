@@ -51,8 +51,9 @@ func (s *Service) ScreenDomain(ctx context.Context, storeID uuid.UUID, host stri
 
 // safeBrowsing returns the threat types listed for the host's pages.
 func (s *Service) safeBrowsing(ctx context.Context, host string) ([]string, error) {
-	entries := []map[string]string{}
-	for _, u := range []string{"http://" + host + "/", "https://" + host + "/"} {
+	urls := []string{"http://" + host + "/", "https://" + host + "/"}
+	entries := make([]map[string]string, 0, len(urls))
+	for _, u := range urls {
 		entries = append(entries, map[string]string{"url": u})
 	}
 	body, _ := json.Marshal(map[string]any{

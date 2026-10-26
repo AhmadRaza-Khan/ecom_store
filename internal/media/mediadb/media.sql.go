@@ -536,9 +536,14 @@ func (q *Queries) MarkUploadExpired(ctx context.Context, arg MarkUploadExpiredPa
 }
 
 const purgeableAssets = `-- name: PurgeableAssets :many
-SELECT store_id, id, kind, purpose, filename, content_type, size_bytes, width, height, duration_ms, alt, alt_translations, focal_x, focal_y, dominant_color, blurhash, public, staging_key, storage_key, variants, status, error, checksum_sha256, created_by, created_at, updated_at, deleted_at, version FROM assets WHERE deleted_at < now() - interval '30 days' ORDER BY deleted_at LIMIT $1
+SELECT a.store_id, a.id, a.kind, a.purpose, a.filename, a.content_type, a.size_bytes, a.width, a.height, a.duration_ms, a.alt, a.alt_translations, a.focal_x, a.focal_y, a.dominant_color, a.blurhash, a.public, a.staging_key, a.storage_key, a.variants, a.status, a.error, a.checksum_sha256, a.created_by, a.created_at, a.updated_at, a.deleted_at, a.version FROM assets a
+WHERE a.deleted_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM product_media pm WHERE pm.store_id = a.store_id AND pm.asset_id = a.id)
+ORDER BY a.deleted_at LIMIT $1
 `
 
+// Deleted files go for good at once; one a live product still shows (force-
+// deleted from the library) waits until the product stops showing it.
 func (q *Queries) PurgeableAssets(ctx context.Context, limit int32) ([]Asset, error) {
 	rows, err := q.db.Query(ctx, purgeableAssets, limit)
 	if err != nil {

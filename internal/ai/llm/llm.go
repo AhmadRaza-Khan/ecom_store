@@ -124,7 +124,7 @@ func withFallback(model string) bool {
 }
 
 func params(req Request) anthropic.BetaMessageNewParams {
-	p := anthropic.BetaMessageNewParams{Model: anthropic.Model(req.Model), MaxTokens: req.MaxTokens, Messages: req.Messages}
+	p := anthropic.BetaMessageNewParams{Model: req.Model, MaxTokens: req.MaxTokens, Messages: req.Messages}
 	// Prefix caching: tools render first, then system. The breakpoint on
 	// the stable system block caches tools + system prompt + theme contract.
 	p.System = []anthropic.BetaTextBlockParam{{Text: req.Stable, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()}}
@@ -176,9 +176,9 @@ func (a *Anthropic) Stream(ctx context.Context, req Request, on func(Event)) (Re
 		msg, err := a.streamOnce(ctx, req, on)
 		if err == nil {
 			if msg.StopReason == anthropic.BetaStopReasonRefusal {
-				return Response{Message: msg, Usage: usageOf(msg.Usage), Model: string(msg.Model)}, ErrRefused
+				return Response{Message: msg, Usage: usageOf(msg.Usage), Model: msg.Model}, ErrRefused
 			}
-			return Response{Message: msg, Usage: usageOf(msg.Usage), Model: string(msg.Model)}, nil
+			return Response{Message: msg, Usage: usageOf(msg.Usage), Model: msg.Model}, nil
 		}
 		var apiErr *anthropic.Error
 		if !errors.As(err, &apiErr) {
@@ -191,7 +191,7 @@ func (a *Anthropic) Stream(ctx context.Context, req Request, on func(Event)) (Re
 				}
 				continue
 			}
-			return Response{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
+			return Response{}, fmt.Errorf("%w: %w", ErrUnavailable, err)
 		}
 		switch code := apiErr.StatusCode; {
 		case code == http.StatusTooManyRequests && attempt < a.retries:
@@ -306,7 +306,7 @@ func (a *Anthropic) BatchResults(ctx context.Context, id string) (map[string]Bat
 		case anthropic.BetaMessageBatchErroredResult:
 			out[r.CustomID] = BatchResult{Err: "errored"}
 		default:
-			out[r.CustomID] = BatchResult{Err: string(r.Result.Type)}
+			out[r.CustomID] = BatchResult{Err: r.Result.Type}
 		}
 	}
 	return out, s.Err()

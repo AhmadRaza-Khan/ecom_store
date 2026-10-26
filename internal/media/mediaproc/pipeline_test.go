@@ -24,6 +24,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/rivertype"
 	"github.com/stretchr/testify/assert"
@@ -62,6 +63,7 @@ type env struct {
 	proc    *Processor
 	store   *storage.Store
 	owner   *pgx.Conn
+	plat    *pgxpool.Pool // sooquna_platform, for the cross-store workers
 	ctx     context.Context
 	storeID uuid.UUID
 }
@@ -76,6 +78,9 @@ func newEnv(t *testing.T) *env {
 	owner, err := pgx.Connect(ctx, tdb.OwnerURL)
 	require.NoError(t, err)
 	t.Cleanup(func() { owner.Close(ctx) })
+	plat, err := pgxpool.New(ctx, tdb.PlatformURL)
+	require.NoError(t, err)
+	t.Cleanup(plat.Close)
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	rc := valkeytest.New(t)
 	jc, err := jobs.NewInsertClient(app, log)
@@ -92,7 +97,7 @@ func newEnv(t *testing.T) *env {
 
 	return &env{t: t, svc: media.NewService(tenant, st, jc, rc, nil, log),
 		proc:  &Processor{TDB: tenant, Store: st, Jobs: jc, RC: rc, Fetcher: netsafe.New(netsafe.Options{}), Log: log},
-		store: st, owner: owner, ctx: reqCtx, storeID: storeID}
+		store: st, owner: owner, plat: plat, ctx: reqCtx, storeID: storeID}
 }
 
 // upload runs the browser part of the flow: ticket -> presigned PUT -> complete.
@@ -426,13 +431,84 @@ func TestLibraryOperations(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []media.Reference{{RefType: "product", RefID: "p1", Field: "media"}}, refs)
 	assert.Equal(t, "asset_in_use", errs.As(e.svc.Delete(e.ctx, a.ID, false)).Code)
+	u, err := e.svc.StorageUsage(e.ctx)
+	require.NoError(t, err)
+	require.Positive(t, u.BytesUsed)
 	require.NoError(t, e.svc.Delete(e.ctx, a.ID, true))
 	_, err = e.svc.Get(e.ctx, a.ID)
 	assert.Equal(t, "asset_not_found", errs.As(err).Code)
+	// The space is free at once, not after the nightly recount.
+	u, err = e.svc.StorageUsage(e.ctx)
+	require.NoError(t, err)
+	assert.Zero(t, u.BytesUsed)
+
+	// And the file goes for good: the purge removes its stored copies and
+	// its row (nothing kept for 30 days).
+	urls := []string{a.URL}
+	for _, v := range a.Variants {
+		urls = append(urls, v.URL)
+	}
+	require.Greater(t, len(urls), 1)
+	resp, _ := e.fetch(urls[0])
+	require.Equal(t, http.StatusOK, resp.StatusCode)
+	require.NoError(t, (&PurgeWorker{Pool: e.plat, Store: e.store, Log: e.proc.Log}).Work(e.t.Context(), &river.Job[media.PurgeArgs]{}))
+	for _, u := range urls {
+		resp, _ := e.fetch(u)
+		assert.NotEqual(t, http.StatusOK, resp.StatusCode, u)
+	}
+	var rows int
+	require.NoError(t, e.owner.QueryRow(e.t.Context(), `SELECT count(*) FROM assets WHERE id = $1`, a.ID).Scan(&rows))
+	assert.Zero(t, rows, "no row left behind")
 
 	var n int
 	require.NoError(t, e.owner.QueryRow(e.t.Context(), `SELECT count(*) FROM audit_events WHERE action IN ('asset.created','asset.updated','asset.deleted')`).Scan(&n))
 	assert.Equal(t, 3, n)
+}
+
+// A deleted product picture that a past order shows keeps just the copy
+// the order links to; one never sold goes completely.
+func TestPurgeKeepsWhatOrdersShow(t *testing.T) {
+	e := newEnv(t)
+	ctx := e.t.Context()
+	sold, err := e.upload(noisyJPEG(t, 900, 900), "sold.jpg", "image/jpeg", "product_media")
+	require.NoError(t, err)
+	sold = e.process(sold.ID)
+	unsold, err := e.upload(noisyJPEG(t, 900, 900), "unsold.jpg", "image/jpeg", "product_media")
+	require.NoError(t, err)
+	unsold = e.process(unsold.ID)
+	require.Greater(t, len(sold.Variants), 1)
+
+	// An order sold the product with its 320px picture.
+	shown := sold.Variants[1].URL
+	orderID := ids.New()
+	_, err = e.owner.Exec(ctx, `INSERT INTO orders (store_id, id, number, name, token, currency, subtotal, total) VALUES ($1, $2, 1001, '#1001', 'tok', 'QAR', 100, 100)`, e.storeID, orderID)
+	require.NoError(t, err)
+	_, err = e.owner.Exec(ctx, `INSERT INTO order_lines (store_id, id, order_id, position, title, quantity, price, original_price, image) VALUES ($1, $2, $3, 1, 'Tee', 1, 100, 100, $4)`,
+		e.storeID, ids.New(), orderID, shown)
+	require.NoError(t, err)
+
+	require.NoError(t, e.svc.Delete(e.ctx, sold.ID, true))
+	require.NoError(t, e.svc.Delete(e.ctx, unsold.ID, true))
+	require.NoError(t, (&PurgeWorker{Pool: e.plat, Store: e.store, Log: e.proc.Log}).Work(ctx, &river.Job[media.PurgeArgs]{}))
+
+	status := func(u string) int { resp, _ := e.fetch(u); return resp.StatusCode }
+	assert.Equal(t, http.StatusOK, status(shown), "the order's picture stays")
+	assert.NotEqual(t, http.StatusOK, status(sold.URL), "the original goes")
+	for _, v := range sold.Variants {
+		if v.URL != shown {
+			assert.NotEqual(t, http.StatusOK, status(v.URL), "other sizes go: %s", v.URL)
+		}
+	}
+	assert.NotEqual(t, http.StatusOK, status(unsold.URL))
+	for _, v := range unsold.Variants {
+		assert.NotEqual(t, http.StatusOK, status(v.URL), "an unsold picture goes completely")
+	}
+	var rows int
+	require.NoError(t, e.owner.QueryRow(ctx, `SELECT count(*) FROM assets WHERE store_id = $1`, e.storeID).Scan(&rows))
+	assert.Zero(t, rows, "no rows left")
+	u, err := e.svc.StorageUsage(e.ctx)
+	require.NoError(t, err)
+	assert.Zero(t, u.BytesUsed, "the kept picture doesn't count")
 }
 
 func TestWidthsFor(t *testing.T) {

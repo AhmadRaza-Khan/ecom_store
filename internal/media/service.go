@@ -599,13 +599,15 @@ func (s *Service) Usage(ctx context.Context, id uuid.UUID) ([]Reference, error) 
 	return out, err
 }
 
-// Delete soft-deletes a file (purged after 30 days). Referenced files need
-// force=true so merchants see what will break.
+// Delete deletes a file for good: it stops counting towards the storage
+// limit at once, and the purge job removes its stored copies and its row
+// right after. Referenced files need force=true so merchants see what will
+// break.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID, force bool) error {
 	if err := requireLibrary(ctx); err != nil {
 		return err
 	}
-	return s.inStore(ctx, func(tx db.TenantTx, q *mediadb.Queries) error {
+	err := s.inStore(ctx, func(tx db.TenantTx, q *mediadb.Queries) error {
 		refs, err := q.ListAssetReferences(ctx, id)
 		if err != nil {
 			return err
@@ -620,9 +622,20 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID, force bool) error {
 		if err != nil {
 			return err
 		}
+		// The space is free now, not after the nightly recount.
+		if err := q.RecomputeUsage(ctx, tx.StoreID()); err != nil {
+			return err
+		}
 		return audit.Write(ctx, tx, audit.Entry{Action: "asset.deleted", ResourceType: "asset", ResourceID: id.String(),
 			Metadata: map[string]any{"filename": a.Filename, "references": len(refs)}})
 	})
+	if err == nil && s.jobs != nil {
+		// Best effort: the minutely purge catches anything this misses.
+		if _, jerr := s.jobs.Insert(ctx, PurgeArgs{}, nil); jerr != nil {
+			s.log.WarnContext(ctx, "media: queue purge", "error", jerr)
+		}
+	}
+	return err
 }
 
 type StorageUsage struct {

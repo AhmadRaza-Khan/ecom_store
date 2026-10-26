@@ -100,7 +100,7 @@ func updateContent(tc *toolCtx, resource string, raw json.RawMessage) (any, erro
 	cur := map[string]string{}
 	title := ""
 	for _, f := range contentFields[resource] {
-		v, _, err := tc.s.readField(tc.ctx, Target{Resource: resource, ID: in.ID, Field: f})
+		v, err := tc.s.readField(tc.ctx, Target{Resource: resource, ID: in.ID, Field: f})
 		if err != nil {
 			return nil, err
 		}
@@ -124,7 +124,7 @@ func updateContent(tc *toolCtx, resource string, raw json.RawMessage) (any, erro
 			issues = append(issues, is...)
 			before := cur[f]
 			if locale != "" {
-				b, _, err := tc.s.readField(tc.ctx, t)
+				b, err := tc.s.readField(tc.ctx, t)
 				if err != nil {
 					return err
 				}
@@ -203,7 +203,7 @@ func updateImageAlt(tc *toolCtx, raw json.RawMessage) (any, error) {
 		return nil, err
 	}
 	t := Target{Resource: "media", ID: in.ProductID + "/" + in.MediaID, Field: "alt"}
-	before, _, err := tc.s.readField(tc.ctx, t)
+	before, err := tc.s.readField(tc.ctx, t)
 	if err != nil {
 		return nil, err
 	}
@@ -266,7 +266,7 @@ func updateHomeSEO(tc *toolCtx, raw json.RawMessage) (any, error) {
 		}
 		clean, is := validate.Field(validate.Value{Field: x.kind, Locale: loc, Text: *x.val, Ref: t.Ref()}, tc.s.Config.Content, tc.profile.facts(""))
 		issues = append(issues, is...)
-		before, _, err := tc.s.readField(tc.ctx, t)
+		before, err := tc.s.readField(tc.ctx, t)
 		if err != nil {
 			return nil, err
 		}

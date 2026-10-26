@@ -220,7 +220,6 @@ func setThemeSettings(tc *toolCtx, raw json.RawMessage) (any, error) {
 			vals[k] = v
 		}
 		ops = append(ops, theme.Op{Op: "set", File: file, Path: "/current", Value: mustJSON(vals)})
-		cur = vals
 	} else {
 		for _, k := range sortedKeys(in.Values) {
 			ops = append(ops, theme.Op{Op: "set", File: file, Path: ptr("current", k), Value: mustJSON(in.Values[k])})
