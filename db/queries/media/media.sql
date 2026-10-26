@@ -93,7 +93,12 @@ WHERE status = 'pending' AND expires_at < now() ORDER BY expires_at LIMIT $1;
 UPDATE uploads SET status = 'expired' WHERE store_id = $1 AND id = $2;
 
 -- name: PurgeableAssets :many
-SELECT * FROM assets WHERE deleted_at < now() - interval '30 days' ORDER BY deleted_at LIMIT $1;
+-- Deleted files go for good at once; one a live product still shows (force-
+-- deleted from the library) waits until the product stops showing it.
+SELECT a.* FROM assets a
+WHERE a.deleted_at IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM product_media pm WHERE pm.store_id = a.store_id AND pm.asset_id = a.id)
+ORDER BY a.deleted_at LIMIT $1;
 
 -- name: HardDeleteAsset :exec
 DELETE FROM assets WHERE store_id = $1 AND id = $2;

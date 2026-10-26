@@ -505,8 +505,8 @@ func (w *importWorker) Work(ctx context.Context, job *river.Job[media.ImportArgs
 
 // ---------- cleanup (cross-store, sooquna_platform pool) ----------
 
-// CleanupWorker expires uploads never completed (24h), purges files deleted
-// more than 30 days ago, and recomputes storage usage (specs 24 §7).
+// CleanupWorker expires uploads never completed (24h), purges deleted files
+// the purge job missed, and recomputes storage usage (specs 24 §7).
 type CleanupWorker struct {
 	river.WorkerDefaults[media.CleanupArgs]
 	Pool  *pgxpool.Pool // sooquna_platform (bypasses RLS: every query filters by store_id)
@@ -528,32 +528,9 @@ func (w *CleanupWorker) Work(ctx context.Context, _ *river.Job[media.CleanupArgs
 			return err
 		}
 	}
-	gone, err := q.PurgeableAssets(ctx, 200)
+	gone, _, err := purgeDeleted(ctx, w.Pool, w.Store, w.Log)
 	if err != nil {
 		return err
-	}
-	for _, a := range gone {
-		var vars []media.Variant
-		_ = json.Unmarshal(a.Variants, &vars)
-		keys := make([]string, 0, len(vars)+1)
-		if a.StorageKey != nil {
-			keys = append(keys, *a.StorageKey)
-		}
-		for _, v := range vars {
-			keys = append(keys, v.Key)
-		}
-		if err := w.Store.Delete(ctx, a.Public, keys...); err != nil {
-			return err
-		}
-		if err := q.HardDeleteAsset(ctx, mediadb.HardDeleteAssetParams{StoreID: a.StoreID, ID: a.ID}); err != nil {
-			// Still referenced (e.g. force-deleted while a product showed it):
-			// skip it rather than stop purging every other store's files.
-			if pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "23503" { // foreign_key_violation
-				w.Log.WarnContext(ctx, "media cleanup: deleted asset still referenced", slog.String("asset_id", a.ID.String()))
-				continue
-			}
-			return err
-		}
 	}
 	stores, err := q.StoresWithAssets(ctx)
 	if err != nil {
@@ -564,10 +541,147 @@ func (w *CleanupWorker) Work(ctx context.Context, _ *river.Job[media.CleanupArgs
 			return err
 		}
 	}
-	if len(ups)+len(gone) > 0 {
-		w.Log.InfoContext(ctx, "media cleanup", slog.Int("expired_uploads", len(ups)), slog.Int("purged_assets", len(gone)))
+	if len(ups)+gone > 0 {
+		w.Log.InfoContext(ctx, "media cleanup", slog.Int("expired_uploads", len(ups)), slog.Int("purged_assets", gone))
 	}
 	return nil
+}
+
+// PurgeWorker removes deleted files for good, right after they're deleted:
+// their stored copies, then their rows (cross-store, sooquna_platform pool).
+type PurgeWorker struct {
+	river.WorkerDefaults[media.PurgeArgs]
+	Pool  *pgxpool.Pool
+	Store *storage.Store
+	Log   *slog.Logger
+}
+
+func (w *PurgeWorker) Work(ctx context.Context, _ *river.Job[media.PurgeArgs]) error {
+	q := mediadb.New(w.Pool)
+	gone, stores, err := purgeDeleted(ctx, w.Pool, w.Store, w.Log)
+	if err != nil {
+		return err
+	}
+	for s := range stores {
+		if err := q.RecomputeUsage(ctx, s); err != nil {
+			return err
+		}
+	}
+	if gone > 0 {
+		w.Log.InfoContext(ctx, "media purge", slog.Int("purged_assets", gone))
+	}
+	return nil
+}
+
+// purgeDeleted deletes every deleted file's objects (original, resized
+// copies, an upload never processed) and then its row, 200 at a time.
+// Objects go first, so a failure leaves the row to retry, never an object
+// nothing points at. The one exception is what past orders show: an order
+// line keeps the link of the picture it was sold with (usually one small
+// resized copy), so that copy stays, outside the storage count, and order
+// pages never lose their pictures.
+func purgeDeleted(ctx context.Context, conn mediadb.DBTX, st *storage.Store, log *slog.Logger) (int, map[uuid.UUID]bool, error) {
+	q := mediadb.New(conn)
+	n, stores := 0, map[uuid.UUID]bool{}
+	for {
+		gone, err := q.PurgeableAssets(ctx, 200)
+		if err != nil {
+			return n, stores, err
+		}
+		keep, err := soldPictures(ctx, conn, gone)
+		if err != nil {
+			return n, stores, err
+		}
+		purged := 0
+		for _, a := range gone {
+			var vars []media.Variant
+			_ = json.Unmarshal(a.Variants, &vars)
+			keys := make([]string, 0, len(vars)+1)
+			if a.StorageKey != nil && !keep[*a.StorageKey] {
+				keys = append(keys, *a.StorageKey)
+			}
+			for _, v := range vars {
+				if !keep[v.Key] {
+					keys = append(keys, v.Key)
+				}
+			}
+			if err := st.Delete(ctx, a.Public, keys...); err != nil {
+				return n, stores, err
+			}
+			if a.StagingKey != nil {
+				if err := st.Delete(ctx, false, *a.StagingKey); err != nil {
+					return n, stores, err
+				}
+			}
+			if err := q.HardDeleteAsset(ctx, mediadb.HardDeleteAssetParams{StoreID: a.StoreID, ID: a.ID}); err != nil {
+				// Still referenced: skip it rather than stop purging every
+				// other store's files.
+				if pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "23503" { // foreign_key_violation
+					log.WarnContext(ctx, "media purge: deleted asset still referenced", slog.String("asset_id", a.ID.String()))
+					continue
+				}
+				return n, stores, err
+			}
+			n++
+			purged++
+			stores[a.StoreID] = true
+		}
+		if len(gone) < 200 || purged == 0 {
+			return n, stores, nil
+		}
+	}
+}
+
+// soldPictures returns the object keys among these files that order lines
+// link to (an order line's image is the public URL: base + "/" + key).
+func soldPictures(ctx context.Context, conn mediadb.DBTX, assets []mediadb.Asset) (map[string]bool, error) {
+	byStore := map[uuid.UUID][]string{}
+	for _, a := range assets {
+		if !a.Public {
+			continue // private files (digital goods, imports) are never order pictures
+		}
+		if a.StorageKey != nil {
+			byStore[a.StoreID] = append(byStore[a.StoreID], *a.StorageKey)
+		}
+		var vars []media.Variant
+		_ = json.Unmarshal(a.Variants, &vars)
+		for _, v := range vars {
+			byStore[a.StoreID] = append(byStore[a.StoreID], v.Key)
+		}
+	}
+	keep := map[string]bool{}
+	for store, keys := range byStore {
+		patterns := make([]string, len(keys))
+		for i, k := range keys {
+			patterns[i] = "%/" + likeEscape(k)
+		}
+		rows, err := conn.Query(ctx, `SELECT DISTINCT image FROM order_lines WHERE store_id = $1 AND image LIKE ANY($2::text[])`, store, patterns)
+		if err != nil {
+			return nil, err
+		}
+		images, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return nil, err
+		}
+		for _, img := range images {
+			for _, k := range keys {
+				if strings.HasSuffix(img, "/"+k) {
+					keep[k] = true
+				}
+			}
+		}
+	}
+	return keep, nil
+}
+
+func likeEscape(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// PurgeJob runs the purge every minute, for deletes that didn't queue one.
+func PurgeJob() *river.PeriodicJob {
+	return river.NewPeriodicJob(river.PeriodicInterval(time.Minute),
+		func() (river.JobArgs, *river.InsertOpts) { return media.PurgeArgs{}, nil }, nil)
 }
 
 func CleanupJob() *river.PeriodicJob {

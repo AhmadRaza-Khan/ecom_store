@@ -794,14 +794,26 @@ func TestDeletedProductMediaFilesGo(t *testing.T) {
 		return gone
 	}
 
+	// Each file holds 5 kB, both counted towards the storage limit.
+	_, err := e.owner.Exec(ctx, `UPDATE assets SET size_bytes = 5000 WHERE store_id = $1 AND id = ANY($2::uuid[])`, e.storeID, []string{assetOf(media[0]), assetOf(media[1])})
+	require.NoError(t, err)
+	_, err = e.owner.Exec(ctx, `INSERT INTO storage_usage (store_id, bytes_used) VALUES ($1, 10000) ON CONFLICT (store_id) DO UPDATE SET bytes_used = 10000`, e.storeID)
+	require.NoError(t, err)
+	used := func() (n int64) {
+		require.NoError(t, e.owner.QueryRow(ctx, `SELECT bytes_used FROM storage_usage WHERE store_id = $1`, e.storeID).Scan(&n))
+		return n
+	}
+
 	status, _, _ = e.api(token, http.MethodDelete, v1+"/products/"+pid+"/images/"+media[0].(map[string]any)["id"].(string), nil)
 	require.Equal(t, http.StatusNoContent, status)
 	assert.True(t, deleted(assetOf(media[0])), "a removed image's file goes")
 	assert.False(t, deleted(assetOf(media[1])), "the product still shows the other")
+	assert.EqualValues(t, 5000, used(), "and its space is free at once")
 
 	status, _, _ = e.api(token, http.MethodDelete, v1+"/products/"+pid, nil)
 	require.Equal(t, http.StatusNoContent, status)
 	assert.True(t, deleted(assetOf(media[1])), "a deleted product's files go")
+	assert.Zero(t, used(), "with their space")
 	var rows int
 	require.NoError(t, e.owner.QueryRow(ctx, `SELECT count(*) FROM product_media WHERE product_id = $1`, pid).Scan(&rows))
 	assert.Zero(t, rows, "nothing keeps the files from being purged")
