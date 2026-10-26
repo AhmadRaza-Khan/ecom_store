@@ -152,7 +152,8 @@ function LineList({ o, rows }: { o: Order; rows: { line: OrderLine; qty: number 
             <span className="absolute -end-1 -top-1 min-w-5 rounded-full bg-stone-700 px-1 text-center text-[11px] font-medium leading-5 text-white">{qty}</span>
           </div>
           <div className="min-w-0 flex-1">
-            {l.product_id ? <Link to="/store/$handle/products/$productId" params={{ handle, productId: l.product_id }} className="truncate font-medium text-blue-700 hover:underline">{l.title}</Link>
+            {/* A deleted product is shown, not linked (its page is gone). */}
+            {l.product_id && l.product_exists ? <Link to="/store/$handle/products/$productId" params={{ handle, productId: l.product_id }} className="truncate font-medium text-blue-700 hover:underline">{l.title}</Link>
               : <div className="truncate font-medium">{l.title}</div>}
             {(l.variant_title || l.sku) && <div className="truncate text-xs text-stone-500">{[l.variant_title, l.sku && `SKU: ${l.sku}`].filter(Boolean).join(" · ")}</div>}
             {Object.entries(l.properties).filter(([k]) => !k.startsWith("_")).map(([k, v]) => <div key={k} className="text-xs text-stone-500">{k}: {v}</div>)}

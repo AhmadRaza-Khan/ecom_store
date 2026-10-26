@@ -419,3 +419,20 @@ func TestOrderPermissions(t *testing.T) {
 	status, _ = e.do(plain(clerk), http.MethodPost, e.store("/draft-orders"), map[string]any{})
 	assert.Equal(t, http.StatusForbidden, status)
 }
+
+// An order line says whether its product still exists, so the admin links
+// it only while it does (deleted products are shown, not linked).
+func TestOrderLineProductExists(t *testing.T) {
+	e := newEnv(t)
+	e.storeSettings()
+	variant := e.storeWithStock()
+	o := e.draftOrder(variant, 1, true)
+	line := func() map[string]any { return e.order(o["id"].(string))["lines"].([]any)[0].(map[string]any) }
+	l := line()
+	assert.Equal(t, true, l["product_exists"])
+	status, out := e.do(plain(e.ownerID), http.MethodDelete, e.store("/products/"+l["product_id"].(string)), nil)
+	require.Equal(t, http.StatusNoContent, status, "%v", out)
+	l = line()
+	assert.Equal(t, false, l["product_exists"], "the product is gone")
+	assert.NotEmpty(t, l["product_id"], "the line still records which product it was")
+}
