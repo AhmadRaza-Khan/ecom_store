@@ -466,9 +466,9 @@ func TestWrongTokensBlockTheAddress(t *testing.T) {
 		status, out, _ := e.api(apps.PrefixAdmin+"guess"+strconv.Itoa(i), http.MethodGet, v1+"/products", nil)
 		require.Equal(t, http.StatusUnauthorized, status, "guess %d: %v", i, out)
 	}
-	status, out, hdr := e.api("not-even-a-token", http.MethodGet, v1+"/products", nil)
+	status, out, _ := e.api("not-even-a-token", http.MethodGet, v1+"/products", nil)
 	assert.Equal(t, http.StatusUnauthorized, status, "the 21st wrong token is refused and blocks the address: %v", out)
-	status, out, hdr = e.api(token, http.MethodGet, v1+"/products", nil)
+	status, out, hdr := e.api(token, http.MethodGet, v1+"/products", nil)
 	assert.Equal(t, http.StatusTooManyRequests, status, "blocked, even with a valid token: %v", out)
 	assert.Equal(t, "too_many_invalid_tokens", out["code"])
 	assert.NotEmpty(t, hdr.Get("Retry-After"))

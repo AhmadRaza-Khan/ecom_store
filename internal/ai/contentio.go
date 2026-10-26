@@ -79,88 +79,88 @@ func contains(list []string, v string) bool {
 	return false
 }
 
-// readField returns the field's current value and the object's version.
-func (s *Service) readField(ctx context.Context, t Target) (string, int, error) {
+// readField returns the field's current value.
+func (s *Service) readField(ctx context.Context, t Target) (string, error) {
 	if err := t.check(); err != nil {
-		return "", 0, err
+		return "", err
 	}
 	if t.Resource == "theme_locale" {
 		doc, _, err := s.defaultLocale(ctx, t.ID)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
 		v, _ := lookupKey(doc, t.Field).(string)
-		return v, 0, nil
+		return v, nil
 	}
 	if t.Locale != "" {
 		rt, err := s.Localize.Get(ctx, t.Resource, t.ID, t.Locale)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
 		for _, f := range rt.Fields {
 			if f.Key == t.Field {
-				return f.Value, 0, nil
+				return f.Value, nil
 			}
 		}
-		return "", 0, nil
+		return "", nil
 	}
 	switch t.Resource {
 	case "product":
 		id, err := uuid.Parse(t.ID)
 		if err != nil {
-			return "", 0, ErrBadTarget
+			return "", ErrBadTarget
 		}
 		p, err := s.Catalog.Get(ctx, id)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
-		return pick(t.Field, p.Title, p.BodyHTML, p.SEOTitle, p.SEODescription, p.Handle), int(p.Version), nil
+		return pick(t.Field, p.Title, p.BodyHTML, p.SEOTitle, p.SEODescription, p.Handle), nil
 	case "collection":
 		id, err := uuid.Parse(t.ID)
 		if err != nil {
-			return "", 0, ErrBadTarget
+			return "", ErrBadTarget
 		}
 		c, err := s.Catalog.GetCollection(ctx, id)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
-		return pick(t.Field, c.Title, c.BodyHTML, c.SEOTitle, c.SEODescription, c.Handle), int(c.Version), nil
+		return pick(t.Field, c.Title, c.BodyHTML, c.SEOTitle, c.SEODescription, c.Handle), nil
 	case "page":
 		id, err := uuid.Parse(t.ID)
 		if err != nil {
-			return "", 0, ErrBadTarget
+			return "", ErrBadTarget
 		}
 		p, err := s.Content.Page(ctx, id)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
-		return pick(t.Field, p.Title, p.BodyHTML, p.SEOTitle, p.SEODescription, p.Handle), p.Version, nil
+		return pick(t.Field, p.Title, p.BodyHTML, p.SEOTitle, p.SEODescription, p.Handle), nil
 	case "shop":
 		p, err := s.Content.Preferences(ctx)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
 		if t.Field == "home_title" {
-			return p.HomeTitle, p.Version, nil
+			return p.HomeTitle, nil
 		}
-		return p.HomeDescription, p.Version, nil
+		return p.HomeDescription, nil
 	case "media":
 		pid, mid, err := mediaIDs(t.ID)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
 		p, err := s.Catalog.Get(ctx, pid)
 		if err != nil {
-			return "", 0, err
+			return "", err
 		}
 		for _, m := range p.Media {
 			if m.ID == mid {
-				return m.Alt, int(p.Version), nil
+				return m.Alt, nil
 			}
 		}
-		return "", 0, errs.NotFound("media_not_found", "Image not found.")
+		return "", errs.NotFound("media_not_found", "Image not found.")
 	}
-	return "", 0, ErrBadTarget
+	return "", ErrBadTarget
 }
 
 func pick(field, title, body, seoTitle, seoDesc, handle string) string {

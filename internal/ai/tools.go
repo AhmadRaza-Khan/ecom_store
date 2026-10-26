@@ -50,7 +50,6 @@ type toolCtx struct {
 	images   []imageRef // images to show the model with the next tool result
 	asked    string     // ask_merchant question
 	finished string     // finish summary
-	planDone bool       // the model said its plan is done (de-escalation)
 	// validation state for the router
 	lastValidationFailed bool
 }
@@ -114,7 +113,7 @@ func toolsFor(task string, hasTheme, canCode bool) ([]*tool, []llm.Tool) {
 		if t == nil {
 			continue
 		}
-		if t.theme && !(hasTheme && themeJob) || t.code && !canCode {
+		if t.theme && (!hasTheme || !themeJob) || t.code && !canCode {
 			continue
 		}
 		out = append(out, t)
@@ -149,17 +148,13 @@ func (tc *toolCtx) call(name string, raw json.RawMessage) (string, bool) {
 	res, err := t.run(tc, raw)
 	isErr := err != nil
 	var text string
-	switch {
-	case err == nil:
-		switch v := res.(type) {
-		case string:
-			text = v
-		default:
-			b, _ := json.Marshal(v)
-			text = string(b)
-		}
-	default:
+	if err != nil {
 		text = toolMessage(err)
+	} else if v, ok := res.(string); ok {
+		text = v
+	} else {
+		b, _ := json.Marshal(res)
+		text = string(b)
 	}
 	_ = tc.s.inStore(tc.ctx, func(tx db.TenantTx) error {
 		return recordToolCall(tc.ctx, tx, tc.job.ID, name, raw, json.RawMessage(safeJSON(text)), isErr)

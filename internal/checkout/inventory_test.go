@@ -59,7 +59,7 @@ func TestCheckoutScriptInventory(t *testing.T) {
 
 	// And the browser enforces it.
 	rec := httptest.NewRecorder()
-	pageHeaders(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+	pageHeaders(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))
 	csp := rec.Header().Get("Content-Security-Policy")
 	assert.Contains(t, csp, "script-src 'self';")
 	assert.NotContains(t, strings.ToLower(csp), "unsafe-inline")

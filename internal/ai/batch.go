@@ -66,7 +66,7 @@ func (batchArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{MaxAttempts: 25, ScheduledAt: time.Now().Add(time.Minute)}
 }
 
-func (s *Service) startBatch(ctx context.Context, job *Job, sess Session, profile StoreProfile, spec router.Job) error {
+func (s *Service) startBatch(ctx context.Context, job *Job, sess Session, profile StoreProfile) error {
 	if s.Jobs == nil {
 		return errNotBatchable
 	}
@@ -240,7 +240,13 @@ func (s *Service) ProcessBatch(ctx context.Context, storeID, jobID uuid.UUID, ac
 		return err
 	}
 	job, err := s.reload(ctx, jobID)
-	if err != nil || job.Status != "batch" || job.batchID == nil {
+	if errors.Is(err, ErrJobNotFound) {
+		return nil // gone (retention)
+	}
+	if err != nil {
+		return err
+	}
+	if job.Status != "batch" || job.batchID == nil {
 		return nil // stopped or already done
 	}
 	done, err := s.Model.BatchStatus(ctx, *job.batchID)
@@ -296,7 +302,7 @@ func (s *Service) ProcessBatch(ctx context.Context, storeID, jobID uuid.UUID, ac
 			for _, f := range plan.Fields {
 				t := Target{Resource: plan.Resource, ID: id, Field: f, Locale: pair.locale}
 				v, _ := pair.vals[f].(string)
-				before, _, err := s.readField(ctx, t)
+				before, err := s.readField(ctx, t)
 				if err != nil {
 					ok = false
 					break

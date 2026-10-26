@@ -15,8 +15,8 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/sooquna/sooquna/internal/adminapi"
-	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/ai"
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/app"
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/audit"
