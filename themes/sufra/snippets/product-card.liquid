@@ -19,7 +19,7 @@
 -%}
 <div class="card{% if wish %} card--wish-{{ wish_pos | replace: '_', '-' }}{% if settings.wishlist_card_hover %} card--wish-hover{% endif %}{% endif %}">
   <div class="card__media-wrap">
-  <a href="{{ product.url }}" class="card__media" tabindex="-1">
+  <a href="{{ product.url }}" class="card__media" tabindex="-1" aria-hidden="true">
     {%- if img -%}
       {%- assign image_alt = img.alt | default: product.title -%}{{ img | image_url: width: 720 | image_tag: sizes: sizes, loading: loading, class: 'card__img', alt: image_alt }}
     {%- else -%}

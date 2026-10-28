@@ -38,11 +38,11 @@ export function CommandPalette() {
   const mac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={t("palette.open")} aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
+      <button type="button" onClick={() => setOpen(true)} aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
         className="flex h-9 items-center gap-2 rounded-md border border-line-strong bg-white px-2.5 text-sm text-ink-muted hover:bg-subtle hover:text-ink">
         <Search className="size-4 shrink-0" strokeWidth={NAV_STROKE} aria-hidden />
-        <span className="hidden sm:inline">{t("palette.open")}</span>
-        <kbd className="hidden rounded-md border border-line bg-subtle px-1.5 font-mono text-[11px] text-ink-muted sm:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <span className="sr-only sm:not-sr-only">{t("palette.open")}</span>
+        <kbd aria-hidden className="hidden rounded-md border border-line bg-subtle px-1.5 font-mono text-[11px] text-ink-muted sm:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
       {open && <Palette onClose={() => setOpen(false)} />}
     </>

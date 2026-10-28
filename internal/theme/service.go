@@ -607,6 +607,14 @@ func (s *Service) putRaw(ctx context.Context, tx db.TenantTx, id uuid.UUID, path
 			return err
 		}
 	}
+	// A file's first change keeps what it replaces (as installed) as its
+	// oldest version, so "Older versions" can always take it back.
+	if _, err := tx.Exec(ctx, `INSERT INTO theme_file_versions (store_id, id, theme_id, path, sha, library, author, created_at)
+		SELECT f.store_id, $3, f.theme_id, f.path, f.sha, f.library, f.updated_by, f.updated_at FROM theme_files f
+		WHERE f.theme_id = $1 AND f.path = $2 AND f.sha <> $4
+		  AND NOT EXISTS (SELECT 1 FROM theme_file_versions v WHERE v.theme_id = $1 AND v.path = $2)`, id, path, ids.New(), sha); err != nil {
+		return err
+	}
 	author := audit.ActorFrom(ctx).Name
 	if _, err := tx.Exec(ctx, `INSERT INTO theme_files (store_id, theme_id, path, sha, size, library, updated_by, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, now())

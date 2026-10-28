@@ -120,8 +120,9 @@ function Bell({ storeId }: { storeId: string }) {
   const unread = list.data?.unread_count ?? 0;
   return (
     <div className="relative">
-      <button aria-label={t("bell.title")} onClick={() => setOpen(!open)} className="relative flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-muted hover:text-ink">
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className="relative flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-muted hover:text-ink">
         <BellIcon className="size-[18px]" strokeWidth={NAV_STROKE} aria-hidden />
+        <span className="sr-only">{t("bell.title")}</span>
         {unread > 0 && <span className="absolute end-1 top-1 min-w-4 rounded-full bg-brand px-1 text-[10px] font-semibold leading-4 text-white">{unread}</span>}
       </button>
       {open && (

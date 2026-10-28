@@ -1,0 +1,90 @@
+name: e2e
+
+# End-to-end suites (specs 37 §1) against the full stack: the compose
+# dependencies, migrated, with the api, storefront and worker built from this
+# commit and the admin's dev server, behind Caddy at *.sooquna.test. Every
+# email goes to Mailpit (MAIL_PROVIDER=smtp), where the tests read it.
+# Pull requests run the @smoke suites; nightly runs everything (accessibility,
+# Arabic, staff, manual orders, visual) on desktop and mobile.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: "Only tests matching (e.g. @visual)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y libvips-dev ffmpeg
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            web/admin/package-lock.json
+            e2e/package-lock.json
+
+      - name: Configure (.env with fresh local secrets; email to Mailpit)
+        run: make .env && echo "MAIL_PROVIDER=smtp" >> .env
+      - name: Start dependencies
+        run: docker compose -f deploy/compose/docker-compose.yml up -d --wait postgres valkey meilisearch s3 mailpit caddy
+      - name: Migrate (and load the theme library)
+        run: go run ./cmd/migrate up
+      - name: Build and start the platform
+        run: |
+          mkdir -p tmp/logs bin
+          for b in api storefront worker; do go build -o bin/$b ./cmd/$b; done
+          set -a; . ./.env; set +a
+          for b in api storefront worker; do nohup bin/$b > tmp/logs/$b.log 2>&1 & done
+          (cd web/admin && npm ci && nohup npx vite --host 0.0.0.0 > ../../tmp/logs/admin.log 2>&1 &)
+          for u in http://127.0.0.1:8081/readyz http://127.0.0.1:9080/readyz http://127.0.0.1:5173/; do
+            for i in $(seq 60); do curl -fs -o /dev/null $u && break; sleep 2; done
+            curl -fs -o /dev/null $u || { echo "not ready: $u"; exit 1; }
+          done
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Smoke (pull requests)
+        if: github.event_name == 'pull_request'
+        working-directory: e2e
+        run: npx playwright test --grep @smoke --project desktop
+      - name: Everything (nightly, on demand)
+        if: github.event_name != 'pull_request'
+        working-directory: e2e
+        run: npx playwright test ${{ inputs.grep && format('--grep "{0}"', inputs.grep) || '' }}
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+            tmp/logs
+          retention-days: 14
+      # Screenshots with no baseline yet are written by the run: review them
+      # here and commit them to e2e/tests/__screenshots__.
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-baselines
+          path: e2e/tests/__screenshots__
+          if-no-files-found: ignore

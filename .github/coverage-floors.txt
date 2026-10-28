@@ -1,0 +1,21 @@
+# Coverage floors (specs 37 §2): CI fails when a package drops below its
+# floor (cmd/covercheck). Measured across packages: integration tests in
+# internal/adminapi count for the modules they exercise. Floors only go
+# up: after adding tests run
+#   go test -coverpkg=./internal/... -coverprofile=coverage.out ./... && go run ./cmd/covercheck -update
+# Target for pricing, payments, inventory, tax and auth: 80%.
+internal 59
+internal/pricing 94
+internal/platform/money 88
+internal/payments 77
+internal/tax 74
+internal/inventory 66
+internal/auth 59
+internal/identity 73
+internal/authz 77
+internal/oauth 72
+internal/checkout 72
+internal/discounts 70
+internal/orders 73
+internal/giftcards 63
+internal/render 75

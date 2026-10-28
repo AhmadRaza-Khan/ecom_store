@@ -310,7 +310,7 @@ export function ProductEditor() {
 
         <div className="space-y-4">
           <Card title={t("product.status")}>
-            <Select value={form.status} disabled={disabled} onChange={(e) => set("status", e.target.value)}>
+            <Select aria-label={t("product.status")} value={form.status} disabled={disabled} onChange={(e) => set("status", e.target.value)}>
               {["active", "draft", "unlisted", "archived"].map((s) => <option key={s} value={s}>{t(`status.${s}` as Key)}</option>)}
             </Select>
           </Card>

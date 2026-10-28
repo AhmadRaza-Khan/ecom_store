@@ -22,9 +22,10 @@ export function Chooser() {
     getNextPageParam: (last, all) => (last.has_more ? all.length * PAGE : undefined),
   });
 
-  // New users (no organization yet) go through onboarding first.
-  if (orgs.data && orgs.data.length === 0) return <Navigate to="/onboarding" />;
   const list = stores.data?.pages.flatMap((p) => p.stores) ?? [];
+  // New users (no organization yet) go through onboarding first. Invited
+  // staff belong to stores without an organization of their own: they skip it.
+  if (orgs.data && orgs.data.length === 0 && stores.data && !q && list.length === 0) return <Navigate to="/onboarding" />;
   const partnerOrgs = orgs.data?.filter((o) => o.type === "partner") ?? [];
 
   return (

@@ -15,7 +15,7 @@
   --border-strong: #D4D4D8;
   --text: #111113;
   --text-muted: #6B6B76;
-  --text-subtle: #9A9AA5;
+  --text-subtle: #70707C; /* 4.5:1 on surface-subtle (WCAG AA) */
   --success: #1F7A4D;
   --success-bg: #EAF6EF;
   --warning: #9A6200;

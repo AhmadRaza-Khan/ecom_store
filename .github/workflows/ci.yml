@@ -37,6 +37,8 @@ jobs:
       - run: npm ci
       # Types, then translations: every key in Arabic, same placeholders, valid plurals (specs 28 §5).
       - run: npm run typecheck
+      # Components and hooks against a mocked API (Vitest + MSW, specs 37 §1).
+      - run: npm test
       - run: npm run build
 
   # The public website (module 04): types, copy rules and claims, build
@@ -73,7 +75,11 @@ jobs:
       # first, with retries, so a network hiccup doesn't fail every package.
       - run: for i in 1 2 3; do go mod download && exit 0; sleep 15; done; exit 1
       # Integration tests start Postgres via testcontainers (Docker is available on the runner).
-      - run: go test -race -coverprofile=coverage.out ./...
+      # Coverage counts every package's tests against all of internal/.
+      - run: go test -race -coverpkg=./internal/... -coverprofile=coverage.out ./...
+      # Coverage must not drop below the floors (specs 37 §2); raise them
+      # with `go run ./cmd/covercheck -update` when tests are added.
+      - run: go run ./cmd/covercheck -profile coverage.out -floors .github/coverage-floors.txt
       - uses: actions/upload-artifact@v4
         with: { name: coverage, path: coverage.out }
 

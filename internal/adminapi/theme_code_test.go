@@ -84,6 +84,21 @@ func TestThemeCodeEditor(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, "<p>v1</p>", open(draft, "snippets/note.liquid")["content"])
 
+	// A file as installed is in its history from its first edit: the
+	// original comes back in the same two clicks.
+	installed := open(draft, "snippets/price.liquid")
+	status, out = save(draft, map[string]any{"path": "snippets/price.liquid", "content": "<p>edited</p>", "base_sha": installed["sha"]})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	status, out = e.do(owner, http.MethodGet, base(draft)+"/code/versions?path=snippets/price.liquid", nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	vers = out["data"].([]any)
+	require.Len(t, vers, 2, "the edit and the original")
+	original := vers[1].(map[string]any)
+	assert.Equal(t, installed["sha"], original["sha"])
+	status, out = e.do(owner, http.MethodPost, base(draft)+"/code/versions/"+original["id"].(string)+"/restore", map[string]any{"path": "snippets/price.liquid"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Equal(t, installed["content"], open(draft, "snippets/price.liquid")["content"])
+
 	// References before a delete; required files are protected.
 	status, out = save(draft, map[string]any{"path": "snippets/uses-note.liquid", "content": "{% render 'note' %}", "create": true})
 	require.Equal(t, http.StatusOK, status, "%v", out)

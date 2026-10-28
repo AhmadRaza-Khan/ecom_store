@@ -23,6 +23,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	jose "github.com/go-jose/go-jose/v4"
 	"github.com/go-jose/go-jose/v4/jwt"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"github.com/stretchr/testify/assert"
@@ -44,6 +45,7 @@ import (
 const pw = "velvet-otter-sings-at-dawn"
 
 type env struct {
+	pool   *pgxpool.Pool
 	h      *Handler
 	ids    *identity.Service
 	oauth  *oauth.Server
@@ -94,7 +96,7 @@ func newEnv(t *testing.T) *env {
 	client := srv.Client()
 	client.Jar = jar
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &env{h: h, ids: ids, oauth: osrv, srv: srv, client: client, base: base}
+	return &env{pool: pool, h: h, ids: ids, oauth: osrv, srv: srv, client: client, base: base}
 }
 
 // result is a response whose body has already been read and closed.

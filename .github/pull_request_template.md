@@ -13,3 +13,12 @@
 - Threat model updated if this adds a trust boundary (`docs/security/threat-model.md`)
 
 ## Tested
+
+<!-- What you ran, and what CI covers (specs 37 §2): Go tests with -race and
+the coverage floors, admin tests, lint, semgrep, migrations, Playwright smoke.
+New behaviour comes with a test at the lowest layer that can catch it
+(docs/TESTING.md). A flaky test is quarantined with an owner and a date,
+never retried away. -->
+- [ ] Tests added or updated for the change
+- [ ] OpenAPI snapshot / API examples regenerated if the Admin API changed
+- [ ] English and Arabic strings both added for new text

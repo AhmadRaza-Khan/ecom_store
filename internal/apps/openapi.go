@@ -23,6 +23,51 @@ var pathParam = regexp.MustCompile(`\{([a-z_]+)\}`)
 // appRouteTags: public routes that aren't store resources.
 var appRouteTags = map[string]string{"/shop": "shop", "/access_scopes": "access_scopes", "/webhooks": "webhooks", "/bulk-operations": "bulk_operations"}
 
+// actionSegments end POST routes that act on a resource (200) rather than
+// create one (201).
+var actionSegments = map[string]bool{"activate": true, "deactivate": true, "bulk": true, "calculate": true, "complete": true,
+	"adjust": true, "disable": true, "enable": true, "receive": true, "ship": true, "move": true, "close": true, "edits": true,
+	"mark-paid": true, "reopen": true, "order": true, "delete": true, "check": true, "cancel": true, "cod-confirm": true,
+	"hold": true, "ready-for-pickup": true, "release-hold": true, "publish": true, "restore": true, "test": true,
+	"resend": true, "track": true, "remove": true, "default": true, "rename": true, "file": true, "quotes": true}
+
+// successExceptions are the routes whose success status the rules in
+// successStatuses don't give (checked against real responses by
+// internal/adminapi TestAPIResponsesMatchOpenAPI).
+var successExceptions = map[string][]string{
+	"PATCH /inventory/items/{id}":                         {"204"},
+	"PUT /collections/{id}/products/order":                {"204"},
+	"POST /collections/{id}/products":                     {"204"},
+	"POST /collections/{id}/products/remove":              {"204"},
+	"POST /customers/{id}/addresses/{address_id}/default": {"204"},
+	"POST /customers/{id}/send-invite":                    {"204"},
+	"POST /themes/{id}/code/rename":                       {"204"},
+	"POST /themes/{id}/snapshots/{sid}/restore":           {"204"},
+	"POST /discounts/{id}/codes/generate":                 {"201"},
+	"POST /files/uploads/{id}/complete":                   {"201"},
+	"POST /files/imports":                                 {"202"},
+	"POST /products/bulk":                                 {"200", "202"}, // 202: large batches run in the background
+}
+
+// successStatuses: deletes answer 204, creates 201, everything else 200.
+func successStatuses(method, p string) []string {
+	if s, ok := successExceptions[method+" "+p]; ok {
+		return s
+	}
+	switch method {
+	case http.MethodDelete:
+		return []string{"204"}
+	case http.MethodPost:
+		last := p[strings.LastIndexByte(p, '/')+1:]
+		if !strings.HasPrefix(last, "{") && !actionSegments[last] {
+			return []string{"201"}
+		}
+	}
+	return []string{"200"}
+}
+
+var statusText = map[string]string{"200": "OK", "201": "Created", "202": "Accepted", "204": "No Content"}
+
 // OpenAPI builds the document for a version from the mounted routes
 // (prefix is where the public API is mounted, with {version}).
 func OpenAPI(reg *authz.Registry, prefix, version, serverURL string) map[string]any {
@@ -58,7 +103,6 @@ func OpenAPI(reg *authz.Registry, prefix, version, serverURL string) map[string]
 			"summary":     method + " " + p,
 			"tags":        []string{tag},
 			"responses": map[string]any{
-				"200": map[string]any{"description": "OK", "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object"}}}},
 				"401": map[string]any{"$ref": "#/components/responses/Unauthorized"},
 				"403": map[string]any{"$ref": "#/components/responses/Forbidden"},
 				"404": map[string]any{"$ref": "#/components/responses/NotFound"},
@@ -66,6 +110,14 @@ func OpenAPI(reg *authz.Registry, prefix, version, serverURL string) map[string]
 				"429": map[string]any{"$ref": "#/components/responses/RateLimited"},
 			},
 			"security": []any{map[string]any{"accessToken": []string{}}},
+		}
+		responses := op["responses"].(map[string]any)
+		for _, code := range successStatuses(method, p) {
+			if code == "204" {
+				responses[code] = map[string]any{"description": statusText[code]}
+				continue
+			}
+			responses[code] = map[string]any{"description": statusText[code], "content": map[string]any{"application/json": map[string]any{"schema": map[string]any{"type": "object"}}}}
 		}
 		if scope != "" {
 			op["x-sooquna-scope"] = scope

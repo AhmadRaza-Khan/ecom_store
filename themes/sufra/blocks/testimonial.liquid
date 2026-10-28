@@ -1,6 +1,6 @@
 <figure class="testimonial" {{ block.sooquna_attributes }}>
   {%- if block.settings.rating > 0 -%}
-    <div class="stars" aria-label="{{ 'sections.testimonials.rating' | t: rating: block.settings.rating }}">{%- for i in (1..block.settings.rating) -%}{% render 'icon', name: 'star' %}{%- endfor -%}</div>
+    <div class="stars" role="img" aria-label="{{ 'sections.testimonials.rating' | t: rating: block.settings.rating }}">{%- for i in (1..block.settings.rating) -%}{% render 'icon', name: 'star' %}{%- endfor -%}</div>
   {%- endif -%}
   <blockquote class="testimonial__quote">{{ block.settings.quote }}</blockquote>
   <figcaption class="testimonial__author">{{ block.settings.author }}{% if block.settings.place != blank %}<span>{{ block.settings.place }}</span>{% endif %}</figcaption>

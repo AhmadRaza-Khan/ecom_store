@@ -2,7 +2,7 @@
 <ul class="cart-items" role="list">
   {%- for item in cart.items -%}
     <li class="cart-item" data-line="{{ forloop.index }}" data-key="{{ item.key }}">
-      <a href="{{ item.url }}" class="cart-item__media">
+      <a href="{{ item.url }}" class="cart-item__media" tabindex="-1" aria-hidden="true">
         {%- if item.image -%}<img src="{{ item.image }}" alt="{{ item.product_title }}" width="120" height="160" loading="lazy">{%- else -%}{{ 'product-1' | placeholder_svg_tag }}{%- endif -%}
       </a>
       <div class="cart-item__info">
