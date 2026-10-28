@@ -83,7 +83,7 @@ func newEnv(t *testing.T) *env {
 	osrv := oauth.NewServer(oauth.Config{Issuer: base, APIAudience: "https://api.sooquna.test", HMACSecret: crypto.RandomBytes(32)},
 		pool, keys, ids, &audit.Memory{}, log)
 	ids.SetTokenRevoker(osrv.Store())
-	h, err := New(Config{BaseURL: base, Env: config.EnvTest, ClientIPSource: httpx.IPFromRemoteAddr},
+	h, err := New(Config{BaseURL: base, Env: config.EnvTest, ClientIPSource: httpx.IPFromRemoteAddr, AdminURL: "https://admin.sooquna.test"},
 		ids, osrv, ratelimit.New(rc), kr, log)
 	require.NoError(t, err)
 	osrv.SetAccounts(h)

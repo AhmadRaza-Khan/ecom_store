@@ -169,7 +169,7 @@ func run() error {
 	accountsWeb, err := auth.New(auth.Config{
 		BaseURL: c.AccountsURL, Env: c.Env, ClientIPSource: c.ClientIPSource,
 		TurnstileSiteKey: c.TurnstileSiteKey, TurnstileSecret: c.TurnstileSecret,
-		Google: c.Google, Apple: c.Apple,
+		Google: c.Google, Apple: c.Apple, AdminURL: c.AdminURL,
 	}, ids, oauthSrv, ratelimit.New(b.Cache), keyring, b.Log)
 	if err != nil {
 		return err

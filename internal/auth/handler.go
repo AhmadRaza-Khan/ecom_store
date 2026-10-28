@@ -65,6 +65,9 @@ type Config struct {
 	// SiteURL is the public website (help, privacy, terms links); derived
 	// from BaseURL when empty (accounts.sooquna.com -> sooquna.com).
 	SiteURL string
+	// AdminURL is the admin (https://admin.sooquna.com): the account page
+	// sends the user back there once two-step verification is on.
+	AdminURL string
 }
 
 type Handler struct {
@@ -327,6 +330,22 @@ func localeOf(r *http.Request) string {
 }
 
 // ---------- return_to ----------
+
+// adminContinue is where the account page sends the user back to after
+// turning on two-step verification: only the admin's step-up sign-in
+// (/bff/login), which signs in again with the new second factor and returns
+// to the page the user was on. Anything else is dropped (no open redirect).
+func (h *Handler) adminContinue(raw string) string {
+	if raw == "" || h.cfg.AdminURL == "" {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	admin, aerr := url.Parse(h.cfg.AdminURL)
+	if err != nil || aerr != nil || u.Scheme != admin.Scheme || u.Host != admin.Host || u.Path != "/bff/login" || u.User != nil {
+		return ""
+	}
+	return u.String()
+}
 
 // Allowed post-login destinations on this host. Anything else falls back to
 // /account, so return_to cannot be used as an open redirect.

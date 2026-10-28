@@ -34,6 +34,7 @@ checkout, and read emails from Mailpit:
 | `smoke.spec.ts` `@smoke` | sign up → verify email → onboarding → create store → add product → product live |
 | `checkout-cod.spec.ts` `@smoke` | buyer checkout (COD) → confirmation email → merchant confirms, fulfils with tracking → shipping email → cash collected → partial refund → refund email |
 | `manual-order.spec.ts` | manual (draft) order with a custom item → marked paid → invoice email |
+| `step-up.spec.ts` `@smoke` | a sensitive setting without two-step verification → turn it on → sign in again → back on the setting, form open |
 | `staff.spec.ts` | invite → accept from email → a marketing role can't reach orders (navigation and API) |
 | `arabic.spec.ts` | Arabic storefront and checkout right-to-left (desktop and mobile), admin language switch |
 | `theme-code.spec.ts` | code editor save is live; restoring the file's older version takes it back |

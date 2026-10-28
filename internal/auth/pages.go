@@ -51,7 +51,9 @@ type page struct {
 	TurnstileSiteKey               string
 	Captcha, Wide                  bool
 	ReturnTo, Email, Notice, Token string
-	Reauth, Google, Apple          bool
+	// Continue: back to the admin after turning on two-step verification.
+	Continue              string
+	Reauth, Google, Apple bool
 
 	// mfa
 	HasTOTP, HasWebAuthn bool
@@ -246,7 +248,7 @@ func (h *Handler) consentPage(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) accountPage(w http.ResponseWriter, r *http.Request) {
 	sess, user, signed := h.Current(r)
 	if !signed {
-		http.Redirect(w, r, h.LoginURL("/account"), http.StatusFound)
+		http.Redirect(w, r, h.LoginURL(r.URL.RequestURI()), http.StatusFound) // keeps ?continue=
 		return
 	}
 	ctx := r.Context()
@@ -282,6 +284,7 @@ func (h *Handler) accountPage(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Query().Get("linked") == "1" {
 		p.Notice = p.T("account.saved")
 	}
+	p.Continue = h.adminContinue(r.URL.Query().Get("continue"))
 	p.Timezones = timezones()
 	h.render(w, r, "account", p)
 }
