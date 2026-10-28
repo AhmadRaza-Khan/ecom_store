@@ -252,6 +252,10 @@ const en = {
   "plan.per_month": "{price}/month",
   "plan.staff": "{n} staff accounts",
   "plan.storage": "{n} GB file storage",
+  "plan.enterprise": "Enterprise",
+  "plan.enterprise_price": "Custom pricing",
+  "plan.enterprise_body": "Limits, pricing and support set for high-volume brands and groups.",
+  "plan.enterprise_cta": "Get a quote",
   "plan.paid_soon": "Paid plans and billing open soon. Your store keeps working during the trial.",
 
   "users.owner": "Store owner",

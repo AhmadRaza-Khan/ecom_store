@@ -8,8 +8,7 @@ import SectionHead from "../../components/SectionHead.astro";
 import PricingPlans, { type PriceCard } from "../../islands/PricingPlans";
 import { fill, href, localePaths, t, type Locale } from "../../lib/i18n";
 import { signupUrl } from "../../lib/links";
-import { cheapest, planFamilies, type PlanFamily } from "../../lib/plans";
-import { convert, formatMoney } from "../../lib/currency";
+import { fromPrice, planFamilies, type PlanFamily } from "../../lib/plans";
 import { site } from "../../content/site";
 import { SITE_URL } from "../../lib/env";
 
@@ -49,9 +48,7 @@ const groups: { title: string; rows: Row[] }[] = [
   { title: pr.groups.developers, rows: [{ label: pr.rows.api_rate_per_sec, cell: lim("api_rate_per_sec") }] },
 ].map((g) => ({ ...g, rows: g.rows.filter((r) => families.some((f) => r.cell(f) !== undefined)) })).filter((g) => g.rows.length);
 
-const low = await cheapest();
-const lowQ = low && convert(low.price_minor, low.currency, "QAR");
-const from = low ? formatMoney(lowQ ? lowQ.amount : low.price_minor / 100, lowQ ? "QAR" : low.currency, locale) : "";
+const from = await fromPrice(locale);
 const faqs = [d.faqs.cost, d.faqs.fees, d.faqs.trialEnd, d.faqs.changePlan, d.faqs.cancel];
 const vars = { from, days: site.trialDays };
 
@@ -68,8 +65,8 @@ const schema = [{
 
   <section class="section-compact flush-top band-tint">
     <div class="wrap">
-      <PricingPlans client:load cards={cards} labels={{ monthly: pr.monthly, yearly: pr.yearly, billing: pr.billing, currency: pr.currency, perMonth: pr.perMonth, perYear: pr.perYear, approx: pr.approx, recommended: pr.recommended, start: pr.start }} featured={site.featuredPlan} locale={locale} />
-      <p class="price-footnote">{pr.pegNote}</p>
+      <PricingPlans client:load cards={cards} labels={{ monthly: pr.monthly, yearly: pr.yearly, billing: pr.billing, perMonth: pr.perMonth, perYear: pr.perYear, recommended: pr.recommended, start: pr.start }} featured={site.featuredPlan} locale={locale}
+        enterprise={{ ...pr.enterprise, href: href(locale, "/contact") + "?topic=enterprise" }} />
 
       <div class="fee-highlight on-dark">
         <span class="big">{site.transactionFeePercent}%</span>

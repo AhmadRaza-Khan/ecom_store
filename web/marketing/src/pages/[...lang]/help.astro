@@ -4,8 +4,7 @@ import PageHero from "../../components/PageHero.astro";
 import Icon from "../../components/Icon.astro";
 import Faq from "../../components/Faq.astro";
 import { fill, href, localePaths, t, type Locale } from "../../lib/i18n";
-import { cheapest } from "../../lib/plans";
-import { convert, formatMoney } from "../../lib/currency";
+import { fromPrice } from "../../lib/plans";
 import { site } from "../../content/site";
 import { isTodo } from "../../content/todo";
 
@@ -13,9 +12,7 @@ export const getStaticPaths = localePaths;
 const { locale } = Astro.props as { locale: Locale };
 const d = t(locale);
 const f = d.faqs;
-const low = await cheapest();
-const lowQ = low && convert(low.price_minor, low.currency, "QAR");
-const vars = { from: low ? formatMoney(lowQ ? lowQ.amount : low.price_minor / 100, lowQ ? "QAR" : low.currency, locale) : "", days: site.trialDays };
+const vars = { from: await fromPrice(locale), days: site.trialDays };
 const groups = [
   { title: d.help.groups.start, items: [f.start, f.arabic, f.import, f.sample] },
   { title: d.help.groups.payments, items: [f.fees, f.methods, f.payouts, f.skipcash, f.qnb, f.cod] },

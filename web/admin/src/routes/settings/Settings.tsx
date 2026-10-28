@@ -185,7 +185,7 @@ export function GeneralSettings() {
 // ---------- Plan ----------
 
 export function PlanSettings() {
-  const { t, money, date } = useI18n();
+  const { t, money, date, locale } = useI18n();
   const { id } = useStore();
   const q = useStoreQuery<{ subscription: Subscription; plans: Plan[] }>(id, "/billing/subscription");
   if (q.isPending) return <Page title={t("settings.plan")} back={<BackToSettings />}><Card><Skeleton /></Card></Page>;
@@ -216,6 +216,16 @@ export function PlanSettings() {
             </div>
           </Card>
         ))}
+        {/* Enterprise is priced by quote: the website's contact form, topic preselected. */}
+        <Card>
+          <div className="space-y-2">
+            <div className="font-semibold">{t("plan.enterprise")}</div>
+            <div className="text-sm">{t("plan.enterprise_price")}</div>
+            <p className="text-sm text-stone-600">{t("plan.enterprise_body")}</p>
+            <a href={`https://sooquna.com${locale === "ar" ? "/ar" : ""}/contact?topic=enterprise`} target="_blank" rel="noreferrer"
+              className="inline-flex text-sm font-medium text-brand hover:underline">{t("plan.enterprise_cta")}</a>
+          </div>
+        </Card>
       </div>
     </Page>
   );

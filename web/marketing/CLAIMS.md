@@ -13,7 +13,8 @@ integration marked `live` against the Go code on each build.
 | Plan names, prices, limits, flags | pricing cards and table, FAQ "plans start at…" | `GET /public/v1/plans` at build time (`src/lib/plans.ts`). Nothing typed by hand. |
 | 0% transaction fee from Sooquna | pricing, FAQ, local-services section | specs 29 §3 (default 0%); no fee is charged anywhere in `internal/payments` or `internal/billing`. `src/content/site.ts` `transactionFeePercent`. |
 | Partner revenue share: 20% for 24 months | /partners | `internal/partner/service.go` `ReferralSharePct`, `ReferralShareMonths`. Checked by the script. |
-| QAR/AED/SAR prices | pricing currency switch | Fixed USD pegs in `src/lib/currency.ts` (3.64 / 3.6725 / 3.75); plans are priced in USD. |
+| Prices in QAR | pricing cards, FAQ | Plans are priced and charged in QAR (`plans.currency`, migration 202610280061); shown as the API returns them, never converted. |
+| Enterprise: custom pricing by quote | pricing (fourth card), admin Settings > Plan | Not a plan in billing: the card links to the contact form (topic `enterprise`, `internal/leads` Topics). |
 
 ## Integrations (`src/content/integrations.ts`)
 

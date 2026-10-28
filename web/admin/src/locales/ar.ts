@@ -253,6 +253,10 @@ const ar: Record<Key, string> = {
   "plan.per_month": "{price} شهريًا",
   "plan.staff": "{n} حسابات موظفين",
   "plan.storage": "{n} غيغابايت للملفات",
+  "plan.enterprise": "المؤسسات",
+  "plan.enterprise_price": "تسعير مخصص",
+  "plan.enterprise_body": "حدود وأسعار ودعم مصممة للعلامات ذات المبيعات الكبيرة والمجموعات.",
+  "plan.enterprise_cta": "اطلب عرض سعر",
   "plan.paid_soon": "الخطط المدفوعة والفوترة قريبًا. يستمر متجرك بالعمل خلال الفترة التجريبية.",
 
   "users.owner": "مالك المتجر",

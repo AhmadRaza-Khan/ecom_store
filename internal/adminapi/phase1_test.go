@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -157,10 +158,13 @@ func TestPublicPlans(t *testing.T) {
 		Data []map[string]any `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &out))
-	assert.GreaterOrEqual(t, len(out.Data), 4)
+	// The plans on sale, in Qatari riyals (Enterprise is by quote, not a plan).
+	var sale []string
 	for _, p := range out.Data {
-		assert.NotEqual(t, "development", p["key"], "internal plans are not public")
+		assert.Equal(t, "QAR", p["currency"], "%v", p["key"])
+		sale = append(sale, fmt.Sprintf("%s %v", p["key"], p["price_minor"]))
 	}
+	assert.Equal(t, []string{"basic 6500", "grow 17000", "advanced 95000"}, sale)
 }
 
 func TestPartnerDevStoreTransfer(t *testing.T) {

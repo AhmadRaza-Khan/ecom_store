@@ -1,38 +1,13 @@
 {
- "_comment": "Development only: the public plans as the migrations leave them (db/migrations: 0007 organizations_billing, 0038 store_features, 0045 marketing), in the shape of GET /public/v1/plans. Production builds always read the live API.",
+ "_comment": "Development only: the public plans as the migrations leave them (db/migrations: 0007 organizations_billing, 0038 store_features, 0045 marketing, 0061 plans_qar), in the shape of GET /public/v1/plans. Production builds always read the live API.",
  "data": [
-  {
-   "id": "01a10000-0000-7000-8000-00000000000a",
-   "key": "starter",
-   "name": "Starter",
-   "interval": "month",
-   "price_minor": 900,
-   "currency": "USD",
-   "features": {
-    "custom_roles": false,
-    "report_builder": false,
-    "einvoicing": false,
-    "gift_cards": false
-   },
-   "limits": {
-    "staff_seats": 1,
-    "locations": 1,
-    "locales": 2,
-    "markets": 1,
-    "files_gb": 2,
-    "api_rate_per_sec": 2,
-    "audit_retention_days": 90,
-    "concurrent_trials": 3,
-    "marketing_emails": 2500
-   }
-  },
   {
    "id": "01a10000-0000-7000-8000-00000000000b",
    "key": "basic",
    "name": "Basic",
    "interval": "month",
-   "price_minor": 1900,
-   "currency": "USD",
+   "price_minor": 6500,
+   "currency": "QAR",
    "features": {
     "custom_roles": false,
     "report_builder": false,
@@ -56,8 +31,8 @@
    "key": "grow",
    "name": "Grow",
    "interval": "month",
-   "price_minor": 4900,
-   "currency": "USD",
+   "price_minor": 17000,
+   "currency": "QAR",
    "features": {
     "custom_roles": true,
     "report_builder": false,
@@ -81,8 +56,8 @@
    "key": "advanced",
    "name": "Advanced",
    "interval": "month",
-   "price_minor": 14900,
-   "currency": "USD",
+   "price_minor": 95000,
+   "currency": "QAR",
    "features": {
     "custom_roles": true,
     "report_builder": true,

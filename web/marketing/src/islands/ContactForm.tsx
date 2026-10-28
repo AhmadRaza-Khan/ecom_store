@@ -28,6 +28,13 @@ export default function ContactForm({ l, endpoint, turnstileKey, locale, privacy
   const [errs, setErrs] = useState<Partial<Record<Field, string>>>({});
   const [sent, setSent] = useState({ name: "", email: "" });
 
+  // A link can pick the topic (?topic=enterprise from the pricing page).
+  useEffect(() => {
+    const want = new URLSearchParams(location.search).get("topic");
+    const select = document.getElementById("c-topic") as HTMLSelectElement | null;
+    if (want && select && want in l.topics) select.value = want;
+  }, []);
+
   useEffect(() => {
     if (!turnstileKey) return;
     const draw = () => {

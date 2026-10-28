@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { formatMoney } from "./currency";
 import { API_URL, PRODUCTION } from "./env";
 
 // Prices come from the billing plans API at build time (specs 04 §2, GET
@@ -81,6 +82,12 @@ export async function planFamilies(): Promise<PlanFamily[]> {
 }
 
 /** The lowest monthly price, for "plans from …" lines. */
+/** The cheapest monthly price, formatted ("QAR 65"), or "" without plans. */
+export async function fromPrice(locale: string): Promise<string> {
+  const low = await cheapest();
+  return low ? formatMoney(low.price_minor / 100, low.currency, locale) : "";
+}
+
 export async function cheapest(): Promise<Plan | undefined> {
   return (await loadPlans()).filter((p) => p.interval === "month").sort((a, b) => a.price_minor - b.price_minor)[0];
 }

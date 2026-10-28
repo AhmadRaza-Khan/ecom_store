@@ -15,8 +15,7 @@ import type { IconName } from "../../lib/icons";
 import { fill, href, localePaths, t, type Locale } from "../../lib/i18n";
 import { signupUrl } from "../../lib/links";
 import { thumb } from "../../lib/pictures";
-import { cheapest } from "../../lib/plans";
-import { formatMoney, convert } from "../../lib/currency";
+import { cheapest, fromPrice } from "../../lib/plans";
 import { audiences, audienceSlugs } from "../../content/pages";
 import { integrations } from "../../content/integrations";
 import { site } from "../../content/site";
@@ -29,7 +28,7 @@ const d = t(locale);
 const h = d.home;
 
 const low = await cheapest();
-const from = low ? formatMoney(convert(low.price_minor, low.currency, "QAR")?.amount ?? low.price_minor / 100, convert(low.price_minor, low.currency, "QAR") ? "QAR" : low.currency, locale) : "";
+const from = await fromPrice(locale);
 
 const img = {
   fashion: await thumb("fashion"), beauty: await thumb("beauty"), home: await thumb("home"), editorial: await thumb("editorial"), retail: await thumb("retail"),
