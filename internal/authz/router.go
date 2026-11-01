@@ -12,7 +12,9 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 // Decl is the access declaration every Admin API route must make (deny by
@@ -135,6 +137,9 @@ func (rt *Router) enforce(method string, d Decl) func(http.Handler) http.Handler
 			if !supportGuard(w, r, mutating, d) {
 				return
 			}
+			if !frozenGuard(w, r, mutating, d) {
+				return
+			}
 			if d.Permission != "" {
 				if err := Require(ctx, d.Permission); err != nil {
 					httpx.WriteError(w, r, err)
@@ -166,4 +171,20 @@ func (rt *Router) enforce(method string, d Decl) func(http.Handler) http.Handler
 			}
 		})
 	}
+}
+
+// ErrStoreFrozen: a frozen store's admin is billing-only (specs 29 §2).
+var ErrStoreFrozen = errs.Forbidden("store_frozen", "Your store is frozen for an unpaid bill. Pay it in Settings > Billing to keep working.")
+
+// frozenGuard: in a store frozen for an unpaid bill, only billing changes;
+// everything else can still be looked at.
+func frozenGuard(w http.ResponseWriter, r *http.Request, mutating bool, d Decl) bool {
+	if !mutating || d.Permission == "" || d.Permission == BillingView || d.Permission == BillingManage {
+		return true
+	}
+	if sc, ok := tenancy.FromContext(r.Context()); ok && sc.AdminAccess() == tenancy.AdminBillingOnly {
+		httpx.WriteError(w, r, ErrStoreFrozen)
+		return false
+	}
+	return true
 }

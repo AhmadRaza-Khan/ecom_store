@@ -157,6 +157,7 @@ func run() error {
 	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
+	river.AddWorker(workers, &billing.CycleWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &partner.ExpireTransfersWorker{Pool: b.Platform.Pool()})
 
 	// Domain events (specs 00 §9): subscribers per module.
@@ -245,6 +246,7 @@ func run() error {
 			mediaproc.PurgeJob(),
 			ai.RetentionJob(),
 			billing.TrialRemindersJob(),
+			billing.CycleJob(),
 			partner.ExpireTransfersJob(),
 			catalog.PublishScheduledJob(),
 			catalog.ReconcileAllJob(),

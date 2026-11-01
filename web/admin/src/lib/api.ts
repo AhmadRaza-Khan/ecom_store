@@ -121,3 +121,18 @@ export async function download(path: string, fallbackName: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+// openAuthed opens an authenticated page (a printable invoice) in a new tab.
+export async function openAuthed(path: string) {
+  const tab = window.open("", "_blank");
+  const res = await fetch(API_URL + path, { headers: { Authorization: `Bearer ${await accessToken()}` } });
+  if (!res.ok) {
+    tab?.close();
+    const text = await res.text();
+    throw new ApiError(res.status, text ? JSON.parse(text) : {});
+  }
+  const url = URL.createObjectURL(new Blob([await res.text()], { type: "text/html" }));
+  if (tab) tab.location.href = url;
+  else window.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

@@ -9,7 +9,8 @@ import { StoreLayout } from "./components/Shell";
 
 // Feature pages load on demand (specs 07 §9: route-level code splitting).
 const GeneralSettings = lazyRouteComponent(() => import("./routes/settings/Settings"), "GeneralSettings");
-const PlanSettings = lazyRouteComponent(() => import("./routes/settings/Settings"), "PlanSettings");
+const PlanSettings = lazyRouteComponent(() => import("./routes/settings/Billing"), "PlanSettings");
+const BillingSettings = lazyRouteComponent(() => import("./routes/settings/Billing"), "BillingSettings");
 const SettingsIndex = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsIndex");
 const SettingsLayout = lazyRouteComponent(() => import("./routes/settings/Settings"), "SettingsLayout");
 const MetaobjectsIndex = lazyRouteComponent(() => import("./routes/content/Metaobjects"), "MetaobjectsIndex");
@@ -192,6 +193,7 @@ const routeTree = root.addChildren([
       r("/", SettingsIndex, settings),
       r("/store-profile", GeneralSettings, settings),
       r("/subscription", PlanSettings, settings),
+      r("/billing", BillingSettings, settings),
       r("/team", UsersSettings, settings),
       r("/payment-methods", PaymentsSettings, settings),
       r("/checkout", CheckoutSettingsPage, settings),

@@ -3,8 +3,8 @@ package auth
 import (
 	"html"
 	"net/http"
-	"regexp"
 	"net/url"
+	"regexp"
 	"testing"
 	"time"
 

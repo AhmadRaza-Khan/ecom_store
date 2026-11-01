@@ -199,6 +199,7 @@ func run() error {
 	api.Use(httpx.CORS(c.AdminURL))
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
 	svc.Payments.WebhookRoutes(api)       // gateways call these: no session, verified per gateway
+	svc.Billing.WebhookRoutes(api)        // Sooquna's own subscriptions (SkipCash): re-checked with SkipCash
 	svc.Couriers.WebhookRoutes(api)       // couriers' tracking: a per-store key in the URL
 	svc.Notify.WhatsAppWebhookRoutes(api) // Meta: verify token, then signed with the store's app secret
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{

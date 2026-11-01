@@ -19,3 +19,4 @@ internal/discounts 70
 internal/orders 73
 internal/giftcards 63
 internal/render 75
+internal/billing 60

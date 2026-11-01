@@ -26,6 +26,7 @@ import (
 // reserved, so nobody can reuse it to impersonate the old store).
 var keptOnPurge = []string{
 	"stores", "subscriptions", "billing_credits", "partner_earnings", "partner_referrals", "store_transfers", "collaborator_requests",
+	"platform_invoices", "platform_payments", "billing_checkouts", "billing_events",
 	"trust_flags", "aup_enforcements", "impersonation_sessions", "store_notes", "store_deletions",
 }
 

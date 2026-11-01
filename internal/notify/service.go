@@ -214,11 +214,12 @@ func (s *Service) NotifyOwner(ctx context.Context, storeID uuid.UUID, typ string
 
 func severityOf(typ string) string {
 	switch typ {
-	case "trial_ended", "store_takedown":
+	case "trial_ended", "store_takedown", "billing_store_frozen", "billing_store_closed":
 		return "critical"
-	case "trial_ending", "inventory_low_stock", "webhook_disabled", "campaign_quota", "store_warning":
+	case "trial_ending", "inventory_low_stock", "webhook_disabled", "campaign_quota", "store_warning",
+		"billing_payment_failed", "billing_payment_reminder", "billing_subscription_cancelled":
 		return "warning"
-	case "store_welcome", "collaborator_approved":
+	case "store_welcome", "collaborator_approved", "billing_payment_succeeded":
 		return "success"
 	}
 	return "info"

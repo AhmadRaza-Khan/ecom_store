@@ -18,6 +18,7 @@ import ordersEn from "./orders.en";
 import paymentsEn from "./payments.en";
 import couriersEn from "./couriers.en";
 import invoicesEn from "./invoices.en";
+import billingEn from "./billing.en";
 import featuresEn from "./features.en";
 import whatsappEn from "./whatsapp.en";
 import engageEn from "./engage.en";
@@ -40,6 +41,7 @@ const en = {
   ...paymentsEn,
   ...couriersEn,
   ...invoicesEn,
+  ...billingEn,
   ...featuresEn,
   ...whatsappEn,
   ...appsEn,
