@@ -30,8 +30,8 @@ type Customer struct {
 	Street, City, Country             string
 }
 
-// RecurringRequest: charge FirstMinor now, then AmountMinor every Interval
-// from StartDate.
+// RecurringRequest: charge FirstMinor on StartDate (today, at checkout),
+// then AmountMinor every Interval after it.
 type RecurringRequest struct {
 	Reference   string // ours (the checkout id): comes back on the payment
 	AmountMinor int64

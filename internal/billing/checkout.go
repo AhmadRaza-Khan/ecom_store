@@ -342,7 +342,9 @@ func (s *Service) StartCheckout(ctx context.Context, storeID, userID uuid.UUID, 
 	ref, payURL, err := gw.StartRecurring(ctx, RecurringRequest{
 		Reference: co.ID.String(), AmountMinor: q.Quote.RecurringMinor, FirstMinor: q.Quote.TotalMinor, Currency: q.Plan.Currency,
 		PlanName: fmt.Sprintf("Sooquna %s (%s)", q.Plan.Name, q.Sub.StoreHandle), Interval: q.Plan.Interval,
-		StartDate: NextPeriod(now, q.Plan.Interval), EndDate: now.AddDate(10, 0, 0), MaxFailures: s.cfg.MaxFailedCharges,
+		// SkipCash charges on the start date: today, so the first payment is
+		// taken at checkout (a later date only saves the card and shows 0.00).
+		StartDate: now, EndDate: now.AddDate(10, 0, 0), MaxFailures: s.cfg.MaxFailedCharges,
 		Customer: cust, Description: fmt.Sprintf("%s plan for %s", q.Plan.Name, q.Sub.StoreName),
 		ReturnURL:  fmt.Sprintf("%s/store/%s/settings/subscription?checkout=%s", strings.TrimRight(s.cfg.AdminURL, "/"), q.Sub.StoreHandle, co.ID),
 		WebhookURL: strings.TrimRight(s.cfg.APIURL, "/") + "/hooks/billing/" + gw.Name(),
