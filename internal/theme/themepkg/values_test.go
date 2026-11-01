@@ -9,26 +9,39 @@ import (
 	themes "github.com/sooquna/sooquna/themes"
 )
 
-func sahil(t *testing.T) Files {
+func sahil(t *testing.T) Files { return library(t, "sahil") }
+
+func library(t *testing.T, name string) Files {
 	t.Helper()
 	f := Files{}
-	assert.NoError(t, fs.WalkDir(themes.FS, "sahil", func(p string, d fs.DirEntry, err error) error {
+	assert.NoError(t, fs.WalkDir(themes.FS, name, func(p string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			b, _ := fs.ReadFile(themes.FS, p)
-			f[p[len("sahil/"):]] = b
+			f[p[len(name+"/"):]] = b
 		}
 		return err
 	}))
 	return f
 }
 
-// The first-party theme's own templates pass the editor's value checks.
-func TestSahilValuesValid(t *testing.T) {
-	f := sahil(t)
-	for _, p := range f.Paths() {
-		if IsEditorFile(p) {
-			assert.Empty(t, CheckValues(f, p), p)
+// Every first-party theme's own templates pass the editor's value checks:
+// the editor re-checks a whole file on each change, so one bad value there
+// refuses every edit to that page (a drag snaps back).
+func TestLibraryValuesValid(t *testing.T) {
+	dirs, err := fs.ReadDir(themes.FS, ".")
+	assert.NoError(t, err)
+	for _, d := range dirs {
+		if !d.IsDir() {
+			continue
 		}
+		t.Run(d.Name(), func(t *testing.T) {
+			f := library(t, d.Name())
+			for _, p := range f.Paths() {
+				if IsEditorFile(p) {
+					assert.Empty(t, CheckValues(f, p), p)
+				}
+			}
+		})
 	}
 }
 
