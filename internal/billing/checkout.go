@@ -344,7 +344,9 @@ func (s *Service) StartCheckout(ctx context.Context, storeID, userID uuid.UUID, 
 		PlanName: fmt.Sprintf("Sooquna %s (%s)", q.Plan.Name, q.Sub.StoreHandle), Interval: q.Plan.Interval,
 		// SkipCash charges on the start date: today, so the first payment is
 		// taken at checkout (a later date only saves the card and shows 0.00).
-		StartDate: now, EndDate: now.AddDate(10, 0, 0), MaxFailures: s.cfg.MaxFailedCharges,
+		// It refuses an end date over 3650 days after the start; 9 years
+		// stays clear of that (leap days).
+		StartDate: now, EndDate: now.AddDate(9, 0, 0), MaxFailures: s.cfg.MaxFailedCharges,
 		Customer: cust, Description: fmt.Sprintf("%s plan for %s", q.Plan.Name, q.Sub.StoreName),
 		ReturnURL:  fmt.Sprintf("%s/store/%s/settings/subscription?checkout=%s", strings.TrimRight(s.cfg.AdminURL, "/"), q.Sub.StoreHandle, co.ID),
 		WebhookURL: strings.TrimRight(s.cfg.APIURL, "/") + "/hooks/billing/" + gw.Name(),

@@ -178,6 +178,7 @@ func TestBillingLifecycle(t *testing.T) {
 	assert.Equal(t, int64(17000), req.AmountMinor, "SkipCash charges the plan every month")
 	assert.Equal(t, "month", req.Interval)
 	assert.Equal(t, clk.Now().Format(time.DateOnly), req.StartDate.Format(time.DateOnly), "starts today: SkipCash takes the first payment at checkout")
+	assert.LessOrEqual(t, req.EndDate.Sub(req.StartDate), 3650*24*time.Hour, "SkipCash refuses an end date over 3650 days after the start")
 	assert.Equal(t, "https://api.sooquna.test/hooks/billing/skipcash", req.WebhookURL)
 	status, out = e.do(owner, http.MethodGet, e.store("/billing/checkouts/"+checkout), nil)
 	require.Equal(t, http.StatusOK, status, "%v", out)
