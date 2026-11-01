@@ -96,3 +96,33 @@ func (s *Service) Open(ctx context.Context, tx db.TenantTx, id uuid.UUID) (io.Re
 // Storage exposes the object store to modules writing generated files
 // (exports) into the private bucket.
 func (s *Service) Storage() *storage.Store { return s.store }
+
+// EmailLogo is the logo a store's emails show: the checkout logo, else the
+// brand logo from onboarding (fallback). Only a public PNG, JPEG or GIF
+// original qualifies (the WebP renditions don't show in Outlook); "" when
+// there's none.
+func (s *Service) EmailLogo(ctx context.Context, storeID uuid.UUID, fallback *uuid.UUID) string {
+	var url string
+	_ = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		var id *uuid.UUID
+		_ = tx.QueryRow(ctx, `SELECT logo_asset_id FROM checkout_settings`).Scan(&id)
+		if id == nil {
+			id = fallback
+		}
+		if id == nil {
+			return nil
+		}
+		a, err := mediadb.New(tx).GetAsset(ctx, *id)
+		if err != nil || a.DeletedAt != nil {
+			return nil
+		}
+		switch a.ContentType {
+		case "image/png", "image/jpeg", "image/gif":
+			if v := s.view(a); v.URL != "" {
+				url = v.URL
+			}
+		}
+		return nil
+	})
+	return url
+}

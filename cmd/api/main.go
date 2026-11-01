@@ -33,6 +33,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/config"
 	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/emailart"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
@@ -198,10 +199,11 @@ func run() error {
 	api := chi.NewRouter()
 	api.Use(httpx.CORS(c.AdminURL))
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
-	svc.Payments.WebhookRoutes(api)       // gateways call these: no session, verified per gateway
-	svc.Billing.WebhookRoutes(api)        // Sooquna's own subscriptions (SkipCash): re-checked with SkipCash
-	svc.Couriers.WebhookRoutes(api)       // couriers' tracking: a per-store key in the URL
-	svc.Notify.WhatsAppWebhookRoutes(api) // Meta: verify token, then signed with the store's app secret
+	svc.Payments.WebhookRoutes(api)                // gateways call these: no session, verified per gateway
+	svc.Billing.WebhookRoutes(api)                 // Sooquna's own subscriptions (SkipCash): re-checked with SkipCash
+	svc.Couriers.WebhookRoutes(api)                // couriers' tracking: a per-store key in the URL
+	svc.Notify.WhatsAppWebhookRoutes(api)          // Meta: verify token, then signed with the store's app secret
+	api.Handle("/email-art/*", emailart.Handler()) // the logo and pictures in emails (public, immutable)
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
 		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,

@@ -25,6 +25,7 @@ import (
 	"github.com/sooquna/sooquna/internal/notify/notifydb"
 	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/emailart"
 	"github.com/sooquna/sooquna/internal/platform/events"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
@@ -47,6 +48,7 @@ type StoreInfo struct {
 	ContactEmail string
 	Locale       string
 	AdminURL     string // link to the store's admin home
+	LogoURL      string // the store's logo for buyer emails; "" shows the name
 }
 
 type StoreDirectory interface {
@@ -282,9 +284,13 @@ var layout = template.Must(template.New("email").Parse(`<!doctype html>
 <html lang="{{.Lang}}" dir="{{.Dir}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>{{.Subject}}</title></head>
 <body style="margin:0;padding:24px;background:#f5f5f4;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;color:#1c1917">
-<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#fff;border-radius:8px;border-top:4px solid {{.Color}}">
-<tr><td style="padding:28px 32px 8px;font-size:18px;font-weight:700;text-align:start">{{.Store}}</td></tr>
-<tr><td style="padding:8px 32px 32px;text-align:start">
+<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#fff;border-radius:8px{{if not .Header}};border-top:4px solid {{.Color}}{{end}}">
+{{if .Platform}}<tr><td style="padding:24px 32px 20px;text-align:start"><table role="presentation" width="100%"><tr>
+<td style="text-align:start">{{if .Logo}}<img src="{{.Logo}}" width="160" height="37" alt="Sooquna" style="display:block;border:0;height:auto">{{else}}<span style="font-size:18px;font-weight:700">Sooquna</span>{{end}}</td>
+<td style="text-align:end;font-size:13px;color:#57534e">{{.Store}}</td></tr></table></td></tr>
+{{else}}<tr><td style="padding:24px 32px 20px;text-align:start">{{if .Logo}}<img src="{{.Logo}}" width="160" alt="{{.Store}}" style="display:block;border:0;width:auto;max-width:160px;max-height:56px;height:auto">{{else}}<span style="font-size:18px;font-weight:700">{{.Store}}</span>{{end}}</td></tr>{{end}}
+{{if .Header}}<tr><td bgcolor="{{.Color}}" style="background:{{.Color}};padding:0;line-height:0;font-size:0"><img src="{{.Header}}" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0"></td></tr>{{end}}
+<tr><td style="padding:{{if .Header}}28px{{else}}8px{{end}} 32px 32px;text-align:start">
 <p style="margin:0 0 16px">{{.Greeting}}</p>
 <p style="margin:0 0 24px;line-height:1.6">{{.Body}}</p>
 {{with .Summary}}<table role="presentation" width="100%" style="border-collapse:collapse;margin:0 0 24px;font-size:14px">
@@ -294,14 +300,28 @@ var layout = template.Must(template.New("email").Parse(`<!doctype html>
 {{range .Totals}}<tr><td colspan="2" style="padding:6px 0;text-align:start;{{if .Strong}}font-weight:700;font-size:16px{{else}}color:#57534e{{end}}">{{.Label}}</td>
 <td style="padding:6px 0;text-align:end;white-space:nowrap;{{if .Strong}}font-weight:700;font-size:16px{{end}}">{{.Amount}}</td></tr>{{end}}
 </table>{{end}}
-{{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:{{.Color}};color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
+{{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:{{.Color}};color:{{.OnColor}};padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
 <p style="margin:0 0 24px;font-size:13px;color:#57534e">{{.Fallback}}<br><span dir="ltr" style="word-break:break-all">{{.Link}}</span></p>{{end}}
 <p style="margin:0;font-size:12px;color:#78716c">{{.Footer}}</p>
 </td></tr></table></body></html>`))
 
+// buyerEmails go to a store's customers: they carry the store's logo and
+// colour. The rest go to merchants and staff, from Sooquna.
+var buyerEmails = map[string]bool{
+	"customer_login_code": true, "customer_account_invite": true, "customer_password_reset": true,
+	"customer_privacy_export": true, "customer_privacy_erase": true,
+	"order_confirmation": true, "cod_confirmation": true, "invoice_issued": true, "shipping_confirmation": true,
+	"shipping_update": true, "out_for_delivery": true, "delivered": true, "ready_for_pickup": true,
+	"order_cancelled": true, "refund_notification": true, "return_approved": true, "return_declined": true,
+	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
+	"back_in_stock": true, "review_request": true,
+}
+
 // Render builds the localized message. A missing template is an error the
-// sender records as a failure; it never blocks the business action.
-func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
+// sender records as a failure; it never blocks the business action. artBase
+// is the API's URL, which serves the logo and header pictures (emailart);
+// empty leaves them out.
+func Render(args SendArgs, info StoreInfo, artBase string) (mailer.Message, error) {
 	loc := args.Locale
 	vars := flatten(args.Vars)
 	if args.Vars["store"] == "" {
@@ -312,9 +332,13 @@ func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
 		return mailer.Message{}, fmt.Errorf("notify: unknown template %q", args.Type)
 	}
 	t := func(k string) string { return Messages.T(loc, k, vars...) }
-	color := info.PrimaryColor
+	color, logo := info.PrimaryColor, info.LogoURL
 	if !validColor(color) {
 		color = "#1c1917"
+	}
+	platform := !buyerEmails[args.Type]
+	if platform {
+		color, logo = emailart.Brand, emailart.URL(artBase, emailart.Logo)
 	}
 	name := args.Name
 	if name == "" {
@@ -322,13 +346,20 @@ func Render(args SendArgs, info StoreInfo) (mailer.Message, error) {
 	}
 	d := struct {
 		Lang, Dir, Subject, Store, Greeting, Body, Action, Link, Fallback, Footer string
-		Color                                                                     template.CSS
+		Logo, Header                                                              string
+		Platform                                                                  bool
+		Color, OnColor                                                            template.CSS
 		Summary                                                                   *Summary
 	}{
-		Summary: args.Summary,
-		Lang:    loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
+		OnColor: "#fff",
+		Summary: args.Summary, Platform: platform, Logo: logo,
+		Header: emailart.URL(artBase, emailart.Header(args.Type, color)),
+		Lang:   loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
 		Greeting: Messages.T(loc, "layout.greeting", "name", name), Body: t(args.Type + ".body"),
 		Link: args.Link, Fallback: t("layout.fallback"), Footer: t("layout.footer"), Color: template.CSS(color), //nolint:gosec // validated #rrggbb
+	}
+	if emailart.Ink(color) == "dark" {
+		d.OnColor = "#1c1917" // a light store colour: dark button text
 	}
 	// Buyer emails carry their own footer (they don't manage the store).
 	if k := args.Type + ".footer"; Messages.T(loc, k) != k {

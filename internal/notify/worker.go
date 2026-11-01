@@ -64,7 +64,7 @@ func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
 	if err != nil {
 		return err
 	}
-	m, err := Render(a, info)
+	m, err := Render(a, info, s.apiURL)
 	if err != nil {
 		s.log.ErrorContext(ctx, "notification template failed", slog.String("type", a.Type), slog.Any("error", err))
 		return setStatus(notifydb.MessageStatusFailed, err.Error())

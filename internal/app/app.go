@@ -183,6 +183,7 @@ func Build(c Config, d Deps) *Services {
 		d.Platform, d.Tenant, d.Cache, d.Jobs, d.Identity, bill, n, d.Resolver, d.Log)
 	p := partner.NewService(d.Platform, d.Tenant, d.Jobs, d.Identity, az, bill, n, st, d.Resolver, c.AdminURL, d.Log)
 	ms := media.NewService(d.Tenant, d.Storage, d.Jobs, d.Cache, bill, d.Log)
+	st.SetEmailLogo(ms.EmailLogo)
 	cat := catalog.NewService(d.Tenant, d.Platform, d.Jobs, d.Cache, ms, d.Log)
 	bill.SetNotifier(n)
 	var billPDF billing.PDFRenderer
