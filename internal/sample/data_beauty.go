@@ -39,7 +39,18 @@ func beauty() Dataset {
 		p("bath-salts", "jar", "#a7c4c2", T{"Dead Sea Bath Salts", "أملاح البحر الميت"}, T{"<p>Mineral-rich salts with eucalyptus.</p>", "<p>أملاح غنية بالمعادن مع الأوكالبتوس.</p>"}, body, "Warda", 49, 500, nil),
 		p("oud-gift-set", "giftbox", "#1c1a19", T{"Oud Discovery Gift Set", "طقم هدايا العود"}, T{"<p>Oud oil, bakhoor and a mini perfume in a keepsake box.</p>", "<p>دهن عود وبخور وعطر صغير في علبة تذكارية.</p>"}, gifts, "Bait Al Oud", 399, 600, gift),
 	}
+	notes := map[string][3]T{
+		"cambodi-oud-oil": {{"Saffron, pink pepper", "زعفران، فلفل وردي"}, {"Cambodian oud, rose", "عود كمبودي، ورد"}, {"Amber, sandalwood", "عنبر، صندل"}},
+		"musk-tahara":     {{"Bergamot", "برغموت"}, {"White musk, lily", "مسك أبيض، زنبق"}, {"Soft woods", "أخشاب ناعمة"}},
+		"amber-oud-edp":   {{"Cardamom, orange", "هيل، برتقال"}, {"Oud, labdanum", "عود، لادن"}, {"Amber, vanilla", "عنبر، فانيليا"}},
+		"rose-musk-edp":   {{"Lychee, bergamot", "ليتشي، برغموت"}, {"Taif rose, peony", "ورد طائفي، فاوانيا"}, {"Clean musk, cedar", "مسك نقي، أرز"}},
+		"bakhoor-classic": {{"Saffron", "زعفران"}, {"Oud chips, rose oil", "رقائق عود، دهن ورد"}, {"Amber, musk", "عنبر، مسك"}},
+		"bakhoor-floral":  {{"Neroli", "نيرولي"}, {"Rose, jasmine", "ورد، ياسمين"}, {"Light musk", "مسك خفيف"}},
+		"oud-gift-set":    {{"Saffron", "زعفران"}, {"Oud, rose", "عود، ورد"}, {"Amber, musk", "عنبر، مسك"}},
+		"body-lotion":     {{"Bergamot", "برغموت"}, {"Soft oud", "عود ناعم"}, {"Musk", "مسك"}},
+	}
 	for i := range products {
+		products[i].Notes = notes[products[i].Key]
 		switch products[i].Key {
 		case "cambodi-oud-oil", "oud-gift-set", "musk-tahara":
 			products[i].Tags = []string{"bestseller", "gift"}

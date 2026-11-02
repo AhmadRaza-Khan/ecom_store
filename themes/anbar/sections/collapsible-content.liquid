@@ -1,0 +1,21 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width page-width--narrow">
+    {%- if section.settings.heading != blank -%}<div class="section__head section__head--center"><h2 class="h2">{{ section.settings.heading }}</h2></div>{%- endif -%}
+    <div class="accordion-group">{% content_for 'blocks' %}</div>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Collapsible content",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Questions" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Collapsible content", "blocks": [
+    { "type": "collapsible", "settings": { "heading": "How long does delivery take?", "icon": "truck", "content": "<p>Same day in Doha for orders before 2 pm; 1–2 days elsewhere in Qatar.</p>" } },
+    { "type": "collapsible", "settings": { "heading": "Can I pay cash on delivery?", "icon": "cash", "content": "<p>Yes. Pay in cash when your order arrives.</p>" } },
+    { "type": "collapsible", "settings": { "heading": "What is your return policy?", "icon": "return", "content": "<p>Return unworn items within 14 days.</p>" } } ] }]
+}
+{% endschema %}

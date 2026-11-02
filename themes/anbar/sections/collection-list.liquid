@@ -1,0 +1,37 @@
+<div class="section scheme-{{ section.settings.color_scheme }}" data-reveal>
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}<div class="section__head"><h2 class="h2">{{ section.settings.heading }}</h2></div>{%- endif -%}
+    <ul class="grid grid--{{ section.settings.columns }} grid--scroll" role="list">
+      {%- for block in section.blocks -%}
+        {%- assign c = block.settings.collection -%}
+        <li {{ block.sooquna_attributes }}>
+          <a class="collection-card" href="{{ c.url | default: routes.collections_url }}">
+            <div class="collection-card__media ratio-{{ section.settings.ratio }}">
+              {%- assign img = block.settings.image | default: c.image | default: c.products.first.featured_image -%}
+              {%- if img -%}{{ img | image_url: width: 720 | image_tag: sizes: '(min-width: 990px) 25vw, 60vw', alt: c.title }}{%- else -%}{{ 'collection-1' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+            </div>
+            <p class="collection-card__title">{%- if block.settings.title != blank -%}{{ block.settings.title }}{%- elsif c -%}{{ c.title }}{%- else -%}{{ 'sections.collection_list.collection_title' | t }}{%- endif -%} {% render 'icon', name: 'arrow', class: 'flip-rtl' %}</p>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Collection list",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Shop by category" },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 6, "step": 1, "default": 3 },
+    { "type": "select", "id": "ratio", "label": "Image shape", "default": "portrait", "options": [{ "value": "square", "label": "Square" }, { "value": "portrait", "label": "Portrait" }, { "value": "landscape", "label": "Landscape" }] },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "collection", "name": "Collection", "settings": [
+    { "type": "collection", "id": "collection", "label": "Collection" },
+    { "type": "text", "id": "title", "label": "Title (optional)" },
+    { "type": "image_picker", "id": "image", "label": "Image (optional)" } ] }],
+  "max_blocks": 12,
+  "presets": [{ "name": "Collection list", "blocks": [{ "type": "collection" }, { "type": "collection" }, { "type": "collection" }] }]
+}
+{% endschema %}

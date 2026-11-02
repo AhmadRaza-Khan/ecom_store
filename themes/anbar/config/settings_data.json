@@ -1,0 +1,52 @@
+{
+  "current": "Night",
+  "presets": {
+    "Night": {},
+    "Pearl": {
+      "scheme_1_background": "#FBF8F3",
+      "scheme_1_text": "#2A211B",
+      "scheme_1_accent": "#C9A45C",
+      "scheme_1_accent_text": "#2A211B",
+      "scheme_2_background": "#F3ECE1",
+      "scheme_2_text": "#2A211B",
+      "scheme_2_accent": "#C9A45C",
+      "scheme_2_accent_text": "#2A211B",
+      "scheme_3_background": "#2A211B",
+      "scheme_3_text": "#F2E9DA",
+      "scheme_3_accent": "#C9A45C",
+      "scheme_3_accent_text": "#14100D",
+      "sale_color": "#A8483A",
+      "sale_text_color": "#FFFFFF",
+      "gold_color": "#C9A45C",
+      "gold_text_color": "#2A211B",
+      "surface_color": "#F3ECE1",
+      "on_media_color": "#FBF8F3",
+      "brand_color": "#2A211B",
+      "brand_text_color": "#F2E9DA",
+      "star_color": "#9A7531"
+    },
+    "Rose": {
+      "scheme_1_background": "#2B1620",
+      "scheme_1_text": "#F4E6EA",
+      "scheme_1_accent": "#D8B26E",
+      "scheme_1_accent_text": "#2B1620",
+      "scheme_2_background": "#3A2030",
+      "scheme_2_text": "#F4E6EA",
+      "scheme_2_accent": "#D8B26E",
+      "scheme_2_accent_text": "#2B1620",
+      "scheme_3_background": "#F4E6EA",
+      "scheme_3_text": "#2B1620",
+      "scheme_3_accent": "#2B1620",
+      "scheme_3_accent_text": "#F4E6EA",
+      "sale_color": "#E39AA6",
+      "sale_text_color": "#2B1620",
+      "gold_color": "#D8B26E",
+      "gold_text_color": "#2B1620",
+      "surface_color": "#3A2030",
+      "on_media_color": "#F4E6EA",
+      "brand_color": "#D8B26E",
+      "brand_text_color": "#2B1620",
+      "star_color": "#D8B26E"
+    }
+  }
+}

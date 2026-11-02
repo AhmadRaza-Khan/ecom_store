@@ -1,0 +1,23 @@
+{%- if block.settings.ends != blank -%}
+<count-down class="countdown" data-ends="{{ block.settings.ends }}" {{ block.sooquna_attributes }}>
+  {%- if block.settings.label != blank -%}<p class="countdown__label">{{ block.settings.label }}</p>{%- endif -%}
+  <div class="countdown__units">
+    <span><b data-days>0</b>{{ 'sections.countdown.days' | t }}</span>
+    <span><b data-hours>0</b>{{ 'sections.countdown.hours' | t }}</span>
+    <span><b data-minutes>0</b>{{ 'sections.countdown.minutes' | t }}</span>
+    <span><b data-seconds>0</b>{{ 'sections.countdown.seconds' | t }}</span>
+  </div>
+  <p class="countdown__done" hidden>{{ block.settings.ended }}</p>
+</count-down>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Countdown",
+  "settings": [
+    { "type": "text", "id": "label", "label": "Label", "default": "Eid sale ends in" },
+    { "type": "text", "id": "ends", "label": "Ends at", "info": "Date and time, e.g. 2026-12-31T23:59:00+03:00", "default": "2026-12-31T23:59:00+03:00" },
+    { "type": "text", "id": "ended", "label": "Message when it ends", "default": "The sale has ended" }
+  ],
+  "presets": [{ "name": "Countdown" }]
+}
+{% endschema %}

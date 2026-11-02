@@ -1,0 +1,47 @@
+{%- comment -%} Occasions: two to four large collection tiles (Eid, Ramadan, weddings, gifts…), each linked to a collection the merchant picks. {%- endcomment -%}
+<div class="section scheme-{{ section.settings.color_scheme }}" data-reveal>
+  <div class="page-width">
+    {%- if section.settings.heading != blank -%}
+      <div class="section__head section__head--center">
+        {%- if section.settings.eyebrow != blank -%}<p class="eyebrow">{{ section.settings.eyebrow }}</p>{%- endif -%}
+        <h2 class="h2">{{ section.settings.heading }}</h2>
+      </div>
+    {%- endif -%}
+    <ul class="occasions occasions--{{ section.blocks.size }}" role="list">
+      {%- for block in section.blocks -%}
+        {%- assign c = block.settings.collection -%}
+        {%- assign img = block.settings.image | default: c.image | default: c.products.first.featured_image -%}
+        <li {{ block.sooquna_attributes }}>
+          <a class="occasion" href="{{ c.url | default: routes.collections_url }}">
+            <span class="occasion__media">
+              {%- if img -%}{{ img | image_url: width: 900 | image_tag: sizes: '(min-width: 990px) 33vw, 90vw', loading: 'lazy', alt: '' }}{%- else -%}{{ 'collection-2' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+            </span>
+            <span class="occasion__text">
+              <span class="occasion__title">{%- if block.settings.title != blank -%}{{ block.settings.title }}{%- elsif c -%}{{ c.title }}{%- else -%}{{ 'sections.collection_list.collection_title' | t }}{%- endif -%}</span>
+              {%- if block.settings.caption != blank -%}<span class="occasion__caption">{{ block.settings.caption }}</span>{%- endif -%}
+            </span>
+          </a>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Occasions",
+  "tag": "section",
+  "class": "section-occasions",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Gifts for every occasion" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Shop by occasion" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "occasion", "name": "Occasion", "settings": [
+    { "type": "text", "id": "title", "label": "Title", "default": "Eid" },
+    { "type": "text", "id": "caption", "label": "Caption", "default": "Oud and gift sets to share" },
+    { "type": "collection", "id": "collection", "label": "Collection" },
+    { "type": "image_picker", "id": "image", "label": "Image (optional)", "info": "Empty: the collection's image." } ] }],
+  "max_blocks": 4,
+  "presets": [{ "name": "Occasions", "blocks": [{ "type": "occasion" }, { "type": "occasion", "settings": { "title": "Ramadan", "caption": "Bakhoor for the evenings" } }, { "type": "occasion", "settings": { "title": "Weddings", "caption": "Scents for the bride and her guests" } }] }]
+}
+{% endschema %}

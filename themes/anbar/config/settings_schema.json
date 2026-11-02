@@ -1,0 +1,601 @@
+[
+  {
+    "name": "Logo",
+    "settings": [
+      {
+        "type": "image_picker",
+        "id": "logo",
+        "label": "Logo"
+      },
+      {
+        "type": "range",
+        "id": "logo_width",
+        "label": "Logo width",
+        "min": 50,
+        "max": 300,
+        "step": 10,
+        "unit": "px",
+        "default": 120
+      },
+      {
+        "type": "image_picker",
+        "id": "favicon",
+        "label": "Favicon",
+        "info": "32 × 32 px"
+      }
+    ]
+  },
+  {
+    "name": "Colors",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Scheme 1 (default)"
+      },
+      {
+        "type": "color",
+        "id": "scheme_1_background",
+        "label": "Background",
+        "default": "#14100D"
+      },
+      {
+        "type": "color",
+        "id": "scheme_1_text",
+        "label": "Text",
+        "default": "#F2E9DA"
+      },
+      {
+        "type": "color",
+        "id": "scheme_1_accent",
+        "label": "Buttons",
+        "default": "#C9A45C"
+      },
+      {
+        "type": "color",
+        "id": "scheme_1_accent_text",
+        "label": "Button text",
+        "default": "#14100D"
+      },
+      {
+        "type": "header",
+        "content": "Scheme 2 (surface)"
+      },
+      {
+        "type": "color",
+        "id": "scheme_2_background",
+        "label": "Background",
+        "default": "#1E1915"
+      },
+      {
+        "type": "color",
+        "id": "scheme_2_text",
+        "label": "Text",
+        "default": "#F2E9DA"
+      },
+      {
+        "type": "color",
+        "id": "scheme_2_accent",
+        "label": "Buttons",
+        "default": "#C9A45C"
+      },
+      {
+        "type": "color",
+        "id": "scheme_2_accent_text",
+        "label": "Button text",
+        "default": "#14100D"
+      },
+      {
+        "type": "header",
+        "content": "Scheme 3 (light band)"
+      },
+      {
+        "type": "color",
+        "id": "scheme_3_background",
+        "label": "Background",
+        "default": "#F2E9DA"
+      },
+      {
+        "type": "color",
+        "id": "scheme_3_text",
+        "label": "Text",
+        "default": "#2A211B"
+      },
+      {
+        "type": "color",
+        "id": "scheme_3_accent",
+        "label": "Buttons",
+        "default": "#2A211B"
+      },
+      {
+        "type": "color",
+        "id": "scheme_3_accent_text",
+        "label": "Button text",
+        "default": "#F2E9DA"
+      },
+      {
+        "type": "color",
+        "id": "sale_color",
+        "label": "Sale price and badge",
+        "default": "#D98A7A"
+      },
+      {
+        "type": "color",
+        "id": "sale_text_color",
+        "label": "Sale badge text",
+        "default": "#14100D"
+      },
+      {
+        "type": "header",
+        "content": "Gold and surfaces"
+      },
+      {
+        "type": "color",
+        "id": "gold_color",
+        "label": "Gold (rules, frames, highlights)",
+        "default": "#C9A45C"
+      },
+      {
+        "type": "color",
+        "id": "gold_text_color",
+        "label": "Text on gold",
+        "default": "#14100D"
+      },
+      {
+        "type": "color",
+        "id": "surface_color",
+        "label": "Product tile surface",
+        "default": "#1E1915"
+      },
+      {
+        "type": "color",
+        "id": "on_media_color",
+        "label": "Text over images (header over the hero)",
+        "default": "#F2E9DA"
+      },
+      {
+        "type": "header",
+        "content": "Brand"
+      },
+      {
+        "type": "color",
+        "id": "brand_color",
+        "label": "Brand color",
+        "info": "Announcement bar and the store name in the header (when there's no logo image).",
+        "default": "#C9A45C"
+      },
+      {
+        "type": "color",
+        "id": "brand_text_color",
+        "label": "Text on brand color",
+        "default": "#14100D"
+      }
+    ]
+  },
+  {
+    "name": "Typography",
+    "settings": [
+      {
+        "type": "select",
+        "id": "font_pairing",
+        "label": "Font pairing",
+        "default": "bodoni",
+        "options": [
+          {
+            "value": "bodoni",
+            "label": "Bodoni Moda + Reem Kufi"
+          },
+          {
+            "value": "cormorant",
+            "label": "Cormorant + Amiri"
+          }
+        ],
+        "info": "Headings in English and Arabic. Body text is Figtree with Tajawal for Arabic."
+      },
+      {
+        "type": "range",
+        "id": "heading_scale",
+        "label": "Heading size",
+        "min": 80,
+        "max": 140,
+        "step": 5,
+        "unit": "%",
+        "default": 100
+      },
+      {
+        "type": "range",
+        "id": "body_scale",
+        "label": "Body size",
+        "min": 90,
+        "max": 120,
+        "step": 5,
+        "unit": "%",
+        "default": 100
+      },
+      {
+        "type": "checkbox",
+        "id": "heading_uppercase",
+        "label": "Uppercase headings (English only)",
+        "default": false
+      }
+    ]
+  },
+  {
+    "name": "Layout",
+    "settings": [
+      {
+        "type": "range",
+        "id": "page_width",
+        "label": "Page width",
+        "min": 1000,
+        "max": 1600,
+        "step": 100,
+        "unit": "px",
+        "default": 1300
+      },
+      {
+        "type": "range",
+        "id": "section_spacing",
+        "label": "Space between sections",
+        "min": 0,
+        "max": 100,
+        "step": 4,
+        "unit": "px",
+        "default": 64
+      },
+      {
+        "type": "range",
+        "id": "radius",
+        "label": "Corner radius",
+        "min": 0,
+        "max": 24,
+        "step": 2,
+        "unit": "px",
+        "default": 2
+      },
+      {
+        "type": "select",
+        "id": "button_style",
+        "label": "Buttons",
+        "default": "solid",
+        "options": [
+          {
+            "value": "solid",
+            "label": "Solid"
+          },
+          {
+            "value": "outline",
+            "label": "Outline"
+          }
+        ]
+      },
+      {
+        "type": "checkbox",
+        "id": "slow_reveals",
+        "label": "Slow reveals as sections scroll into view",
+        "default": true,
+        "info": "Visitors who ask for reduced motion never see them."
+      }
+    ]
+  },
+  {
+    "name": "Product cards",
+    "settings": [
+      {
+        "type": "select",
+        "id": "card_image_ratio",
+        "label": "Image ratio",
+        "default": "square",
+        "options": [
+          {
+            "value": "square",
+            "label": "Square (1:1)"
+          },
+          {
+            "value": "tall",
+            "label": "Tall (4:5)"
+          },
+          {
+            "value": "adapt",
+            "label": "Adapt to image"
+          }
+        ]
+      },
+      {
+        "type": "checkbox",
+        "id": "card_secondary_image",
+        "label": "Show second image on hover",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "card_show_notes",
+        "label": "Show scent notes line",
+        "default": true,
+        "info": "From the product's heart notes (metafield fragrance.heart), or its top notes. Hidden when a product has none."
+      },
+      {
+        "type": "checkbox",
+        "id": "card_show_vendor",
+        "label": "Show vendor",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "card_quick_add",
+        "label": "Quick add",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Gifting",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "show_gift_badge",
+        "label": "Gift badge on products with the gift tag",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "gift_tag",
+        "label": "Gift tag",
+        "default": "gift",
+        "info": "Products tagged with this get the gift badge."
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_gift_hint",
+        "label": "Tell shoppers they can add a gift message at checkout",
+        "default": true,
+        "info": "Shown in the cart only while the gift message feature is on (Settings > Checkout)."
+      }
+    ]
+  },
+  {
+    "name": "Badges",
+    "capability": "product_badges",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "show_sale_badge",
+        "label": "Sale badge",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_new_badge",
+        "label": "New badge",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "new_badge_days",
+        "label": "New for",
+        "min": 3,
+        "max": 90,
+        "step": 1,
+        "unit": "d",
+        "default": 30
+      },
+      {
+        "type": "checkbox",
+        "id": "show_bestseller_badge",
+        "label": "Bestseller badge",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_low_stock_badge",
+        "label": "Low stock badge",
+        "default": true
+      },
+      {
+        "type": "range",
+        "id": "low_stock_threshold",
+        "label": "Low stock at",
+        "min": 1,
+        "max": 20,
+        "step": 1,
+        "default": 5
+      },
+      {
+        "type": "checkbox",
+        "id": "show_cod_badge",
+        "label": "Cash on delivery badge",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_sold_out_badge",
+        "label": "Sold out badge",
+        "default": true
+      }
+    ]
+  },
+  {
+    "name": "Wishlist",
+    "capability": "wishlist",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "wishlist_on_cards",
+        "label": "Heart on product cards",
+        "default": true
+      },
+      {
+        "type": "select",
+        "id": "wishlist_card_position",
+        "label": "Heart position on cards",
+        "default": "top_end",
+        "info": "Start and end follow the language: start is left in English, right in Arabic.",
+        "options": [
+          {
+            "value": "top_end",
+            "label": "Image, top end"
+          },
+          {
+            "value": "top_start",
+            "label": "Image, top start"
+          },
+          {
+            "value": "bottom_end",
+            "label": "Image, bottom end"
+          },
+          {
+            "value": "bottom_start",
+            "label": "Image, bottom start"
+          },
+          {
+            "value": "title",
+            "label": "Next to the product title"
+          }
+        ]
+      },
+      {
+        "type": "checkbox",
+        "id": "wishlist_card_hover",
+        "label": "Show the heart on hover only (computers)",
+        "info": "Saved items always show their heart. Phones and tablets always show it.",
+        "default": false
+      },
+      {
+        "type": "checkbox",
+        "id": "wishlist_in_header",
+        "label": "Wishlist link in the header",
+        "default": true
+      },
+      {
+        "type": "paragraph",
+        "content": "Add the Wishlist button block to product pages in the Product information section."
+      }
+    ]
+  },
+  {
+    "name": "Reviews",
+    "capability": "reviews",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "card_show_rating",
+        "label": "Star rating on product cards",
+        "default": true
+      },
+      {
+        "type": "color",
+        "id": "star_color",
+        "label": "Star color",
+        "default": "#C9A45C"
+      }
+    ]
+  },
+  {
+    "name": "Stock status",
+    "capability": "stock_status",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "card_stock_status",
+        "label": "Low stock and sold out on product cards",
+        "default": false
+      },
+      {
+        "type": "paragraph",
+        "content": "Product pages use the Inventory status block. Low stock starts at the number set under Badges."
+      }
+    ]
+  },
+  {
+    "name": "Cart",
+    "settings": [
+      {
+        "type": "select",
+        "id": "cart_type",
+        "label": "Cart type",
+        "default": "drawer",
+        "options": [
+          {
+            "value": "drawer",
+            "label": "Drawer"
+          },
+          {
+            "value": "page",
+            "label": "Page"
+          }
+        ]
+      },
+      {
+        "type": "checkbox",
+        "id": "cart_note",
+        "label": "Order note",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_free_shipping_bar",
+        "label": "Free shipping progress bar",
+        "default": true,
+        "info": "Shows how much more to spend for free shipping. The amount comes from Features > Discounts on the storefront, or your free shipping rate."
+      }
+    ]
+  },
+  {
+    "name": "Social media",
+    "settings": [
+      {
+        "type": "text",
+        "id": "social_instagram",
+        "label": "Instagram",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "social_tiktok",
+        "label": "TikTok",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "social_snapchat",
+        "label": "Snapchat",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "social_x",
+        "label": "X",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "social_facebook",
+        "label": "Facebook",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "social_youtube",
+        "label": "YouTube",
+        "default": ""
+      },
+      {
+        "type": "text",
+        "id": "whatsapp_number",
+        "label": "WhatsApp number",
+        "info": "International format, e.g. 97455551234",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "name": "Search",
+    "settings": [
+      {
+        "type": "checkbox",
+        "id": "predictive_search",
+        "label": "Search suggestions",
+        "default": true
+      }
+    ]
+  }
+]

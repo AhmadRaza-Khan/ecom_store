@@ -1,0 +1,70 @@
+{%- comment -%}
+  {% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw', eager: false %}
+{%- endcomment -%}
+{%- liquid
+  assign img = product.featured_media | default: product.featured_image
+  assign second = product.images[1]
+  assign variant = product.selected_or_first_available_variant
+  assign loading = 'lazy'
+  if eager
+    assign loading = 'eager'
+  endif
+  assign wish = false
+  if features.wishlist and settings.wishlist_on_cards
+    assign wish = true
+  endif
+  assign wish_pos = settings.wishlist_card_position | default: 'top_end'
+  assign notes = product.metafields.fragrance.heart.value | default: product.metafields.fragrance.top.value
+  assign gift = false
+  if settings.show_gift_badge and settings.gift_tag != blank and product.tags contains settings.gift_tag
+    assign gift = true
+  endif
+-%}
+<div class="card card--tile{% if second and settings.card_secondary_image %} card--hover{% endif %}{% if wish %} card--wish-{{ wish_pos | replace: '_', '-' }}{% if settings.wishlist_card_hover %} card--wish-hover{% endif %}{% endif %}">
+  <div class="card__media-wrap">
+  <a href="{{ product.url }}" class="card__media" tabindex="-1" aria-hidden="true">
+    {%- if img -%}
+      {%- assign image_alt = img.alt | default: product.title -%}{{ img | image_url: width: 720 | image_tag: sizes: sizes, loading: loading, class: 'card__img', alt: image_alt }}
+      {%- if second and settings.card_secondary_image -%}
+        {{ second | image_url: width: 720 | image_tag: sizes: sizes, loading: 'lazy', class: 'card__img card__img--second', alt: '' }}
+      {%- endif -%}
+    {%- else -%}
+      {{ 'product-1' | placeholder_svg_tag: 'placeholder' }}
+    {%- endif -%}
+    {% render 'badges', product: product %}
+    {%- if gift -%}<span class="card__gift">{% render 'icon', name: 'gift' %}{{ 'products.product.badge_gift' | t }}</span>{%- endif -%}
+  </a>
+  {%- if wish and wish_pos != 'title' -%}{% render 'wishlist-button', product: product, class: 'card__wish' %}{%- endif -%}
+  </div>
+  <div class="card__info">
+    {%- if settings.card_show_vendor and product.vendor != blank -%}<p class="card__vendor">{{ product.vendor }}</p>{%- endif -%}
+    {%- if wish and wish_pos == 'title' -%}
+      <div class="card__title-row">
+        <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+        {% render 'wishlist-button', product: product, class: 'card__wish card__wish--inline' %}
+      </div>
+    {%- else -%}
+      <h3 class="card__title"><a href="{{ product.url }}">{{ product.title }}</a></h3>
+    {%- endif -%}
+    {%- if settings.card_show_notes and notes != blank -%}<p class="card__notes">{{ notes }}</p>{%- endif -%}
+    {%- if product.rating and settings.card_show_rating -%}{% render 'stars', rating: product.rating, count: product.rating_count %}{%- endif -%}
+    {% render 'price', product: product, show_from: true %}
+    {%- if features.stock_status and settings.card_stock_status -%}
+      {%- if product.available == false -%}<p class="card__stock card__stock--out">{{ 'products.product.sold_out' | t }}</p>
+      {%- elsif variant.inventory_management and variant.inventory_policy != 'continue' and variant.inventory_quantity > 0 and variant.inventory_quantity <= settings.low_stock_threshold -%}
+        <p class="card__stock card__stock--low">{{ 'products.product.low_stock' | t: count: variant.inventory_quantity }}</p>
+      {%- endif -%}
+    {%- endif -%}
+    {%- if settings.card_quick_add and product.available -%}
+      {%- if product.has_only_default_variant -%}
+        <form method="post" action="{{ routes.cart_add_url }}" class="card__quick" data-product-form>
+          <input type="hidden" name="id" value="{{ variant.id }}">
+          <input type="hidden" name="quantity" value="1">
+          <button type="submit" class="button button--secondary button--small">{{ 'products.product.add_to_cart' | t }}</button>
+        </form>
+      {%- elsif features.quick_view -%}
+        <button type="button" class="button button--secondary button--small card__quick" data-quick-view="{{ product.url }}">{{ 'products.product.choose_options' | t }}</button>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</div>

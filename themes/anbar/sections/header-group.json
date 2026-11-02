@@ -1,0 +1,46 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "announcement": {
+      "type": "announcement-bar",
+      "blocks": {
+        "a1": {
+          "type": "announcement",
+          "settings": {
+            "text": "Add a gift message to any order at checkout"
+          }
+        },
+        "a2": {
+          "type": "announcement",
+          "settings": {
+            "text": "Cash on delivery across Qatar",
+            "link": "/collections/all"
+          }
+        }
+      },
+      "block_order": [
+        "a1",
+        "a2"
+      ],
+      "settings": {
+        "color_scheme": "2",
+        "rotate_seconds": 6
+      }
+    },
+    "header": {
+      "type": "header",
+      "settings": {
+        "menu": "main-menu",
+        "layout": "center",
+        "sticky": true,
+        "transparent": true,
+        "color_scheme": "1"
+      }
+    }
+  },
+  "order": [
+    "announcement",
+    "header"
+  ]
+}

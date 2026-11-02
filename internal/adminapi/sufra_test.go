@@ -51,7 +51,7 @@ func TestStorefrontRendersSufra(t *testing.T) {
 	for _, l := range lib["data"].([]any) {
 		keys = append(keys, l.(map[string]any)["key"].(string))
 	}
-	assert.Equal(t, []string{"sahil", "sufra"}, keys, "Sahil stays the default, first")
+	assert.Equal(t, []string{"sahil", "anbar", "sufra"}, keys, "Sahil stays the default, first; then by name")
 	status, th := e.do(owner, http.MethodPost, e.store("/themes"), map[string]any{"library_key": "sufra"})
 	require.Equal(t, http.StatusCreated, status, "%v", th)
 	assert.Equal(t, "Sufra", th["name"])

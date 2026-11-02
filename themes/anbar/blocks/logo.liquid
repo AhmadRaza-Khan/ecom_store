@@ -1,0 +1,21 @@
+<div class="block-logo" {{ block.sooquna_attributes }}>
+  {%- if block.settings.image -%}
+    {%- if block.settings.link != blank %}<a href="{{ block.settings.link }}">{% endif -%}
+    {%- assign image_alt = block.settings.image.alt | default: shop.name -%}{{ block.settings.image | image_url: width: 400 | image_tag: width: block.settings.width, alt: image_alt }}
+    {%- if block.settings.link != blank %}</a>{% endif -%}
+  {%- else -%}
+    <span class="block-logo__name">{{ block.settings.name | default: shop.name }}</span>
+  {%- endif -%}
+</div>
+{% schema %}
+{
+  "name": "Logo",
+  "settings": [
+    { "type": "image_picker", "id": "image", "label": "Image" },
+    { "type": "text", "id": "name", "label": "Name (no image)", "default": "Brand" },
+    { "type": "range", "id": "width", "label": "Width", "min": 40, "max": 200, "step": 10, "unit": "px", "default": 100 },
+    { "type": "url", "id": "link", "label": "Link" }
+  ],
+  "presets": [{ "name": "Logo" }]
+}
+{% endschema %}

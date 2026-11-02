@@ -1,0 +1,16 @@
+{%- assign product = closest.product | default: product -%}
+{%- if product.rating -%}
+<a class="product__rating" href="#reviews" {{ block.sooquna_attributes }}>{% render 'stars', rating: product.rating, count: product.rating_count %}</a>
+{%- elsif block.settings.show_empty and features.reviews -%}
+<a class="product__rating product__rating--empty" href="#reviews" {{ block.sooquna_attributes }}>{{ 'reviews.be_first' | t }}</a>
+{%- endif -%}
+{% schema %}
+{
+  "capability": "reviews",
+  "name": "Product rating",
+  "settings": [
+    { "type": "checkbox", "id": "show_empty", "label": "Invite the first review when there are none", "default": true }
+  ],
+  "presets": [{ "name": "Product rating" }]
+}
+{% endschema %}

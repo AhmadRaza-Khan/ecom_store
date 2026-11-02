@@ -549,7 +549,7 @@ const en = {
     eyebrow: "Themes",
     title: "Arabic-first themes,",
     titleEm: "free on every store.",
-    text: "Two first-party themes, fast and built right-to-left from the start. Sahil is image-led, for fashion, fragrance and beauty. Sufra works like a menu you order from, for food.",
+    text: "Three first-party themes, fast and built right-to-left from the start. Sahil is image-led, for fashion, fragrance and beauty. Sufra works like a menu you order from, for food. Anbar is a dark boutique for oud, perfume and gifts.",
     stylesTitle: "Three styles to start from",
     styles: {
       sand: { name: "Sand", text: "Warm off-white with a serif display face. For fashion, abayas and lifestyle brands." },
@@ -566,6 +566,13 @@ const en = {
       features: ["A menu with category chips that follow the scroll", "Add from the menu, then change the amount with − and +", "Cart bar with the total on phones", "Dietary labels from product tags", "Special requests on each item", "Search always in the header", "Saffron, Pistachio and Date presets", "Arabic fonts of its own"],
       docs: "Read the Sufra docs",
       shot: "Sufra's home page on a computer and a phone",
+    },
+    anbar: {
+      title: "Anbar, a boutique for scent and gifts",
+      text: "For oud and perfume houses, bakhoor, beauty and gift shops. Dark grounds and gold detail, with scent notes on every product and collections for Eid, Ramadan and weddings.",
+      features: ["Top, heart and base notes from product metafields", "Occasion tiles linked to your collections", "Gift sets shown as boxed sets", "Gift badge from a product tag", "Gift message reminder in the cart", "Centred product page with story bands", "Night, Pearl and Rose presets", "Arabic fonts of its own"],
+      docs: "Read the Anbar docs",
+      shot: "Anbar's home page on a computer and a phone",
     },
   },
   help: {

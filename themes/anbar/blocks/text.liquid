@@ -1,0 +1,12 @@
+<div class="rte block-text align-{{ block.settings.alignment }} {{ block.settings.style }}" {{ block.sooquna_attributes }}>{{ block.settings.text }}</div>
+{% schema %}
+{
+  "name": "Text",
+  "settings": [
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Share details about your brand, a collection or an offer.</p>" },
+    { "type": "select", "id": "style", "label": "Style", "default": "body", "options": [{ "value": "body", "label": "Body" }, { "value": "subtitle", "label": "Subtitle" }, { "value": "caption", "label": "Caption" }] },
+    { "type": "text_alignment", "id": "alignment", "label": "Alignment", "default": "start" }
+  ],
+  "presets": [{ "name": "Text" }]
+}
+{% endschema %}

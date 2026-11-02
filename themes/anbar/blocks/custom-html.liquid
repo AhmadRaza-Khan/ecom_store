@@ -1,0 +1,4 @@
+<div class="block-html" {{ block.sooquna_attributes }}>{{ block.settings.html }}</div>
+{% schema %}
+{ "name": "Custom HTML", "settings": [{ "type": "html", "id": "html", "label": "HTML", "info": "Scripts and event handlers are removed.", "default": "<p>Custom content</p>" }], "presets": [{ "name": "Custom HTML" }] }
+{% endschema %}

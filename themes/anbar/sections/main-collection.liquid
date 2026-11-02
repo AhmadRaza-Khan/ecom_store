@@ -1,0 +1,46 @@
+{%- paginate collection.products by section.settings.per_page -%}
+<div class="section section--tight">
+  <div class="page-width">
+    <header class="collection-hero">
+      <h1 class="h1">{{ collection.title }}</h1>
+      {%- if section.settings.show_description and collection.description != blank -%}<div class="rte subtitle">{{ collection.description }}</div>{%- endif -%}
+    </header>
+    {% if features.product_search %}{% render 'facets', results: collection, clear_url: collection.url %}{% endif %}
+    <div class="toolbar">
+      <p class="toolbar__count">{{ 'collections.general.products_count' | t: count: paginate.items }}</p>
+      <form class="toolbar__sort" method="get" data-sort-form>
+        <label for="SortBy" class="visually-hidden">{{ 'collections.sorting.title' | t }}</label>
+        <div class="select">
+          <select id="SortBy" name="sort_by" onchange="this.form.submit()">
+            {%- for option in collection.sort_options -%}<option value="{{ option.value }}"{% if option.value == collection.sort_by %} selected{% endif %}>{{ option.name }}</option>{%- endfor -%}
+          </select>
+        </div>
+        <noscript><button type="submit" class="button button--secondary button--small">{{ 'collections.sorting.apply' | t }}</button></noscript>
+      </form>
+    </div>
+    {%- if collection.products.size > 0 -%}
+      <ul class="grid grid--{{ section.settings.columns }}" role="list">
+        {%- for product in collection.products -%}
+          {%- assign eager = false -%}{%- if forloop.index <= 2 -%}{%- assign eager = true -%}{%- endif -%}
+          <li>{% render 'product-card', product: product, sizes: '(min-width: 990px) 25vw, 50vw', eager: eager %}</li>
+        {%- endfor -%}
+      </ul>
+      {% render 'pagination', paginate: paginate %}
+    {%- else -%}
+      <div class="empty-state"><p>{{ 'collections.general.no_matches' | t }}</p><a class="button button--secondary" href="{{ routes.all_products_collection_url }}">{{ 'general.continue_shopping' | t }}</a></div>
+    {%- endif -%}
+  </div>
+</div>
+{%- endpaginate -%}
+{% schema %}
+{
+  "name": "Product grid",
+  "tag": "section",
+  "settings": [
+    { "type": "range", "id": "per_page", "label": "Products per page", "min": 8, "max": 48, "step": 4, "default": 24 },
+    { "type": "range", "id": "columns", "label": "Columns on desktop", "min": 2, "max": 5, "step": 1, "default": 3 },
+    { "type": "checkbox", "id": "show_description", "label": "Show collection description", "default": true }
+  ],
+  "enabled_on": { "templates": ["collection"] }
+}
+{% endschema %}

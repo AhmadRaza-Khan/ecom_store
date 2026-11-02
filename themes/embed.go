@@ -7,5 +7,5 @@ import "embed"
 
 // FS has one folder per theme key.
 //
-//go:embed all:sahil all:sufra
+//go:embed all:sahil all:sufra all:anbar
 var FS embed.FS
