@@ -113,7 +113,10 @@ func (s *Service) EmailLogo(ctx context.Context, storeID uuid.UUID, fallback *uu
 			return nil
 		}
 		a, err := mediadb.New(tx).GetAsset(ctx, *id)
-		if err != nil || a.DeletedAt != nil {
+		if err != nil {
+			return err // no logo
+		}
+		if a.DeletedAt != nil {
 			return nil
 		}
 		switch a.ContentType {

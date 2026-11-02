@@ -175,7 +175,7 @@ func (s *Service) Invoice(ctx context.Context, storeID, id uuid.UUID) (Invoice, 
 // ---------- the invoice document ----------
 
 var invoiceTmpl = template.Must(template.New("invoice").Funcs(template.FuncMap{
-	"money": func(m int64, c string) string { return money(m, c) },
+	"money": money,
 	"date": func(t *time.Time) string {
 		if t == nil {
 			return ""

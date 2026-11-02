@@ -56,13 +56,13 @@ func TestInk(t *testing.T) {
 func TestHandler(t *testing.T) {
 	h := Handler()
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/email-art/truck-light.png?v=1", nil))
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/email-art/truck-light.png?v=1", nil))
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "image/png", rec.Header().Get("Content-Type"))
 	assert.Contains(t, rec.Header().Get("Cache-Control"), "immutable")
 	for _, p := range []string{"/email-art/nope.png", "/email-art/../emailart.go", "/email-art/"} {
 		rec = httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, p, nil))
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, p, nil))
 		assert.Equal(t, http.StatusNotFound, rec.Code, p)
 	}
 }

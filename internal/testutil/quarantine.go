@@ -18,7 +18,7 @@ func Quarantine(t testing.TB, owner, until, issue string) {
 		t.Fatalf("quarantine: until %q is not a date (YYYY-MM-DD)", until)
 		return
 	}
-	if day.Sub(time.Now()) > 8*24*time.Hour {
+	if time.Until(day) > 8*24*time.Hour {
 		t.Fatalf("quarantine: %s is more than a week away; flaky tests are fixed within a week", until)
 		return
 	}
