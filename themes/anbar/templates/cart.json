@@ -1,0 +1,7 @@
+{
+  "sections": {
+    "main": { "type": "main-cart" },
+    "more": { "type": "featured-collection", "settings": { "heading": "Complete the look", "collection": "all", "limit": 4, "columns": 4, "show_view_all": false } }
+  },
+  "order": ["main", "more"]
+}

@@ -1,0 +1,19 @@
+<figure class="testimonial" {{ block.sooquna_attributes }}>
+  {%- if block.settings.rating > 0 -%}
+    <div class="stars" role="img" aria-label="{{ 'sections.testimonials.rating' | t: rating: block.settings.rating }}">{%- for i in (1..block.settings.rating) -%}{% render 'icon', name: 'star' %}{%- endfor -%}</div>
+  {%- endif -%}
+  <blockquote class="testimonial__quote">{{ block.settings.quote }}</blockquote>
+  <figcaption class="testimonial__author">{{ block.settings.author }}{% if block.settings.place != blank %}<span>{{ block.settings.place }}</span>{% endif %}</figcaption>
+</figure>
+{% schema %}
+{
+  "name": "Testimonial",
+  "settings": [
+    { "type": "textarea", "id": "quote", "label": "Quote", "default": "Beautiful quality and it arrived the same day. I paid cash at the door — so easy." },
+    { "type": "text", "id": "author", "label": "Name", "default": "Noor A." },
+    { "type": "text", "id": "place", "label": "City", "default": "Doha" },
+    { "type": "range", "id": "rating", "label": "Stars", "min": 0, "max": 5, "step": 1, "default": 5 }
+  ],
+  "presets": [{ "name": "Testimonial", "settings": { "quote": "Share what a customer said about your store.", "author": "Customer name", "place": "City" } }]
+}
+{% endschema %}

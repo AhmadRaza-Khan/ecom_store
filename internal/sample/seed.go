@@ -233,8 +233,18 @@ func (sd *seeder) addProducts() error {
 	}
 	for _, def := range sd.ds.Products {
 		if !def.Warranty.Empty() {
-			if err := sd.recordDefinition(); err != nil {
+			if err := sd.recordDefinition("specs", "warranty", T{"Warranty", "الضمان"}); err != nil {
 				return err
+			}
+			break
+		}
+	}
+	for _, def := range sd.ds.Products {
+		if !def.Notes[1].Empty() {
+			for i, key := range noteKeys {
+				if err := sd.recordDefinition("fragrance", key, noteNames[i]); err != nil {
+					return err
+				}
 			}
 			break
 		}
@@ -363,6 +373,18 @@ func (sd *seeder) addProduct(def Product, index, edition int) (seeded, error) {
 			return seeded{}, err
 		}
 	}
+	var notes []catalog.MetafieldInput
+	for i, n := range def.Notes {
+		if !n.Empty() {
+			val, _ := json.Marshal(sd.text(n))
+			notes = append(notes, catalog.MetafieldInput{Namespace: "fragrance", Key: noteKeys[i], Type: "single_line_text", Value: val})
+		}
+	}
+	if len(notes) > 0 {
+		if _, err := sd.s.catalog.SetMetafields(sd.ctx, "product", p.ID, notes); err != nil {
+			return seeded{}, err
+		}
+	}
 	return out, sd.translate("product", p.ID, func(l string) map[string]string {
 		tr := map[string]string{"title": def.Title.In(l), "body_html": def.Body.In(l)}
 		if edition > 0 {
@@ -421,11 +443,17 @@ func updateInput(p catalog.Product) catalog.ProductInput {
 	return in
 }
 
-// recordDefinition pins the warranty metafield on product pages (created
-// once; an existing definition is the merchant's and stays).
-func (sd *seeder) recordDefinition() error {
-	d, err := sd.s.catalog.CreateDefinition(sd.ctx, catalog.DefinitionInput{OwnerType: "product", Namespace: "specs", Key: "warranty",
-		Name: sd.text(T{"Warranty", "الضمان"}), Type: "single_line_text", StorefrontAccess: true})
+// Scent notes metafields (themes like Anbar show them on cards and product pages).
+var (
+	noteKeys  = [3]string{"top", "heart", "base"}
+	noteNames = [3]T{{"Top notes", "المقدمة"}, {"Heart notes", "القلب"}, {"Base notes", "القاعدة"}}
+)
+
+// recordDefinition pins a product metafield (the warranty, scent notes) on
+// product pages: created once; an existing definition is the merchant's and stays.
+func (sd *seeder) recordDefinition(namespace, key string, name T) error {
+	d, err := sd.s.catalog.CreateDefinition(sd.ctx, catalog.DefinitionInput{OwnerType: "product", Namespace: namespace, Key: key,
+		Name: sd.text(name), Type: "single_line_text", StorefrontAccess: true})
 	if err != nil {
 		var e *errs.Error
 		if errors.As(err, &e) && (e.Kind == errs.KindConflict || e.Kind == errs.KindInvalid) {

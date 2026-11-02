@@ -1,0 +1,28 @@
+<div class="section">
+  <div class="page-width page-width--narrow size-guide">
+    <h1 class="h1">{{ custom_page.title }}</h1>
+    {%- if custom_page.settings.intro != blank -%}<div class="rte subtitle">{{ custom_page.settings.intro }}</div>{%- endif -%}
+    <div class="table-wrap">
+      <table class="size-table">
+        <thead><tr><th>{{ 'size_guide.size' | t }}</th><th>{{ 'size_guide.chest' | t }}</th><th>{{ 'size_guide.waist' | t }}</th><th>{{ 'size_guide.hips' | t }}</th></tr></thead>
+        <tbody>
+          <tr><td>XS</td><td>82–86</td><td>64–68</td><td>88–92</td></tr>
+          <tr><td>S</td><td>86–90</td><td>68–72</td><td>92–96</td></tr>
+          <tr><td>M</td><td>90–96</td><td>72–78</td><td>96–102</td></tr>
+          <tr><td>L</td><td>96–102</td><td>78–84</td><td>102–108</td></tr>
+          <tr><td>XL</td><td>102–108</td><td>84–90</td><td>108–114</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="caption">{{ 'size_guide.note' | t }}</p>
+    {% section 'newsletter' %}
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Size guide",
+  "layout": "theme",
+  "seo": { "title": "Size guide", "description": "How to find your size." },
+  "settings": [{ "type": "richtext", "id": "intro", "label": "Introduction", "default": "<p>Measurements in centimetres. Between two sizes? Choose the larger one for a relaxed fit.</p>" }]
+}
+{% endschema %}

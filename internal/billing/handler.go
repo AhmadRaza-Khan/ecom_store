@@ -222,7 +222,7 @@ func (s *Service) httpInvoicePDF(w http.ResponseWriter, r *http.Request) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
-		_, _ = w.Write([]byte(html))
+		_, _ = w.Write([]byte(html)) //nolint:gosec // our invoice template, escaped by html/template, under a no-script CSP
 		return
 	}
 	pdf, err := s.InvoicePDF(r.Context(), v)
@@ -232,5 +232,5 @@ func (s *Service) httpInvoicePDF(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Content-Disposition", `attachment; filename="sooquna-`+v.Number+`.pdf"`)
-	_, _ = w.Write(pdf)
+	_, _ = w.Write(pdf) //nolint:gosec // a PDF Gotenberg rendered from our invoice, sent as a download
 }

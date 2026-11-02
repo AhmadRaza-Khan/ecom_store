@@ -361,7 +361,7 @@ func TestBillingGatewaySettings(t *testing.T) {
 	r := chi.NewRouter()
 	b.WebhookRoutes(r)
 	rec := httptest.NewRecorder()
-	r.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/hooks/billing/skipcash", strings.NewReader(`{"PaymentId":"f0f18db8-ae45-4be2-a155-9f7f0714874b"}`)))
+	r.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/hooks/billing/skipcash", strings.NewReader(`{"PaymentId":"f0f18db8-ae45-4be2-a155-9f7f0714874b"}`)))
 	assert.Equal(t, http.StatusInternalServerError, rec.Code)
 	var logged int
 	require.NoError(t, e.owner.QueryRow(ctx, `SELECT count(*) FROM billing_webhooks WHERE payment_ref = 'f0f18db8-ae45-4be2-a155-9f7f0714874b'`).Scan(&logged))

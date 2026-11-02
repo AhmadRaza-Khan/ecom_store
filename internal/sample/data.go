@@ -69,6 +69,7 @@ type Product struct {
 	Stock       string
 	Collections []string // manual collection keys
 	Warranty    T        // electronics: specs.warranty metafield
+	Notes       [3]T     // fragrance: top, heart and base notes (fragrance.top/heart/base metafields)
 	New         bool     // in "New arrivals"
 }
 

@@ -1,0 +1,202 @@
+{
+  "sections/footer-group.json/sections/footer/blocks/contact/settings/heading": [
+    "Contact",
+    "تواصل معنا"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/help/settings/heading": [
+    "Help",
+    "المساعدة"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/news/settings/heading": [
+    "Stay in touch",
+    "ابقَ على تواصل"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/news/settings/text": [
+    "New arrivals and offers, once a week.",
+    "وصل حديثاً وعروض، مرة في الأسبوع."
+  ],
+  "sections/footer-group.json/sections/footer/blocks/shop/settings/heading": [
+    "Shop",
+    "تسوّق"
+  ],
+  "sections/footer-group.json/sections/popup/settings/heading": [
+    "Get 10% off your first order",
+    "خصم ١٠٪ على طلبك الأول"
+  ],
+  "sections/footer-group.json/sections/whatsapp/settings/label": [
+    "Chat with us",
+    "تحدّث معنا"
+  ],
+  "sections/footer-group.json/sections/whatsapp/settings/message": [
+    "Hello! I have a question",
+    "مرحباً! لديّ سؤال"
+  ],
+  "sections/header-group.json/sections/announcement/blocks/a1/settings/text": [
+    "Add a gift message to any order at checkout",
+    "أضف رسالة إهداء لأي طلب عند الدفع"
+  ],
+  "sections/header-group.json/sections/announcement/blocks/a2/settings/text": [
+    "Cash on delivery across Qatar",
+    "الدفع عند الاستلام في جميع أنحاء قطر"
+  ],
+  "templates/404.json/sections/popular/settings/heading": [
+    "Popular right now",
+    "الأكثر رواجاً الآن"
+  ],
+  "templates/cart.json/sections/more/settings/heading": [
+    "Complete the look",
+    "أكمل إطلالتك"
+  ],
+  "templates/index.json/sections/gifts/settings/eyebrow": [
+    "Ready to give",
+    "جاهزة للإهداء"
+  ],
+  "templates/index.json/sections/gifts/settings/heading": [
+    "Gift sets",
+    "أطقم الهدايا"
+  ],
+  "templates/index.json/sections/gifts/settings/text": [
+    "<p>Boxed and ready to give. Add your message at checkout.</p>",
+    "<p>في علبة وجاهزة للإهداء. أضف رسالتك عند الدفع.</p>"
+  ],
+  "templates/index.json/sections/hero/blocks/button/settings/label": [
+    "Discover the collection",
+    "اكتشف المجموعة"
+  ],
+  "templates/index.json/sections/hero/blocks/eyebrow/settings/text": [
+    "<p>The house of oud</p>",
+    "<p>دار العود</p>"
+  ],
+  "templates/index.json/sections/hero/blocks/heading/settings/heading": [
+    "Scents that stay with you",
+    "عطور تبقى معك"
+  ],
+  "templates/index.json/sections/notes/settings/eyebrow": [
+    "The composition",
+    "تركيبة العطر"
+  ],
+  "templates/index.json/sections/occasions/blocks/eid/settings/caption": [
+    "Oud and gift sets to share",
+    "عود وأطقم هدايا للمشاركة"
+  ],
+  "templates/index.json/sections/occasions/blocks/eid/settings/title": [
+    "Eid",
+    "العيد"
+  ],
+  "templates/index.json/sections/occasions/blocks/ramadan/settings/caption": [
+    "Bakhoor and oils for the evenings",
+    "بخور ودهون لأمسيات الشهر"
+  ],
+  "templates/index.json/sections/occasions/blocks/ramadan/settings/title": [
+    "Ramadan",
+    "رمضان"
+  ],
+  "templates/index.json/sections/occasions/blocks/weddings/settings/caption": [
+    "Care and scents for the bride",
+    "عناية وعطور للعروس"
+  ],
+  "templates/index.json/sections/occasions/blocks/weddings/settings/title": [
+    "Weddings",
+    "الأعراس"
+  ],
+  "templates/index.json/sections/occasions/settings/eyebrow": [
+    "Gifts for every occasion",
+    "هدايا لكل مناسبة"
+  ],
+  "templates/index.json/sections/occasions/settings/heading": [
+    "Shop by occasion",
+    "تسوّق حسب المناسبة"
+  ],
+  "templates/index.json/sections/signature/settings/heading": [
+    "Signature scents",
+    "عطورنا المميزة"
+  ],
+  "templates/index.json/sections/signup/settings/heading": [
+    "First to know",
+    "كن أول من يعرف"
+  ],
+  "templates/index.json/sections/signup/settings/text": [
+    "<p>Be the first to hear about new collections and Eid offers.</p>",
+    "<p>كن أول من يعرف بالمجموعات الجديدة وعروض العيد.</p>"
+  ],
+  "templates/index.json/sections/story/blocks/b/settings/label": [
+    "Our story",
+    "قصتنا"
+  ],
+  "templates/index.json/sections/story/blocks/h/settings/heading": [
+    "A house built on scent",
+    "دارٌ قامت على العطر"
+  ],
+  "templates/index.json/sections/story/blocks/t/settings/text": [
+    "<p>We blend our oils and bakhoor in small batches, the way our families taught us. Every bottle is filled and wrapped by hand.</p>",
+    "<p>نمزج دهوننا وبخورنا بكميات صغيرة كما علّمتنا عائلاتنا، ونعبّئ كل زجاجة ونغلّفها باليد.</p>"
+  ],
+  "templates/list-collections.json/sections/main/settings/title": [
+    "Collections",
+    "المجموعات"
+  ],
+  "templates/password.json/sections/main/settings/heading": [
+    "Opening soon",
+    "نفتتح قريباً"
+  ],
+  "templates/password.json/sections/main/settings/text": [
+    "<p>Be the first to know when we launch.</p>",
+    "<p>كن أول من يعرف عند الإطلاق.</p>"
+  ],
+  "templates/product.json/sections/main/blocks/delivery/settings/after": [
+    "to get it",
+    "لتستلمه"
+  ],
+  "templates/product.json/sections/main/blocks/delivery/settings/before": [
+    "Order within",
+    "اطلب خلال"
+  ],
+  "templates/product.json/sections/main/blocks/shipping/settings/content": [
+    "<p>Delivery in 1–2 days across Qatar. Free returns within 14 days.</p>",
+    "<p>توصيل خلال يوم إلى يومين في جميع أنحاء قطر. إرجاع مجاني خلال 14 يوماً.</p>"
+  ],
+  "templates/product.json/sections/main/blocks/shipping/settings/heading": [
+    "Delivery & returns",
+    "التوصيل والإرجاع"
+  ],
+  "templates/product.json/sections/main/blocks/whatsapp/settings/label": [
+    "Order on WhatsApp",
+    "اطلب عبر واتساب"
+  ],
+  "templates/product.json/sections/main/blocks/whatsapp/settings/message": [
+    "Hello, I'd like to order:",
+    "مرحباً، أودّ أن أطلب:"
+  ],
+  "templates/product.json/sections/notes/settings/eyebrow": [
+    "The composition",
+    "تركيبة العطر"
+  ],
+  "templates/product.json/sections/recent/settings/heading": [
+    "Recently viewed",
+    "شوهدت مؤخراً"
+  ],
+  "templates/product.json/sections/related/settings/heading": [
+    "You may also like",
+    "قد يعجبك أيضاً"
+  ],
+  "templates/product.json/sections/reviews/settings/heading": [
+    "Customer reviews",
+    "آراء العملاء"
+  ],
+  "templates/product.json/sections/story/blocks/keep/settings/heading": [
+    "Keeping it well",
+    "طريقة الحفظ"
+  ],
+  "templates/product.json/sections/story/blocks/keep/settings/text": [
+    "<p>Store away from heat and sunlight, with the cap closed. Oud oils deepen as they age.</p>",
+    "<p>احفظه بعيداً عن الحرارة وأشعة الشمس مع إحكام إغلاقه. يزداد دهن العود عمقاً مع الوقت.</p>"
+  ],
+  "templates/product.json/sections/story/blocks/wear/settings/heading": [
+    "How to wear it",
+    "طريقة الاستخدام"
+  ],
+  "templates/product.json/sections/story/blocks/wear/settings/text": [
+    "<p>Apply to the pulse points: wrists, neck and behind the ears. For a scent that lasts all day, first warm bakhoor through your clothes, then add the oil.</p>",
+    "<p>ضعه على نقاط النبض: المعصمين والرقبة وخلف الأذنين. ولثبات يدوم طوال اليوم، بخّر ملابسك أولاً ثم أضف الدهن.</p>"
+  ]
+}

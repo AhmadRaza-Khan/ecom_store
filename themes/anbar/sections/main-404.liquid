@@ -1,0 +1,11 @@
+<div class="section">
+  <div class="page-width page-width--narrow align-center empty-state">
+    <p class="eyebrow">404</p>
+    <h1 class="h1">{{ 'templates.404.title' | t }}</h1>
+    <p class="subtitle">{{ 'templates.404.subtext' | t }}</p>
+    <a href="{{ routes.all_products_collection_url }}" class="button button--primary">{{ 'general.continue_shopping' | t }}</a>
+  </div>
+</div>
+{% schema %}
+{ "name": "404 page", "tag": "section", "settings": [], "enabled_on": { "templates": ["404"] } }
+{% endschema %}

@@ -99,6 +99,7 @@ const paymentsEn = {
 
   "pay.gw.skipcash.hint": "Qatar's payment gateway. Payouts go to your SkipCash account.",
   "pay.gw.skipcash.steps": "Sign in to your SkipCash merchant portal and open Settings > API keys. In test mode, use the keys from your SkipCash sandbox account.\nCopy the Client ID, Key ID, Key secret and Webhook key into the fields below.\nIn the same page of the portal, set the Return URL and Webhook URL shown below.\nSave, then use Test connection. Turn off test mode when you're ready to take real payments.",
+  "pay.gw.skipcash.manager": "SkipCash account manager:",
   "pay.gw.sadad.hint": "Qatar's Sadad payment gateway for card payments. Payouts go to your Sadad account.",
   "pay.gw.sadad.steps": "Download the SADAD Business QA app, register as a merchant and complete verification. Then sign in to panel.sadad.qa.\nIn the panel, choose Online Payments, then Payment Gateway. Copy your Merchant ID and secret key: the Test Secret Key for test mode, the Live Secret Key for real payments.\nEnter the website (domain) you registered with Sadad.\nUnder Payment Gateway > Webhook, paste the Webhook URL shown below and save.\nSave here, then use Test connection. Sadad support sends test cards on request.",
   "pay.gw.myfatoorah.hint": "Cards, Apple Pay, KNET, mada and Benefit across the Gulf and Egypt.",

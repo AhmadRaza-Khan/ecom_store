@@ -1,0 +1,177 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "settings": {
+        "media_layout": "centered",
+        "sticky_cart": true
+      },
+      "blocks": {
+        "vendor": {
+          "type": "product-vendor"
+        },
+        "title": {
+          "type": "product-title",
+          "settings": {
+            "size": "h1"
+          }
+        },
+        "rating": {
+          "type": "product-rating",
+          "settings": {
+            "show_empty": true
+          }
+        },
+        "price": {
+          "type": "product-price",
+          "settings": {
+            "show_tax_note": true
+          }
+        },
+        "badges": {
+          "type": "product-badges",
+          "settings": {
+            "cod": true
+          }
+        },
+        "variants": {
+          "type": "variant-picker",
+          "settings": {
+            "style": "pills",
+            "size_chart": "size-guide"
+          }
+        },
+        "stock": {
+          "type": "inventory-status",
+          "settings": {
+            "threshold": 5
+          }
+        },
+        "quantity": {
+          "type": "quantity"
+        },
+        "buy": {
+          "type": "buy-buttons",
+          "settings": {
+            "buy_now": true
+          }
+        },
+        "restock": {
+          "type": "back-in-stock"
+        },
+        "wishlist": {
+          "type": "wishlist-button"
+        },
+        "whatsapp": {
+          "type": "whatsapp-cta"
+        },
+        "delivery": {
+          "type": "delivery-estimate"
+        },
+        "trust": {
+          "type": "trust-badges"
+        },
+        "description": {
+          "type": "product-description",
+          "settings": {
+            "collapsible": true
+          }
+        },
+        "shipping": {
+          "type": "collapsible",
+          "settings": {
+            "heading": "Delivery & returns",
+            "icon": "truck"
+          }
+        },
+        "share": {
+          "type": "share"
+        }
+      },
+      "block_order": [
+        "vendor",
+        "title",
+        "rating",
+        "price",
+        "badges",
+        "variants",
+        "stock",
+        "quantity",
+        "buy",
+        "restock",
+        "wishlist",
+        "whatsapp",
+        "delivery",
+        "trust",
+        "description",
+        "shipping",
+        "share"
+      ]
+    },
+    "reviews": {
+      "type": "product-reviews",
+      "settings": {
+        "heading": "Customer reviews"
+      }
+    },
+    "related": {
+      "type": "related-products",
+      "settings": {
+        "heading": "You may also like",
+        "limit": 4
+      }
+    },
+    "recent": {
+      "type": "recently-viewed",
+      "settings": {
+        "heading": "Recently viewed",
+        "limit": 4
+      }
+    },
+    "notes": {
+      "type": "scent-notes",
+      "settings": {
+        "eyebrow": "The composition",
+        "heading": "",
+        "show_marks": true,
+        "color_scheme": "2"
+      }
+    },
+    "story": {
+      "type": "product-story",
+      "settings": {
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "wear": {
+          "type": "band",
+          "settings": {
+            "heading": "How to wear it",
+            "metafield": "fragrance.how_to_use",
+            "text": "<p>Apply to the pulse points: wrists, neck and behind the ears. For a scent that lasts all day, first warm bakhoor through your clothes, then add the oil.</p>"
+          }
+        },
+        "keep": {
+          "type": "band",
+          "settings": {
+            "heading": "Keeping it well",
+            "metafield": "",
+            "text": "<p>Store away from heat and sunlight, with the cap closed. Oud oils deepen as they age.</p>"
+          }
+        }
+      },
+      "block_order": [
+        "wear",
+        "keep"
+      ]
+    }
+  },
+  "order": [
+    "main",
+    "notes",
+    "story",
+    "reviews",
+    "related",
+    "recent"
+  ]
+}

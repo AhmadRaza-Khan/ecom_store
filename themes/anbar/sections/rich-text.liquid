@@ -1,0 +1,15 @@
+<div class="section scheme-{{ section.settings.color_scheme }}" data-reveal>
+  <div class="page-width page-width--narrow rich-text align-{{ section.settings.alignment }}">{% content_for 'blocks' %}</div>
+</div>
+{% schema %}
+{
+  "name": "Rich text",
+  "tag": "section",
+  "settings": [
+    { "type": "text_alignment", "id": "alignment", "label": "Alignment", "default": "center" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Rich text", "blocks": [{ "type": "heading", "settings": { "alignment": "center" } }, { "type": "text", "settings": { "alignment": "center" } }, { "type": "button", "settings": { "style": "secondary" } }] }]
+}
+{% endschema %}

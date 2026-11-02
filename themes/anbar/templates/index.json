@@ -1,0 +1,169 @@
+{
+  "sections": {
+    "hero": {
+      "type": "image-banner",
+      "settings": {
+        "height": "full",
+        "position": "center",
+        "overlay": 45,
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "eyebrow": {
+          "type": "text",
+          "settings": {
+            "text": "<p>The house of oud</p>",
+            "style": "caption"
+          }
+        },
+        "heading": {
+          "type": "heading",
+          "settings": {
+            "heading": "Scents that stay with you",
+            "size": "h1",
+            "tag": "h1",
+            "alignment": "center"
+          }
+        },
+        "button": {
+          "type": "button",
+          "settings": {
+            "label": "Discover the collection",
+            "link": "/collections/all",
+            "style": "primary"
+          }
+        }
+      },
+      "block_order": [
+        "eyebrow",
+        "heading",
+        "button"
+      ]
+    },
+    "signature": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Signature scents",
+        "collection": "fragrance",
+        "limit": 6,
+        "columns": 3,
+        "mobile_scroll": true,
+        "show_view_all": true,
+        "color_scheme": "1"
+      }
+    },
+    "occasions": {
+      "type": "occasion-grid",
+      "settings": {
+        "eyebrow": "Gifts for every occasion",
+        "heading": "Shop by occasion",
+        "color_scheme": "2"
+      },
+      "blocks": {
+        "eid": {
+          "type": "occasion",
+          "settings": {
+            "title": "Eid",
+            "caption": "Oud and gift sets to share",
+            "collection": "gift-sets"
+          }
+        },
+        "ramadan": {
+          "type": "occasion",
+          "settings": {
+            "title": "Ramadan",
+            "caption": "Bakhoor and oils for the evenings",
+            "collection": "fragrance"
+          }
+        },
+        "weddings": {
+          "type": "occasion",
+          "settings": {
+            "title": "Weddings",
+            "caption": "Care and scents for the bride",
+            "collection": "skincare"
+          }
+        }
+      },
+      "block_order": [
+        "eid",
+        "ramadan",
+        "weddings"
+      ]
+    },
+    "notes": {
+      "type": "scent-notes",
+      "settings": {
+        "eyebrow": "The composition",
+        "heading": "",
+        "product": "cambodi-oud-oil",
+        "show_marks": true,
+        "color_scheme": "1"
+      }
+    },
+    "gifts": {
+      "type": "gift-sets",
+      "settings": {
+        "eyebrow": "Ready to give",
+        "heading": "Gift sets",
+        "text": "<p>Boxed and ready to give. Add your message at checkout.</p>",
+        "collection": "gift-sets",
+        "limit": 3,
+        "show_contents": true,
+        "show_view_all": true,
+        "color_scheme": "2"
+      }
+    },
+    "story": {
+      "type": "image-with-text",
+      "settings": {
+        "image_position": "end",
+        "ratio": "portrait",
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "h": {
+          "type": "heading",
+          "settings": {
+            "heading": "A house built on scent"
+          }
+        },
+        "t": {
+          "type": "text",
+          "settings": {
+            "text": "<p>We blend our oils and bakhoor in small batches, the way our families taught us. Every bottle is filled and wrapped by hand.</p>"
+          }
+        },
+        "b": {
+          "type": "button",
+          "settings": {
+            "label": "Our story",
+            "link": "/pages/about",
+            "style": "secondary"
+          }
+        }
+      },
+      "block_order": [
+        "h",
+        "t",
+        "b"
+      ]
+    },
+    "signup": {
+      "type": "newsletter",
+      "settings": {
+        "heading": "First to know",
+        "color_scheme": "2"
+      }
+    }
+  },
+  "order": [
+    "hero",
+    "signature",
+    "occasions",
+    "notes",
+    "gifts",
+    "story",
+    "signup"
+  ]
+}

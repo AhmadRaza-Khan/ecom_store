@@ -111,6 +111,6 @@ func Handler() http.Handler {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		_, _ = w.Write(b)
+		_, _ = w.Write(b) //nolint:gosec // one of the embedded PNGs, served as image/png
 	})
 }

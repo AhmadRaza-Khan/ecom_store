@@ -104,7 +104,7 @@ func (s *Service) credits(ctx context.Context, tx pgx.Tx, x sub, currency string
 }
 
 // checkoutKind tells what paying for plan would do.
-func (x sub) checkoutKind(planID uuid.UUID, now time.Time) (string, error) {
+func (x sub) checkoutKind(planID uuid.UUID) (string, error) {
 	paying := x.Gateway != nil && x.LastPaidAt != nil && x.GatewayCancelledAt == nil && x.CancelledAt == nil
 	switch {
 	case x.Status == "cancelled" && x.StoreStatus == tenancy.StatusClosed:
@@ -147,7 +147,7 @@ func (s *Service) quote(ctx context.Context, tx pgx.Tx, storeID uuid.UUID, planK
 		return quoted{}, ErrPlanUnavailable
 	}
 	now := s.clock.Now()
-	kind, err := x.checkoutKind(p.ID, now)
+	kind, err := x.checkoutKind(p.ID)
 	if err != nil {
 		return quoted{}, err
 	}

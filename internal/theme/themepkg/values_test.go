@@ -1,6 +1,7 @@
 package themepkg
 
 import (
+	"encoding/json"
 	"io/fs"
 	"testing"
 
@@ -40,6 +41,19 @@ func TestLibraryValuesValid(t *testing.T) {
 				if IsEditorFile(p) {
 					assert.Empty(t, CheckValues(f, p), p)
 				}
+			}
+			// Every preset, as a merchant who picks it would save it.
+			var data struct {
+				Presets map[string]map[string]any `json:"presets"`
+			}
+			assert.NoError(t, json.Unmarshal(f["config/settings_data.json"], &data))
+			for name, preset := range data.Presets {
+				g := Files{}
+				for k, v := range f {
+					g[k] = v
+				}
+				g["config/settings_data.json"], _ = json.Marshal(map[string]any{"current": preset, "presets": data.Presets})
+				assert.Empty(t, CheckValues(g, "config/settings_data.json"), "preset %s", name)
 			}
 		})
 	}

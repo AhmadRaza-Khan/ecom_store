@@ -1,0 +1,58 @@
+<article class="section section--tight scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width page-width--narrow article">
+    <p class="eyebrow"><a href="{{ blog.url }}">{{ blog.title }}</a>{% if section.settings.show_date %} · {{ article.published_at | time_tag: '%B %-d, %Y' }}{% endif %}</p>
+    <h1 class="h1">{{ article.title }}</h1>
+    {%- if section.settings.show_author and article.author != blank -%}<p class="muted">{{ 'blogs.article.by_author' | t: author: article.author }}</p>{%- endif -%}
+    {%- if article.image -%}
+      <div class="article__image">{%- assign image_alt = article.image.alt | default: article.title -%}{{ article.image | image_url: width: 1440 | image_tag: sizes: '(min-width: 760px) 720px, 100vw', loading: 'eager', preload: true, alt: image_alt }}</div>
+    {%- endif -%}
+    <div class="rte article__body">{{ article.content }}</div>
+    {%- if article.tags.size > 0 -%}
+      <p class="tag-list">{%- for tag in article.tags -%}<a class="pill" href="{{ blog.url }}/tagged/{{ tag | handle }}">{{ tag }}</a>{%- endfor -%}</p>
+    {%- endif -%}
+
+    {%- if article.comments_enabled? -%}
+      <section class="comments" id="comments">
+        <h2 class="h3">{{ 'blogs.comments.title' | t: count: article.comments_count }}</h2>
+        {%- paginate article.comments by 20 -%}
+          {%- for comment in article.comments -%}
+            <div class="comment">
+              <p class="comment__meta"><strong>{{ comment.author }}</strong> · {{ comment.created_at | date: '%B %-d, %Y' }}</p>
+              <p>{{ comment.content | newline_to_br }}</p>
+            </div>
+          {%- endfor -%}
+          {% render 'pagination', paginate: paginate %}
+        {%- endpaginate -%}
+        {%- form 'new_comment', article, class: 'comment-form' -%}
+          <h3 class="h4">{{ 'blogs.comments.leave' | t }}</h3>
+          {%- if form.posted_successfully? -%}
+            <p class="form-message form-message--success" role="status">
+              {%- if form.moderated? -%}{{ 'blogs.comments.moderated' | t }}{%- else -%}{{ 'blogs.comments.success' | t }}{%- endif -%}</p>
+          {%- elsif form.errors -%}
+            <p class="form-message form-message--error" role="alert">{{ form.errors.form }}</p>
+          {%- endif -%}
+          <div class="contact-form__grid">
+            <div class="field"><label class="label" for="CommentAuthor">{{ 'blogs.comments.name' | t }} *</label><input id="CommentAuthor" name="comment[author]" required autocomplete="name"></div>
+            <div class="field"><label class="label" for="CommentEmail">{{ 'blogs.comments.email' | t }} *</label><input id="CommentEmail" type="email" name="comment[email]" required autocomplete="email"></div>
+          </div>
+          <div class="field"><label class="label" for="CommentBody">{{ 'blogs.comments.message' | t }} *</label><textarea id="CommentBody" name="comment[body]" rows="5" required></textarea></div>
+          <div class="visually-hidden" aria-hidden="true"><label>Website<input type="text" name="comment[website]" tabindex="-1" autocomplete="off"></label></div>
+          {%- if blog.moderated? -%}<p class="caption">{{ 'blogs.comments.moderated_note' | t }}</p>{%- endif -%}
+          <button type="submit" class="button button--primary">{{ 'blogs.comments.post' | t }}</button>
+        {%- endform -%}
+      </section>
+    {%- endif -%}
+  </div>
+</article>
+{% schema %}
+{
+  "name": "Blog post",
+  "tag": "section",
+  "settings": [
+    { "type": "checkbox", "id": "show_date", "label": "Show date", "default": true },
+    { "type": "checkbox", "id": "show_author", "label": "Show author", "default": true },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "enabled_on": { "templates": ["article"] }
+}
+{% endschema %}

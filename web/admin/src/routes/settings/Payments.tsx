@@ -174,6 +174,10 @@ function GatewayModal({ p, onClose }: { p: Provider; onClose: () => void }) {
           <a className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={g.signup_url} target="_blank" rel="noreferrer">{t("pay.signup")}<ExternalLink className="size-3.5" /></a>
           <a className="inline-flex items-center gap-1 font-medium text-brand hover:underline" href={g.docs_url} target="_blank" rel="noreferrer">{t("pay.docs")}<ExternalLink className="size-3.5" /></a>
         </div>
+        {g.provider === "skipcash" && (
+          <p className="mt-3 text-sm text-ink-muted">{t("pay.gw.skipcash.manager")}{" "}
+            <a className="font-medium text-brand hover:underline" href="tel:+97455999163" dir="ltr">+974 5599 9163</a></p>
+        )}
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">

@@ -1,0 +1,53 @@
+{%- comment -%}
+  Product story: full-width bands below the product, alternating sides.
+  Each band shows the product's metafield when one is named and filled
+  (e.g. fragrance.how_to_use), otherwise its own text; empty bands are left out.
+{%- endcomment -%}
+{%- assign shown = 0 -%}
+<div class="story scheme-{{ section.settings.color_scheme }}">
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign body = block.settings.text
+      assign key = block.settings.metafield | strip
+      if key contains '.' and product
+        assign ns = key | split: '.' | first
+        assign k = key | split: '.' | last
+        assign mf = product.metafields[ns][k].value
+        if mf != blank
+          assign body = mf | newline_to_br
+        endif
+      endif
+    -%}
+    {%- if body != blank -%}
+      {%- assign shown = shown | plus: 1 -%}
+      <section class="story__band{% assign odd = shown | modulo: 2 %}{% if odd == 0 %} story__band--flip{% endif %}{% if block.settings.image == blank %} story__band--text{% endif %}" data-reveal {{ block.sooquna_attributes }}>
+        <div class="page-width story__inner">
+          {%- if block.settings.image != blank -%}
+            <div class="story__media">{{ block.settings.image | image_url: width: 1200 | image_tag: sizes: '(min-width: 990px) 50vw, 100vw', loading: 'lazy', alt: block.settings.image.alt }}</div>
+          {%- endif -%}
+          <div class="story__text">
+            {%- if block.settings.heading != blank -%}<h2 class="h3">{{ block.settings.heading }}</h2>{%- endif -%}
+            <div class="rte">{{ body }}</div>
+          </div>
+        </div>
+      </section>
+    {%- endif -%}
+  {%- endfor -%}
+</div>
+{% schema %}
+{
+  "name": "Product story",
+  "tag": "section",
+  "class": "section-story",
+  "settings": [
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "band", "name": "Band", "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "How to wear it" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Apply to the pulse points: wrists, neck and behind the ears. For a scent that lasts all day, first warm bakhoor through your clothes, then add the oil.</p>" },
+    { "type": "text", "id": "metafield", "label": "Product metafield (optional)", "info": "namespace.key, e.g. fragrance.how_to_use. When the product has it, it replaces the text above." },
+    { "type": "image_picker", "id": "image", "label": "Image (optional)" } ] }],
+  "max_blocks": 6,
+  "presets": [{ "name": "Product story", "blocks": [{ "type": "band" }] }]
+}
+{% endschema %}

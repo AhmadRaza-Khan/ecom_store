@@ -1,0 +1,18 @@
+{
+  "layout": false,
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "settings": { "media_layout": "carousel", "sticky_cart": false, "quick_view": true },
+      "blocks": {
+        "title": { "type": "product-title", "settings": { "size": "h2" } },
+        "price": { "type": "product-price", "settings": { "show_tax_note": false } },
+        "variants": { "type": "variant-picker", "settings": { "style": "pills", "size_chart": "" } },
+        "quantity": { "type": "quantity" },
+        "buy": { "type": "buy-buttons", "settings": { "buy_now": false } }
+      },
+      "block_order": ["title", "price", "variants", "quantity", "buy"]
+    }
+  },
+  "order": ["main"]
+}
