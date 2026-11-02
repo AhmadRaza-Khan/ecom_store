@@ -386,7 +386,13 @@ func Render(args SendArgs, info StoreInfo, artBase string) (mailer.Message, erro
 		text += d.Action + ": " + d.Link + "\n\n"
 	}
 	text += "--\n" + d.Footer + "\n"
-	return mailer.Message{FromName: info.Name, ReplyTo: info.ContactEmail, Subject: d.Subject, Text: text, HTML: html.String()}, nil
+	// The sender's name is what inboxes show (and take the avatar letter
+	// from): the store to its buyers, Sooquna to merchants.
+	from := info.Name
+	if platform {
+		from = "Sooquna"
+	}
+	return mailer.Message{FromName: from, ReplyTo: info.ContactEmail, Subject: d.Subject, Text: text, HTML: html.String()}, nil
 }
 
 func validColor(c string) bool {

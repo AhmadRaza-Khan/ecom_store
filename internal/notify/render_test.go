@@ -20,6 +20,7 @@ func TestRenderBranding(t *testing.T) {
 	assert.Contains(t, m.HTML, `src="https://api.sooquna.test/email-art/bag-dark.png?v=`, "ink art on a light store colour")
 	assert.Contains(t, m.HTML, `bgcolor="#FDE68A"`)
 	assert.NotContains(t, m.HTML, "sooquna-logo.png")
+	assert.Equal(t, "Noor Sweets", m.FromName, "buyers get it from the store")
 	assert.Contains(t, m.HTML, "color:#1c1917;padding:12px", "dark button text on a light colour")
 
 	noLogo := shop
@@ -35,6 +36,7 @@ func TestRenderBranding(t *testing.T) {
 	assert.Contains(t, m.HTML, "/email-art/alert-light.png", "white art on Sooquna's colour")
 	assert.Contains(t, m.HTML, "Noor Sweets", "which store it's about")
 	assert.NotContains(t, m.HTML, "cdn.sooquna.test")
+	assert.Equal(t, "Sooquna", m.FromName, "merchants get it from Sooquna")
 
 	m, err = Render(SendArgs{Type: "order_confirmation", Locale: "en"}, shop, "")
 	require.NoError(t, err)
