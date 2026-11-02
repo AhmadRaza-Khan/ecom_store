@@ -27,7 +27,7 @@ import (
 
 // Topics and business types the form offers (web/marketing src/content/contact.ts).
 var (
-	Topics        = []string{"sales", "support", "partners", "press", "other"}
+	Topics        = []string{"sales", "enterprise", "support", "partners", "press", "other"}
 	BusinessTypes = []string{"new_seller", "retail_brand", "fashion", "beauty_fragrance", "food", "agency", "other"}
 )
 

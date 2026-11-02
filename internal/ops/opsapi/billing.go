@@ -28,34 +28,6 @@ func (s *Service) rows(r *http.Request, q string, args ...any) ([]map[string]any
 	return list, err
 }
 
-func (s *Service) httpBillingOverview(_ http.ResponseWriter, r *http.Request, _ Operator) (any, error) {
-	byStatus, err := s.rows(r, `SELECT status::text AS status, count(*) AS stores FROM subscriptions GROUP BY status ORDER BY status`)
-	if err != nil {
-		return nil, err
-	}
-	mrr, err := s.rows(r, `SELECT p.currency, sum(CASE WHEN p.interval = 'year' THEN p.price_minor / 12 ELSE p.price_minor END) AS mrr_minor, count(*) AS paying
-		FROM subscriptions su JOIN plans p ON p.id = su.plan_id JOIN stores st ON st.id = su.store_id
-		WHERE su.status IN ('active', 'past_due') AND NOT st.is_development GROUP BY p.currency`)
-	if err != nil {
-		return nil, err
-	}
-	trials, err := s.rows(r, `SELECT su.store_id, st.handle::text AS handle, st.name, p.name AS plan, su.trial_ends_at
-		FROM subscriptions su JOIN stores st ON st.id = su.store_id JOIN plans p ON p.id = su.plan_id
-		WHERE su.status = 'trialing' AND su.trial_ends_at < now() + interval '7 days' ORDER BY su.trial_ends_at LIMIT 50`)
-	if err != nil {
-		return nil, err
-	}
-	pastDue, err := s.rows(r, `SELECT su.store_id, st.handle::text AS handle, st.name, p.name AS plan, su.status::text AS status, su.updated_at
-		FROM subscriptions su JOIN stores st ON st.id = su.store_id JOIN plans p ON p.id = su.plan_id
-		WHERE su.status IN ('past_due', 'frozen') ORDER BY su.updated_at LIMIT 100`)
-	if err != nil {
-		return nil, err
-	}
-	return map[string]any{"by_status": byStatus, "mrr": mrr, "trials_ending": trials, "past_due": pastDue,
-		// Platform invoices and card payments arrive with paid plans (spec 29).
-		"invoices_available": false}, nil
-}
-
 func (s *Service) httpSubscriptions(_ http.ResponseWriter, r *http.Request, _ Operator) (any, error) {
 	q := r.URL.Query()
 	list, err := s.rows(r, `SELECT su.store_id, st.handle::text AS handle, st.name, p.name AS plan, p.key AS plan_key, p.family, p.plan_version,

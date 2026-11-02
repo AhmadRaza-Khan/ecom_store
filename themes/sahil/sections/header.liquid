@@ -78,7 +78,8 @@
           {% render 'icon', name: 'heart' %}<span class="cart-count is-empty" data-wishlist-count></span>
         </a>
       {%- endif -%}
-      <a href="{{ routes.cart_url }}" class="icon-button header__cart" data-cart-toggle aria-label="{{ 'sections.cart.title' | t }}">
+      <a href="{{ routes.cart_url }}" class="icon-button header__cart" data-cart-toggle>
+        <span class="visually-hidden">{{ 'sections.cart.title' | t }}</span>
         {% render 'icon', name: 'cart' %}
         <span class="cart-count{% if cart.item_count == 0 %} is-empty{% endif %}" data-cart-count>{{ cart.item_count }}</span>
       </a>

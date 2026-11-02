@@ -137,6 +137,12 @@ type skipCashResponse struct {
 
 // create starts a payment and returns SkipCash's payment id and pay URL.
 func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPayment) (ref, payURL string, err error) {
+	return g.createWith(ctx, c, test, p, nil)
+}
+
+// createWith also sends extra body fields, which SkipCash doesn't sign
+// (recurring settings, webhookUrl, returnUrl).
+func (g *SkipCash) createWith(ctx context.Context, c Creds, test bool, p SkipCashPayment, extra map[string]any) (ref, payURL string, err error) {
 	uid := uuid.NewString()
 	if p.PostalCode == "" {
 		p.PostalCode = "00000" // Qatar has no postal codes; SkipCash requires the field
@@ -158,11 +164,15 @@ func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPay
 		{"Phone", p.Phone}, {"Email", p.Email}, {"Street", p.Street}, {"City", p.City}, {"State", p.State},
 		{"Country", p.Country}, {"PostalCode", p.PostalCode}, {"TransactionId", p.TransactionID},
 	})
-	body, _ := json.Marshal(map[string]string{
+	fields := map[string]any{
 		"uid": uid, "keyId": c["key_id"], "amount": p.Amount, "firstName": p.FirstName, "lastName": p.LastName, "phone": p.Phone,
 		"email": p.Email, "street": p.Street, "city": p.City, "state": p.State, "country": p.Country, "postalCode": p.PostalCode,
 		"transactionId": p.TransactionID,
-	})
+	}
+	for k, v := range extra {
+		fields[k] = v
+	}
+	body, _ := json.Marshal(fields)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.base(test)+"/api/v1/payments", bytes.NewReader(body))
 	if err != nil {
 		return "", "", err

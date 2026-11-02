@@ -78,6 +78,7 @@ export const navIcons = {
   customerPrivacy: ShieldCheck,
   team: UserCog,
   subscription: HandCoins,
+  billing: ReceiptText,
   domains: Globe,
   activity: Activity,
   apps: Plug,

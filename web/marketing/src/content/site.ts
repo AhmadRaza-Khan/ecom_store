@@ -3,7 +3,7 @@
 export const site = {
   name: "Sooquna",
   /** Free trial length, no card needed to start (billing.StartSubscription). */
-  trialDays: 14,
+  trialDays: 30,
   /** Sooquna's cut of merchants' sales on any payment provider (specs 29 §3: default 0%). */
   transactionFeePercent: 0,
   /** The plan the pricing page recommends. */

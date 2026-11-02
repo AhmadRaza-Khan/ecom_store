@@ -35,6 +35,22 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] **AI Builder: native Arabic review** of the system prompt's Arabic guidance and of eval outputs.
 - [ ] **AI Builder: lawyer's review** of the AI paragraphs added to the Terms, Privacy policy and DPA.
 
+- [ ] **Platform billing: SkipCash recurring payments.** Ask SkipCash to enable recurring payments on
+      Sooquna's own merchant account (separate from any store's). In the ops console, Billing > SkipCash:
+      add the sandbox credentials, press Test and pay the 1.00 QAR page with a test card; then subscribe a
+      test store to a plan in the sandbox and check the next month's charge arrives (SkipCash's sandbox can
+      shorten the interval). Put the webhook URL shown there in SkipCash's portal for both environments.
+      Then add the production credentials and switch to production.
+- [ ] **Platform billing: confirm with SkipCash** how `startDate` works for recurring payments (we set it
+      to the next period's date and charge the first payment on the payment page) and whether
+      `firstPaymentAmount` may be lower than the recurring amount (proration and promo codes use it).
+- [ ] **Platform billing: company details on invoices**: registered address and tax registration number
+      (`BILLING_COMPANY_ADDRESS`, `BILLING_COMPANY_TAX_ID` in `/etc/sooquna/sooquna.env`), and
+      `billing@sooquna.com` set up to receive replies.
+- [ ] **Platform billing: business switches**: trial length (30 days), freeze/close after 14/60 unpaid days,
+      payment required after the trial (`BILLING_REQUIRE_PAYMENT_AFTER_TRIAL`). Stores whose trial already
+      ended enter dunning when billing is deployed: 14 days to pay before they're frozen.
+
 ## Developer
 
 - [ ] **AI Builder evals**: run `AI_EVALS=1 ANTHROPIC_API_KEY=… go test ./internal/adminapi -run TestAIEvals -timeout 2h`

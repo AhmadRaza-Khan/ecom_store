@@ -1,0 +1,44 @@
+name: fuzz
+
+# Nightly fuzzing (specs 37 §1, Security): each target runs for a few
+# minutes on top of its seed corpus. A failure uploads the crashing input
+# (testdata/fuzz/...): commit it next to the test, so it becomes a regular
+# test case, and fix the bug.
+
+on:
+  schedule:
+    - cron: "43 2 * * *"
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: "Time per target"
+        default: "5m"
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { pkg: ./internal/tenancy, target: FuzzNormalizeHost }
+          - { pkg: ./internal/render, target: FuzzParse }
+          - { pkg: ./internal/customers/segmentql, target: FuzzCompile }
+          - { pkg: ./internal/platform/csvx, target: FuzzReader }
+          - { pkg: ./internal/platform/address, target: FuzzAddress }
+          - { pkg: ./internal/payments, target: FuzzWebhookSignatures }
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update && sudo apt-get install -y libvips-dev
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - run: go test ${{ matrix.pkg }} -run '^$' -fuzz '^${{ matrix.target }}$' -fuzztime ${{ inputs.fuzztime || '5m' }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crasher-${{ matrix.target }}
+          path: "**/testdata/fuzz/${{ matrix.target }}/*"

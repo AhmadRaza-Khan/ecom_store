@@ -120,7 +120,7 @@ func run() error {
 
 	workers := river.NewWorkers()
 	river.AddWorker(workers, &jobs.HeartbeatWorker{})
-	river.AddWorker(workers, &identity.SendEmailWorker{Mailer: mail})
+	river.AddWorker(workers, &identity.SendEmailWorker{Mailer: mail, ArtBase: c.App.APIURL})
 	river.AddWorker(workers, &leads.NotifyWorker{Mailer: mail})
 	river.AddWorker(workers, &identity.LoginAttemptPartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &oauth.CleanupWorker{Pool: b.Platform.Pool()})
@@ -157,6 +157,7 @@ func run() error {
 	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
+	river.AddWorker(workers, &billing.CycleWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &partner.ExpireTransfersWorker{Pool: b.Platform.Pool()})
 
 	// Domain events (specs 00 §9): subscribers per module.
@@ -245,6 +246,7 @@ func run() error {
 			mediaproc.PurgeJob(),
 			ai.RetentionJob(),
 			billing.TrialRemindersJob(),
+			billing.CycleJob(),
 			partner.ExpireTransfersJob(),
 			catalog.PublishScheduledJob(),
 			catalog.ReconcileAllJob(),

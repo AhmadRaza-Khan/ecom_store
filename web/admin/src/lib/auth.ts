@@ -17,6 +17,14 @@ export function loginURL(returnTo = location.pathname + location.search, opts: {
   return "/bff/login?" + q.toString();
 }
 
+// mfaSetupURL opens the account page to turn on two-step verification; once
+// it's on, the page continues to the admin's step-up sign-in, which comes
+// back to returnTo (the page the user was on).
+export function mfaSetupURL(returnTo?: string) {
+  const back = location.origin + loginURL(returnTo, { stepUp: true });
+  return `${import.meta.env.VITE_ACCOUNTS_URL}/account?` + new URLSearchParams({ continue: back }).toString();
+}
+
 export function redirectToLogin(opts: { signup?: boolean; stepUp?: boolean; returnTo?: string } = {}): never {
   location.assign(loginURL(opts.returnTo, opts));
   throw new SignedOut();

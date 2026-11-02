@@ -456,7 +456,7 @@ func TestPasskeyAndSecurityKey(t *testing.T) {
 func TestRenderEmail(t *testing.T) {
 	for _, locale := range []string{"en", "ar"} {
 		m, err := RenderEmail(SendEmailArgs{Template: EmailMFAChanged, To: "x@example.com", Locale: locale,
-			Vars: map[string]string{"name": "Sara", "change_key": "mfa_change.totp_added"}})
+			Vars: map[string]string{"name": "Sara", "change_key": "mfa_change.totp_added"}}, "")
 		require.NoError(t, err)
 		assert.NotEmpty(t, m.Subject)
 		assert.NotContains(t, m.Text, "{change}")
@@ -466,14 +466,16 @@ func TestRenderEmail(t *testing.T) {
 			assert.Contains(t, m.Text, "تطبيق المصادقة")
 		}
 	}
-	_, err := RenderEmail(SendEmailArgs{Template: "nope", Locale: "en"})
+	_, err := RenderEmail(SendEmailArgs{Template: "nope", Locale: "en"}, "")
 	assert.Error(t, err)
 
 	m, err := RenderEmail(SendEmailArgs{Template: EmailVerify, To: "x@example.com", Locale: "en",
-		Vars: map[string]string{"email": "<b>x</b>", "link": "https://accounts.sooquna.test/verify-email?token=abc"}})
+		Vars: map[string]string{"email": "<b>x</b>", "link": "https://accounts.sooquna.test/verify-email?token=abc"}}, "https://api.sooquna.test")
 	require.NoError(t, err)
 	assert.NotContains(t, m.HTML, "<b>x</b>", "variables are HTML-escaped")
 	assert.Contains(t, m.HTML, "https://accounts.sooquna.test/verify-email?token=abc")
+	assert.Contains(t, m.HTML, `src="https://api.sooquna.test/email-art/sooquna-logo.png?v=`, "Sooquna's logo")
+	assert.Contains(t, m.HTML, `src="https://api.sooquna.test/email-art/envelope-light.png?v=`, "white art on Sooquna's colour")
 }
 
 func TestFederatedLoginAndLinking(t *testing.T) {

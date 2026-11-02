@@ -25,8 +25,15 @@ var GlobalTablesWithStoreID = map[string]bool{
 	"suppressions": true,
 	// Trust & safety signals, read and reviewed by Sooquna staff only (31).
 	"trust_flags": true,
-	// Goodwill and partner credits on platform billing (29, 31).
-	"billing_credits": true,
+	// Platform billing (29): Sooquna's invoices, payments and checkouts for a
+	// store, its billing timeline and usage snapshots, and credits. Only
+	// sooquna_platform has grants on them.
+	"billing_credits":   true,
+	"platform_invoices": true,
+	"platform_payments": true,
+	"billing_checkouts": true,
+	"billing_events":    true,
+	"usage_records":     true,
 	// Ops console records about a store (31): only sooquna_platform (ops-api)
 	// has any grant on them; the app roles can't even read them. They keep a
 	// tenant_isolation policy as a second layer.

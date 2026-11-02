@@ -75,6 +75,13 @@ type Service struct {
 	steps    []Step
 	guide    []GuideItem
 	launchCk []LaunchCheck
+
+	emailLogo func(ctx context.Context, storeID uuid.UUID, brandLogo *uuid.UUID) string
+}
+
+// SetEmailLogo gives store emails the store's logo (media.EmailLogo).
+func (s *Service) SetEmailLogo(f func(ctx context.Context, storeID uuid.UUID, brandLogo *uuid.UUID) string) {
+	s.emailLogo = f
 }
 
 func NewService(cfg Config, platform *pgxpool.Pool, tdb *db.TenantDB, rc redis.Cmdable, jc *jobs.Client, ids *identity.Service,
@@ -337,10 +344,14 @@ func (s *Service) Info(ctx context.Context, storeID uuid.UUID) (notify.StoreInfo
 	info := notify.StoreInfo{Name: st.Name, Locale: st.PrimaryLocale, AdminURL: s.adminURL(st.Handle)}
 	if set, err := storedb.New(s.platform).GetStoreSettings(ctx, storeID); err == nil {
 		var brand struct {
-			PrimaryColor string `json:"primary_color"`
+			PrimaryColor string     `json:"primary_color"`
+			LogoAssetID  *uuid.UUID `json:"logo_asset_id"`
 		}
 		_ = json.Unmarshal(set.Brand, &brand)
 		info.PrimaryColor = brand.PrimaryColor
+		if s.emailLogo != nil {
+			info.LogoURL = s.emailLogo(ctx, storeID, brand.LogoAssetID)
+		}
 		if set.ContactEmail != nil {
 			info.ContactEmail = *set.ContactEmail
 		}

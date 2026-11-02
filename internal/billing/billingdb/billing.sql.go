@@ -16,7 +16,7 @@ const changeSubscriptionPlan = `-- name: ChangeSubscriptionPlan :one
 UPDATE subscriptions SET plan_id = $2, status = $3, trial_ends_at = $4, current_period_start = $5,
   current_period_end = $6, trial_reminders_sent = 0, version = version + 1
 WHERE store_id = $1
-RETURNING id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at, trial_reminders_sent, cancel_at_period_end, billing_currency, partner_referral_id, created_at, updated_at, version
+RETURNING id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at, trial_reminders_sent, cancel_at_period_end, billing_currency, partner_referral_id, created_at, updated_at, version, gateway, gateway_subscription_ref, card_brand, card_last4, last_paid_at, past_due_since, dunning_step, frozen_at, cancel_requested_at, gateway_cancelled_at, cancelled_at, promo_code
 `
 
 type ChangeSubscriptionPlanParams struct {
@@ -53,6 +53,18 @@ func (q *Queries) ChangeSubscriptionPlan(ctx context.Context, arg ChangeSubscrip
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Gateway,
+		&i.GatewaySubscriptionRef,
+		&i.CardBrand,
+		&i.CardLast4,
+		&i.LastPaidAt,
+		&i.PastDueSince,
+		&i.DunningStep,
+		&i.FrozenAt,
+		&i.CancelRequestedAt,
+		&i.GatewayCancelledAt,
+		&i.CancelledAt,
+		&i.PromoCode,
 	)
 	return i, err
 }
@@ -127,7 +139,7 @@ func (q *Queries) GetPlanByKey(ctx context.Context, key string) (Plan, error) {
 }
 
 const getSubscriptionByStore = `-- name: GetSubscriptionByStore :one
-SELECT id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at, trial_reminders_sent, cancel_at_period_end, billing_currency, partner_referral_id, created_at, updated_at, version FROM subscriptions WHERE store_id = $1
+SELECT id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at, trial_reminders_sent, cancel_at_period_end, billing_currency, partner_referral_id, created_at, updated_at, version, gateway, gateway_subscription_ref, card_brand, card_last4, last_paid_at, past_due_since, dunning_step, frozen_at, cancel_requested_at, gateway_cancelled_at, cancelled_at, promo_code FROM subscriptions WHERE store_id = $1
 `
 
 func (q *Queries) GetSubscriptionByStore(ctx context.Context, storeID uuid.UUID) (Subscription, error) {
@@ -148,6 +160,18 @@ func (q *Queries) GetSubscriptionByStore(ctx context.Context, storeID uuid.UUID)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Gateway,
+		&i.GatewaySubscriptionRef,
+		&i.CardBrand,
+		&i.CardLast4,
+		&i.LastPaidAt,
+		&i.PastDueSince,
+		&i.DunningStep,
+		&i.FrozenAt,
+		&i.CancelRequestedAt,
+		&i.GatewayCancelledAt,
+		&i.CancelledAt,
+		&i.PromoCode,
 	)
 	return i, err
 }
@@ -156,7 +180,7 @@ const insertSubscription = `-- name: InsertSubscription :one
 INSERT INTO subscriptions (id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (store_id) DO UPDATE SET store_id = excluded.store_id  -- idempotent: return existing
-RETURNING id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at, trial_reminders_sent, cancel_at_period_end, billing_currency, partner_referral_id, created_at, updated_at, version
+RETURNING id, store_id, plan_id, status, current_period_start, current_period_end, trial_ends_at, trial_reminders_sent, cancel_at_period_end, billing_currency, partner_referral_id, created_at, updated_at, version, gateway, gateway_subscription_ref, card_brand, card_last4, last_paid_at, past_due_since, dunning_step, frozen_at, cancel_requested_at, gateway_cancelled_at, cancelled_at, promo_code
 `
 
 type InsertSubscriptionParams struct {
@@ -195,6 +219,18 @@ func (q *Queries) InsertSubscription(ctx context.Context, arg InsertSubscription
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.Gateway,
+		&i.GatewaySubscriptionRef,
+		&i.CardBrand,
+		&i.CardLast4,
+		&i.LastPaidAt,
+		&i.PastDueSince,
+		&i.DunningStep,
+		&i.FrozenAt,
+		&i.CancelRequestedAt,
+		&i.GatewayCancelledAt,
+		&i.CancelledAt,
+		&i.PromoCode,
 	)
 	return i, err
 }
@@ -264,7 +300,7 @@ func (q *Queries) SetTrialReminders(ctx context.Context, arg SetTrialRemindersPa
 }
 
 const trialsNeedingAction = `-- name: TrialsNeedingAction :many
-SELECT s.id, s.store_id, s.plan_id, s.status, s.current_period_start, s.current_period_end, s.trial_ends_at, s.trial_reminders_sent, s.cancel_at_period_end, s.billing_currency, s.partner_referral_id, s.created_at, s.updated_at, s.version, st.org_id, st.name AS store_name FROM subscriptions s JOIN stores st ON st.id = s.store_id
+SELECT s.id, s.store_id, s.plan_id, s.status, s.current_period_start, s.current_period_end, s.trial_ends_at, s.trial_reminders_sent, s.cancel_at_period_end, s.billing_currency, s.partner_referral_id, s.created_at, s.updated_at, s.version, s.gateway, s.gateway_subscription_ref, s.card_brand, s.card_last4, s.last_paid_at, s.past_due_since, s.dunning_step, s.frozen_at, s.cancel_requested_at, s.gateway_cancelled_at, s.cancelled_at, s.promo_code, st.org_id, st.name AS store_name FROM subscriptions s JOIN stores st ON st.id = s.store_id
 WHERE s.status = 'trialing' AND s.trial_ends_at IS NOT NULL AND (
      (s.trial_reminders_sent < 1 AND s.trial_ends_at <= now() + interval '3 days')
   OR (s.trial_reminders_sent < 2 AND s.trial_ends_at <= now() + interval '1 day')
@@ -274,22 +310,34 @@ LIMIT 500
 `
 
 type TrialsNeedingActionRow struct {
-	ID                 uuid.UUID          `json:"id"`
-	StoreID            uuid.UUID          `json:"store_id"`
-	PlanID             uuid.UUID          `json:"plan_id"`
-	Status             SubscriptionStatus `json:"status"`
-	CurrentPeriodStart time.Time          `json:"current_period_start"`
-	CurrentPeriodEnd   time.Time          `json:"current_period_end"`
-	TrialEndsAt        *time.Time         `json:"trial_ends_at"`
-	TrialRemindersSent int32              `json:"trial_reminders_sent"`
-	CancelAtPeriodEnd  bool               `json:"cancel_at_period_end"`
-	BillingCurrency    string             `json:"billing_currency"`
-	PartnerReferralID  *uuid.UUID         `json:"partner_referral_id"`
-	CreatedAt          time.Time          `json:"created_at"`
-	UpdatedAt          time.Time          `json:"updated_at"`
-	Version            int32              `json:"version"`
-	OrgID              *uuid.UUID         `json:"org_id"`
-	StoreName          string             `json:"store_name"`
+	ID                     uuid.UUID          `json:"id"`
+	StoreID                uuid.UUID          `json:"store_id"`
+	PlanID                 uuid.UUID          `json:"plan_id"`
+	Status                 SubscriptionStatus `json:"status"`
+	CurrentPeriodStart     time.Time          `json:"current_period_start"`
+	CurrentPeriodEnd       time.Time          `json:"current_period_end"`
+	TrialEndsAt            *time.Time         `json:"trial_ends_at"`
+	TrialRemindersSent     int32              `json:"trial_reminders_sent"`
+	CancelAtPeriodEnd      bool               `json:"cancel_at_period_end"`
+	BillingCurrency        string             `json:"billing_currency"`
+	PartnerReferralID      *uuid.UUID         `json:"partner_referral_id"`
+	CreatedAt              time.Time          `json:"created_at"`
+	UpdatedAt              time.Time          `json:"updated_at"`
+	Version                int32              `json:"version"`
+	Gateway                *string            `json:"gateway"`
+	GatewaySubscriptionRef *string            `json:"gateway_subscription_ref"`
+	CardBrand              *string            `json:"card_brand"`
+	CardLast4              *string            `json:"card_last4"`
+	LastPaidAt             *time.Time         `json:"last_paid_at"`
+	PastDueSince           *time.Time         `json:"past_due_since"`
+	DunningStep            int32              `json:"dunning_step"`
+	FrozenAt               *time.Time         `json:"frozen_at"`
+	CancelRequestedAt      *time.Time         `json:"cancel_requested_at"`
+	GatewayCancelledAt     *time.Time         `json:"gateway_cancelled_at"`
+	CancelledAt            *time.Time         `json:"cancelled_at"`
+	PromoCode              *string            `json:"promo_code"`
+	OrgID                  *uuid.UUID         `json:"org_id"`
+	StoreName              string             `json:"store_name"`
 }
 
 // Trials crossing a reminder threshold: 3 days left (1), 1 day left (2), ended (3).
@@ -317,6 +365,18 @@ func (q *Queries) TrialsNeedingAction(ctx context.Context) ([]TrialsNeedingActio
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Version,
+			&i.Gateway,
+			&i.GatewaySubscriptionRef,
+			&i.CardBrand,
+			&i.CardLast4,
+			&i.LastPaidAt,
+			&i.PastDueSince,
+			&i.DunningStep,
+			&i.FrozenAt,
+			&i.CancelRequestedAt,
+			&i.GatewayCancelledAt,
+			&i.CancelledAt,
+			&i.PromoCode,
 			&i.OrgID,
 			&i.StoreName,
 		); err != nil {

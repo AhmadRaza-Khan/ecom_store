@@ -31,7 +31,7 @@
   {%- assign ac = 'scheme_' | append: i | append: '_accent' -%}
   {%- assign at = 'scheme_' | append: i | append: '_accent_text' %}
   .scheme-{{ i }} { --bg: {{ settings[bg] }}; --fg: {{ settings[fg] }}; --accent: {{ settings[ac] }}; --accent-fg: {{ settings[at] }};
-    --muted: color-mix(in srgb, var(--fg) 62%, var(--bg)); --line: color-mix(in srgb, var(--fg) 14%, var(--bg));
+    --muted: color-mix(in srgb, var(--fg) 68%, var(--bg)); --line: color-mix(in srgb, var(--fg) 14%, var(--bg));
     --soft: color-mix(in srgb, var(--fg) 5%, var(--bg)); background: var(--bg); color: var(--fg); }
   {%- endfor %}
   {%- assign brand = settings.brand_color | default: "#8A1538" -%}

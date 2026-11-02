@@ -18,6 +18,7 @@ import (
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/billing/skipcashgw"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
@@ -44,6 +45,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/platform/pdf"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/render"
@@ -94,6 +96,31 @@ type Config struct {
 	// config (internal/ai/aiconfig/ai-models.yaml).
 	AnthropicKey string `env:"ANTHROPIC_API_KEY"`
 	AIConfigFile string `env:"AI_CONFIG_FILE"`
+	Billing      BillingConfig
+}
+
+// BillingConfig: how Sooquna collects its subscriptions (specs 29). Without
+// SkipCash keys, merchants can't pay by card (ops can still bill by
+// invoice and bank transfer).
+type BillingConfig struct {
+	SkipCashClientID   string `env:"BILLING_SKIPCASH_CLIENT_ID"`
+	SkipCashKeyID      string `env:"BILLING_SKIPCASH_KEY_ID"`
+	SkipCashKeySecret  string `env:"BILLING_SKIPCASH_KEY_SECRET"`
+	SkipCashWebhookKey string `env:"BILLING_SKIPCASH_WEBHOOK_KEY"`
+	// BILLING_SKIPCASH_LIVE=true charges real cards; otherwise SkipCash's sandbox.
+	SkipCashLive bool `env:"BILLING_SKIPCASH_LIVE" envDefault:"false"`
+	// Tax on Sooquna's invoices in basis points (Qatar: 0).
+	TaxRateBP       int64 `env:"BILLING_TAX_RATE_BP" envDefault:"0"`
+	FreezeAfterDays int   `env:"BILLING_FREEZE_AFTER_DAYS" envDefault:"14"`
+	CloseAfterDays  int   `env:"BILLING_CLOSE_AFTER_DAYS" envDefault:"60"`
+	MaxFailed       int   `env:"BILLING_MAX_FAILED_CHARGES" envDefault:"3"`
+	// A trial that ends without a plan goes into dunning (frozen after FreezeAfterDays).
+	RequirePaymentAfterTrial bool   `env:"BILLING_REQUIRE_PAYMENT_AFTER_TRIAL" envDefault:"true"`
+	CompanyName              string `env:"BILLING_COMPANY_NAME" envDefault:"Cyberboost LLC"`
+	CompanyAddress           string `env:"BILLING_COMPANY_ADDRESS" envDefault:"Doha, Qatar"`
+	CompanyLicence           string `env:"BILLING_COMPANY_LICENCE" envDefault:"03085"`
+	CompanyTaxID             string `env:"BILLING_COMPANY_TAX_ID"`
+	CompanyEmail             string `env:"BILLING_COMPANY_EMAIL" envDefault:"billing@sooquna.com"`
 }
 
 type Deps struct {
@@ -156,8 +183,22 @@ func Build(c Config, d Deps) *Services {
 		d.Platform, d.Tenant, d.Cache, d.Jobs, d.Identity, bill, n, d.Resolver, d.Log)
 	p := partner.NewService(d.Platform, d.Tenant, d.Jobs, d.Identity, az, bill, n, st, d.Resolver, c.AdminURL, d.Log)
 	ms := media.NewService(d.Tenant, d.Storage, d.Jobs, d.Cache, bill, d.Log)
+	st.SetEmailLogo(ms.EmailLogo)
 	cat := catalog.NewService(d.Tenant, d.Platform, d.Jobs, d.Cache, ms, d.Log)
 	bill.SetNotifier(n)
+	var billPDF billing.PDFRenderer
+	if c.GotenbergURL != "" {
+		billPDF = pdf.New(c.GotenbergURL)
+	}
+	b := c.Billing
+	bill.Configure(billing.Config{AdminURL: c.AdminURL, APIURL: c.APIURL, TaxRateBP: b.TaxRateBP, FreezeAfterDays: b.FreezeAfterDays,
+		CloseAfterDays: b.CloseAfterDays, MaxFailedCharges: b.MaxFailed, RequirePaymentAfterTrial: b.RequirePaymentAfterTrial,
+		Company: billing.Company{Name: b.CompanyName, Address: b.CompanyAddress, Licence: b.CompanyLicence, TaxID: b.CompanyTaxID, Email: b.CompanyEmail}},
+		d.Resolver, billPDF)
+	// SkipCash credentials: set in the ops console (sandbox and production);
+	// the environment's are the fallback.
+	bill.SetGatewaySource(d.Keyring, skipcashgw.Factory, billing.GatewayCreds{ClientID: b.SkipCashClientID, KeyID: b.SkipCashKeyID,
+		KeySecret: b.SkipCashKeySecret, WebhookKey: b.SkipCashWebhookKey}, b.SkipCashLive)
 	n.SetStores(st)
 	st.SetOrgs(p)
 	ctl := controls.NewService(d.Platform, d.Log)

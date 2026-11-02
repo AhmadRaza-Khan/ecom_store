@@ -120,8 +120,9 @@ function Bell({ storeId }: { storeId: string }) {
   const unread = list.data?.unread_count ?? 0;
   return (
     <div className="relative">
-      <button aria-label={t("bell.title")} onClick={() => setOpen(!open)} className="relative flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-muted hover:text-ink">
+      <button aria-expanded={open} onClick={() => setOpen(!open)} className="relative flex size-9 items-center justify-center rounded-md text-ink-muted hover:bg-muted hover:text-ink">
         <BellIcon className="size-[18px]" strokeWidth={NAV_STROKE} aria-hidden />
+        <span className="sr-only">{t("bell.title")}</span>
         {unread > 0 && <span className="absolute end-1 top-1 min-w-4 rounded-full bg-brand px-1 text-[10px] font-semibold leading-4 text-white">{unread}</span>}
       </button>
       {open && (
@@ -185,6 +186,14 @@ function TrialBanner() {
   if (!s) return null;
   if (s.is_development) return <div className="px-4 pt-4 sm:px-8"><Banner tone="info">{t("dev.banner")}</Banner></div>;
   const sub = s.subscription;
+  // An unpaid bill: a frozen store's admin is billing-only.
+  if (sub.status === "past_due" || sub.status === "frozen")
+    return (
+      <div className="px-4 pt-4 sm:px-8">
+        <Banner tone={sub.status === "frozen" ? "critical" : "warning"} action={<Link to="/store/$handle/settings/subscription" params={{ handle }}><Button>{t("bill.pay_now")}</Button></Link>}>
+          {t(sub.status === "frozen" ? "bill.banner_frozen" : "bill.banner_past_due")}</Banner>
+      </div>
+    );
   if (sub.status !== "trialing" || sub.trial_days_left === undefined || sub.trial_days_left > 7) return null;
   const days = sub.trial_days_left;
   const text = days <= 0 ? (sub.trial_ends_at && new Date(sub.trial_ends_at) < new Date() ? t("trial.banner_ended") : t("trial.banner_today")) : t("trial.banner", { days });

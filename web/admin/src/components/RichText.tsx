@@ -40,7 +40,7 @@ export default function RichText({ value, onChange, placeholder, label }: { valu
   if (!editor || editor.isDestroyed) return <div className="min-h-40 rounded-lg border border-stone-300" />;
 
   const btn = (label: string, active: boolean, run: () => void, title: string) => (
-    <button type="button" title={title} aria-label={title} aria-pressed={active} onClick={run}
+    <button type="button" title={title} aria-pressed={active} onClick={run}
       className={cx("rounded px-2 py-1 text-sm hover:bg-stone-200", active && "bg-stone-200 font-semibold")}>{label}</button>
   );
   const c = { toggleBold: () => editor.chain().focus().toggleBold(), toggleItalic: () => editor.chain().focus().toggleItalic(),

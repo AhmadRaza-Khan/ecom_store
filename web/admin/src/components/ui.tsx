@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useBlocker } from "@tanstack/react-router";
 import { CircleAlert, CircleCheck, Inbox, Info, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { onAuthPrompt } from "../lib/api";
-import { redirectToLogin } from "../lib/auth";
+import { mfaSetupURL, redirectToLogin } from "../lib/auth";
 import { useI18n } from "../lib/i18n";
 import { ApiError } from "../lib/api";
 
@@ -268,7 +268,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
           footer={<>
             <Button onClick={closeAuth}>{t("common.cancel")}</Button>
             {auth.code === "mfa_required"
-              ? <a href={`${import.meta.env.VITE_ACCOUNTS_URL}/account`} className="inline-flex h-8 items-center rounded-md px-3 text-sm font-medium btn-primary">{t("security.mfa_action")}</a>
+              ? <a href={mfaSetupURL(auth.returnTo)} className="inline-flex h-8 items-center rounded-md px-3 text-sm font-medium btn-primary">{t("security.mfa_action")}</a>
               : <Button autoFocus variant="primary" onClick={() => redirectToLogin({ stepUp: true, returnTo: auth.returnTo })}>{t("security.stepup_action")}</Button>}
           </>}>
           <div className="flex gap-3">

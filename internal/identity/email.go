@@ -11,6 +11,7 @@ import (
 
 	"github.com/riverqueue/river"
 
+	"github.com/sooquna/sooquna/internal/platform/emailart"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/mailer"
 )
@@ -59,10 +60,13 @@ func (SendEmailArgs) InsertOpts() river.InsertOpts {
 type SendEmailWorker struct {
 	river.WorkerDefaults[SendEmailArgs]
 	Mailer mailer.Mailer
+	// ArtBase is the API's URL, which serves the emails' pictures
+	// (emailart); empty sends them without.
+	ArtBase string
 }
 
 func (w *SendEmailWorker) Work(ctx context.Context, job *river.Job[SendEmailArgs]) error {
-	msg, err := RenderEmail(job.Args)
+	msg, err := RenderEmail(job.Args, w.ArtBase)
 	if err != nil {
 		return river.JobCancel(err) // a bad template never succeeds on retry
 	}
@@ -80,16 +84,20 @@ var emailHTML = template.Must(template.New("email").Parse(`<!doctype html>
 <title>{{.Subject}}</title></head>
 <body style="margin:0;padding:24px;background:#f5f5f4;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;color:#1c1917">
 <table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#fff;border-radius:8px">
+{{if .Logo}}<tr><td style="padding:24px 32px 20px;text-align:start"><img src="{{.Logo}}" width="160" height="37" alt="Sooquna" style="display:block;border:0;height:auto"></td></tr>{{end}}
+{{if .Header}}<tr><td bgcolor="{{.Band}}" style="background:{{.Band}};padding:0;line-height:0;font-size:0"><img src="{{.Header}}" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0"></td></tr>{{end}}
 <tr><td style="padding:32px;text-align:start">
 <p style="margin:0 0 16px">{{.Greeting}}</p>
 <p style="margin:0 0 24px;line-height:1.6">{{.Body}}</p>
-{{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:#1c1917;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
+{{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:#8A1538;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
 <p style="margin:0 0 24px;font-size:13px;color:#57534e">{{.Fallback}}<br><span dir="ltr" style="word-break:break-all">{{.Link}}</span></p>{{end}}
 <p style="margin:0;font-size:12px;color:#78716c">{{.Footer}}</p>
 </td></tr></table></body></html>`))
 
-// RenderEmail builds the localized message (subject, text and HTML).
-func RenderEmail(a SendEmailArgs) (mailer.Message, error) {
+// RenderEmail builds the localized message (subject, text and HTML), with
+// Sooquna's logo and the template's header picture from artBase (the API's
+// URL; empty leaves them out).
+func RenderEmail(a SendEmailArgs, artBase string) (mailer.Message, error) {
 	if Messages.T(a.Locale, "email."+a.Template+".subject") == "email."+a.Template+".subject" {
 		return mailer.Message{}, fmt.Errorf("identity: unknown email template %q", a.Template)
 	}
@@ -109,8 +117,13 @@ func RenderEmail(a SendEmailArgs) (mailer.Message, error) {
 	}
 	d := struct {
 		Lang, Dir, Subject, Greeting, Body, Action, Link, Fallback, Footer string
+		Logo, Header                                                       string
+		Band                                                               template.CSS
 	}{
-		Lang: a.Locale, Dir: i18n.Dir(a.Locale),
+		Logo:   emailart.URL(artBase, emailart.Logo),
+		Header: emailart.URL(artBase, emailart.Header(a.Template, emailart.Brand)),
+		Band:   emailart.Brand,
+		Lang:   a.Locale, Dir: i18n.Dir(a.Locale),
 		Subject:  t(a.Template + ".subject"),
 		Greeting: Messages.T(a.Locale, "email.greeting", "name", name),
 		Body:     t(a.Template + ".body"),

@@ -1708,6 +1708,63 @@ func (e PaymentTxnStatus) Valid() bool {
 	return false
 }
 
+type PlatformInvoiceStatus string
+
+const (
+	PlatformInvoiceStatusDraft         PlatformInvoiceStatus = "draft"
+	PlatformInvoiceStatusOpen          PlatformInvoiceStatus = "open"
+	PlatformInvoiceStatusPaid          PlatformInvoiceStatus = "paid"
+	PlatformInvoiceStatusVoid          PlatformInvoiceStatus = "void"
+	PlatformInvoiceStatusUncollectible PlatformInvoiceStatus = "uncollectible"
+)
+
+func (e *PlatformInvoiceStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = PlatformInvoiceStatus(s)
+	case string:
+		*e = PlatformInvoiceStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for PlatformInvoiceStatus: %T", src)
+	}
+	return nil
+}
+
+type NullPlatformInvoiceStatus struct {
+	PlatformInvoiceStatus PlatformInvoiceStatus `json:"platform_invoice_status"`
+	Valid                 bool                  `json:"valid"` // Valid is true if PlatformInvoiceStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullPlatformInvoiceStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.PlatformInvoiceStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.PlatformInvoiceStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullPlatformInvoiceStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.PlatformInvoiceStatus), nil
+}
+
+func (e PlatformInvoiceStatus) Valid() bool {
+	switch e {
+	case PlatformInvoiceStatusDraft,
+		PlatformInvoiceStatusOpen,
+		PlatformInvoiceStatusPaid,
+		PlatformInvoiceStatusVoid,
+		PlatformInvoiceStatusUncollectible:
+		return true
+	}
+	return false
+}
+
 type ProductMediaKind string
 
 const (
@@ -2338,6 +2395,119 @@ type AdminNotificationRead struct {
 	ReadAt         time.Time `json:"read_at"`
 }
 
+type AiCall struct {
+	StoreID          uuid.UUID      `json:"store_id"`
+	ID               uuid.UUID      `json:"id"`
+	JobID            uuid.UUID      `json:"job_id"`
+	Tier             string         `json:"tier"`
+	Model            string         `json:"model"`
+	Reason           string         `json:"reason"`
+	Outcome          string         `json:"outcome"`
+	Batch            bool           `json:"batch"`
+	InputTokens      int64          `json:"input_tokens"`
+	OutputTokens     int64          `json:"output_tokens"`
+	CacheReadTokens  int64          `json:"cache_read_tokens"`
+	CacheWriteTokens int64          `json:"cache_write_tokens"`
+	CostUsd          pgtype.Numeric `json:"cost_usd"`
+	LatencyMs        int32          `json:"latency_ms"`
+	CreatedAt        time.Time      `json:"created_at"`
+}
+
+type AiChangeset struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	ID        uuid.UUID  `json:"id"`
+	JobID     uuid.UUID  `json:"job_id"`
+	SessionID uuid.UUID  `json:"session_id"`
+	ThemeID   *uuid.UUID `json:"theme_id"`
+	Status    string     `json:"status"`
+	AppliedBy string     `json:"applied_by"`
+	AppliedAt *time.Time `json:"applied_at"`
+	UndoneAt  *time.Time `json:"undone_at"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type AiChangesetItem struct {
+	StoreID      uuid.UUID `json:"store_id"`
+	ID           uuid.UUID `json:"id"`
+	ChangesetID  uuid.UUID `json:"changeset_id"`
+	Position     int32     `json:"position"`
+	Kind         string    `json:"kind"`
+	Path         string    `json:"path"`
+	ResourceType string    `json:"resource_type"`
+	ResourceID   string    `json:"resource_id"`
+	Field        string    `json:"field"`
+	Locale       string    `json:"locale"`
+	Label        string    `json:"label"`
+	Before       []byte    `json:"before"`
+	After        []byte    `json:"after"`
+	BaseVersion  *int32    `json:"base_version"`
+	Saved        *string   `json:"saved"`
+	Accepted     bool      `json:"accepted"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+type AiJob struct {
+	StoreID            uuid.UUID      `json:"store_id"`
+	ID                 uuid.UUID      `json:"id"`
+	SessionID          uuid.UUID      `json:"session_id"`
+	Request            string         `json:"request"`
+	TaskType           string         `json:"task_type"`
+	Complexity         string         `json:"complexity"`
+	Items              int32          `json:"items"`
+	Status             string         `json:"status"`
+	Tier               string         `json:"tier"`
+	Model              string         `json:"model"`
+	Summary            string         `json:"summary"`
+	Error              string         `json:"error"`
+	Turns              int32          `json:"turns"`
+	Escalations        int32          `json:"escalations"`
+	ValidationFailures int32          `json:"validation_failures"`
+	InputTokens        int64          `json:"input_tokens"`
+	OutputTokens       int64          `json:"output_tokens"`
+	CacheReadTokens    int64          `json:"cache_read_tokens"`
+	CacheWriteTokens   int64          `json:"cache_write_tokens"`
+	CostUsd            pgtype.Numeric `json:"cost_usd"`
+	Credits            pgtype.Numeric `json:"credits"`
+	BatchID            *string        `json:"batch_id"`
+	Feedback           *int16         `json:"feedback"`
+	FeedbackComment    string         `json:"feedback_comment"`
+	CreatedBy          string         `json:"created_by"`
+	CreatedAt          time.Time      `json:"created_at"`
+	FinishedAt         *time.Time     `json:"finished_at"`
+}
+
+type AiMessage struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	SessionID uuid.UUID  `json:"session_id"`
+	Seq       int32      `json:"seq"`
+	JobID     *uuid.UUID `json:"job_id"`
+	Role      string     `json:"role"`
+	Content   []byte     `json:"content"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+type AiSession struct {
+	StoreID   uuid.UUID  `json:"store_id"`
+	ID        uuid.UUID  `json:"id"`
+	ThemeID   *uuid.UUID `json:"theme_id"`
+	UserID    string     `json:"user_id"`
+	Title     string     `json:"title"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
+type AiToolCall struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	JobID     uuid.UUID `json:"job_id"`
+	Name      string    `json:"name"`
+	Input     []byte    `json:"input"`
+	Result    []byte    `json:"result"`
+	IsError   bool      `json:"is_error"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type AnalyticsEvent struct {
 	StoreID      uuid.UUID  `json:"store_id"`
 	Ts           time.Time  `json:"ts"`
@@ -2584,6 +2754,41 @@ type AuthToken struct {
 	CreatedAt time.Time        `json:"created_at"`
 }
 
+type BillingAccount struct {
+	OrgID        uuid.UUID `json:"org_id"`
+	BillingEmail string    `json:"billing_email"`
+	LegalName    string    `json:"legal_name"`
+	TaxID        string    `json:"tax_id"`
+	Address      []byte    `json:"address"`
+	Phone        string    `json:"phone"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type BillingCheckout struct {
+	ID               uuid.UUID  `json:"id"`
+	StoreID          uuid.UUID  `json:"store_id"`
+	OrgID            uuid.UUID  `json:"org_id"`
+	SubscriptionID   uuid.UUID  `json:"subscription_id"`
+	InvoiceID        *uuid.UUID `json:"invoice_id"`
+	PlanID           uuid.UUID  `json:"plan_id"`
+	Kind             string     `json:"kind"`
+	Gateway          string     `json:"gateway"`
+	GatewayRef       *string    `json:"gateway_ref"`
+	PayUrl           *string    `json:"pay_url"`
+	AmountMinor      int64      `json:"amount_minor"`
+	FirstAmountMinor int64      `json:"first_amount_minor"`
+	Currency         string     `json:"currency"`
+	CreditMinor      int64      `json:"credit_minor"`
+	PromoCode        *string    `json:"promo_code"`
+	ReplacesRef      *string    `json:"replaces_ref"`
+	Status           string     `json:"status"`
+	FailureReason    string     `json:"failure_reason"`
+	CreatedBy        *uuid.UUID `json:"created_by"`
+	CreatedAt        time.Time  `json:"created_at"`
+	CompletedAt      *time.Time `json:"completed_at"`
+}
+
 type BillingCredit struct {
 	ID          uuid.UUID  `json:"id"`
 	OrgID       uuid.UUID  `json:"org_id"`
@@ -2595,6 +2800,26 @@ type BillingCredit struct {
 	ExpiresAt   *time.Time `json:"expires_at"`
 	CreatedBy   string     `json:"created_by"`
 	CreatedAt   time.Time  `json:"created_at"`
+}
+
+type BillingEvent struct {
+	ID        uuid.UUID `json:"id"`
+	StoreID   uuid.UUID `json:"store_id"`
+	Kind      string    `json:"kind"`
+	Data      []byte    `json:"data"`
+	Actor     string    `json:"actor"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type BillingWebhook struct {
+	ID          uuid.UUID `json:"id"`
+	Gateway     string    `json:"gateway"`
+	PaymentRef  string    `json:"payment_ref"`
+	StatusID    *int32    `json:"status_id"`
+	SignatureOk bool      `json:"signature_ok"`
+	Body        []byte    `json:"body"`
+	Result      string    `json:"result"`
+	ReceivedAt  time.Time `json:"received_at"`
 }
 
 type BlocklistEntry struct {
@@ -3112,6 +3337,14 @@ type DiscountRedemption struct {
 	Amount     int64      `json:"amount"`
 	Currency   string     `json:"currency"`
 	CreatedAt  time.Time  `json:"created_at"`
+}
+
+type DocsFeedback struct {
+	Path       string    `json:"path"`
+	Locale     string    `json:"locale"`
+	Helpful    int64     `json:"helpful"`
+	NotHelpful int64     `json:"not_helpful"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type Domain struct {
@@ -3978,6 +4211,7 @@ type OpsWebauthnCredential struct {
 	Credential []byte     `json:"credential"`
 	CreatedAt  time.Time  `json:"created_at"`
 	LastUsedAt *time.Time `json:"last_used_at"`
+	Kind       string     `json:"kind"`
 }
 
 type Order struct {
@@ -4303,6 +4537,65 @@ type PlatformAuditEvent struct {
 	ResourceID   string      `json:"resource_id"`
 	Metadata     []byte      `json:"metadata"`
 	Security     bool        `json:"security"`
+}
+
+type PlatformInvoice struct {
+	ID             uuid.UUID             `json:"id"`
+	Number         *string               `json:"number"`
+	OrgID          uuid.UUID             `json:"org_id"`
+	StoreID        uuid.UUID             `json:"store_id"`
+	SubscriptionID *uuid.UUID            `json:"subscription_id"`
+	PlanID         *uuid.UUID            `json:"plan_id"`
+	Kind           string                `json:"kind"`
+	PeriodStart    *time.Time            `json:"period_start"`
+	PeriodEnd      *time.Time            `json:"period_end"`
+	Currency       string                `json:"currency"`
+	Lines          []byte                `json:"lines"`
+	SubtotalMinor  int64                 `json:"subtotal_minor"`
+	DiscountMinor  int64                 `json:"discount_minor"`
+	CreditMinor    int64                 `json:"credit_minor"`
+	TaxMinor       int64                 `json:"tax_minor"`
+	TotalMinor     int64                 `json:"total_minor"`
+	RefundedMinor  int64                 `json:"refunded_minor"`
+	Status         PlatformInvoiceStatus `json:"status"`
+	BillTo         []byte                `json:"bill_to"`
+	IssuedAt       *time.Time            `json:"issued_at"`
+	DueAt          *time.Time            `json:"due_at"`
+	PaidAt         *time.Time            `json:"paid_at"`
+	VoidedAt       *time.Time            `json:"voided_at"`
+	VoidReason     *string               `json:"void_reason"`
+	Attempts       int32                 `json:"attempts"`
+	NextAttemptAt  *time.Time            `json:"next_attempt_at"`
+	Note           string                `json:"note"`
+	CreatedBy      string                `json:"created_by"`
+	CreatedAt      time.Time             `json:"created_at"`
+	UpdatedAt      time.Time             `json:"updated_at"`
+}
+
+type PlatformInvoiceCounter struct {
+	ID   int32 `json:"id"`
+	Last int64 `json:"last"`
+}
+
+type PlatformPayment struct {
+	ID            uuid.UUID  `json:"id"`
+	InvoiceID     *uuid.UUID `json:"invoice_id"`
+	StoreID       uuid.UUID  `json:"store_id"`
+	OrgID         uuid.UUID  `json:"org_id"`
+	Gateway       string     `json:"gateway"`
+	Ref           string     `json:"ref"`
+	Kind          string     `json:"kind"`
+	AmountMinor   int64      `json:"amount_minor"`
+	Currency      string     `json:"currency"`
+	Status        string     `json:"status"`
+	FailureReason string     `json:"failure_reason"`
+	CardBrand     *string    `json:"card_brand"`
+	CardLast4     *string    `json:"card_last4"`
+	RecurringRef  *string    `json:"recurring_ref"`
+	Raw           []byte     `json:"raw"`
+	CreatedBy     string     `json:"created_by"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 }
 
 type PlatformSetting struct {
@@ -5038,20 +5331,32 @@ type StoreTransfer struct {
 }
 
 type Subscription struct {
-	ID                 uuid.UUID          `json:"id"`
-	StoreID            uuid.UUID          `json:"store_id"`
-	PlanID             uuid.UUID          `json:"plan_id"`
-	Status             SubscriptionStatus `json:"status"`
-	CurrentPeriodStart time.Time          `json:"current_period_start"`
-	CurrentPeriodEnd   time.Time          `json:"current_period_end"`
-	TrialEndsAt        *time.Time         `json:"trial_ends_at"`
-	TrialRemindersSent int32              `json:"trial_reminders_sent"`
-	CancelAtPeriodEnd  bool               `json:"cancel_at_period_end"`
-	BillingCurrency    string             `json:"billing_currency"`
-	PartnerReferralID  *uuid.UUID         `json:"partner_referral_id"`
-	CreatedAt          time.Time          `json:"created_at"`
-	UpdatedAt          time.Time          `json:"updated_at"`
-	Version            int32              `json:"version"`
+	ID                     uuid.UUID          `json:"id"`
+	StoreID                uuid.UUID          `json:"store_id"`
+	PlanID                 uuid.UUID          `json:"plan_id"`
+	Status                 SubscriptionStatus `json:"status"`
+	CurrentPeriodStart     time.Time          `json:"current_period_start"`
+	CurrentPeriodEnd       time.Time          `json:"current_period_end"`
+	TrialEndsAt            *time.Time         `json:"trial_ends_at"`
+	TrialRemindersSent     int32              `json:"trial_reminders_sent"`
+	CancelAtPeriodEnd      bool               `json:"cancel_at_period_end"`
+	BillingCurrency        string             `json:"billing_currency"`
+	PartnerReferralID      *uuid.UUID         `json:"partner_referral_id"`
+	CreatedAt              time.Time          `json:"created_at"`
+	UpdatedAt              time.Time          `json:"updated_at"`
+	Version                int32              `json:"version"`
+	Gateway                *string            `json:"gateway"`
+	GatewaySubscriptionRef *string            `json:"gateway_subscription_ref"`
+	CardBrand              *string            `json:"card_brand"`
+	CardLast4              *string            `json:"card_last4"`
+	LastPaidAt             *time.Time         `json:"last_paid_at"`
+	PastDueSince           *time.Time         `json:"past_due_since"`
+	DunningStep            int32              `json:"dunning_step"`
+	FrozenAt               *time.Time         `json:"frozen_at"`
+	CancelRequestedAt      *time.Time         `json:"cancel_requested_at"`
+	GatewayCancelledAt     *time.Time         `json:"gateway_cancelled_at"`
+	CancelledAt            *time.Time         `json:"cancelled_at"`
+	PromoCode              *string            `json:"promo_code"`
 }
 
 type Supplier struct {
@@ -5225,6 +5530,14 @@ type Upload struct {
 	CreatedBy   *uuid.UUID   `json:"created_by"`
 	ExpiresAt   time.Time    `json:"expires_at"`
 	CreatedAt   time.Time    `json:"created_at"`
+}
+
+type UsageRecord struct {
+	StoreID   uuid.UUID   `json:"store_id"`
+	Metric    string      `json:"metric"`
+	PeriodDay pgtype.Date `json:"period_day"`
+	Quantity  int64       `json:"quantity"`
+	CreatedAt time.Time   `json:"created_at"`
 }
 
 type User struct {

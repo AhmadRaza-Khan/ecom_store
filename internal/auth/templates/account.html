@@ -5,6 +5,12 @@
 </div>
 <p class="muted">{{.T "account.signed_in_as" "email" .User.Email}}</p>
 {{if .Notice}}<p class="notice" role="status">{{.Notice}}</p>{{end}}
+{{if .Continue}}
+<div class="{{if .MFAOn}}notice{{else}}warning{{end}}" role="status" data-continue-banner>
+  {{if .MFAOn}}<p>{{.T "account.continue_ready"}}</p><a class="button primary" href="{{.Continue}}">{{.T "account.continue"}}</a>
+  {{else}}<p>{{.T "account.continue_needs_mfa"}}</p>{{end}}
+</div>
+{{end}}
 
 {{if not .User.EmailVerifiedAt}}
 <div class="warning" role="status">
@@ -89,6 +95,8 @@
     <p class="warning">{{.T "account.recovery_show"}}</p>
     <ol class="codes" data-codes-list dir="ltr"></ol>
     <button type="button" class="secondary" data-codes-download>{{.T "account.recovery_download"}}</button>
+    {{if .Continue}}<p>{{.T "account.continue_after_codes"}}</p>
+    <a class="button primary" href="{{.Continue}}">{{.T "account.continue"}}</a>{{end}}
   </div>
 
   {{if .MFAOn}}

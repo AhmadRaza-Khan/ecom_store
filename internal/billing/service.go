@@ -26,7 +26,7 @@ import (
 )
 
 const (
-	DefaultTrialDays = 14
+	DefaultTrialDays = 30 // one month (business decision 2026-11-01)
 	planCacheTTL     = 5 * time.Minute
 	// Stores created before billing existed get this plan's limits.
 	fallbackPlan = "basic"
@@ -68,10 +68,15 @@ type Service struct {
 	log       *slog.Logger
 	TrialDays int
 	notifier  Notifier
+	cfg       Config
+	gw        Gateway // fixed gateway (tests); otherwise src
+	src       *gatewaySource
+	stores    StoreCache
+	pdf       PDFRenderer
 }
 
 func NewService(pool *pgxpool.Pool, rc redis.Cmdable, log *slog.Logger) *Service {
-	return &Service{pool: pool, rc: rc, clock: clock.Real{}, log: log, TrialDays: DefaultTrialDays}
+	return &Service{pool: pool, rc: rc, clock: clock.Real{}, log: log, TrialDays: DefaultTrialDays, cfg: Config{}.withDefaults()}
 }
 
 func (s *Service) SetNotifier(n Notifier) { s.notifier = n }

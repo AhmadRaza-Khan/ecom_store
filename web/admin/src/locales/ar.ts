@@ -19,6 +19,7 @@ import ordersAr from "./orders.ar";
 import paymentsAr from "./payments.ar";
 import couriersAr from "./couriers.ar";
 import invoicesAr from "./invoices.ar";
+import billingAr from "./billing.ar";
 import featuresAr from "./features.ar";
 import whatsappAr from "./whatsapp.ar";
 import engageAr from "./engage.ar";
@@ -41,6 +42,7 @@ const ar: Record<Key, string> = {
   ...paymentsAr,
   ...couriersAr,
   ...invoicesAr,
+  ...billingAr,
   ...featuresAr,
   ...whatsappAr,
   ...appsAr,
@@ -253,6 +255,10 @@ const ar: Record<Key, string> = {
   "plan.per_month": "{price} شهريًا",
   "plan.staff": "{n} حسابات موظفين",
   "plan.storage": "{n} غيغابايت للملفات",
+  "plan.enterprise": "المؤسسات",
+  "plan.enterprise_price": "تسعير مخصص",
+  "plan.enterprise_body": "حدود وأسعار ودعم مصممة للعلامات ذات المبيعات الكبيرة والمجموعات.",
+  "plan.enterprise_cta": "اطلب عرض سعر",
   "plan.paid_soon": "الخطط المدفوعة والفوترة قريبًا. يستمر متجرك بالعمل خلال الفترة التجريبية.",
 
   "users.owner": "مالك المتجر",

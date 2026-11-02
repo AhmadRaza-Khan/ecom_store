@@ -15,7 +15,7 @@
   --border-strong: #D4D4D8;
   --text: #111113;
   --text-muted: #6B6B76;
-  --text-subtle: #9A9AA5;
+  --text-subtle: #70707C; /* 4.5:1 on surface-subtle (WCAG AA) */
   --success: #1F7A4D;
   --success-bg: #EAF6EF;
   --warning: #9A6200;
@@ -124,6 +124,12 @@
 }
 
 html, body, #root { height: 100%; }
+/* A grid without columns of its own (the phone layout of lg:grid-cols-3 and
+   the like) has one auto column, which grows to its widest content: a long
+   URL or a truncated label pushed the page sideways on phones. Its items
+   shrink to the column instead, as in grid-cols-N's minmax(0, 1fr). In the
+   base layer, so a min-w-* utility still wins. */
+@layer base { .grid > * { min-width: 0; } }
 body { @apply bg-white text-sm text-ink antialiased; }
 ::selection { @apply bg-brand/15; }
 /* Focus: 2px brand ring at 40% with a 2px offset, on every interactive element. */

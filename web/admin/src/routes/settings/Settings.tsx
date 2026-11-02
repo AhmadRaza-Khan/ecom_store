@@ -5,8 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, isAuthPrompt, storePath } from "../../lib/api";
 import { jobDone, useJob } from "../../lib/jobs";
 import { useI18n } from "../../lib/i18n";
-import { useStore, useStoreQuery, type Plan, type Subscription } from "../../lib/store";
-import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
+import { useStore, useStoreQuery } from "../../lib/store";
+import { Banner, Button, Card, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { settingsGroups } from "../../lib/navigation";
 import { NAV_STROKE, navIcons } from "../../components/nav-icons";
 import type { Key } from "../../locales/en";
@@ -178,45 +178,6 @@ export function GeneralSettings() {
         </SettingRows>
         <p className="pt-4 text-sm text-ink-muted" dir="ltr">{form.order_prefix}1001{form.order_suffix}</p>
       </Card>
-    </Page>
-  );
-}
-
-// ---------- Plan ----------
-
-export function PlanSettings() {
-  const { t, money, date } = useI18n();
-  const { id } = useStore();
-  const q = useStoreQuery<{ subscription: Subscription; plans: Plan[] }>(id, "/billing/subscription");
-  if (q.isPending) return <Page title={t("settings.plan")} back={<BackToSettings />}><Card><Skeleton /></Card></Page>;
-  if (q.isError) return <ErrorState error={q.error} />;
-  const { subscription: sub, plans } = q.data;
-  const price = (p: Plan) => money(p.price_minor / 100, p.currency);
-  return (
-    <Page title={t("settings.plan")} back={<BackToSettings />}>
-      <Card title={t("plan.current")}>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-lg font-semibold">{sub.plan.name}</span>
-          <Badge tone={sub.status === "trialing" ? "warning" : "success"}>{sub.status}</Badge>
-        </div>
-        {sub.plan.key === "development" ? <p className="text-sm text-stone-600">{t("plan.development")}</p>
-          : sub.trial_ends_at && <p className="text-sm text-stone-600">{t("plan.trial_until", { date: date(sub.trial_ends_at) })}</p>}
-      </Card>
-      <Banner tone="info">{t("plan.paid_soon")}</Banner>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {plans.map((p) => (
-          <Card key={p.id} className={p.id === sub.plan.id ? "ring-2 ring-brand" : ""}>
-            <div className="space-y-2">
-              <div className="font-semibold">{p.name}</div>
-              <div className="text-sm">{t("plan.per_month", { price: price(p) })}</div>
-              <ul className="space-y-1 text-sm text-stone-600">
-                {p.limits.staff_seats !== undefined && <li>{t("plan.staff", { n: p.limits.staff_seats })}</li>}
-                {p.limits.files_gb !== undefined && <li>{t("plan.storage", { n: p.limits.files_gb })}</li>}
-              </ul>
-            </div>
-          </Card>
-        ))}
-      </div>
     </Page>
   );
 }
