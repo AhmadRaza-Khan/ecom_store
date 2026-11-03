@@ -14,7 +14,7 @@ func electronics() Dataset {
 		}
 		return o
 	}
-	return Dataset{
+	ds := Dataset{
 		Industry: "electronics", Name: T{"Electronics", "إلكترونيات"}, BlogTitle: T{"Tech notes", "ملاحظات تقنية"}, FreeShipQAR: 250, Shipping: 20,
 		Collections: []Collection{
 			{Key: "new-arrivals", Title: T{"New arrivals", "وصل حديثاً"}, Body: T{"<p>Fresh gear, just in.</p>", "<p>أجهزة جديدة وصلت للتو.</p>"}, Art: "earbuds", Color: "#1f2023"},
@@ -78,4 +78,32 @@ func electronics() Dataset {
 		About: aboutText("well-made tech accessories, tested by us first,", "ملحقات تقنية متقنة نجربها بأنفسنا أولاً"),
 		FAQ:   faqText,
 	}
+	for i := range ds.Products {
+		if sp, ok := electronicsSpecs[ds.Products[i].Key]; ok {
+			ds.Products[i].Specs, ds.Products[i].InBox = sp[0], sp[1]
+		}
+	}
+	return ds
+}
+
+// electronicsSpecs: the spec table and box contents of the main products
+// (themes like Dukkan show them as a table, on cards and in compare).
+var electronicsSpecs = map[string][2]T{
+	"wireless-charger": {{"Output: 15W\nInput: USB-C\nCompatibility: Qi phones\nCable length: 1 m", "القدرة: ١٥ واط\nالمدخل: USB-C\nالتوافق: الهواتف الداعمة لـ Qi\nطول الكابل: ١ م"},
+		{"Charging pad\nUSB-C cable 1 m\nGuide", "قاعدة الشحن\nكابل USB-C بطول ١ م\nدليل الاستخدام"}},
+	"power-bank": {{"Capacity: 20,000 mAh\nOutput: 22.5W\nPorts: 1 USB-C, 2 USB-A\nWeight: 360 g", "السعة: ٢٠٬٠٠٠ مللي أمبير\nالقدرة: ٢٢٫٥ واط\nالمنافذ: ١ USB-C و٢ USB-A\nالوزن: ٣٦٠ غ"},
+		{"Power bank\nUSB-C cable\nPouch", "شاحن متنقل\nكابل USB-C\nحقيبة"}},
+	"usbc-cable":  {{"Length: 2 m\nPower: 100W\nData: 480 Mbps\nJacket: Braided nylon", "الطول: ٢ م\nالقدرة: ١٠٠ واط\nالبيانات: ٤٨٠ ميغابت/ث\nالغلاف: نايلون مضفّر"}, {"Cable", "كابل"}},
+	"car-charger": {{"Output: 45W total\nPorts: 1 USB-C, 1 USB-A\nInput: 12–24 V", "القدرة: ٤٥ واط إجمالاً\nالمنافذ: ١ USB-C و١ USB-A\nالمدخل: ١٢–٢٤ فولت"}, {"Car charger", "شاحن سيارة"}},
+	"earbuds": {{"Noise cancelling: Active\nBattery: 8 h (32 h with case)\nBluetooth: 5.3\nWater resistance: IPX4", "عزل الضوضاء: نشط\nالبطارية: ٨ ساعات (٣٢ مع العلبة)\nبلوتوث: ٥٫٣\nمقاومة الماء: IPX4"},
+		{"Earbuds\nCharging case\nEar tips (S, M, L)\nUSB-C cable", "سماعات\nعلبة شحن\nأطراف أذن (صغير ومتوسط وكبير)\nكابل USB-C"}},
+	"headphones": {{"Noise cancelling: Active\nBattery: 40 h\nBluetooth: 5.3\nWeight: 250 g", "عزل الضوضاء: نشط\nالبطارية: ٤٠ ساعة\nبلوتوث: ٥٫٣\nالوزن: ٢٥٠ غ"},
+		{"Headphones\nCarry case\n3.5 mm cable\nUSB-C cable", "سماعات رأس\nحقيبة حمل\nكابل ٣٫٥ مم\nكابل USB-C"}},
+	"speaker": {{"Battery: 12 h\nBluetooth: 5.3\nWater resistance: IP67\nWeight: 540 g", "البطارية: ١٢ ساعة\nبلوتوث: ٥٫٣\nمقاومة الماء: IP67\nالوزن: ٥٤٠ غ"}, {"Speaker\nUSB-C cable\nStrap", "مكبر صوت\nكابل USB-C\nحزام"}},
+	"smartwatch": {{"Display: 1.4\" AMOLED\nBattery: 7 days\nWater resistance: 5 ATM\nSensors: Heart rate, SpO2, GPS", "الشاشة: AMOLED بحجم ١٫٤ بوصة\nالبطارية: ٧ أيام\nمقاومة الماء: ٥ ATM\nالمستشعرات: نبض القلب والأكسجين وGPS"},
+		{"Watch\nSport band\nMagnetic charger", "ساعة\nسوار رياضي\nشاحن مغناطيسي"}},
+	"keyboard":   {{"Layout: Arabic/English\nConnection: Bluetooth, 2.4 GHz\nBattery: 3 months\nDevices: up to 3", "التخطيط: عربي/إنجليزي\nالاتصال: بلوتوث و٢٫٤ غيغاهرتز\nالبطارية: ٣ أشهر\nالأجهزة: حتى ٣"}, {"Keyboard\nUSB receiver\n2 AAA batteries", "لوحة مفاتيح\nمستقبل USB\nبطاريتان AAA"}},
+	"mouse":      {{"Connection: Bluetooth, 2.4 GHz\nDPI: 800–2400\nClicks: Silent\nBattery: 12 months", "الاتصال: بلوتوث و٢٫٤ غيغاهرتز\nالدقة: ٨٠٠–٢٤٠٠ DPI\nالنقرات: صامتة\nالبطارية: ١٢ شهراً"}, {"Mouse\nUSB receiver\nAA battery", "فأرة\nمستقبل USB\nبطارية AA"}},
+	"webcam":     {{"Resolution: 1080p, 30 fps\nMicrophones: 2\nField of view: 90°\nConnection: USB-C", "الدقة: ١٠٨٠p بمعدل ٣٠ إطاراً/ث\nالميكروفونات: ٢\nزاوية الرؤية: ٩٠°\nالاتصال: USB-C"}, {"Webcam\nPrivacy cover\nUSB-C to USB-A cable", "كاميرا ويب\nغطاء خصوصية\nكابل USB-C إلى USB-A"}},
+	"controller": {{"Connection: Bluetooth, USB-C\nBattery: 20 h\nCompatibility: PC, Android, iOS", "الاتصال: بلوتوث وUSB-C\nالبطارية: ٢٠ ساعة\nالتوافق: الحاسوب وأندرويد وiOS"}, {"Controller\nUSB-C cable", "يد تحكم\nكابل USB-C"}},
 }

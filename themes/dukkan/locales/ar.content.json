@@ -1,0 +1,178 @@
+{
+  "sections/footer-group.json/sections/footer/blocks/contact/settings/heading": [
+    "Contact",
+    "تواصل معنا"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/help/settings/heading": [
+    "Help",
+    "المساعدة"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/news/settings/heading": [
+    "Stay in touch",
+    "ابقَ على تواصل"
+  ],
+  "sections/footer-group.json/sections/footer/blocks/news/settings/text": [
+    "New arrivals and offers, once a week.",
+    "وصل حديثاً وعروض، مرة في الأسبوع."
+  ],
+  "sections/footer-group.json/sections/footer/blocks/shop/settings/heading": [
+    "Shop",
+    "تسوّق"
+  ],
+  "sections/footer-group.json/sections/popup/settings/heading": [
+    "Get 10% off your first order",
+    "خصم ١٠٪ على طلبك الأول"
+  ],
+  "sections/footer-group.json/sections/whatsapp/settings/label": [
+    "Chat with us",
+    "تحدّث معنا"
+  ],
+  "sections/footer-group.json/sections/whatsapp/settings/message": [
+    "Hello! I have a question",
+    "مرحباً! لديّ سؤال"
+  ],
+  "sections/header-group.json/sections/announcement/blocks/a1/settings/text": [
+    "Cash on delivery available across Qatar",
+    "الدفع عند الاستلام متاح في جميع أنحاء قطر"
+  ],
+  "sections/header-group.json/sections/announcement/blocks/a2/settings/text": [
+    "Free delivery on orders over QAR 200",
+    "توصيل مجاني للطلبات فوق 200 ر.ق"
+  ],
+  "templates/404.json/sections/popular/settings/heading": [
+    "Popular right now",
+    "الأكثر رواجاً الآن"
+  ],
+  "templates/cart.json/sections/more/settings/heading": [
+    "Complete the look",
+    "أكمل إطلالتك"
+  ],
+  "templates/index.json/sections/best/settings/heading": [
+    "Audio favourites",
+    "المفضلة في الصوتيات"
+  ],
+  "templates/index.json/sections/brands/settings/heading": [
+    "Brands we carry",
+    "العلامات التي نوفرها"
+  ],
+  "templates/index.json/sections/categories/settings/heading": [
+    "Shop by category",
+    "تسوّق حسب القسم"
+  ],
+  "templates/index.json/sections/deals/settings/heading": [
+    "Deals under QAR 100",
+    "عروض بأقل من ١٠٠ ر.ق"
+  ],
+  "templates/index.json/sections/hero/blocks/s1/settings/button_label": [
+    "Shop audio",
+    "تسوّق الصوتيات"
+  ],
+  "templates/index.json/sections/hero/blocks/s1/settings/heading": [
+    "Sound without the noise",
+    "صوت بلا ضوضاء"
+  ],
+  "templates/index.json/sections/hero/blocks/s1/settings/text": [
+    "Earbuds and headphones with active noise cancelling.",
+    "سماعات أذن ورأس بعزل نشط للضوضاء."
+  ],
+  "templates/index.json/sections/hero/blocks/s2/settings/button_label": [
+    "Shop charging",
+    "تسوّق الشحن"
+  ],
+  "templates/index.json/sections/hero/blocks/s2/settings/heading": [
+    "Power for every device",
+    "طاقة لكل جهاز"
+  ],
+  "templates/index.json/sections/hero/blocks/s2/settings/text": [
+    "Chargers, cables and power banks that keep up.",
+    "شواحن وكابلات وبطاريات متنقلة تواكبك."
+  ],
+  "templates/index.json/sections/hero/blocks/s3/settings/button_label": [
+    "See the deals",
+    "شاهد العروض"
+  ],
+  "templates/index.json/sections/hero/blocks/s3/settings/heading": [
+    "Everything under QAR 100",
+    "كل شيء بأقل من ١٠٠ ر.ق"
+  ],
+  "templates/index.json/sections/hero/blocks/s3/settings/text": [
+    "Cases, cables and desk accessories.",
+    "أغطية وكابلات وملحقات للمكتب."
+  ],
+  "templates/index.json/sections/new/settings/heading": [
+    "New arrivals",
+    "وصل حديثاً"
+  ],
+  "templates/index.json/sections/promo_audio/blocks/b/settings/label": [
+    "Shop audio",
+    "تسوّق الصوتيات"
+  ],
+  "templates/index.json/sections/promo_audio/blocks/h/settings/heading": [
+    "Hear more, carry less",
+    "اسمع أكثر واحمل أقل"
+  ],
+  "templates/index.json/sections/promo_desk/blocks/b/settings/label": [
+    "Shop computer accessories",
+    "تسوّق ملحقات الحاسوب"
+  ],
+  "templates/index.json/sections/promo_desk/blocks/h/settings/heading": [
+    "A tidier desk in one order",
+    "مكتب أكثر ترتيباً بطلب واحد"
+  ],
+  "templates/index.json/sections/trust/blocks/t1/settings/text": [
+    "Track every order",
+    "تتبّع كل طلب"
+  ],
+  "templates/index.json/sections/trust/blocks/t1/settings/title": [
+    "Delivery across Qatar",
+    "توصيل في جميع أنحاء قطر"
+  ],
+  "templates/index.json/sections/trust/blocks/t2/settings/text": [
+    "Pay when it arrives",
+    "ادفع عند وصول طلبك"
+  ],
+  "templates/index.json/sections/trust/blocks/t2/settings/title": [
+    "Cash on delivery",
+    "الدفع عند الاستلام"
+  ],
+  "templates/index.json/sections/trust/blocks/t3/settings/text": [
+    "See the Warranty tab",
+    "راجع تبويب الضمان"
+  ],
+  "templates/index.json/sections/trust/blocks/t3/settings/title": [
+    "Warranty on the product page",
+    "الضمان في صفحة المنتج"
+  ],
+  "templates/index.json/sections/trust/blocks/t4/settings/text": [
+    "Message us",
+    "راسلنا"
+  ],
+  "templates/index.json/sections/trust/blocks/t4/settings/title": [
+    "Questions before you buy?",
+    "لديك سؤال قبل الشراء؟"
+  ],
+  "templates/list-collections.json/sections/main/settings/title": [
+    "Collections",
+    "المجموعات"
+  ],
+  "templates/product.json/sections/main/blocks/shipping/settings/content": [
+    "<p>Delivery in 1–2 days across Qatar. Free returns within 14 days.</p>",
+    "<p>توصيل خلال يوم إلى يومين في جميع أنحاء قطر. إرجاع مجاني خلال 14 يوماً.</p>"
+  ],
+  "templates/product.json/sections/main/blocks/shipping/settings/heading": [
+    "Delivery & returns",
+    "التوصيل والإرجاع"
+  ],
+  "templates/product.json/sections/recent/settings/heading": [
+    "Recently viewed",
+    "شوهدت مؤخراً"
+  ],
+  "templates/product.json/sections/related/settings/heading": [
+    "You may also like",
+    "قد يعجبك أيضاً"
+  ],
+  "templates/product.json/sections/reviews/settings/heading": [
+    "Customer reviews",
+    "آراء العملاء"
+  ]
+}

@@ -1,6 +1,6 @@
-# Theme notes: Sahil, Sufra and Anbar
+# Theme notes: Sahil, Sufra, Anbar and Dukkan
 
-Notes for `new_themes.md`. **Scope:** **Sufra** was built first, by Ahmad's decision of 2026-10-23. Hareer was dropped because it overlaps Sahil (Sahil's manifest already targets fashion and lifestyle). **Anbar** was added on 2026-11-02, when Ahmad asked for one more theme. Dukkan is still deferred.
+Notes for `new_themes.md`. **Scope:** **Sufra** was built first, by Ahmad's decision of 2026-10-23. Hareer was dropped because it overlaps Sahil (Sahil's manifest already targets fashion and lifestyle). **Anbar** was added on 2026-11-02 and **Dukkan** on 2026-11-03, each when Ahmad asked for the next theme. All four themes in the spec's scope are now done (Hareer dropped).
 
 ## 0. How the theme system works (from Sahil)
 
@@ -45,6 +45,7 @@ Notes for `new_themes.md`. **Scope:** **Sufra** was built first, by Ahmad's deci
    | Sahil | 10.0 KB | 7.3 KB | Geist latin 29 KB |
    | Sufra | 12.6 KB | 8.5 KB | Nunito Sans latin 31 KB, plus Cairo 31 KB on Arabic pages |
    | Anbar | 12.8 KB | 7.7 KB | Figtree latin 20 KB, plus Tajawal 9 KB on Arabic pages |
+   | Dukkan | 12.6 KB | 8.0 KB (+ compare.js 1.8 KB when compare is on) | Archivo latin 35 KB, plus Noto Kufi Arabic 44 KB on Arabic pages |
 
 10. **Platform features** that matter for theme design:
 
@@ -169,6 +170,56 @@ Anbar differs from Sahil and from Sufra on all 11 axes.
 
 **Arabic:** `locales/ar.json` carries `anbar._review: NEEDS NATIVE REVIEW`; `ar.content.json` has the Arabic for every default template text.
 
+## Dukkan (electronics, accessories, general retail, large catalogues)
+
+Built 2026-11-03 from Sahil's files, like Sufra and Anbar: same contract, same settings surface plus more. Theme folder `themes/dukkan`.
+
+### Differentiation axes
+
+| Axis | Sahil | Sufra | Anbar | Dukkan |
+|---|---|---|---|---|
+| Mood | Calm, image-led | Warm, casual | Rich, dark, ceremonial | Crisp, efficient, informative |
+| Base | Sand cream | Light cream | Near-black | Pure white and cool grey `#F4F5F7` |
+| Display type | System serif or sans | Fraunces / Lalezar | Bodoni Moda / Reem Kufi | Archivo (Archivo Narrow figures) / Noto Kufi Arabic |
+| Radius | 6px | 16px, pills | 2px | 8px |
+| Grid density | 4 per row | 2 per row on phones | 3 per row | 4–5 per row, compact bordered cards |
+| Image ratio | Portrait 3:4 | Square, 4:3 | Square on a tile | Square, product on light grey |
+| Header | Logo, nav, icon search | Search field, delivery pill | Centred logo over menu row, transparent | Logo, wide search bar with suggestions, mega menu row |
+| Product card | Image, name, price | Description, dietary icons, stepper | Notes line, gift badge | Title, 2–3 key specs, price, stock, rating if real, Compare tick |
+| PDP layout | Stacked gallery, sticky info | Compact | Centred, story bands | Gallery and buy box, then tabs (Overview, Specs, In the box, Warranty) |
+| Motion | Fades | Snappy | Slow reveals | Minimal, functional |
+| Primary CTA | Solid dark | Paprika, rounded | Gold | Solid blue, high contrast |
+
+Dukkan differs from each of the other three on all 11 axes.
+
+### Signature parts and data
+
+- **Spec table:** product metafield `specs.table` (multi-line text, one `Label: value` per line). Product tabs show it in full, cards show the first lines (theme setting, 0–4), compare lines products up by label. `specs.in_box` (multi-line) fills the In the box tab; `specs.warranty` (the existing electronics convention) fills the Warranty tab and adds a row.
+- **Compare:** up to 3 products, picks kept in `localStorage` (wrapped in try/catch). Each product's `?view=compare` page (template `product.compare`, `layout: false`, the same mechanism as Sahil's quick view) gives its specs. Only products with a spec table get the tick. Theme setting to turn it off.
+- **Mega menu:** from the store menu, 3 levels; an optional picture under one named top item (header settings).
+- **Filters:** the platform's storefront filters, as a sidebar (desktop) and a bottom sheet (phones; Escape closes, focus returns); a setting switches back to Sahil's dropdowns.
+- **Badges:** Deal from compare-at price, New from the publish date, low stock as in Sahil. Stock text on cards is availability only (in stock / sold out).
+- **Installments line:** only when `tabby`, `tamara` or `paylater` is among the store's enabled payment types.
+- **Payment row:** the store's enabled payment types (`shop.enabled_payment_types`).
+
+### Gaps and decisions
+
+| Item | Decision | Reason |
+|---|---|---|
+| Rating on cards | Shown only when the product has reviews (Sahil's behaviour) | No fake ratings. |
+| "Best sellers" | A merchant-chosen collection (demo: Audio favourites) | There's no sales-rank collection to read. |
+| Brand strip | Names (logos uploaded by the merchant); demo uses the sample's invented vendors | No real brand names. |
+| Category tiles | 4 in the demo (the electronics sample has 4 collections); up to 12 | The spec's 8 needs collections the sample doesn't have. |
+| In-stock green | `#157F4F` instead of the spec's `#1A8F5A` | `#1A8F5A` is 3.8:1 on the grey surface; `#157F4F` passes AA (4.6:1 and up) everywhere. |
+| Specs in Arabic | Shown as written, each line in its own direction (`dir="auto"`) | Metafields hold one value; mixed English lines on Arabic pages stay readable. |
+| Compare without specs | No tick | Nothing to compare. |
+
+**Changes outside the theme folder:** `themes/embed.go`; `internal/adminapi/dukkan_test.go` (end-to-end) and the library order in `sufra_test.go`; `e2e/tests/theme-editor-dukkan.spec.ts` (drag and drop in the editor); sample data (`specs.table`, `specs.in_box` on 12 electronics products, storefront-visible definitions); admin picker previews; marketing (themes page section, docs page `docs/themes/dukkan`, changelog, screenshots in `web/marketing/public/themes/dukkan/`). No renderer, API, admin editor or checkout code changed, and Sahil, Sufra and Anbar are untouched.
+
+**Fonts (SIL Open Font License 1.1, Fontsource):** Archivo (variable, latin), Archivo Narrow (variable, latin), Noto Kufi Arabic 400/700 (static: 44 KB each instead of the 124 KB variable file), Inter (variable, latin, alternate pairing) with IBM Plex Sans Arabic 400–600 (from Sahil).
+
+**Arabic:** `locales/ar.json` carries `dukkan._review: NEEDS NATIVE REVIEW`; `ar.content.json` covers the default template text.
+
 ## Fonts (all self-hosted, SIL Open Font License 1.1)
 
 | Font | Used for | Licence |
@@ -206,6 +257,7 @@ Replace with real photography: the hero banner, the "Cooked like at home" image,
 
 6. **Sticky add-to-cart bar stays shown after a jump to the top** (Sahil and Sufra). It only re-checks when the main button enters or leaves view; a jump from below the button to above it never crosses it. Fixed in Anbar's copy (it also checks on scroll).
 7. **Platform: `sooqunactl localize seed` doesn't refresh the page cache.** The translations it adds appear only after the cached pages expire (up to 5 minutes); it should bump the store's cache epoch like other storefront changes.
+8. **Slideshow content stretches over the whole slide** (Sahil, probably Sufra and Anbar too). Since the hero fix gave `.banner__content` the banner's height, a slide (which has no position class) stretches its box: heading, text and button spread over the slide and the button grows tall. Fixed in Dukkan's copy (`align-items: center` on slides, `align-content: start` on the box); not changed in the other themes.
 
 ## Open items for Ahmad
 
@@ -213,7 +265,9 @@ Replace with real photography: the hero banner, the "Cooked like at home" image,
 - Real food photography for the demo and the previews, or approval of the generated art.
 - Whether Sufra is free on every plan (it is now, like Sahil).
 - Whether to fix Sahil bugs 1–3 and platform items 4–5.
-- Hareer: dropped. Anbar: built. Dukkan: build later if wanted.
+- Hareer: dropped. Anbar and Dukkan: built.
+- Native Arabic review of the Dukkan strings and demo text; real product photography.
+- Whether to fix bug 8 in Sahil, Sufra and Anbar.
 - Native Arabic review of the Anbar strings and demo text; real fragrance photography.
 - Whether to fix Sahil/Sufra bug 6 and platform item 7.
 - Measured performance: no Lighthouse run here. Sufra's CSS and JS are a little larger than Sahil's (see the sizes table in §0, item 9), which is within the spec's 50 KB budget but over its "no bigger than Sahil" target.

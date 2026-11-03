@@ -1,0 +1,128 @@
+{%- liquid
+  assign menu = section.settings.menu
+  if menu == blank
+    assign menu = linklists['main-menu']
+  endif
+-%}
+{%- assign scheme = section.settings.color_scheme -%}{%- if settings.dark_chrome -%}{%- assign scheme = '3' -%}{%- endif -%}
+<header class="header header--dukkan{% if section.settings.sticky %} header--sticky{% endif %} scheme-{{ scheme }}" data-header>
+  <div class="page-width header__inner">
+    <details class="menu-drawer" data-menu-drawer>
+      <summary class="icon-button header__menu-toggle" aria-label="{{ 'sections.header.menu' | t }}">{% render 'icon', name: 'menu' %}</summary>
+      <div class="menu-drawer__panel scheme-1">
+        <div class="menu-drawer__head">
+          <span class="h4">{{ 'sections.header.menu' | t }}</span>
+          <button type="button" class="icon-button" data-close-details aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+        </div>
+        <nav class="menu-drawer__nav">
+          <ul role="list">
+            {%- for link in menu.links -%}
+              <li>
+                {%- if link.links.size > 0 -%}
+                  <details>
+                    <summary>{{ link.title }} {% render 'icon', name: 'chevron' %}</summary>
+                    <ul role="list">
+                      {%- for child in link.links -%}<li><a href="{{ child.url }}">{{ child.title }}</a></li>{%- endfor -%}
+                      <li><a href="{{ link.url }}" class="link--muted">{{ 'sections.header.view_all' | t }}</a></li>
+                    </ul>
+                  </details>
+                {%- else -%}
+                  <a href="{{ link.url }}"{% if link.active %} aria-current="page"{% endif %}>{{ link.title }}</a>
+                {%- endif -%}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </nav>
+        <div class="menu-drawer__foot">
+          <a href="{{ routes.account_url }}" class="menu-drawer__account">{% render 'icon', name: 'account' %} {{ 'customer.account.title' | t }}</a>
+          {% render 'language-links' %}
+          {% render 'social-icons' %}
+        </div>
+      </div>
+    </details>
+
+    <a href="{{ routes.root_url }}" class="header__logo" aria-label="{{ shop.name }}">
+      {%- if settings.logo -%}
+        {{ settings.logo | image_url: width: 600 | image_tag: width: settings.logo_width, alt: shop.name, loading: 'eager', class: 'header__logo-img', widths: '150,300,450,600' }}
+      {%- else -%}
+        <span class="header__shop-name">{{ shop.name }}</span>
+      {%- endif -%}
+    </a>
+
+    <form action="{{ routes.search_url }}" method="get" role="search" class="header__search">
+      <label class="visually-hidden" for="HeaderSearchBar">{{ 'general.search.search' | t }}</label>
+      <input id="HeaderSearchBar" type="search" name="q" value="{{ search.terms | escape }}" placeholder="{{ section.settings.search_placeholder | default: 'general.search.placeholder' | t }}" autocomplete="off"
+        {% if settings.predictive_search and features.product_search %}data-predictive data-results="#HeaderSearchResults"{% endif %}>
+      <button type="submit" class="header__search-go" aria-label="{{ 'general.search.search' | t }}">{% render 'icon', name: 'search' %}</button>
+      <div class="header__search-results scheme-1" id="HeaderSearchResults" data-predictive-results></div>
+    </form>
+
+    <div class="header__icons">
+      {% render 'language-links', class: 'header__lang' %}
+      <a href="{{ routes.account_url }}" class="icon-button header__account" aria-label="{{ 'customer.account.title' | t }}">{% render 'icon', name: 'account' %}</a>
+      {%- if features.wishlist and settings.wishlist_in_header -%}
+        <a href="{{ routes.root_url }}wishlist" class="icon-button header__wishlist" aria-label="{{ 'wishlist.title' | t }}">
+          {% render 'icon', name: 'heart' %}<span class="cart-count is-empty" data-wishlist-count></span>
+        </a>
+      {%- endif -%}
+      <a href="{{ routes.cart_url }}" class="icon-button header__cart" data-cart-toggle>
+        <span class="visually-hidden">{{ 'sections.cart.title' | t }}</span>
+        {% render 'icon', name: 'cart' %}
+        <span class="cart-count{% if cart.item_count == 0 %} is-empty{% endif %}" data-cart-count>{{ cart.item_count }}</span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="header__nav header__megabar" aria-label="{{ 'sections.header.menu' | t }}">
+    <div class="page-width"><ul role="list" class="header__menu">
+      {%- for link in menu.links -%}
+        <li class="header__menu-item{% if link.links.size > 0 %} has-mega{% endif %}">
+          <a href="{{ link.url }}" class="header__link{% if link.active %} is-active{% endif %}"{% if link.active %} aria-current="page"{% endif %}>{{ link.title }}{% if link.links.size > 0 %} {% render 'icon', name: 'chevron' %}{% endif %}</a>
+          {%- if link.links.size > 0 -%}
+            <div class="mega scheme-1">
+              <div class="page-width mega__inner">
+                <ul role="list" class="mega__cols">
+                  {%- for child in link.links -%}
+                    <li class="mega__col">
+                      <a href="{{ child.url }}" class="mega__heading">{{ child.title }}</a>
+                      {%- if child.links.size > 0 -%}
+                        <ul role="list">{%- for g in child.links -%}<li><a href="{{ g.url }}" class="mega__link">{{ g.title }}</a></li>{%- endfor -%}</ul>
+                      {%- endif -%}
+                    </li>
+                  {%- endfor -%}
+                  <li class="mega__col mega__col--all"><a href="{{ link.url }}" class="link">{{ 'sections.header.view_all' | t }} {% render 'icon', name: 'arrow', class: 'flip-rtl' %}</a></li>
+                </ul>
+                {%- if section.settings.mega_image != blank and section.settings.mega_menu_item == link.title -%}
+                  <a class="mega__feature" href="{{ section.settings.mega_link | default: link.url }}">
+                    {{ section.settings.mega_image | image_url: width: 640 | image_tag: loading: 'lazy', alt: section.settings.mega_caption | default: link.title, sizes: '320px' }}
+                    {%- if section.settings.mega_caption != blank -%}<span>{{ section.settings.mega_caption }}</span>{%- endif -%}
+                  </a>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- endif -%}
+        </li>
+      {%- endfor -%}
+    </ul></div>
+  </nav>
+
+</header>
+{% schema %}
+{
+  "name": "Header",
+  "tag": "div",
+  "class": "section-header",
+  "settings": [
+    { "type": "link_list", "id": "menu", "label": "Menu", "default": "main-menu" },
+    { "type": "checkbox", "id": "sticky", "label": "Sticky header", "default": true },
+    { "type": "text", "id": "search_placeholder", "label": "Search placeholder", "info": "Empty: \"Search products\"." },
+    { "type": "header", "content": "Mega menu picture" },
+    { "type": "text", "id": "mega_menu_item", "label": "Show it under the menu item", "info": "The exact title of a top menu item with sub-items, e.g. Audio." },
+    { "type": "image_picker", "id": "mega_image", "label": "Picture" },
+    { "type": "text", "id": "mega_caption", "label": "Caption" },
+    { "type": "url", "id": "mega_link", "label": "Link", "info": "Empty: the menu item's link." },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "enabled_on": { "groups": ["header"] }
+}
+{% endschema %}

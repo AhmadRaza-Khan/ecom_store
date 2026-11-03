@@ -14,6 +14,10 @@ The first public version of the theme platform.
 - Cart AJAX API, section rendering API, predictive search, recommendations, collection filters, customer events.
 - Code editor with theme check, history, restore points and live preview; visual editor.
 
+## Dukkan 1.0.0
+
+- First release: a dense, practical theme for electronics, accessories and large catalogues. See [Dukkan](/docs/themes/dukkan).
+
 ## Anbar 1.0.0
 
 - First release: a dark, warm boutique theme for oud, fragrance, bakhoor, beauty and gifting. See [Anbar](/docs/themes/anbar).

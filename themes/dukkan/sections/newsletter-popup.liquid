@@ -1,0 +1,39 @@
+{%- comment -%}
+  Newsletter pop-up (store feature "newsletter_capture"): after a delay,
+  once per visitor every few days; never on the cart, checkout or password page.
+{%- endcomment -%}
+{%- unless template.name == 'cart' or template.name == 'password' -%}
+<newsletter-popup data-delay="{{ section.settings.delay }}" data-days="{{ section.settings.days }}" data-design="{{ request.design_mode }}" hidden>
+  <dialog class="popup scheme-{{ section.settings.color_scheme }}" aria-labelledby="Popup-{{ section.id }}">
+    <button type="button" class="icon-button popup__close" data-popup-close aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+    {%- if section.settings.image -%}
+      <div class="popup__media">{{ section.settings.image | image_url: width: 640 | image_tag: loading: 'lazy', alt: '' }}</div>
+    {%- endif -%}
+    <div class="popup__body">
+      <h2 class="h2" id="Popup-{{ section.id }}">{{ section.settings.heading }}</h2>
+      {%- if section.settings.text != blank -%}<div class="rte">{{ section.settings.text }}</div>{%- endif -%}
+      {% render 'newsletter-form', id: section.id %}
+      {%- if section.settings.code != blank -%}<p class="popup__code" data-popup-code hidden>{{ 'newsletter.your_code' | t }} <strong dir="ltr">{{ section.settings.code }}</strong></p>{%- endif -%}
+    </div>
+  </dialog>
+</newsletter-popup>
+<script src="{{ 'newsletter-popup.js' | asset_url }}" defer></script>
+{%- endunless -%}
+{% schema %}
+{
+  "capability": "newsletter_capture",
+  "name": "Newsletter pop-up",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Get 10% off your first order" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Join our list for new arrivals and offers.</p>" },
+    { "type": "text", "id": "code", "label": "Discount code to show after signing up", "info": "Create the code in Discounts first." },
+    { "type": "image_picker", "id": "image", "label": "Image" },
+    { "type": "range", "id": "delay", "label": "Show after", "min": 2, "max": 60, "step": 1, "unit": "s", "default": 8 },
+    { "type": "range", "id": "days", "label": "Show again after", "min": 1, "max": 60, "step": 1, "unit": "d", "default": 14 },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Newsletter pop-up" }],
+  "enabled_on": { "groups": ["footer"] }
+}
+{% endschema %}

@@ -1,0 +1,32 @@
+{
+  "current": "Electric",
+  "presets": {
+    "Electric": {},
+    "Graphite": {
+      "dark_chrome": true,
+      "scheme_3_background": "#111418",
+      "scheme_3_text": "#F4F5F7",
+      "scheme_3_accent": "#FFB020",
+      "scheme_3_accent_text": "#111418",
+      "scheme_1_accent": "#111418",
+      "scheme_1_accent_text": "#FFFFFF",
+      "scheme_2_accent": "#111418",
+      "scheme_2_accent_text": "#FFFFFF",
+      "brand_color": "#111418",
+      "brand_text_color": "#FFFFFF"
+    },
+    "Teal": {
+      "scheme_1_accent": "#0E7C86",
+      "scheme_1_accent_text": "#FFFFFF",
+      "scheme_2_accent": "#0E7C86",
+      "scheme_2_accent_text": "#FFFFFF",
+      "brand_color": "#0E7C86",
+      "brand_text_color": "#FFFFFF",
+      "scheme_3_background": "#0B3B40",
+      "scheme_3_text": "#F2FAFA",
+      "scheme_3_accent": "#FFB020",
+      "scheme_3_accent_text": "#0B3B40",
+      "surface_color": "#F1F6F6"
+    }
+  }
+}

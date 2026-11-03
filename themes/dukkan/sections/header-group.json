@@ -1,0 +1,44 @@
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "announcement": {
+      "type": "announcement-bar",
+      "blocks": {
+        "a1": {
+          "type": "announcement",
+          "settings": {
+            "text": "Cash on delivery available across Qatar"
+          }
+        },
+        "a2": {
+          "type": "announcement",
+          "settings": {
+            "text": "Free delivery on orders over QAR 200",
+            "link": "/collections/all"
+          }
+        }
+      },
+      "block_order": [
+        "a1",
+        "a2"
+      ],
+      "settings": {
+        "color_scheme": "3",
+        "rotate_seconds": 5
+      }
+    },
+    "header": {
+      "type": "header",
+      "settings": {
+        "menu": "main-menu",
+        "sticky": true,
+        "color_scheme": "1"
+      }
+    }
+  },
+  "order": [
+    "announcement",
+    "header"
+  ]
+}

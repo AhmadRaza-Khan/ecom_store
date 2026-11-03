@@ -1,0 +1,16 @@
+{
+  "sections": {
+    "main": {
+      "type": "main-collection",
+      "settings": {
+        "per_page": 24,
+        "columns": 4,
+        "show_description": true,
+        "filter_layout": "sidebar"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

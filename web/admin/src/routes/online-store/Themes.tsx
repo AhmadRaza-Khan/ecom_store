@@ -17,7 +17,7 @@ type Theme = {
 type LibraryTheme = { key: string; name: string; version: string; description: string; author: string; default: boolean };
 
 // Library themes with screenshots (public/theme-previews/<key>-<desktop|mobile>-<en|ar>.webp).
-const previews = new Set(["sufra", "anbar"]);
+const previews = new Set(["sufra", "anbar", "dukkan"]);
 
 // A theme's preview card: screenshots of the library theme it came from
 // when there are some, else a stylised storefront.

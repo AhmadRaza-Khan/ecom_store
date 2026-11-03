@@ -1,0 +1,14 @@
+{%- if block.settings.page != blank -%}
+<a class="link size-chart-link" href="/custom/{{ block.settings.page }}" data-size-chart {{ block.sooquna_attributes }}>{% render 'icon', name: 'ruler' %} {{ block.settings.label }}</a>
+{%- endif -%}
+{% schema %}
+{
+  "capability": "size_guide",
+  "name": "Size chart",
+  "settings": [
+    { "type": "text", "id": "label", "label": "Label", "default": "Size chart" },
+    { "type": "custom_page", "id": "page", "label": "Custom page", "default": "size-guide" }
+  ],
+  "presets": [{ "name": "Size chart" }]
+}
+{% endschema %}

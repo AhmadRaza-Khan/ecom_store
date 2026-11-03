@@ -1,0 +1,20 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width page-width--narrow newsletter align-center">
+    {%- if section.settings.heading != blank -%}<h2 class="h2">{{ section.settings.heading }}</h2>{%- endif -%}
+    {%- if section.settings.text != blank -%}<div class="rte subtitle">{{ section.settings.text }}</div>{%- endif -%}
+    {% render 'newsletter-form', id: section.id %}
+  </div>
+</div>
+{% schema %}
+{
+  "capability": "newsletter_capture",
+  "name": "Email signup",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Join our list" },
+    { "type": "richtext", "id": "text", "label": "Text", "default": "<p>Be the first to hear about new collections and Eid offers.</p>" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "2", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Email signup" }]
+}
+{% endschema %}

@@ -1,0 +1,27 @@
+<cart-drawer class="drawer" id="CartDrawer" hidden>
+  <div class="drawer__overlay" data-close></div>
+  <div class="drawer__panel scheme-1" role="dialog" aria-modal="true" aria-labelledby="CartDrawerTitle">
+    <div class="drawer__head">
+      <h2 id="CartDrawerTitle" class="h4">{{ 'sections.cart.title' | t }} <span class="muted">({{ cart.item_count }})</span></h2>
+      <button type="button" class="icon-button" data-close aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+    </div>
+    {%- if cart.item_count == 0 -%}
+      <div class="drawer__body drawer__empty">
+        <p>{{ 'sections.cart.empty' | t }}</p>
+        <a href="{{ routes.all_products_collection_url }}" class="button button--primary">{{ 'general.continue_shopping' | t }}</a>
+      </div>
+    {%- else -%}
+      <form action="{{ routes.cart_url }}" method="post" class="drawer__form" id="CartDrawerForm" data-cart-form>
+        <div class="drawer__body">{% render 'cart-items' %}</div>
+        <div class="drawer__foot">
+          {% render 'cart-summary' %}
+          <button type="submit" name="checkout" class="button button--primary button--full">{% render 'icon', name: 'lock' %} {{ 'sections.cart.checkout' | t }}</button>
+          <a href="{{ routes.cart_url }}" class="link link--muted drawer__view">{{ 'sections.cart.view_cart' | t }}</a>
+        </div>
+      </form>
+    {%- endif -%}
+  </div>
+</cart-drawer>
+{% schema %}
+{ "name": "Cart drawer", "tag": "div", "settings": [] }
+{% endschema %}

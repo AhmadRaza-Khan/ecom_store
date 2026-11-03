@@ -1,0 +1,12 @@
+{%- assign product = closest.product | default: product -%}
+<div class="product__wish" {{ block.sooquna_attributes }}>
+  {% render 'wishlist-button', product: product, variant: product.selected_or_first_available_variant, class: 'wish-button--large', label: true %}
+</div>
+{% schema %}
+{
+  "capability": "wishlist",
+  "name": "Wishlist button",
+  "settings": [],
+  "presets": [{ "name": "Wishlist button" }]
+}
+{% endschema %}

@@ -1,0 +1,365 @@
+{
+  "accessibility": {
+    "close": "إغلاق",
+    "skip_to_text": "انتقل إلى المحتوى"
+  },
+  "collections": {
+    "all": {
+      "title": "كل المنتجات"
+    },
+    "general": {
+      "title": "المجموعات",
+      "no_collections": "لا توجد مجموعات بعد.",
+      "no_matches": "لا توجد منتجات في هذه المجموعة بعد.",
+      "products_count": {
+        "zero": "لا منتجات",
+        "one": "منتج واحد",
+        "two": "منتجان",
+        "few": "{{ count }} منتجات",
+        "many": "{{ count }} منتجاً",
+        "other": "{{ count }} منتج"
+      }
+    },
+    "sorting": {
+      "apply": "ترتيب",
+      "title": "ترتيب حسب"
+    }
+  },
+  "customer": {
+    "account": {
+      "title": "الحساب"
+    },
+    "order": {
+      "track": "تتبع طلبك"
+    }
+  },
+  "general": {
+    "continue_shopping": "متابعة التسوق",
+    "error": "حدث خطأ ما. حاول مرة أخرى.",
+    "menu": {
+      "home": "الرئيسية",
+      "catalog": "تسوّق الكل",
+      "collections": "المجموعات",
+      "search": "بحث"
+    },
+    "pagination": {
+      "label": "التنقل بين الصفحات",
+      "next": "الصفحة التالية",
+      "previous": "الصفحة السابقة",
+      "page": "صفحة {{ number }}"
+    },
+    "password_page": {
+      "default_message": "نفتتح قريباً",
+      "login_form_error": "كلمة المرور غير صحيحة.",
+      "login_form_password_label": "كلمة المرور",
+      "login_form_submit": "دخول",
+      "login_password_button": "الدخول بكلمة مرور"
+    },
+    "payment": {
+      "methods": "طرق الدفع"
+    },
+    "read_more": "اقرأ المزيد",
+    "search": {
+      "title": "بحث",
+      "search": "بحث",
+      "placeholder": "ابحث عن منتج",
+      "products": "المنتجات",
+      "no_results": "لا نتائج لـ «{{ terms }}».",
+      "results_with_count": {
+        "zero": "لا نتائج لـ «{{ terms }}»",
+        "one": "نتيجة واحدة لـ «{{ terms }}»",
+        "two": "نتيجتان لـ «{{ terms }}»",
+        "few": "{{ count }} نتائج لـ «{{ terms }}»",
+        "many": "{{ count }} نتيجة لـ «{{ terms }}»",
+        "other": "{{ count }} نتيجة لـ «{{ terms }}»"
+      },
+      "search_for": "ابحث عن «{{ terms }}»",
+      "suggestions": "اقتراحات",
+      "types": {
+        "page": "صفحة",
+        "article": "مقال",
+        "collection": "مجموعة",
+        "product": "منتج"
+      },
+      "groups": {
+        "collections": "المجموعات",
+        "pages": "الصفحات",
+        "articles": "المقالات"
+      }
+    },
+    "share": {
+      "button": "مشاركة"
+    },
+    "form": {
+      "error": "تحقق من بياناتك وحاول مرة أخرى.",
+      "too_many": "محاولات كثيرة. حاول بعد دقيقة."
+    }
+  },
+  "newsletter": {
+    "button": "اشترك",
+    "label": "البريد الإلكتروني",
+    "success": "شكراً لاشتراكك!",
+    "your_code": "رمز الخصم الخاص بك:"
+  },
+  "products": {
+    "product": {
+      "added": "تمت الإضافة إلى سلتك",
+      "add_to_cart": "أضف إلى السلة",
+      "badge_off": "−{{ percent }}٪",
+      "badge_new": "جديد",
+      "badge_bestseller": "الأكثر مبيعاً",
+      "badge_low_stock": "بقي {{ count }} فقط",
+      "buy_it_now": "اشترِ الآن",
+      "choose_options": "اختر الخيارات",
+      "cod_available": "الدفع عند الاستلام",
+      "description": "الوصف",
+      "in_stock": "متوفر وجاهز للشحن",
+      "low_stock": {
+        "one": "بقيت قطعة واحدة",
+        "two": "بقيت قطعتان",
+        "few": "بقيت {{ count }} قطع",
+        "many": "بقيت {{ count }} قطعة",
+        "other": "بقيت {{ count }} قطعة"
+      },
+      "media": "عرض الصورة {{ index }}",
+      "price": {
+        "from_price_html": "ابتداءً من",
+        "regular_price": "السعر الأصلي"
+      },
+      "quantity": {
+        "decrease": "إنقاص الكمية",
+        "increase": "زيادة الكمية",
+        "label": "الكمية"
+      },
+      "quick_view": "عرض سريع",
+      "size_chart": "جدول المقاسات",
+      "sku": "رمز المنتج",
+      "sold_out": "نفدت الكمية",
+      "tax_note": "تُحتسب رسوم التوصيل عند الدفع.",
+      "trust": {
+        "cod": "الدفع عند الاستلام",
+        "delivery": "توصيل سريع",
+        "returns": "إرجاع خلال 14 يوماً",
+        "secure": "دفع آمن"
+      },
+      "unavailable": "غير متوفر",
+      "view_full_details": "عرض كل التفاصيل",
+      "zoom": "فتح الصورة بالحجم الكامل"
+    },
+    "facets": {
+      "filter": "تصفية",
+      "from": "من",
+      "to": "إلى",
+      "apply": "تطبيق",
+      "clear_all": "مسح الكل",
+      "remove": "إزالة {{ label }}",
+      "in_stock": "متوفر",
+      "out_of_stock": "غير متوفر"
+    },
+    "gift_card": {
+      "send_to_someone": "أرسلها هدية لشخص آخر",
+      "recipient_email": "بريد المستلم",
+      "recipient_name": "اسم المستلم (اختياري)",
+      "message": "رسالة (اختياري)",
+      "send_on": "تاريخ الإرسال (اختياري)",
+      "hint": "سنرسل بطاقة الهدية إليه بالبريد. اترك التاريخ فارغاً لإرسالها بعد طلبك مباشرة."
+    }
+  },
+  "sections": {
+    "announcement": {
+      "label": "إعلانات"
+    },
+    "cart": {
+      "title": "سلتك",
+      "checkout": "إتمام الطلب",
+      "empty": "سلتك فارغة.",
+      "free_shipping_reached": "حصلت على توصيل مجاني!",
+      "free_shipping_remaining": "أضف {{ amount }} للحصول على توصيل مجاني",
+      "note": "أضف ملاحظة",
+      "remove": "إزالة",
+      "subtotal": "المجموع الفرعي",
+      "taxes_and_shipping_at_checkout": "تُحتسب الضرائب والتوصيل عند إتمام الطلب.",
+      "update": "تحديث",
+      "view_cart": "عرض السلة"
+    },
+    "collection_list": {
+      "collection_title": "مجموعة"
+    },
+    "countdown": {
+      "days": "يوم",
+      "hours": "ساعة",
+      "minutes": "دقيقة",
+      "seconds": "ثانية"
+    },
+    "featured_collection": {
+      "example_product": "منتج تجريبي",
+      "view_all": "عرض الكل"
+    },
+    "featured_product": {
+      "example": "اختر منتجاً لعرضه"
+    },
+    "header": {
+      "menu": "القائمة",
+      "view_all": "عرض الكل"
+    },
+    "slideshow": {
+      "label": "عرض شرائح",
+      "next": "الشريحة التالية",
+      "previous": "الشريحة السابقة"
+    },
+    "testimonials": {
+      "rating": "{{ rating }} من 5 نجوم"
+    },
+    "video": {
+      "play": "تشغيل الفيديو"
+    },
+    "whatsapp": {
+      "label": "تحدث معنا على واتساب"
+    }
+  },
+  "size_guide": {
+    "size": "المقاس",
+    "chest": "الصدر (سم)",
+    "waist": "الخصر (سم)",
+    "hips": "الورك (سم)",
+    "note": "قِس فوق ملابس خفيفة. ما زلت غير متأكد؟ راسلنا على واتساب."
+  },
+  "sorting": {
+    "manual": "مميّز",
+    "best_selling": "الأكثر مبيعاً",
+    "title_ascending": "أبجدياً، أ–ي",
+    "title_descending": "أبجدياً، ي–أ",
+    "price_ascending": "السعر، من الأقل للأعلى",
+    "price_descending": "السعر، من الأعلى للأقل",
+    "created_ascending": "التاريخ، من الأقدم للأحدث",
+    "created_descending": "التاريخ، من الأحدث للأقدم"
+  },
+  "templates": {
+    "404": {
+      "title": "الصفحة غير موجودة",
+      "subtext": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها."
+    },
+    "wishlist": {
+      "title": "قائمة الأمنيات"
+    }
+  },
+  "contact": {
+    "form": {
+      "name": "الاسم",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "comment": "الرسالة",
+      "send": "إرسال",
+      "success": "شكراً لرسالتك. سنرد عليك قريباً."
+    }
+  },
+  "blogs": {
+    "article": {
+      "tags": "الوسوم",
+      "all": "الكل",
+      "none": "لا توجد مقالات بعد.",
+      "by_author": "بقلم {{ author }}",
+      "view_all": "عرض الكل"
+    },
+    "comments": {
+      "title": {
+        "zero": "التعليقات",
+        "one": "تعليق واحد",
+        "two": "تعليقان",
+        "few": "{{ count }} تعليقات",
+        "many": "{{ count }} تعليقاً",
+        "other": "{{ count }} تعليق"
+      },
+      "leave": "اترك تعليقاً",
+      "name": "الاسم",
+      "email": "البريد الإلكتروني",
+      "message": "التعليق",
+      "post": "نشر التعليق",
+      "success": "تم نشر تعليقك.",
+      "moderated": "شكراً! سيظهر تعليقك بعد الموافقة عليه.",
+      "moderated_note": "تُراجع التعليقات قبل ظهورها."
+    }
+  },
+  "filters": {
+    "availability": "التوفر",
+    "price": "السعر",
+    "product_type": "نوع المنتج",
+    "vendor": "العلامة التجارية",
+    "tag": "الوسوم",
+    "category": "الفئة"
+  },
+  "wishlist": {
+    "title": "قائمة الأمنيات",
+    "add": "احفظ {{ title }} في قائمة الأمنيات",
+    "remove": "أزل {{ title }} من قائمة الأمنيات",
+    "save": "حفظ",
+    "empty": "لم تحفظ شيئاً بعد. اضغط على القلب في أي منتج لحفظه هنا.",
+    "sign_in_hint_html": "<a href=\"{{ url }}\">سجّل الدخول</a> لتبقى قائمتك على كل أجهزتك."
+  },
+  "reviews": {
+    "stars_label": "التقييم {{ rating }} من 5",
+    "be_first": "كن أول من يقيّم",
+    "based_on": "بناءً على {{ count }} تقييم",
+    "none": "لا توجد تقييمات بعد.",
+    "write": "اكتب تقييماً",
+    "sort": "ترتيب حسب",
+    "sort_newest": "الأحدث",
+    "sort_highest": "الأعلى تقييماً",
+    "sort_lowest": "الأقل تقييماً",
+    "sort_helpful": "الأكثر فائدة",
+    "verified": "مشترٍ موثّق",
+    "reply_from": "رد من {{ store }}",
+    "helpful": "مفيد؟",
+    "yes": "نعم",
+    "pages": "صفحات التقييمات",
+    "your_rating": "تقييمك",
+    "name": "الاسم",
+    "email": "البريد الإلكتروني",
+    "email_hint": "لا يظهر مع تقييمك.",
+    "title": "العنوان (اختياري)",
+    "body": "التقييم",
+    "submit": "إرسال التقييم",
+    "thanks": "شكراً! تقييمك منشور الآن.",
+    "thanks_pending": "شكراً! سيظهر تقييمك بعد الموافقة عليه."
+  },
+  "restock": {
+    "email": "البريد",
+    "whatsapp": "واتساب",
+    "email_placeholder": "بريدك الإلكتروني",
+    "phone_placeholder": "رقم واتساب مع رمز الدولة",
+    "marketing": "أرسلوا لي الأخبار والعروض أيضاً",
+    "done": "تم! سنخبرك فور توفره."
+  },
+  "dukkan": {
+    "_review": "NEEDS NATIVE REVIEW",
+    "card": {
+      "in_stock": "متوفر"
+    },
+    "compare": {
+      "add": "قارن",
+      "full": "يمكنك مقارنة {{ count }} منتجات كحد أقصى",
+      "pick_more": "اختر منتجاً آخر للمقارنة",
+      "open": "قارن",
+      "clear": "مسح",
+      "title": "مقارنة المنتجات",
+      "loading": "جارٍ التحميل…",
+      "remove": "إزالة",
+      "feature": "الميزة",
+      "error": "تعذّر تحميل المقارنة. حاول مرة أخرى."
+    },
+    "tabs": {
+      "label": "تفاصيل المنتج",
+      "overview": "نظرة عامة",
+      "specs": "المواصفات",
+      "in_box": "محتويات العلبة",
+      "warranty": "الضمان",
+      "warranty_term": "الضمان: {{ term }}"
+    },
+    "product": {
+      "installments": "أو ادفع بالتقسيط عند الدفع"
+    },
+    "payments": {
+      "title": "طرق الدفع المقبولة"
+    }
+  }
+}

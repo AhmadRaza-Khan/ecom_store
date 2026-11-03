@@ -549,7 +549,7 @@ const en = {
     eyebrow: "Themes",
     title: "Arabic-first themes,",
     titleEm: "free on every store.",
-    text: "Three first-party themes, fast and built right-to-left from the start. Sahil is image-led, for fashion, fragrance and beauty. Sufra works like a menu you order from, for food. Anbar is a dark boutique for oud, perfume and gifts.",
+    text: "Four first-party themes, fast and built right-to-left from the start. Sahil is image-led, for fashion, fragrance and beauty. Sufra works like a menu you order from, for food. Anbar is a dark boutique for oud, perfume and gifts. Dukkan is built for big catalogues and electronics.",
     stylesTitle: "Three styles to start from",
     styles: {
       sand: { name: "Sand", text: "Warm off-white with a serif display face. For fashion, abayas and lifestyle brands." },
@@ -573,6 +573,13 @@ const en = {
       features: ["Top, heart and base notes from product metafields", "Occasion tiles linked to your collections", "Gift sets shown as boxed sets", "Gift badge from a product tag", "Gift message reminder in the cart", "Centred product page with story bands", "Night, Pearl and Rose presets", "Arabic fonts of its own"],
       docs: "Read the Anbar docs",
       shot: "Anbar's home page on a computer and a phone",
+    },
+    dukkan: {
+      title: "Dukkan, a shop for big catalogues",
+      text: "For electronics, accessories and general retail. A wide search bar, filters in a sidebar and specs on every card, so customers find the right product and compare it fast.",
+      features: ["Search bar with suggestions and a mega menu", "Key specs, price and stock on every card", "Filters in a sidebar, a sheet on phones", "Spec table, box contents and warranty in tabs", "Compare up to three products", "Installments line when pay later is on", "Electric, Graphite and Teal presets", "Arabic fonts of its own"],
+      docs: "Read the Dukkan docs",
+      shot: "Dukkan's home page on a computer and a phone",
     },
   },
   help: {

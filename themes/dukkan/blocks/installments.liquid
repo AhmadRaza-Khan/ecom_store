@@ -1,0 +1,24 @@
+{%- comment -%} Installments: shown only when a pay-later provider (Tabby, Tamara, PayLater) is switched on for the store. {%- endcomment -%}
+{%- liquid
+  assign plans = ''
+  for t in shop.enabled_payment_types
+    if t == 'tabby' or t == 'tamara' or t == 'paylater'
+      assign plans = plans | append: t | append: ','
+    endif
+  endfor
+  assign plans = plans | split: ','
+-%}
+{%- if plans.size > 0 -%}
+<div class="installments" {{ block.sooquna_attributes }}>
+  <span>{{ block.settings.text | default: 'dukkan.product.installments' | t }}</span>
+  <span class="installments__logos">{%- for t in plans -%}{{ t | payment_type_svg_tag: class: 'installments__logo' }}{%- endfor -%}</span>
+</div>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Installments",
+  "settings": [
+    { "type": "text", "id": "text", "label": "Text", "info": "Empty: \"Or pay in installments at checkout\". Shown only while Tabby, Tamara or PayLater is on in Settings > Payments." }
+  ]
+}
+{% endschema %}

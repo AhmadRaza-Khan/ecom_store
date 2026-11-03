@@ -1,0 +1,30 @@
+{%- comment -%}
+  One product as Compare reads it (the product.compare view, no layout):
+  picture, title, price, stock and every row of its spec table, plus the
+  warranty when it has one.
+{%- endcomment -%}
+{%- capture nl %}
+{% endcapture -%}
+<article data-compare-item data-url="{{ product.url }}">
+  <a href="{{ product.url }}" data-compare-image>{%- if product.featured_image -%}{{ product.featured_image | image_url: width: 400 | image_tag: loading: 'lazy', alt: '' }}{%- endif -%}</a>
+  <h3 data-compare-title><a href="{{ product.url }}">{{ product.title }}</a></h3>
+  <div data-compare-price>{% render 'price', product: product %}</div>
+  <p data-compare-stock>{%- if product.available -%}{{ 'dukkan.card.in_stock' | t }}{%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}</p>
+  <dl data-compare-specs>
+    {%- for line in product.metafields.specs.table.value | split: nl -%}
+      {%- assign row = line | strip -%}
+      {%- if row == blank -%}{%- continue -%}{%- endif -%}
+      {%- assign label = row | split: ':' | first | strip -%}
+      {%- assign value = row | remove_first: label | remove_first: ':' | strip -%}
+      <div><dt>{{ label }}</dt><dd dir="auto">{{ value | default: '—' }}</dd></div>
+    {%- endfor -%}
+    {%- if product.metafields.specs.warranty.value != blank -%}<div><dt>{{ 'dukkan.tabs.warranty' | t }}</dt><dd>{{ product.metafields.specs.warranty.value }}</dd></div>{%- endif -%}
+  </dl>
+</article>
+{% schema %}
+{
+  "name": "Compare item",
+  "tag": "div",
+  "settings": []
+}
+{% endschema %}

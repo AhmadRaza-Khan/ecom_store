@@ -1,0 +1,9 @@
+<ul class="social" role="list">
+  {%- assign networks = 'instagram,tiktok,snapchat,x,facebook,youtube' | split: ',' -%}
+  {%- for n in networks -%}
+    {%- assign key = 'social_' | append: n -%}
+    {%- if settings[key] != blank -%}
+      <li><a href="{{ settings[key] }}" target="_blank" rel="noopener" class="icon-button" aria-label="{{ n | capitalize }}">{% render 'icon', name: n %}</a></li>
+    {%- endif -%}
+  {%- endfor -%}
+</ul>

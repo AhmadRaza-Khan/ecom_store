@@ -1,0 +1,14 @@
+{%- assign tag = block.settings.tag | default: 'h2' -%}
+<{{ tag }} class="block-heading {{ block.settings.size }} align-{{ block.settings.alignment }}" {{ block.sooquna_attributes }}>{{ block.settings.heading }}</{{ tag }}>
+{% schema %}
+{
+  "name": "Heading",
+  "settings": [
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "default": "Made for warm days" },
+    { "type": "select", "id": "size", "label": "Size", "default": "h2", "options": [{ "value": "h1", "label": "Large" }, { "value": "h2", "label": "Medium" }, { "value": "h3", "label": "Small" }] },
+    { "type": "select", "id": "tag", "label": "HTML tag", "default": "h2", "options": [{ "value": "h1", "label": "H1" }, { "value": "h2", "label": "H2" }, { "value": "h3", "label": "H3" }, { "value": "p", "label": "Paragraph" }] },
+    { "type": "text_alignment", "id": "alignment", "label": "Alignment", "default": "start" }
+  ],
+  "presets": [{ "name": "Heading" }]
+}
+{% endschema %}
