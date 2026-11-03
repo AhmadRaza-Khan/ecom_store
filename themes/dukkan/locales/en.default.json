@@ -1,0 +1,352 @@
+{
+  "accessibility": {
+    "close": "Close",
+    "skip_to_text": "Skip to content"
+  },
+  "collections": {
+    "all": {
+      "title": "All products"
+    },
+    "general": {
+      "title": "Collections",
+      "no_collections": "No collections yet.",
+      "no_matches": "No products in this collection yet.",
+      "products_count": {
+        "zero": "No products",
+        "one": "{{ count }} product",
+        "other": "{{ count }} products"
+      }
+    },
+    "sorting": {
+      "apply": "Sort",
+      "title": "Sort by"
+    }
+  },
+  "customer": {
+    "account": {
+      "title": "Account"
+    },
+    "order": {
+      "track": "Track your order"
+    }
+  },
+  "general": {
+    "continue_shopping": "Continue shopping",
+    "error": "Something went wrong. Please try again.",
+    "menu": {
+      "home": "Home",
+      "catalog": "Shop all",
+      "collections": "Collections",
+      "search": "Search"
+    },
+    "pagination": {
+      "label": "Pagination",
+      "next": "Next page",
+      "previous": "Previous page",
+      "page": "Page {{ number }}"
+    },
+    "password_page": {
+      "default_message": "Opening soon",
+      "login_form_error": "Wrong password.",
+      "login_form_password_label": "Password",
+      "login_form_submit": "Enter",
+      "login_password_button": "Enter with a password"
+    },
+    "payment": {
+      "methods": "Payment methods"
+    },
+    "read_more": "Read more",
+    "search": {
+      "title": "Search",
+      "search": "Search",
+      "placeholder": "Search products",
+      "products": "Products",
+      "no_results": "No results for “{{ terms }}”.",
+      "results_with_count": {
+        "zero": "No results for “{{ terms }}”",
+        "one": "1 result for “{{ terms }}”",
+        "other": "{{ count }} results for “{{ terms }}”"
+      },
+      "search_for": "Search for “{{ terms }}”",
+      "suggestions": "Suggestions",
+      "types": {
+        "page": "Page",
+        "article": "Blog post",
+        "collection": "Collection",
+        "product": "Product"
+      },
+      "groups": {
+        "collections": "Collections",
+        "pages": "Pages",
+        "articles": "Blog posts"
+      }
+    },
+    "share": {
+      "button": "Share"
+    },
+    "form": {
+      "error": "Check your details and try again.",
+      "too_many": "Too many attempts. Try again in a minute."
+    }
+  },
+  "newsletter": {
+    "button": "Subscribe",
+    "label": "Email",
+    "success": "Thanks for subscribing!",
+    "your_code": "Your discount code:"
+  },
+  "products": {
+    "product": {
+      "added": "Added to your cart",
+      "add_to_cart": "Add to cart",
+      "badge_off": "−{{ percent }}%",
+      "badge_new": "New",
+      "badge_bestseller": "Bestseller",
+      "badge_low_stock": "Only {{ count }} left",
+      "buy_it_now": "Buy it now",
+      "choose_options": "Choose options",
+      "cod_available": "Cash on delivery",
+      "description": "Description",
+      "in_stock": "In stock, ready to ship",
+      "low_stock": {
+        "one": "Only 1 left",
+        "other": "Only {{ count }} left"
+      },
+      "media": "Show image {{ index }}",
+      "price": {
+        "from_price_html": "From",
+        "regular_price": "Regular price"
+      },
+      "quantity": {
+        "decrease": "Decrease quantity",
+        "increase": "Increase quantity",
+        "label": "Quantity"
+      },
+      "quick_view": "Quick view",
+      "size_chart": "Size chart",
+      "sku": "SKU",
+      "sold_out": "Sold out",
+      "tax_note": "Shipping calculated at checkout.",
+      "trust": {
+        "cod": "Cash on delivery",
+        "delivery": "Fast delivery",
+        "returns": "14-day returns",
+        "secure": "Secure checkout"
+      },
+      "unavailable": "Unavailable",
+      "view_full_details": "View full details",
+      "zoom": "Open image in full size"
+    },
+    "facets": {
+      "filter": "Filter",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear_all": "Clear all",
+      "remove": "Remove {{ label }}",
+      "in_stock": "In stock",
+      "out_of_stock": "Out of stock"
+    },
+    "gift_card": {
+      "send_to_someone": "Send as a gift to someone",
+      "recipient_email": "Recipient email",
+      "recipient_name": "Recipient name (optional)",
+      "message": "Message (optional)",
+      "send_on": "Send on (optional)",
+      "hint": "We'll email the gift card to them. Leave the date empty to send it right after your order."
+    }
+  },
+  "sections": {
+    "announcement": {
+      "label": "Announcements"
+    },
+    "cart": {
+      "title": "Your cart",
+      "checkout": "Check out",
+      "empty": "Your cart is empty.",
+      "free_shipping_reached": "You’ve unlocked free delivery!",
+      "free_shipping_remaining": "Spend {{ amount }} more for free delivery",
+      "note": "Add a note",
+      "remove": "Remove",
+      "subtotal": "Subtotal",
+      "taxes_and_shipping_at_checkout": "Taxes and delivery calculated at checkout.",
+      "update": "Update",
+      "view_cart": "View cart"
+    },
+    "collection_list": {
+      "collection_title": "Collection"
+    },
+    "countdown": {
+      "days": "Days",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "seconds": "Seconds"
+    },
+    "featured_collection": {
+      "example_product": "Example product",
+      "view_all": "View all"
+    },
+    "featured_product": {
+      "example": "Choose a product to feature"
+    },
+    "header": {
+      "menu": "Menu",
+      "view_all": "View all"
+    },
+    "slideshow": {
+      "label": "Slideshow",
+      "next": "Next slide",
+      "previous": "Previous slide"
+    },
+    "testimonials": {
+      "rating": "{{ rating }} out of 5 stars"
+    },
+    "video": {
+      "play": "Play video"
+    },
+    "whatsapp": {
+      "label": "Chat on WhatsApp"
+    }
+  },
+  "size_guide": {
+    "size": "Size",
+    "chest": "Chest (cm)",
+    "waist": "Waist (cm)",
+    "hips": "Hips (cm)",
+    "note": "Measure over light clothing. Still unsure? Message us on WhatsApp."
+  },
+  "sorting": {
+    "manual": "Featured",
+    "best_selling": "Best selling",
+    "title_ascending": "Alphabetically, A–Z",
+    "title_descending": "Alphabetically, Z–A",
+    "price_ascending": "Price, low to high",
+    "price_descending": "Price, high to low",
+    "created_ascending": "Date, old to new",
+    "created_descending": "Date, new to old"
+  },
+  "templates": {
+    "404": {
+      "title": "Page not found",
+      "subtext": "The page you were looking for doesn’t exist or has moved."
+    },
+    "wishlist": {
+      "title": "Wishlist"
+    }
+  },
+  "contact": {
+    "form": {
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "comment": "Message",
+      "send": "Send",
+      "success": "Thanks for your message. We'll get back to you soon."
+    }
+  },
+  "blogs": {
+    "article": {
+      "tags": "Tags",
+      "all": "All",
+      "none": "No posts yet.",
+      "by_author": "By {{ author }}",
+      "view_all": "View all"
+    },
+    "comments": {
+      "title": {
+        "zero": "Comments",
+        "one": "1 comment",
+        "other": "{{ count }} comments"
+      },
+      "leave": "Leave a comment",
+      "name": "Name",
+      "email": "Email",
+      "message": "Comment",
+      "post": "Post comment",
+      "success": "Your comment was posted.",
+      "moderated": "Thanks! Your comment will appear once it's approved.",
+      "moderated_note": "Comments are approved before they appear."
+    }
+  },
+  "filters": {
+    "availability": "Availability",
+    "price": "Price",
+    "product_type": "Product type",
+    "vendor": "Brand",
+    "tag": "Tags",
+    "category": "Category"
+  },
+  "wishlist": {
+    "title": "Wishlist",
+    "add": "Save {{ title }} to your wishlist",
+    "remove": "Remove {{ title }} from your wishlist",
+    "save": "Save",
+    "empty": "Nothing saved yet. Tap the heart on any product to keep it here.",
+    "sign_in_hint_html": "<a href=\"{{ url }}\">Sign in</a> to keep your wishlist on all your devices."
+  },
+  "reviews": {
+    "stars_label": "Rated {{ rating }} out of 5",
+    "be_first": "Be the first to review",
+    "based_on": "Based on {{ count }} reviews",
+    "none": "No reviews yet.",
+    "write": "Write a review",
+    "sort": "Sort by",
+    "sort_newest": "Newest",
+    "sort_highest": "Highest rated",
+    "sort_lowest": "Lowest rated",
+    "sort_helpful": "Most helpful",
+    "verified": "Verified buyer",
+    "reply_from": "Reply from {{ store }}",
+    "helpful": "Helpful?",
+    "yes": "Yes",
+    "pages": "Review pages",
+    "your_rating": "Your rating",
+    "name": "Name",
+    "email": "Email",
+    "email_hint": "Not shown with your review.",
+    "title": "Title (optional)",
+    "body": "Review",
+    "submit": "Submit review",
+    "thanks": "Thank you! Your review is live.",
+    "thanks_pending": "Thank you! Your review will appear once it's approved."
+  },
+  "restock": {
+    "email": "Email",
+    "whatsapp": "WhatsApp",
+    "email_placeholder": "Your email",
+    "phone_placeholder": "WhatsApp number with country code",
+    "marketing": "Also send me news and offers",
+    "done": "Done! We'll let you know as soon as it's back."
+  },
+  "dukkan": {
+    "card": {
+      "in_stock": "In stock"
+    },
+    "compare": {
+      "add": "Compare",
+      "full": "You can compare up to {{ count }} products",
+      "pick_more": "Pick one more product to compare",
+      "open": "Compare",
+      "clear": "Clear",
+      "title": "Compare products",
+      "loading": "Loading…",
+      "remove": "Remove",
+      "feature": "Feature",
+      "error": "The comparison couldn’t be loaded. Try again."
+    },
+    "tabs": {
+      "label": "Product details",
+      "overview": "Overview",
+      "specs": "Specs",
+      "in_box": "In the box",
+      "warranty": "Warranty",
+      "warranty_term": "Warranty: {{ term }}"
+    },
+    "product": {
+      "installments": "Or pay in installments at checkout"
+    },
+    "payments": {
+      "title": "We accept"
+    }
+  }
+}

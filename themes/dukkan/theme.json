@@ -1,0 +1,10 @@
+{
+  "name": "Dukkan",
+  "version": "1.0.0",
+  "author": "Sooquna",
+  "support_url": "https://sooquna.com/docs/themes/dukkan",
+  "description": "Dense, practical theme for electronics, accessories and large catalogues. A wide search bar and mega menu, filters in a sidebar, key specs on every card, spec tables, compare and clear price and stock. Arabic-first.",
+  "supported_locales": ["en", "ar"],
+  "rtl": true,
+  "default": false
+}

@@ -1,0 +1,35 @@
+{%- comment -%} Trust row: up to four short promises (the merchant's text) and the payment methods the store has switched on. {%- endcomment -%}
+<div class="section section--tight scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width trust-row">
+    {%- if section.blocks.size > 0 -%}
+      <ul class="trust-row__items" role="list">
+        {%- for block in section.blocks -%}
+          <li {{ block.sooquna_attributes }}>{% render 'icon', name: block.settings.icon %}<span><strong>{{ block.settings.title }}</strong>{%- if block.settings.text != blank -%}<span>{{ block.settings.text }}</span>{%- endif -%}</span></li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+    {%- if section.settings.show_payments and shop.enabled_payment_types.size > 0 -%}
+      <div class="trust-row__pay">
+        <p class="caption">{{ 'dukkan.payments.title' | t }}</p>
+        <ul class="trust-row__logos" role="list">{%- for t in shop.enabled_payment_types -%}<li>{{ t | payment_type_svg_tag: class: 'payment-logo' }}</li>{%- endfor -%}</ul>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Trust and payments",
+  "tag": "section",
+  "class": "section-trust",
+  "settings": [
+    { "type": "checkbox", "id": "show_payments", "label": "Show payment methods", "default": true, "info": "The ones switched on in Settings > Payments." },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "2", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "promise", "name": "Promise", "settings": [
+    { "type": "select", "id": "icon", "label": "Icon", "default": "truck", "options": [{ "value": "truck", "label": "Delivery" }, { "value": "cash", "label": "Cash" }, { "value": "return", "label": "Returns" }, { "value": "lock", "label": "Secure" }, { "value": "check", "label": "Check" }, { "value": "chat", "label": "Chat" }] },
+    { "type": "text", "id": "title", "label": "Title", "default": "Delivery across Qatar" },
+    { "type": "text", "id": "text", "label": "Text" } ] }],
+  "max_blocks": 4,
+  "presets": [{ "name": "Trust and payments", "blocks": [{ "type": "promise" }] }]
+}
+{% endschema %}

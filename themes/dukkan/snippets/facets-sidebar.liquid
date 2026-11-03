@@ -1,0 +1,61 @@
+{%- comment -%}
+  Filters as a sidebar (desktop) and a bottom sheet (phones), from the
+  platform's storefront filters. Params: results (collection or search),
+  clear_url. Every group is open; checkboxes apply at once.
+{%- endcomment -%}
+{%- if results.filters.size > 0 -%}
+{%- assign active = 0 -%}
+{%- for filter in results.filters -%}{%- assign active = active | plus: filter.active_values.size -%}{%- endfor -%}
+<button type="button" class="button button--secondary button--small filters__open" data-filters-open aria-controls="Filters" aria-expanded="false">
+  {% render 'icon', name: 'filter' %}{{ 'products.facets.filter' | t }}{% if active > 0 %} <span class="facet__count">{{ active }}</span>{% endif %}
+</button>
+<aside class="filters" id="Filters" data-filters aria-label="{{ 'products.facets.filter' | t }}">
+  <div class="filters__head">
+    <p class="filters__title">{{ 'products.facets.filter' | t }}</p>
+    <button type="button" class="icon-button filters__close" data-filters-close aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+  </div>
+  <form class="filters__form" method="get" data-facets-form>
+    {%- if results.terms != blank -%}<input type="hidden" name="q" value="{{ results.terms }}">{%- endif -%}
+    {%- if results.sort_by != blank -%}<input type="hidden" name="sort_by" value="{{ results.sort_by }}">{%- endif -%}
+    {%- if active > 0 -%}
+      <div class="filters__active">
+        {%- for filter in results.filters -%}
+          {%- for value in filter.active_values -%}
+            <a class="pill facets__pill" href="{{ value.url_to_remove }}" aria-label="{{ 'products.facets.remove' | t: label: value.label }}">
+              {%- if filter.type != 'price_range' -%}{{ filter.label }}: {% endif -%}{{ value.label }} {% render 'icon', name: 'close' %}</a>
+          {%- endfor -%}
+        {%- endfor -%}
+        <a class="link facets__clear" href="{{ clear_url }}">{{ 'products.facets.clear_all' | t }}</a>
+      </div>
+    {%- endif -%}
+    {%- for filter in results.filters -%}
+      <details class="filter" open>
+        <summary class="filter__summary">{{ filter.label }}{%- if filter.active_values.size > 0 -%}<span class="facet__count">{{ filter.active_values.size }}</span>{%- endif -%}</summary>
+        {%- if filter.type == 'price_range' -%}
+          <div class="facet__price">
+            <label class="field"><span class="caption">{{ 'products.facets.from' | t }}</span>
+              <input type="number" min="0" step="any" inputmode="decimal" name="{{ filter.min_value.param_name }}" value="{{ filter.min_value.value }}" placeholder="0"></label>
+            <label class="field"><span class="caption">{{ 'products.facets.to' | t }}</span>
+              <input type="number" min="0" step="any" inputmode="decimal" name="{{ filter.max_value.param_name }}" value="{{ filter.max_value.value }}" placeholder="{{ filter.range_max | money_without_currency }}"></label>
+          </div>
+          <button type="submit" class="button button--secondary button--small">{{ 'products.facets.apply' | t }}</button>
+        {%- else -%}
+          <ul class="facet__list{% if filter.presentation == 'swatch' %} facet__list--swatch{% endif %}" role="list">
+            {%- for value in filter.values -%}
+              {%- assign empty = false -%}{%- if value.count == 0 and value.active == false -%}{%- assign empty = true -%}{%- endif -%}
+              <li>
+                <label class="facet__option{% if empty %} is-disabled{% endif %}">
+                  <input type="checkbox" name="{{ value.param_name }}" value="{{ value.value }}" data-facet-input{% if value.active %} checked{% endif %}{% if empty %} disabled{% endif %}>
+                  {%- if value.swatch.color -%}<span class="facet__swatch" style="--swatch: {{ value.swatch.color }}" aria-hidden="true"></span>{%- endif -%}
+                  <span>{{ value.label }}</span><span class="facet__n">{{ value.count }}</span>
+                </label>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </details>
+    {%- endfor -%}
+    <noscript><button type="submit" class="button button--secondary button--small">{{ 'products.facets.apply' | t }}</button></noscript>
+  </form>
+</aside>
+{%- endif -%}

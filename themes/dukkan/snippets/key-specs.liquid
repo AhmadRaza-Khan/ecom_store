@@ -1,0 +1,22 @@
+{%- comment -%}
+  The first lines of a product's spec table (metafield specs.table: one
+  "Label: value" per line). Params: product, limit, class.
+  {% render 'key-specs', product: product, limit: 3 %}
+{%- endcomment -%}
+{%- assign table = product.metafields.specs.table.value -%}
+{%- if table != blank and limit > 0 -%}
+  {%- capture nl %}
+{% endcapture -%}
+  <dl class="{{ class | default: 'key-specs' }}">
+    {%- assign shown = 0 -%}
+    {%- for line in table | split: nl -%}
+      {%- assign row = line | strip -%}
+      {%- if row == blank -%}{%- continue -%}{%- endif -%}
+      {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+      {%- assign label = row | split: ':' | first | strip -%}
+      {%- assign value = row | remove_first: label | remove_first: ':' | strip -%}
+      <div dir="auto">{%- if value != blank -%}<dt>{{ label }}</dt><dd>{{ value }}</dd>{%- else -%}<dd>{{ label }}</dd>{%- endif -%}</div>
+      {%- assign shown = shown | plus: 1 -%}
+    {%- endfor -%}
+  </dl>
+{%- endif -%}

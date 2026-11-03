@@ -1,0 +1,22 @@
+{%- comment -%}
+  Compare: the bar at the bottom once products are picked, and the dialog
+  with their spec tables side by side (assets/compare.js fills both).
+{%- endcomment -%}
+<div class="compare-tray scheme-3" data-compare-tray hidden
+  data-max="3" data-full="{{ 'dukkan.compare.full' | t: count: 3 | escape }}">
+  <div class="page-width compare-tray__inner">
+    <ul class="compare-tray__items" role="list" data-compare-items></ul>
+    <p class="compare-tray__hint" data-compare-hint>{{ 'dukkan.compare.pick_more' | t }}</p>
+    <button type="button" class="button button--primary button--small" data-compare-open disabled>{{ 'dukkan.compare.open' | t }}</button>
+    <button type="button" class="button button--link" data-compare-clear>{{ 'dukkan.compare.clear' | t }}</button>
+  </div>
+</div>
+<dialog class="compare-dialog scheme-1" data-compare-dialog aria-labelledby="CompareTitle">
+  <div class="compare-dialog__head">
+    <h2 class="h3" id="CompareTitle">{{ 'dukkan.compare.title' | t }}</h2>
+    <button type="button" class="icon-button" data-compare-close aria-label="{{ 'accessibility.close' | t }}">{% render 'icon', name: 'close' %}</button>
+  </div>
+  <div class="compare-dialog__body" data-compare-body
+    data-loading="{{ 'dukkan.compare.loading' | t | escape }}" data-remove="{{ 'dukkan.compare.remove' | t | escape }}"
+    data-feature="{{ 'dukkan.compare.feature' | t | escape }}" data-error="{{ 'dukkan.compare.error' | t | escape }}"></div>
+</dialog>

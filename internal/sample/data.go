@@ -70,6 +70,8 @@ type Product struct {
 	Collections []string // manual collection keys
 	Warranty    T        // electronics: specs.warranty metafield
 	Notes       [3]T     // fragrance: top, heart and base notes (fragrance.top/heart/base metafields)
+	Specs       T        // electronics: "Label: value" lines (specs.table metafield)
+	InBox       T        // electronics: what's in the box, one item per line (specs.in_box metafield)
 	New         bool     // in "New arrivals"
 }
 

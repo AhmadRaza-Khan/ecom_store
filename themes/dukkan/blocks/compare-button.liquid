@@ -1,0 +1,8 @@
+{%- comment -%} Compare tick on the product page (theme setting compare_enabled; the product needs a spec table). {%- endcomment -%}
+{%- assign p = closest.product | default: product -%}
+{%- if settings.compare_enabled and p.metafields.specs.table.value != blank -%}
+<div class="product__compare" {{ block.sooquna_attributes }}>{% render 'compare-toggle', product: p %}</div>
+{%- endif -%}
+{% schema %}
+{ "name": "Compare button", "settings": [] }
+{% endschema %}

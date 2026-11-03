@@ -1,0 +1,12 @@
+{%- form 'customer', id: id, class: 'newsletter-form' -%}
+  <input type="hidden" name="contact[tags]" value="newsletter">
+  {%- if form.posted_successfully? -%}
+    <p class="form-message form-message--success" role="status">{% render 'icon', name: 'check' %} {{ 'newsletter.success' | t }}</p>
+  {%- else -%}
+    <div class="field field--inline">
+      <label class="visually-hidden" for="Email-{{ id }}">{{ 'newsletter.label' | t }}</label>
+      <input id="Email-{{ id }}" type="email" name="contact[email]" autocomplete="email" required placeholder="{{ 'newsletter.label' | t }}">
+      <button type="submit" class="button button--primary">{{ 'newsletter.button' | t }}</button>
+    </div>
+  {%- endif -%}
+{%- endform -%}

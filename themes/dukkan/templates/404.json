@@ -1,0 +1,7 @@
+{
+  "sections": {
+    "main": { "type": "main-404" },
+    "popular": { "type": "featured-collection", "settings": { "heading": "Popular right now", "collection": "all", "limit": 4, "columns": 4, "show_view_all": true } }
+  },
+  "order": ["main", "popular"]
+}

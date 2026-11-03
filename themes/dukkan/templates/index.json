@@ -1,0 +1,275 @@
+{
+  "sections": {
+    "hero": {
+      "type": "slideshow",
+      "settings": {
+        "height": "medium",
+        "autoplay": true,
+        "speed": 6,
+        "color_scheme": "3"
+      },
+      "blocks": {
+        "s1": {
+          "type": "slide",
+          "settings": {
+            "heading": "Sound without the noise",
+            "text": "Earbuds and headphones with active noise cancelling.",
+            "button_label": "Shop audio",
+            "link": "/collections/audio"
+          }
+        },
+        "s2": {
+          "type": "slide",
+          "settings": {
+            "heading": "Power for every device",
+            "text": "Chargers, cables and power banks that keep up.",
+            "button_label": "Shop charging",
+            "link": "/collections/charging"
+          }
+        },
+        "s3": {
+          "type": "slide",
+          "settings": {
+            "heading": "Everything under QAR 100",
+            "text": "Cases, cables and desk accessories.",
+            "button_label": "See the deals",
+            "link": "/collections/under-100"
+          }
+        }
+      },
+      "block_order": [
+        "s1",
+        "s2",
+        "s3"
+      ]
+    },
+    "categories": {
+      "type": "collection-list",
+      "settings": {
+        "heading": "Shop by category",
+        "columns": 4,
+        "ratio": "square",
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "c1": {
+          "type": "collection",
+          "settings": {
+            "collection": "audio"
+          }
+        },
+        "c2": {
+          "type": "collection",
+          "settings": {
+            "collection": "charging"
+          }
+        },
+        "c3": {
+          "type": "collection",
+          "settings": {
+            "collection": "new-arrivals"
+          }
+        },
+        "c4": {
+          "type": "collection",
+          "settings": {
+            "collection": "under-100"
+          }
+        }
+      },
+      "block_order": [
+        "c1",
+        "c2",
+        "c3",
+        "c4"
+      ]
+    },
+    "deals": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Deals under QAR 100",
+        "collection": "under-100",
+        "limit": 10,
+        "columns": 5,
+        "mobile_scroll": true,
+        "show_view_all": true,
+        "color_scheme": "2"
+      }
+    },
+    "brands": {
+      "type": "logo-list",
+      "settings": {
+        "heading": "Brands we carry",
+        "color_scheme": "1"
+      },
+      "blocks": {
+        "l1": {
+          "type": "logo",
+          "settings": {
+            "name": "Volt"
+          }
+        },
+        "l2": {
+          "type": "logo",
+          "settings": {
+            "name": "Shield"
+          }
+        },
+        "l3": {
+          "type": "logo",
+          "settings": {
+            "name": "Sonic"
+          }
+        },
+        "l4": {
+          "type": "logo",
+          "settings": {
+            "name": "Pulse"
+          }
+        }
+      },
+      "block_order": [
+        "l1",
+        "l2",
+        "l3",
+        "l4"
+      ]
+    },
+    "new": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "New arrivals",
+        "collection": "new-arrivals",
+        "limit": 10,
+        "columns": 5,
+        "mobile_scroll": true,
+        "show_view_all": true,
+        "color_scheme": "1"
+      }
+    },
+    "promo_audio": {
+      "type": "promo-banner",
+      "settings": {
+        "color_scheme": "2"
+      },
+      "blocks": {
+        "h": {
+          "type": "heading",
+          "settings": {
+            "heading": "Hear more, carry less",
+            "size": "h2"
+          }
+        },
+        "b": {
+          "type": "button",
+          "settings": {
+            "label": "Shop audio",
+            "link": "/collections/audio",
+            "style": "primary"
+          }
+        }
+      },
+      "block_order": [
+        "h",
+        "b"
+      ]
+    },
+    "promo_desk": {
+      "type": "promo-banner",
+      "settings": {
+        "color_scheme": "3"
+      },
+      "blocks": {
+        "h": {
+          "type": "heading",
+          "settings": {
+            "heading": "A tidier desk in one order",
+            "size": "h2"
+          }
+        },
+        "b": {
+          "type": "button",
+          "settings": {
+            "label": "Shop computer accessories",
+            "link": "/collections/all",
+            "style": "primary"
+          }
+        }
+      },
+      "block_order": [
+        "h",
+        "b"
+      ]
+    },
+    "best": {
+      "type": "featured-collection",
+      "settings": {
+        "heading": "Audio favourites",
+        "collection": "audio",
+        "limit": 10,
+        "columns": 5,
+        "mobile_scroll": true,
+        "show_view_all": true,
+        "color_scheme": "1"
+      }
+    },
+    "trust": {
+      "type": "payment-row",
+      "settings": {
+        "show_payments": true,
+        "color_scheme": "2"
+      },
+      "blocks": {
+        "t1": {
+          "type": "promise",
+          "settings": {
+            "icon": "truck",
+            "title": "Delivery across Qatar",
+            "text": "Track every order"
+          }
+        },
+        "t2": {
+          "type": "promise",
+          "settings": {
+            "icon": "cash",
+            "title": "Cash on delivery",
+            "text": "Pay when it arrives"
+          }
+        },
+        "t3": {
+          "type": "promise",
+          "settings": {
+            "icon": "check",
+            "title": "Warranty on the product page",
+            "text": "See the Warranty tab"
+          }
+        },
+        "t4": {
+          "type": "promise",
+          "settings": {
+            "icon": "chat",
+            "title": "Questions before you buy?",
+            "text": "Message us"
+          }
+        }
+      },
+      "block_order": [
+        "t1",
+        "t2",
+        "t3",
+        "t4"
+      ]
+    }
+  },
+  "order": [
+    "hero",
+    "categories",
+    "deals",
+    "brands",
+    "new",
+    "promo_audio",
+    "promo_desk",
+    "best",
+    "trust"
+  ]
+}

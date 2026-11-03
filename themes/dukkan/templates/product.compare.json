@@ -1,0 +1,7 @@
+{
+  "layout": false,
+  "sections": {
+    "main": { "type": "compare-item" }
+  },
+  "order": ["main"]
+}

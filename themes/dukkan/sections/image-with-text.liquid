@@ -1,0 +1,22 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width split{% if section.settings.image_position == 'end' %} split--reverse{% endif %}">
+    <div class="split__media ratio-{{ section.settings.ratio }}">
+      {%- if section.settings.image -%}{{ section.settings.image | image_url: width: 1440 | image_tag: sizes: '(min-width: 750px) 50vw, 100vw', alt: section.settings.image.alt }}{%- else -%}{{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder' }}{%- endif -%}
+    </div>
+    <div class="split__content">{% content_for 'blocks' %}</div>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Image with text",
+  "tag": "section",
+  "settings": [
+    { "type": "image_picker", "id": "image", "label": "Image" },
+    { "type": "select", "id": "image_position", "label": "Image position", "default": "start", "options": [{ "value": "start", "label": "Start" }, { "value": "end", "label": "End" }] },
+    { "type": "select", "id": "ratio", "label": "Image shape", "default": "portrait", "options": [{ "value": "adapt", "label": "Adapt" }, { "value": "square", "label": "Square" }, { "value": "portrait", "label": "Portrait" }, { "value": "landscape", "label": "Landscape" }] },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "blocks": [{ "type": "@theme" }],
+  "presets": [{ "name": "Image with text", "blocks": [{ "type": "heading" }, { "type": "text" }, { "type": "button" }] }]
+}
+{% endschema %}

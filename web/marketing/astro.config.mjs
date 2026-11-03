@@ -89,6 +89,7 @@ const sidebar = [
     page("themes/sahil", "Sahil", "ساحل"),
     page("themes/sufra", "Sufra", "سفرة"),
     page("themes/anbar", "Anbar", "عنبر"),
+    page("themes/dukkan", "Dukkan", "دكان"),
     page("themes/publishing", "Publishing themes", "نشر الثيمات"),
   ], true),
   group("API", "الواجهة البرمجية", [

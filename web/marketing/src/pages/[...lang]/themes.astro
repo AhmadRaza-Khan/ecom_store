@@ -23,7 +23,7 @@ const styles = ["sand", "night", "bloom"] as const;
 const shot = locale === "ar" ? "ar" : "en";
 ---
 <Layout locale={locale} path="/themes" title={d.footer.themes} description={th.text}>
-  <PageHero locale={locale} eyebrow={th.eyebrow} title={th.title} em={th.titleEm} text={th.text} picture="fashion" caption="Sahil · Sufra · Anbar" />
+  <PageHero locale={locale} eyebrow={th.eyebrow} title={th.title} em={th.titleEm} text={th.text} picture="fashion" caption="Sahil · Sufra · Anbar · Dukkan" />
 
   <section class="section">
     <div class="wrap">
@@ -85,6 +85,22 @@ const shot = locale === "ar" ? "ar" : "en";
       <figure class="theme-shot">
         <img src={`/themes/anbar/desktop-${shot}.webp`} width="960" height="600" alt={th.anbar.shot} loading="lazy" decoding="async" />
         <img class="theme-shot-phone" src={`/themes/anbar/mobile-${shot}.webp`} width="390" height="844" alt="" loading="lazy" decoding="async" />
+      </figure>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap content-split theme-dukkan">
+      <div>
+        <span class="eyebrow">Dukkan</span>
+        <h2 class="section-title">{th.dukkan.title}</h2>
+        <p class="section-intro">{th.dukkan.text}</p>
+        <ul class="check-list one">{th.dukkan.features.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+        <p class="after-list"><a class="text-link" href={href(locale, "/docs/themes/dukkan")}>{th.dukkan.docs}<Icon name="arrow-right" size={14} /></a></p>
+      </div>
+      <figure class="theme-shot">
+        <img src={`/themes/dukkan/desktop-${shot}.webp`} width="960" height="600" alt={th.dukkan.shot} loading="lazy" decoding="async" />
+        <img class="theme-shot-phone" src={`/themes/dukkan/mobile-${shot}.webp`} width="390" height="844" alt="" loading="lazy" decoding="async" />
       </figure>
     </div>
   </section>

@@ -1,0 +1,28 @@
+{%- assign product = closest.product | default: product -%}
+{%- assign v = product.selected_or_first_available_variant -%}
+<div class="product__buy" {{ block.sooquna_attributes }}>
+  {%- assign form_id = 'product-form-' | append: section.id -%}
+  {%- form 'product', product, id: form_id, class: 'product-form', data-product-form: '' -%}
+    <input type="hidden" name="id" value="{{ v.id }}" data-variant-id>
+    {%- if block.settings.inline_quantity -%}<input type="hidden" name="quantity" value="1">{%- endif -%}
+    {%- if product.gift_card? and features.gift_cards -%}{%- render 'gift-card-recipient', form_id: form_id -%}{%- endif -%}
+    <button type="submit" name="add" class="button button--primary button--full" data-add-button {% unless v.available %}disabled{% endunless %}>
+      {%- if v.available -%}{{ 'products.product.add_to_cart' | t }}{%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}
+    </button>
+    {%- if block.settings.buy_now -%}
+      <button type="button" class="button button--secondary button--full" data-buy-now {% unless v.available %}hidden{% endunless %}>{{ 'products.product.buy_it_now' | t }}</button>
+    {%- endif -%}
+    <p class="form-message form-message--error" role="alert" data-form-error hidden></p>
+  {%- endform -%}
+  <script type="application/json" data-product-json>{{ product | json }}</script>
+</div>
+{% schema %}
+{
+  "name": "Buy buttons",
+  "settings": [
+    { "type": "checkbox", "id": "buy_now", "label": "Show “Buy it now”", "default": true },
+    { "type": "checkbox", "id": "inline_quantity", "label": "No quantity selector", "default": false }
+  ],
+  "presets": [{ "name": "Buy buttons" }]
+}
+{% endschema %}

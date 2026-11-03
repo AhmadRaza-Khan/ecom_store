@@ -1,0 +1,5 @@
+{%- comment -%} Compare tick for a product (theme setting compare_enabled; the product needs a spec table). {%- endcomment -%}
+<button type="button" class="compare-toggle{% if class %} {{ class }}{% endif %}" data-compare-toggle data-url="{{ product.url }}" data-title="{{ product.title | escape }}"
+  data-image="{{ product.featured_image | image_url: width: 160 }}" aria-pressed="false">
+  <span class="compare-toggle__box" aria-hidden="true">{% render 'icon', name: 'check' %}</span>{{ 'dukkan.compare.add' | t }}
+</button>

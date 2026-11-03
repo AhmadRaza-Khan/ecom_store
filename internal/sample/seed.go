@@ -233,7 +233,18 @@ func (sd *seeder) addProducts() error {
 	}
 	for _, def := range sd.ds.Products {
 		if !def.Warranty.Empty() {
-			if err := sd.recordDefinition("specs", "warranty", T{"Warranty", "الضمان"}); err != nil {
+			if err := sd.recordDefinition("specs", "warranty", T{"Warranty", "الضمان"}, "single_line_text"); err != nil {
+				return err
+			}
+			break
+		}
+	}
+	for _, def := range sd.ds.Products {
+		if !def.Specs.Empty() {
+			if err := sd.recordDefinition("specs", "table", T{"Specifications", "المواصفات"}, "multi_line_text"); err != nil {
+				return err
+			}
+			if err := sd.recordDefinition("specs", "in_box", T{"In the box", "محتويات العلبة"}, "multi_line_text"); err != nil {
 				return err
 			}
 			break
@@ -242,7 +253,7 @@ func (sd *seeder) addProducts() error {
 	for _, def := range sd.ds.Products {
 		if !def.Notes[1].Empty() {
 			for i, key := range noteKeys {
-				if err := sd.recordDefinition("fragrance", key, noteNames[i]); err != nil {
+				if err := sd.recordDefinition("fragrance", key, noteNames[i], "single_line_text"); err != nil {
 					return err
 				}
 			}
@@ -374,6 +385,12 @@ func (sd *seeder) addProduct(def Product, index, edition int) (seeded, error) {
 		}
 	}
 	var notes []catalog.MetafieldInput
+	for key, v := range map[string]T{"table": def.Specs, "in_box": def.InBox} {
+		if !v.Empty() {
+			val, _ := json.Marshal(sd.text(v))
+			notes = append(notes, catalog.MetafieldInput{Namespace: "specs", Key: key, Type: "multi_line_text", Value: val})
+		}
+	}
 	for i, n := range def.Notes {
 		if !n.Empty() {
 			val, _ := json.Marshal(sd.text(n))
@@ -451,9 +468,9 @@ var (
 
 // recordDefinition pins a product metafield (the warranty, scent notes) on
 // product pages: created once; an existing definition is the merchant's and stays.
-func (sd *seeder) recordDefinition(namespace, key string, name T) error {
+func (sd *seeder) recordDefinition(namespace, key string, name T, typ string) error {
 	d, err := sd.s.catalog.CreateDefinition(sd.ctx, catalog.DefinitionInput{OwnerType: "product", Namespace: namespace, Key: key,
-		Name: sd.text(name), Type: "single_line_text", StorefrontAccess: true})
+		Name: sd.text(name), Type: typ, StorefrontAccess: true})
 	if err != nil {
 		var e *errs.Error
 		if errors.As(err, &e) && (e.Kind == errs.KindConflict || e.Kind == errs.KindInvalid) {

@@ -1,0 +1,74 @@
+{%- comment -%}
+  Product details in tabs: Overview (the description), Specs (metafield
+  specs.table, one "Label: value" per line), In the box (specs.in_box) and
+  Warranty (specs.warranty). A tab with nothing in it isn't shown. Without
+  JavaScript every panel is open, one under the other.
+{%- endcomment -%}
+{%- liquid
+  assign table = product.metafields.specs.table.value
+  assign box = product.metafields.specs.in_box.value
+  assign warranty = product.metafields.specs.warranty.value
+-%}
+{%- capture nl %}
+{% endcapture -%}
+{%- capture panels -%}
+  {%- if section.settings.show_overview and product.description != blank -%}
+    <div class="tabs__panel" role="tabpanel" id="Tab-{{ section.id }}-overview" aria-labelledby="TabBtn-{{ section.id }}-overview" data-tab="overview"><div class="rte">{{ product.description }}</div></div>
+  {%- endif -%}
+  {%- if table != blank -%}
+    <div class="tabs__panel" role="tabpanel" id="Tab-{{ section.id }}-specs" aria-labelledby="TabBtn-{{ section.id }}-specs" data-tab="specs">
+      <table class="spec-table">
+        <tbody>
+          {%- for line in table | split: nl -%}
+            {%- assign row = line | strip -%}
+            {%- if row == blank -%}{%- continue -%}{%- endif -%}
+            {%- assign label = row | split: ':' | first | strip -%}
+            {%- assign value = row | remove_first: label | remove_first: ':' | strip -%}
+            <tr>{%- if value != blank -%}<th scope="row" dir="auto">{{ label }}</th><td dir="auto">{{ value }}</td>{%- else -%}<td colspan="2" dir="auto">{{ label }}</td>{%- endif -%}</tr>
+          {%- endfor -%}
+          {%- if warranty != blank -%}<tr><th scope="row">{{ 'dukkan.tabs.warranty' | t }}</th><td>{{ warranty }}</td></tr>{%- endif -%}
+        </tbody>
+      </table>
+    </div>
+  {%- endif -%}
+  {%- if box != blank -%}
+    <div class="tabs__panel" role="tabpanel" id="Tab-{{ section.id }}-box" aria-labelledby="TabBtn-{{ section.id }}-box" data-tab="box">
+      <ul class="in-box">{%- for line in box | split: nl -%}{%- assign item = line | strip -%}{%- if item != blank -%}<li>{% render 'icon', name: 'check' %}<span dir="auto">{{ item }}</span></li>{%- endif -%}{%- endfor -%}</ul>
+    </div>
+  {%- endif -%}
+  {%- if warranty != blank or section.settings.warranty_text != blank -%}
+    <div class="tabs__panel" role="tabpanel" id="Tab-{{ section.id }}-warranty" aria-labelledby="TabBtn-{{ section.id }}-warranty" data-tab="warranty">
+      {%- if warranty != blank -%}<p class="warranty__term">{% render 'icon', name: 'check' %}{{ 'dukkan.tabs.warranty_term' | t: term: warranty }}</p>{%- endif -%}
+      {%- if section.settings.warranty_text != blank -%}<div class="rte">{{ section.settings.warranty_text }}</div>{%- endif -%}
+    </div>
+  {%- endif -%}
+{%- endcapture -%}
+{%- if panels != blank -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width">
+    <tab-set class="tabs" data-tabs>
+      <div class="tabs__list" role="tablist" aria-label="{{ 'dukkan.tabs.label' | t }}" hidden>
+        {%- if section.settings.show_overview and product.description != blank -%}<button type="button" role="tab" id="TabBtn-{{ section.id }}-overview" aria-controls="Tab-{{ section.id }}-overview" data-tab-btn="overview">{{ 'dukkan.tabs.overview' | t }}</button>{%- endif -%}
+        {%- if table != blank -%}<button type="button" role="tab" id="TabBtn-{{ section.id }}-specs" aria-controls="Tab-{{ section.id }}-specs" data-tab-btn="specs">{{ 'dukkan.tabs.specs' | t }}</button>{%- endif -%}
+        {%- if box != blank -%}<button type="button" role="tab" id="TabBtn-{{ section.id }}-box" aria-controls="Tab-{{ section.id }}-box" data-tab-btn="box">{{ 'dukkan.tabs.in_box' | t }}</button>{%- endif -%}
+        {%- if warranty != blank or section.settings.warranty_text != blank -%}<button type="button" role="tab" id="TabBtn-{{ section.id }}-warranty" aria-controls="Tab-{{ section.id }}-warranty" data-tab-btn="warranty">{{ 'dukkan.tabs.warranty' | t }}</button>{%- endif -%}
+      </div>
+      {{ panels }}
+    </tab-set>
+  </div>
+</div>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Product details tabs",
+  "tag": "section",
+  "class": "section-tabs",
+  "settings": [
+    { "type": "checkbox", "id": "show_overview", "label": "Overview tab (the description)", "default": true },
+    { "type": "richtext", "id": "warranty_text", "label": "Warranty text for every product", "info": "Shown in the Warranty tab, under the product's own term (metafield specs.warranty)." },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "enabled_on": { "templates": ["product"] },
+  "presets": [{ "name": "Product details tabs" }]
+}
+{% endschema %}
