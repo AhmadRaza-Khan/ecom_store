@@ -481,3 +481,33 @@ func TestCheckoutRegionalAddressFields(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", form)
 	assert.NotContains(t, form["html"], "extra.")
 }
+
+// The pricing pipeline's extension point (specs-v2/00 §4): a stage inserted
+// after "lines" (as bundles and B2B price lists will be) changes a price,
+// and discounts, tax and totals all follow it.
+func TestPricingStageInsert(t *testing.T) {
+	e := newEnv(t)
+	variant := e.storeWithStock()
+	require.ErrorContains(t, e.svc.Checkout.InsertPricingStage("nope", checkout.PricingStageFunc("x", nil)), "no pricing stage")
+	var seen []string
+	require.NoError(t, e.svc.Checkout.InsertPricingStage("lines", checkout.PricingStageFunc("bundle-price", func(_ context.Context, r *checkout.PricingRun) error {
+		seen = append(seen, "bundle-price")
+		for i := range r.Out.Lines {
+			r.Out.Lines[i].UnitPrice = 4000 // a bundle price instead of 50.00
+			r.Out.Lines[i].OriginalLinePrice = 4000 * r.Out.Lines[i].Quantity
+			r.Cart.Lines[i].UnitPrice = 4000
+			r.Out.OriginalSubtotal = r.Out.Lines[i].OriginalLinePrice
+		}
+		return nil
+	})))
+	require.NoError(t, e.svc.Checkout.InsertPricingStage("totals", checkout.PricingStageFunc("last", func(_ context.Context, r *checkout.PricingRun) error {
+		seen = append(seen, "last")
+		return nil
+	})))
+
+	s := e.shopper()
+	s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 2})
+	_, cart := s.json(http.MethodGet, "/cart.js", nil)
+	assert.Equal(t, float64(8000), cart["total_price"], "2 × 40.00 from the inserted stage")
+	assert.Equal(t, []string{"bundle-price", "last"}, seen[:2], "in pipeline order")
+}

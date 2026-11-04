@@ -66,6 +66,9 @@ type Service struct {
 	gift func(ctx context.Context, tx db.TenantTx) (bool, int)
 	// tracker records the cart and checkout steps for analytics (26).
 	tracker Tracker
+	// stages is the pricing pipeline (price.go), the built-in stages until a
+	// V2 module inserts its own.
+	stages []PricingStage
 }
 
 // Tracker records storefront events server-side (internal/analytics).

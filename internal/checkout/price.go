@@ -2,6 +2,8 @@ package checkout
 
 import (
 	"context"
+	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/discounts"
+	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/pricing"
 	"github.com/sooquna/sooquna/internal/shipping"
@@ -144,30 +147,112 @@ type Breakdown struct {
 	Problems         []Problem         `json:"problems"`
 }
 
+// PricingStage is one step of the pricing pipeline. The built-in stages
+// run in this order: "lines" (base prices, problems) → "discounts"
+// (product, order and shipping discounts) → "shipping" (the chosen rate
+// and its discount) → "tax" → "totals". V2 modules add their own between
+// them with InsertPricingStage (specs-v2/00 §4): bundles and B2B price
+// lists before "discounts", loyalty after it, app functions anywhere.
+type PricingStage interface {
+	Name() string
+	Apply(ctx context.Context, r *PricingRun) error
+}
+
+// PricingRun is what the stages share while pricing one cart or checkout.
+// Out is the breakdown being built; Cart is what the discount engine sees
+// (a stage before "discounts" can change prices there and in Out.Lines).
+type PricingRun struct {
+	Tx       db.TenantTx
+	Currency string
+	In       PriceInput
+	Out      Breakdown
+	Cart     pricing.Cart
+
+	variants     map[uuid.UUID]catalog.CartVariant
+	stock        map[uuid.UUID]inventory.Availability
+	discounts    pricing.Result
+	shipDiscount int64
+	tax          tax.Result
+}
+
+// pricingStage adapts a function.
+type pricingStage struct {
+	name string
+	fn   func(ctx context.Context, r *PricingRun) error
+}
+
+func (p pricingStage) Name() string                                   { return p.name }
+func (p pricingStage) Apply(ctx context.Context, r *PricingRun) error { return p.fn(ctx, r) }
+
+// PricingStageFunc makes a stage from a function.
+func PricingStageFunc(name string, fn func(ctx context.Context, r *PricingRun) error) PricingStage {
+	return pricingStage{name, fn}
+}
+
+func (s *Service) builtinStages() []PricingStage {
+	return []PricingStage{
+		pricingStage{"lines", s.stageLines},
+		pricingStage{"discounts", s.stageDiscounts},
+		pricingStage{"shipping", s.stageShipping},
+		pricingStage{"tax", s.stageTax},
+		pricingStage{"totals", s.stageTotals},
+	}
+}
+
+// InsertPricingStage runs st right after the stage named after (or first,
+// with after ""). Call it while wiring the app, before serving.
+func (s *Service) InsertPricingStage(after string, st PricingStage) error {
+	stages := s.pricingStages()
+	at := 0
+	if after != "" {
+		at = slices.IndexFunc(stages, func(x PricingStage) bool { return x.Name() == after }) + 1
+		if at == 0 {
+			return fmt.Errorf("checkout: no pricing stage %q", after)
+		}
+	}
+	s.stages = slices.Insert(stages, at, st)
+	return nil
+}
+
+func (s *Service) pricingStages() []PricingStage {
+	if s.stages == nil {
+		s.stages = s.builtinStages()
+	}
+	return s.stages
+}
+
 // price runs the pipeline inside tx.
 func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in PriceInput) (Breakdown, error) {
 	if in.At.IsZero() {
 		in.At = time.Now()
 	}
-	out := Breakdown{Currency: currency, Lines: []PricedLine{}, Discounts: []AppliedDiscount{}, Rejected: []pricing.Rejection{},
-		Taxes: []tax.TaxLine{}, Problems: []Problem{}, Tip: in.Tip}
+	r := &PricingRun{Tx: tx, Currency: currency, In: in, Cart: pricing.Cart{Currency: currency},
+		Out: Breakdown{Currency: currency, Lines: []PricedLine{}, Discounts: []AppliedDiscount{}, Rejected: []pricing.Rejection{},
+			Taxes: []tax.TaxLine{}, Problems: []Problem{}, Tip: in.Tip}}
+	for _, st := range s.pricingStages() {
+		if err := st.Apply(ctx, r); err != nil {
+			return r.Out, err
+		}
+	}
+	return r.Out, nil
+}
+
+// stageLines: base prices; lines that can't be sold are reported, not priced.
+func (s *Service) stageLines(ctx context.Context, r *PricingRun) error {
+	in, out := r.In, &r.Out
 	ids := make([]uuid.UUID, 0, len(in.Lines))
 	for _, l := range in.Lines {
 		ids = append(ids, l.VariantID)
 	}
-	variants, err := s.catalog.CartVariants(ctx, tx, ids)
-	if err != nil {
-		return out, err
+	var err error
+	if r.variants, err = s.catalog.CartVariants(ctx, r.Tx, ids); err != nil {
+		return err
 	}
-	stock, err := s.inventory.AvailabilityOf(ctx, tx, ids)
-	if err != nil {
-		return out, err
+	if r.stock, err = s.inventory.AvailabilityOf(ctx, r.Tx, ids); err != nil {
+		return err
 	}
-
-	// 1. Base prices; lines that can't be sold are reported, not priced.
-	cart := pricing.Cart{Currency: currency}
 	for _, l := range in.Lines {
-		v, ok := variants[l.VariantID]
+		v, ok := r.variants[l.VariantID]
 		if !ok {
 			out.Problems = append(out.Problems, Problem{Code: "not_found", VariantID: l.VariantID, Key: l.Key})
 			continue
@@ -177,7 +262,7 @@ func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in
 			out.Problems = append(out.Problems, Problem{Code: "unavailable", VariantID: l.VariantID, Key: l.Key, Title: title})
 			continue
 		}
-		if a, ok := stock[l.VariantID]; ok && a.Limited && int64(a.Available) < l.Quantity {
+		if a, ok := r.stock[l.VariantID]; ok && a.Limited && int64(a.Available) < l.Quantity {
 			out.Problems = append(out.Problems, Problem{Code: "insufficient_stock", VariantID: l.VariantID, Key: l.Key, Title: title,
 				Available: max(a.Available, 0)})
 		}
@@ -190,7 +275,7 @@ func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in
 			ImageAlt: v.ImageAlt, Properties: props, Quantity: l.Quantity, UnitPrice: v.Price, CompareAtPrice: v.CompareAt,
 			OriginalLinePrice: v.Price * l.Quantity, Discounts: []DiscountAllocation{}, RequiresShipping: v.RequiresShipping,
 			GiftCard: v.GiftCard, Taxable: v.Taxable, WeightGrams: v.WeightGrams, TaxCode: v.TaxCode, InventoryItemID: v.InventoryItemID, TaxLines: []tax.TaxLine{}})
-		cart.Lines = append(cart.Lines, pricing.Line{Key: l.Key, ProductID: v.ProductID, VariantID: v.VariantID, CollectionIDs: v.CollectionIDs,
+		r.Cart.Lines = append(r.Cart.Lines, pricing.Line{Key: l.Key, ProductID: v.ProductID, VariantID: v.VariantID, CollectionIDs: v.CollectionIDs,
 			Quantity: l.Quantity, UnitPrice: v.Price, CompareAtPrice: v.CompareAt})
 		out.ItemCount += l.Quantity
 		out.TotalWeight += v.WeightGrams * l.Quantity
@@ -198,16 +283,23 @@ func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in
 		out.RequiresShipping = out.RequiresShipping || v.RequiresShipping
 	}
 	if in.Shipping != nil {
-		cart.Shipping = []pricing.ShippingLine{{Key: "shipping", Amount: in.Shipping.Price, Country: strings.ToUpper(in.Country)}}
+		r.Cart.Shipping = []pricing.ShippingLine{{Key: "shipping", Amount: in.Shipping.Price, Country: strings.ToUpper(in.Country)}}
 	}
+	return nil
+}
 
-	// 2-3, 5. Discounts: automatic ones and entered codes, best combination.
+// stageDiscounts: automatic ones and entered codes, best combination,
+// allocated to lines (product and order) and shipping.
+func (s *Service) stageDiscounts(ctx context.Context, r *PricingRun) error {
+	in, out := r.In, &r.Out
 	var res pricing.Result
-	if len(cart.Lines) > 0 {
-		if res, err = s.discounts.Evaluate(ctx, tx, discounts.EvalInput{Cart: cart, Codes: in.Codes, Customer: in.Customer, At: in.At}); err != nil {
-			return out, err
+	if len(r.Cart.Lines) > 0 {
+		var err error
+		if res, err = s.discounts.Evaluate(ctx, r.Tx, discounts.EvalInput{Cart: r.Cart, Codes: in.Codes, Customer: in.Customer, At: in.At}); err != nil {
+			return err
 		}
 	}
+	r.discounts = res
 	class := map[uuid.UUID]pricing.Application{}
 	for _, a := range res.Applications {
 		class[a.DiscountID] = a
@@ -233,32 +325,41 @@ func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in
 		out.Subtotal += out.Lines[i].FinalLinePrice
 		out.OrderDiscount += out.Lines[i].OrderDiscount
 	}
+	return nil
+}
 
-	// 4-5. Shipping and its discounts.
-	var shipDiscount int64
-	if in.Shipping != nil {
-		if len(res.Shipping) > 0 {
-			for _, al := range res.Shipping[0] {
-				shipDiscount += al.Amount
-			}
-		}
-		out.Shipping = &ShippingCharge{Handle: in.Shipping.Handle, Kind: in.Shipping.Kind, Title: in.Shipping.Title, Price: in.Shipping.Price,
-			Discount: shipDiscount, Final: in.Shipping.Price - shipDiscount}
+// stageShipping: the chosen rate and its discounts.
+func (s *Service) stageShipping(_ context.Context, r *PricingRun) error {
+	in, out := r.In, &r.Out
+	if in.Shipping == nil {
+		return nil
 	}
+	if len(r.discounts.Shipping) > 0 {
+		for _, al := range r.discounts.Shipping[0] {
+			r.shipDiscount += al.Amount
+		}
+	}
+	out.Shipping = &ShippingCharge{Handle: in.Shipping.Handle, Kind: in.Shipping.Kind, Title: in.Shipping.Title, Price: in.Shipping.Price,
+		Discount: r.shipDiscount, Final: in.Shipping.Price - r.shipDiscount}
+	return nil
+}
 
-	// 6. Taxes on what the buyer pays for each line and for shipping.
-	tin := tax.Input{Currency: currency, Country: in.Country, Region: in.Region, CustomerExempt: in.TaxExempt}
+// stageTax: taxes on what the buyer pays for each line and for shipping.
+func (s *Service) stageTax(ctx context.Context, r *PricingRun) error {
+	in, out := r.In, &r.Out
+	tin := tax.Input{Currency: r.Currency, Country: in.Country, Region: in.Region, CustomerExempt: in.TaxExempt}
 	for _, l := range out.Lines {
 		tin.Lines = append(tin.Lines, tax.Line{Key: l.Key, ProductID: l.ProductID, Quantity: l.Quantity, UnitPrice: l.UnitPrice,
 			Discount: l.LineDiscount + l.OrderDiscount, Taxable: l.Taxable && !l.GiftCard, TaxCode: taxCodeOf(l)})
 	}
 	if out.Shipping != nil {
-		tin.Shipping = []tax.ShippingLine{{Key: "shipping", Title: out.Shipping.Title, Amount: out.Shipping.Price, Discount: shipDiscount}}
+		tin.Shipping = []tax.ShippingLine{{Key: "shipping", Title: out.Shipping.Title, Amount: out.Shipping.Price, Discount: r.shipDiscount}}
 	}
-	tr, err := s.tax.Calculate(ctx, tx, in.At, tin)
+	tr, err := s.tax.Calculate(ctx, r.Tx, in.At, tin)
 	if err != nil {
-		return out, err
+		return err
 	}
+	r.tax = tr
 	out.PricesIncludeTax, out.TaxCollected, out.Tax = tr.PricesIncludeTax, tr.Collecting, tr.Tax
 	if tr.Summary != nil {
 		out.Taxes = tr.Summary
@@ -275,12 +376,16 @@ func (s *Service) price(ctx context.Context, tx db.TenantTx, currency string, in
 		out.Shipping.Tax = tr.Shipping[0].Tax
 		out.ShippingTotal = out.Shipping.Final
 	}
+	return nil
+}
 
-	// Totals: the tax engine's total already holds lines + shipping (+ tax
-	// when prices exclude it).
-	out.DiscountTotal = out.OriginalSubtotal - out.Subtotal + out.OrderDiscount + shipDiscount
-	out.Total = tr.Total + out.Tip
-	return out, nil
+// stageTotals: the tax engine's total already holds lines + shipping (+ tax
+// when prices exclude it).
+func (s *Service) stageTotals(_ context.Context, r *PricingRun) error {
+	out := &r.Out
+	out.DiscountTotal = out.OriginalSubtotal - out.Subtotal + out.OrderDiscount + r.shipDiscount
+	out.Total = r.tax.Total + out.Tip
+	return nil
 }
 
 func lineTitle(v catalog.CartVariant) string {
