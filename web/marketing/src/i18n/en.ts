@@ -88,7 +88,7 @@ const en = {
       titleEm: "ready for the Gulf.",
       text: "Launch an online store in Arabic and English, take payments through SkipCash, Sadad or cash on delivery, ship with Aramex, DHL and NBOX, and run it all from one place.",
       partnersLabel: "Works with",
-      note: "{days}-day free trial · No card needed to start",
+      note: "{days}-day free trial of Basic · No card needed to start",
       imageAlt: "A model in a burgundy coat and rose trousers in a boutique",
       order: { eyebrow: "New order", id: "#SQ-2048", item: "Royal Oud gift set", paid: "Paid · SkipCash" },
       revenue: { eyebrow: "Today", amount: "QAR 18,460", label: "Gross sales" },
