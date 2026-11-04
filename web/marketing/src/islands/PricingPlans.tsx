@@ -13,14 +13,15 @@ export type PriceCard = {
 };
 
 type Labels = {
-  monthly: string; yearly: string; billing: string; perMonth: string; perYear: string; recommended: string; start: string;
+  monthly: string; yearly: string; billing: string; perMonth: string; perYear: string; recommended: string; start: string; getStarted: string; paidNote: string;
 };
 
 /** Enterprise: priced by quote, so a card that asks for one instead of a price. */
 type Enterprise = { name: string; tagline: string; price: string; bullets: readonly string[]; cta: string; href: string };
 
-/** Plan cards (prices in the plans' currency) with the billing-period toggle when yearly prices exist, then Enterprise. */
-export default function PricingPlans({ cards, labels, featured, locale, enterprise }: { cards: PriceCard[]; labels: Labels; featured: string; locale: "en" | "ar"; enterprise: Enterprise }) {
+/** Plan cards (prices in the plans' currency) with the billing-period toggle when yearly prices exist, then Enterprise.
+ *  Only the trial plan (Basic) offers a free trial; the others start from it. */
+export default function PricingPlans({ cards, labels, featured, locale, enterprise, trialPlan }: { cards: PriceCard[]; labels: Labels; featured: string; locale: "en" | "ar"; enterprise: Enterprise; trialPlan: string }) {
   const hasYear = cards.some((c) => c.year);
   const [period, setPeriod] = useState<"month" | "year">("month");
   return (
@@ -44,7 +45,8 @@ export default function PricingPlans({ cards, labels, featured, locale, enterpri
               <p>{c.tagline}</p>
               <div class="price" aria-live="polite">{formatMoney(price.minor / 100, c.currency, locale)}<small>{isYear ? labels.perYear : labels.perMonth}</small></div>
               <ul>{c.bullets.map((b) => <li key={b}><Icon name="check" size={15} />{b}</li>)}</ul>
-              <a class={`btn${c.key === featured ? "" : " btn-light"}`} href={price.signup} data-signup>{labels.start}</a>
+              <a class={`btn${c.key === featured ? "" : " btn-light"}`} href={price.signup} data-signup>{c.key === trialPlan ? labels.start : labels.getStarted}</a>
+              {c.key !== trialPlan && <p class="price-note">{labels.paidNote}</p>}
             </article>
           );
         })}

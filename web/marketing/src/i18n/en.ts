@@ -436,7 +436,7 @@ const en = {
     eyebrow: "Pricing",
     title: "Simple plans,",
     titleEm: "no cut of your sales.",
-    text: "Start with a {days}-day free trial. No card needed. Pick a plan when you're ready to launch.",
+    text: "Start with a {days}-day free trial of Basic. No card needed. Move to Grow or Advanced whenever you need them.",
     monthly: "Monthly",
     yearly: "Yearly",
     billing: "Billing period",
@@ -444,6 +444,8 @@ const en = {
     perYear: "/year",
     recommended: "Recommended",
     start: "Start free trial",
+    getStarted: "Get started",
+    paidNote: "Starts on the free Basic trial; switch to this plan any time.",
     taglines: {
       basic: "For a full store run by a small team.",
       grow: "For growing brands with more staff and locations.",
@@ -595,7 +597,7 @@ const en = {
     groups: { start: "Getting started", payments: "Payments and payouts", shipping: "Shipping and delivery", store: "Your store", billing: "Plans and billing", data: "Data and security" },
   },
   faqs: {
-    cost: { q: "How much does Sooquna cost?", a: "Plans start at {from} a month after a {days}-day free trial, and you don't need a card to start. See the pricing page for every plan." },
+    cost: { q: "How much does Sooquna cost?", a: "Plans start at {from} a month. Every store starts with a {days}-day free trial of Basic, and you don't need a card to start. See the pricing page for every plan." },
     fees: { q: "Do you take a cut of my sales?", a: "No. Sooquna charges no transaction fee on any payment provider. Your payment provider charges its own fees under your agreement with them." },
     methods: { q: "Which payment methods can I offer?", a: "Cash on delivery, bank transfer and any manual method you describe, plus online payments through SkipCash, Sadad, MyFatoorah or Tap Payments, and pay later with PayLater, Tabby or Tamara, depending on your country." },
     payouts: { q: "When do I get paid?", a: "Your payment gateway pays you directly into your bank account on its own schedule. Sooquna never holds your money." },

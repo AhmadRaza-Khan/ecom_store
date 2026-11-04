@@ -118,7 +118,7 @@ func TestStorePlanFromSignup(t *testing.T) {
 	status, out = e.do(plain(m), http.MethodGet, storeURL(sid, "/billing/subscription"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	sub := out["subscription"].(map[string]any)
-	assert.Equal(t, "advanced", sub["plan"].(map[string]any)["key"])
+	assert.Equal(t, "basic", sub["plan"].(map[string]any)["key"], "only Basic has a free trial, whichever plan the link named")
 	assert.Equal(t, "trialing", sub["status"])
 }
 

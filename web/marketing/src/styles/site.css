@@ -459,6 +459,7 @@ p { text-wrap: pretty; }
 .price-card li { font-size: 13px; color: var(--ink-strong); display: flex; gap: 9px; line-height: 1.45; }
 .price-card li svg { flex: none; color: var(--brand); margin-block-start: 1px; }
 .price-card .btn { width: 100%; }
+.price-card .price-note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-subtle); text-align: center; }
 .fee-highlight { display: grid; grid-template-columns: auto 1fr; gap: 26px; align-items: center; background: var(--brand-deep); color: var(--on-brand); padding: 34px 38px; margin-block-start: 40px; }
 .fee-highlight .big { font: 700 64px/1 var(--font-display); letter-spacing: -0.05em; color: var(--brand-on-dark); }
 .fee-highlight h2 { margin: 0 0 8px; font: 600 24px var(--font-display); letter-spacing: -0.03em; }

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/riverqueue/river"
 
+	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/events"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
@@ -69,9 +70,12 @@ func (s *Service) stepDomain(ctx context.Context, st storedb.Store, _ ProvisionP
 	return s.stores.InvalidateHost(ctx, host)
 }
 
-func (s *Service) stepSubscription(ctx context.Context, st storedb.Store, p ProvisionParams) error {
+// stepSubscription starts the store's free trial, always of billing.TrialPlan
+// (Basic): the plan the sign-up link named is chosen, and paid for, from the
+// trial. Development stores get the development plan.
+func (s *Service) stepSubscription(ctx context.Context, st storedb.Store, _ ProvisionParams) error {
 	return pgx.BeginFunc(ctx, s.platform, func(tx pgx.Tx) error {
-		return s.billing.StartSubscription(ctx, tx, st.ID, p.Plan, st.IsDevelopment)
+		return s.billing.StartSubscription(ctx, tx, st.ID, billing.TrialPlan, st.IsDevelopment)
 	})
 }
 

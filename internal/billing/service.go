@@ -30,7 +30,12 @@ const (
 	planCacheTTL     = 5 * time.Minute
 	// Stores created before billing existed get this plan's limits.
 	fallbackPlan = "basic"
-	devPlan      = "development"
+	// TrialPlan is the only plan with a free trial: every new store (and a
+	// development store handed to its client) starts on it, whichever plan
+	// the sign-up link named. Grow and Advanced are paid from day one; a
+	// trialing store can move to them any time by paying.
+	TrialPlan = "basic"
+	devPlan   = "development"
 )
 
 var ErrTooManyTrials = errs.Forbidden("trial_limit",
@@ -176,13 +181,12 @@ func (s *Service) StartSubscription(ctx context.Context, tx pgx.Tx, storeID uuid
 	return s.rc.Del(ctx, planKeyFor(storeID)).Err()
 }
 
-// ConvertDevelopment moves a transferred development store onto a trial (05 §4).
-func (s *Service) ConvertDevelopment(ctx context.Context, tx pgx.Tx, storeID uuid.UUID, planKey string) error {
+// ConvertDevelopment moves a transferred development store onto a trial of
+// TrialPlan (05 §4); the plan named in the transfer can be chosen, and paid
+// for, from the trial.
+func (s *Service) ConvertDevelopment(ctx context.Context, tx pgx.Tx, storeID uuid.UUID, _ string) error {
 	q := billingdb.New(tx)
-	if planKey == "" {
-		planKey = fallbackPlan
-	}
-	plan, err := q.GetPlanByKey(ctx, planKey)
+	plan, err := q.GetPlanByKey(ctx, TrialPlan)
 	if err != nil {
 		return errs.Invalid("invalid_plan", "Unknown plan.")
 	}
