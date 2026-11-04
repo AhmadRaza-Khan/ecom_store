@@ -204,7 +204,7 @@
   </select><label for="{{$id}}">{{label .Label $lang}}</label></div>
   {{else}}
   <div class="field"><input name="{{$p}}[{{.Key}}]" id="{{$id}}" value="{{field $a .Key}}" placeholder=" "
-    {{if eq .Key "address1"}}autocomplete="address-line1"{{else if eq .Key "address2"}}autocomplete="address-line2"{{else if eq .Key "city"}}autocomplete="address-level2"{{else if eq .Key "zip"}}autocomplete="postal-code" dir="ltr"{{else if .Pattern}}inputmode="numeric" dir="ltr"{{end}}>
+    {{if eq .Key "address1"}}autocomplete="address-line1"{{else if eq .Key "address2"}}autocomplete="address-line2"{{else if eq .Key "city"}}autocomplete="address-level2"{{else if eq .Key "zip"}}autocomplete="postal-code" dir="ltr"{{else if digits .Pattern}}inputmode="numeric" dir="ltr"{{else if .Pattern}}dir="ltr"{{end}}>
     <label for="{{$id}}">{{label .Label $lang}}{{if not .Required}} {{$.T "address.optional"}}{{end}}</label></div>
   {{end}}
   {{if .Hint}}<p class="hint">{{label .Hint $lang}}</p>{{end}}

@@ -263,8 +263,10 @@ var funcs = template.FuncMap{
 		}
 		return ""
 	},
-	"label":   func(m map[string]string, lang string) string { return i18n.Text(m).Get(lang) },
-	"has":     slices.Contains[[]string, string],
+	"label": func(m map[string]string, lang string) string { return i18n.Text(m).Get(lang) },
+	"has":   slices.Contains[[]string, string],
+	// digits: a field that only takes numbers (a number keypad on phones).
+	"digits":  func(pattern string) bool { return strings.HasPrefix(pattern, "[0-9]") },
 	"add":     func(a, b int) int { return a + b },
 	"neg":     func(n int64) int64 { return -n },
 	"nonzero": func(n int64) bool { return n != 0 },
@@ -329,8 +331,8 @@ func (s *Service) fillPage(r *http.Request, tx db.TenantTx, p *page) error {
 	if v.BillingAddress != nil {
 		bill = *v.BillingAddress
 	}
-	p.Shipping = addressForm{Prefix: "shipping_address", Address: ship, Schema: address.SchemaFor(ship.CountryCode), Settings: v.Settings}
-	p.Billing = addressForm{Prefix: "billing_address", Address: bill, Schema: address.SchemaFor(bill.CountryCode), Settings: v.Settings}
+	p.Shipping = addressForm{Prefix: "shipping_address", Address: ship, Schema: v.Settings.AddressSchema(ship.CountryCode), Settings: v.Settings}
+	p.Billing = addressForm{Prefix: "billing_address", Address: bill, Schema: v.Settings.AddressSchema(bill.CountryCode), Settings: v.Settings}
 	return nil
 }
 
@@ -680,7 +682,7 @@ func (s *Service) httpAPIAddress(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	f := addressForm{Prefix: prefix, Address: address.Address{CountryCode: country}, Schema: address.SchemaFor(country), Settings: p.View.Settings}
+	f := addressForm{Prefix: prefix, Address: address.Address{CountryCode: country}, Schema: p.View.Settings.AddressSchema(country), Settings: p.View.Settings}
 	httpx.WriteJSON(w, http.StatusOK, map[string]string{"html": fragment("address_fields", formCtx{p, f})})
 }
 

@@ -116,3 +116,16 @@ func TestCaptureOutputsMarkup(t *testing.T) {
 	out := render1(t, st, "templates/x.liquid", map[string]any{"label": "<b>", "evil": "<i>x</i>"})
 	assert.Equal(t, `<a href="/x">&lt;b&gt;</a>|eq|&lt;i&gt;x&lt;/i&gt;|&amp;lt;b&amp;gt;`, out, "filters get text, as elsewhere")
 }
+
+// format_address prints the regional fields on their own line, in the
+// page's language.
+func TestFormatAddressRegional(t *testing.T) {
+	st := testState(t, themepkg.Files{"templates/a.liquid": []byte(`{{ addr | format_address }}`)})
+	addr := map[string]any{"name": "Noor Hassan", "address1": "Al Sadd", "city": "Doha", "country": "Qatar", "country_code": "QA",
+		"extra": map[string]any{"zone": "38", "street": "950", "building": "12"}}
+	assert.Equal(t, "Noor Hassan<br>Al Sadd<br>Zone 38, Street 950, Building 12<br>Doha<br>Qatar", render1(t, st, "templates/a.liquid", map[string]any{"addr": addr}))
+	st.lang = "ar"
+	assert.Contains(t, render1(t, st, "templates/a.liquid", map[string]any{"addr": addr}), "منطقة 38, شارع 950, مبنى 12")
+	delete(addr, "extra")
+	assert.Equal(t, "Noor Hassan<br>Al Sadd<br>Doha<br>Qatar", render1(t, st, "templates/a.liquid", map[string]any{"addr": addr}), "no regional fields: as before")
+}

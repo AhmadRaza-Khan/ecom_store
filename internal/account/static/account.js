@@ -125,11 +125,16 @@
     const renderSchema = async (country) => {
       const res = await fetch('/account/address-form?country=' + encodeURIComponent(country), { credentials: 'same-origin' });
       const schema = await res.json();
-      box.replaceChildren(...schema.fields.filter((f) => !f.key.startsWith('extra.')).map((f) => fieldHTML(f, current[f.key])));
+      // Regional fields (zone, building…) the store asks for are "extra.<name>".
+      const valueOf = (key) => (key.startsWith('extra.') ? (current.extra || {})[key.slice(6)] : current[key]);
+      box.replaceChildren(...schema.fields.map((f) => fieldHTML(f, valueOf(f.key))));
     };
     const country = form.elements.country_code;
     country.addEventListener('change', () => {
-      box.querySelectorAll('input,select').forEach((i) => { current[i.name] = i.value; });
+      box.querySelectorAll('input,select').forEach((i) => {
+        if (i.name.startsWith('extra.')) current.extra = { ...current.extra, [i.name.slice(6)]: i.value };
+        else current[i.name] = i.value;
+      });
       renderSchema(country.value);
     });
     const open = async (addr) => {
@@ -152,7 +157,8 @@
       if (!form.reportValidity()) return;
       const v = values(form);
       const body = { first_name: v.first_name, last_name: v.last_name, company: v.company, phone: v.phone, country_code: v.country_code,
-        address1: v.address1 || '', address2: v.address2 || '', city: v.city || '', province_code: v.province_code || '', zip: v.zip || '', default: !!v.default };
+        address1: v.address1 || '', address2: v.address2 || '', city: v.city || '', province_code: v.province_code || '', zip: v.zip || '', default: !!v.default,
+        extra: Object.fromEntries(Object.entries(v).filter(([k]) => k.startsWith('extra.')).map(([k, x]) => [k.slice(6), x])) };
       busy(form, true);
       try {
         await api(editing ? 'PATCH' : 'POST', '/addresses' + (editing ? '/' + editing : ''), body);

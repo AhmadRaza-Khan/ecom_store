@@ -153,8 +153,22 @@ func (s *Service) job(ctx context.Context, orderID, foID uuid.UUID) (labelJob, e
 	return j, err
 }
 
-// streetLines is the address's two street lines.
-func streetLines(a address.Address) (string, string) { return a.Address1, a.Address2 }
+// streetLines is the address's two street lines, with the regional fields
+// (Qatar's zone, street and building, Saudi Arabia's national address…)
+// added in English: on the second line, or the first when the merchant made
+// the address line optional and it's empty.
+func streetLines(a address.Address) (string, string) {
+	regional := a.RegionalLine("en")
+	switch {
+	case regional == "":
+		return a.Address1, a.Address2
+	case a.Address1 == "":
+		return regional, a.Address2
+	case a.Address2 == "":
+		return a.Address1, regional
+	}
+	return a.Address1, a.Address2 + ", " + regional
+}
 
 func loadPackages(ctx context.Context, tx db.TenantTx) ([]PackageView, error) {
 	rows, err := tx.Query(ctx, `SELECT id, name, length, width, height, unit, coalesce(weight_grams, 0), is_default FROM shipping_packages

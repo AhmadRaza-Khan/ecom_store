@@ -68,6 +68,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 
 	rt.Get("/customer-settings", authz.Decl{AnyMember: true}, s.httpSettings)
 	rt.Patch("/customer-settings", authz.Decl{Permission: authz.SettingsGeneral}, s.httpUpdateSettings)
+	rt.Get("/address-schemas", authz.Decl{AnyMember: true}, s.httpRegionalSchemas)
 	rt.Get("/address-schemas/{country}", authz.Decl{AnyMember: true}, s.httpAddressSchema)
 }
 
@@ -544,6 +545,19 @@ func (s *Service) httpUpdateSettings(w http.ResponseWriter, r *http.Request) {
 	respond(w, r, http.StatusOK, c, err)
 }
 
+// httpAddressSchema is a country's address form for the admin: with every
+// regional field (optional), so staff can see and correct what a buyer gave.
 func (s *Service) httpAddressSchema(w http.ResponseWriter, r *http.Request) {
-	respond(w, r, http.StatusOK, address.SchemaFor(chi.URLParam(r, "country")), nil)
+	respond(w, r, http.StatusOK, address.SchemaFor(chi.URLParam(r, "country")).WithAllRegional(), nil)
+}
+
+// httpRegionalSchemas lists the countries with regional fields of their own,
+// then "*" (every other country), for Settings > Checkout.
+func (s *Service) httpRegionalSchemas(w http.ResponseWriter, r *http.Request) {
+	countries := append(address.RegionalCountries(), "*")
+	out := make([]address.Schema, 0, len(countries))
+	for _, c := range countries {
+		out = append(out, address.SchemaFor(c))
+	}
+	respond(w, r, http.StatusOK, map[string]any{"data": out}, nil)
 }
