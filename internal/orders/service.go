@@ -30,6 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
@@ -129,7 +130,7 @@ func (s *Service) statusURL(ctx context.Context, token string) string {
 	if s.cfg.StorefrontURL == nil || token == "" {
 		return ""
 	}
-	return s.cfg.StorefrontURL(current(ctx).Handle) + "/orders/" + token
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle)).OrderStatus(token)
 }
 
 // event adds a timeline entry by the request's actor (or the system).

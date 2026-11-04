@@ -151,7 +151,7 @@ func (s *Service) deliver(ctx context.Context, tx db.TenantTx, id uuid.UUID, cod
 		typ = "gift_card_received"
 	}
 	if err := s.notify.Send(ctx, tx, notify.Email{Type: typ, To: to, Name: name, Locale: locale, EventID: "gift_card:" + id.String(),
-		RelatedType: "gift_card", RelatedID: id.String(), Vars: vars, Link: s.storefront(ctx) + "/gift_cards/check"}); err != nil {
+		RelatedType: "gift_card", RelatedID: id.String(), Vars: vars, Link: s.links(ctx).GiftCardCheck()}); err != nil {
 		return err
 	}
 	_, err := tx.Exec(ctx, `UPDATE gift_cards SET sent_at = now(), code_enc = NULL WHERE id = $1`, id)

@@ -40,11 +40,6 @@ func storeOf(ctx context.Context) uuid.UUID {
 	return sc.ID
 }
 
-func currentHandle(ctx context.Context) string {
-	sc, _ := tenancy.FromContext(ctx)
-	return sc.Handle
-}
-
 func caller(r *http.Request) (authz.Effective, uuid.UUID) {
 	e, _ := authz.FromContext(r.Context())
 	sc, _ := tenancy.FromContext(r.Context())

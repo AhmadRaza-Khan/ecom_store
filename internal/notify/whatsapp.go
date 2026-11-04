@@ -39,6 +39,8 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/storelinks"
+	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
 const graphBase = "https://graph.facebook.com/v21.0"
@@ -434,7 +436,9 @@ func (s *Service) SubmitTemplates(ctx context.Context) (WhatsAppSettings, error)
 	}
 	base := ""
 	if s.storefrontURL != nil {
-		base = strings.TrimRight(s.storefrontURL(currentHandle(ctx)), "/") + "/"
+		// One fixed base for every button (shop and hosted paths): Sooquna's.
+		sc, _ := tenancy.FromContext(ctx)
+		base = storelinks.For(sc, s.storefrontURL(sc.Handle)).Hosted() + "/"
 	}
 	for _, t := range waTemplates {
 		for _, lang := range t.languages() {

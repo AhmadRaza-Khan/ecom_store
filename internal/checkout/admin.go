@@ -21,6 +21,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // StoreRoutes mounts the admin API: Settings > Checkout and Orders >
@@ -94,11 +95,11 @@ type AbandonedDetail struct {
 const abandonedCols = `id, token, created_at, abandoned_at, coalesce(email, ''), coalesce(phone, ''), customer_id, shipping_address,
 	total, currency, recovered_at IS NOT NULL, pricing, marketing_email, locale, last_activity_at, recovery_step, recovery_sent_at, recovery_clicked_at`
 
-func (s *Service) storefrontURL(ctx context.Context) string {
-	if s.cfg.StorefrontURL != nil {
-		return s.cfg.StorefrontURL(current(ctx).Handle)
+func (s *Service) links(ctx context.Context) storelinks.Links {
+	if s.cfg.StorefrontURL == nil {
+		return storelinks.Links{}
 	}
-	return ""
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 func (s *Service) scanAbandoned(ctx context.Context, r pgx.CollectableRow) (AbandonedDetail, error) {
@@ -129,7 +130,7 @@ func (s *Service) scanAbandoned(ctx context.Context, r pgx.CollectableRow) (Aban
 		}
 	}
 	d.Total = decimal(total, d.Currency)
-	d.RecoveryURL = s.storefrontURL(ctx) + "/checkouts/" + d.Token
+	d.RecoveryURL = s.links(ctx).CheckoutRecovery(d.Token)
 	return d, nil
 }
 

@@ -19,6 +19,7 @@ running stores. Prepared 2026-11-04, before launch.
 | Organizations own stores | V1 | 65 |
 | `model3d` media kind | V1 | 68 |
 | Admin usable on phones | V1 | 44 stage A |
+| One helper for every customer-facing store link: `storelinks` (shop vs hosted pages) | `internal/storelinks` | 69 headless kit |
 
 Nothing reads or writes the new columns yet: every one is nullable with no
 default, so they cost nothing on live stores until a module uses them.
@@ -41,6 +42,18 @@ default, so they cost nothing on live stores until a module uses them.
   after `discounts`. Register stages while wiring the app (`internal/app`),
   never per request. A stage must give the same result for the same input:
   the checkout signature (`Breakdown.Signature`) depends on it.
+- **Store links.** Every link to a store (emails, WhatsApp, feeds, the
+  Storefront API, checkout, payment returns, the theme's own URLs and
+  sitemaps, handle-change redirects) comes from `storelinks`. Shop pages
+  (products, collections, pages, blogs, cart) and hosted pages (checkout,
+  order status, invoices, payment returns, account, review and gift card
+  pages, tracked links, feeds) have separate bases, both the store's
+  storefront address today. `TestNoHandBuiltShopLinks` fails the build if a
+  shop path is built by hand anywhere else. For 69: give `tenancy.StoreContext`
+  the store's frontend address and use it as the shop base in
+  `storelinks.For`; nothing else changes. WhatsApp's approved templates have
+  one fixed base (the hosted one), so for a headless store the hosted address
+  must redirect shop paths (`/products/…`) to the frontend.
 - **Order sources.** Channel names are lower case, e.g. `marketplace_noon`,
   `marketplace_amazon_ae`, `social_meta`, `social_tiktok`; the database
   accepts any `marketplace_…` / `social_…` name, so a new channel needs no

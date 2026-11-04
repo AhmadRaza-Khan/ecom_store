@@ -25,6 +25,7 @@ import (
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // Content is an email: blocks top to bottom and the brand style.
@@ -183,6 +184,7 @@ type renderOpts struct {
 // brand is the store's look and address, loaded once per send.
 type brand struct {
 	Name, Logo, Accent, Address, ShopURL string
+	Links                                storelinks.Links
 	Products                             map[uuid.UUID]emailProduct
 	Images                               map[uuid.UUID]string
 }
@@ -195,7 +197,8 @@ type emailProduct struct {
 // the products and images it shows).
 func (s *Service) loadBrand(ctx context.Context, tx db.TenantTx, contents ...Content) (brand, error) {
 	sc := current(ctx)
-	b := brand{Name: sc.Name, ShopURL: s.storefront(ctx), Accent: "#111827", Products: map[uuid.UUID]emailProduct{}, Images: map[uuid.UUID]string{}}
+	links := s.links(ctx)
+	b := brand{Name: sc.Name, ShopURL: links.Shop(), Links: links, Accent: "#111827", Products: map[uuid.UUID]emailProduct{}, Images: map[uuid.UUID]string{}}
 	if s.checkout != nil {
 		if st, err := s.checkout.Branding(ctx, tx); err == nil {
 			b.Logo = st.LogoURL
@@ -249,7 +252,7 @@ func (s *Service) loadBrand(ctx context.Context, tx db.TenantTx, contents ...Con
 		}
 		pAssets := map[uuid.UUID]uuid.UUID{}
 		for _, p := range list {
-			ep := emailProduct{Title: p.title, URL: b.ShopURL + "/products/" + p.handle}
+			ep := emailProduct{Title: p.title, URL: b.Links.Product(p.handle)}
 			if p.price != nil {
 				ep.Price = display(*p.price, sc.Currency)
 				if p.compare != nil && *p.compare > *p.price {

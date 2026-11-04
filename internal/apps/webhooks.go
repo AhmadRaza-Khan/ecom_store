@@ -45,6 +45,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/netsafe"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -146,7 +147,7 @@ func checkoutPayload(ctx context.Context, s *Service, tx db.TenantTx, e outbox.E
 	out := map[string]any{"id": e.Resource.ID, "token": token, "status": status, "currency": currency, "locale": locale, "customer_id": customerID,
 		"order_id": orderID, "subtotal": subtotal, "total_discounts": discount, "total_shipping": shipping, "total_tax": tax, "total": total,
 		"line_items": json.RawMessage(lines), "abandoned_at": abandoned, "completed_at": completed, "created_at": created, "updated_at": updated,
-		"recovery_url": s.storefrontURL(ctx) + "/checkouts/" + token}
+		"recovery_url": s.links(ctx).CheckoutRecovery(token)}
 	if pii {
 		out["email"], out["phone"] = email, phone
 	}
@@ -190,11 +191,12 @@ func cartPayload(ctx context.Context, _ *Service, tx db.TenantTx, e outbox.Event
 	return map[string]any{"id": e.Resource.ID, "token": token, "currency": currency, "note": note, "line_items": lines, "updated_at": updated}, nil
 }
 
-func (s *Service) storefrontURL(ctx context.Context) string {
+// links is the store's customer-facing links (storelinks).
+func (s *Service) links(ctx context.Context) storelinks.Links {
 	if s.cfg.StorefrontURL == nil {
-		return ""
+		return storelinks.Links{}
 	}
-	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/")
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 // Topics (2026-10).

@@ -524,6 +524,6 @@ func (s *Service) sendReviewRequest(ctx context.Context, storeID, id uuid.UUID) 
 		}
 		return s.notify.Send(ctx, tx, notify.Email{Type: "review_request", To: email, Name: first, Locale: locale,
 			EventID: "review_request:" + orderID.String(), RelatedType: "order", RelatedID: orderID.String(),
-			Link: s.storefront(ctx) + "/account/review?token=" + token, Vars: map[string]string{"order": name}})
+			Link: s.links(ctx).Review(token), Vars: map[string]string{"order": name}})
 	})
 }

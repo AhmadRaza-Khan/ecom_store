@@ -25,6 +25,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // Storefront customer accounts (specs 01 §4, 10 §3). Everything here runs on
@@ -529,11 +530,12 @@ func (s *Service) Login(ctx context.Context, email, password string, c Client) (
 
 // ---------- invitations, activation and password reset ----------
 
-func (s *Service) storefrontURL(ctx context.Context) string {
+// links is the store's customer-facing links (storelinks).
+func (s *Service) links(ctx context.Context) storelinks.Links {
 	if s.cfg.StorefrontURL == nil {
-		return ""
+		return storelinks.Links{}
 	}
-	return s.cfg.StorefrontURL(current(ctx).Handle)
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 // sendActivation emails an account activation link (invite or sign-up of an
@@ -553,7 +555,7 @@ func (s *Service) sendActivation(ctx context.Context, tx db.TenantTx, q *custome
 	}
 	return s.notify.Send(ctx, tx, notify.Email{Type: "customer_account_invite", To: *cust.Email, Name: cust.FirstName, Locale: cust.Locale,
 		EventID: t.ID.String(), RelatedType: resourceCustomer, RelatedID: cust.ID.String(),
-		Link: s.storefrontURL(ctx) + "/account/activate?token=" + token})
+		Link: s.links(ctx).AccountActivate(token)})
 }
 
 // SendInvite emails the customer an account invitation (admin).
@@ -696,7 +698,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string, c Clie
 		}
 		return s.notify.Send(ctx, tx, notify.Email{Type: "customer_password_reset", To: norm, Name: cust.FirstName, Locale: cust.Locale,
 			EventID: t.ID.String(), RelatedType: resourceCustomer, RelatedID: cust.ID.String(),
-			Link: s.storefrontURL(ctx) + "/account/reset?token=" + token})
+			Link: s.links(ctx).AccountReset(token)})
 	})
 }
 

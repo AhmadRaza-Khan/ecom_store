@@ -254,7 +254,11 @@
       const form = document.getElementById(this.dataset.form);
       const target = form?.querySelector('[data-add-button]');
       if (!target || !('IntersectionObserver' in window)) return;
-      new IntersectionObserver(([e]) => { this.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(target);
+      const update = (r = target.getBoundingClientRect()) => { this.hidden = r.bottom > 0 && r.top < innerHeight ? true : r.top > 0; };
+      new IntersectionObserver(([e]) => update(e.boundingClientRect)).observe(target);
+      // A jump (back to top) never crosses the button: check on scroll too.
+      let queued = false;
+      addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }, { passive: true });
     }
   }
   customElements.define('sticky-cart', StickyCart);

@@ -27,6 +27,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // Customer events integrations (spec 26 §5): merchants paste ids, never
@@ -448,7 +449,7 @@ func (w *ConversionWorker) Work(ctx context.Context, job *river.Job[ConversionAr
 		return err
 	}
 	if s.cfg.StorefrontURL != nil {
-		p.url = strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/") + "/checkout"
+		p.url = storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle)).Checkout()
 	}
 	sendErr := s.sendConversion(ctx, a.Provider, cfg, secrets, p)
 	status, msg := "sent", ""

@@ -192,7 +192,7 @@ func (s *Service) remind(ctx context.Context, tx db.TenantTx, set features.Set, 
 		event += ":manual:" + strconv.FormatInt(s.now().Unix()/600, 10)
 	}
 	return s.notify.Send(ctx, tx, notify.Email{Type: typ, To: email, Name: a.FirstName, Locale: a.Locale, EventID: event,
-		RelatedType: "checkout", RelatedID: a.ID.String(), Vars: vars, Link: s.storefront(ctx) + "/" + path,
+		RelatedType: "checkout", RelatedID: a.ID.String(), Vars: vars, Link: s.links(ctx).HostedURL("/" + path),
 		Summary: recoverySummary(a), Phone: phone, ButtonPath: path})
 }
 

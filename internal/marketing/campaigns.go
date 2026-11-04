@@ -645,7 +645,7 @@ func (w *TestWorker) Work(ctx context.Context, j *river.Job[TestArgs]) error {
 	}
 	vars := sampleVars(j.Args.Locale)
 	html, text, err := b.render(j.Args.Content, renderOpts{Locale: j.Args.Locale, Subject: j.Args.Subject, Preheader: j.Args.Preheader, Vars: vars,
-		Unsubscribe: b.ShopURL + "/"})
+		Unsubscribe: b.Links.Home()})
 	if err != nil {
 		return err
 	}

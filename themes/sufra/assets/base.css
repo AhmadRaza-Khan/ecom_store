@@ -254,6 +254,11 @@ a.delivery-pill:hover { background: color-mix(in srgb, var(--secondary) 20%, var
 .slideshow__dots { display: flex; gap: .4rem; }
 .slideshow__dots button { width: .6rem; height: .6rem; border-radius: 999px; border: 0; background: color-mix(in srgb, currentColor 40%, transparent); padding: 0; transition: width .2s; }
 .slideshow__dots button[aria-current="true"] { width: 1.6rem; background: currentColor; }
+/* Slides: the content sits in the middle of the slide at its natural height
+   (a slide has no position class, so its box stretched over the slide and the
+   button grew tall). */
+.slideshow .banner__content { align-items: center; }
+.banner__box { align-content: start; }
 
 /* ---------- product cards ---------- */
 .card { position: relative; display: grid; grid-template-rows: auto 1fr; gap: .6rem; padding: .5rem; border-radius: var(--radius); background: var(--surface);

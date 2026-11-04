@@ -223,6 +223,11 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--fg); outlin
 .slideshow__dots { display: flex; gap: .4rem; }
 .slideshow__dots button { width: .55rem; height: .55rem; border-radius: 50%; border: 1px solid currentColor; background: none; padding: 0; }
 .slideshow__dots button[aria-current="true"] { background: currentColor; }
+/* Slides: the content sits in the middle of the slide at its natural height
+   (a slide has no position class, so its box stretched over the slide and the
+   button grew tall). */
+.slideshow .banner__content { align-items: center; }
+.banner__box { align-content: start; }
 
 /* ---------- product cards ---------- */
 .card { position: relative; display: grid; gap: .75rem; }

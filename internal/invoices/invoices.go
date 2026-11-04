@@ -32,6 +32,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -744,7 +745,7 @@ func (s *Service) downloadURL(ctx context.Context, o orders.Order, inv Invoice) 
 	if s.cfg.StorefrontURL == nil || o.Token == "" {
 		return ""
 	}
-	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/") + "/checkouts/" + o.Token + "/invoices/" + inv.ID.String()
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle)).Invoice(o.Token, inv.ID)
 }
 
 func (s *Service) emailCustomer(ctx context.Context, tx db.TenantTx, st Settings, o orders.Order, inv Invoice) error {

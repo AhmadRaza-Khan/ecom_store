@@ -121,7 +121,7 @@ func (s *Service) products(ctx context.Context, tx db.TenantTx, idList []uuid.UU
 	}
 	for i := range list {
 		list[i].Options, list[i].Variants, list[i].Images = []Option{}, []Variant{}, []Image{}
-		list[i].URL = s.shopURL(ctx) + "/products/" + list[i].Handle
+		list[i].URL = s.links(ctx).Product(list[i].Handle)
 		byID[list[i].ID] = &list[i]
 	}
 	// options
@@ -472,7 +472,7 @@ func (s *Service) collections(ctx context.Context, tx db.TenantTx, where string,
 	}
 	out := make([]Collection, 0, len(list))
 	for _, x := range list {
-		x.c.URL = s.shopURL(ctx) + "/collections/" + x.c.Handle
+		x.c.URL = s.links(ctx).Collection(x.c.Handle)
 		if x.asset != nil {
 			if img, ok := views[*x.asset]; ok && img.URL != "" {
 				x.c.Image = &img
@@ -645,7 +645,7 @@ func (s *Service) pages(ctx context.Context, tx db.TenantTx, where string, args 
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Page, error) {
 		var p Page
 		err := r.Scan(&p.ID, &p.Handle, &p.Title, &p.BodyHTML, &p.SEO.Title, &p.SEO.Description, &p.Updated)
-		p.URL = s.shopURL(ctx) + "/pages/" + p.Handle
+		p.URL = s.links(ctx).Page(p.Handle)
 		return p, err
 	})
 	if err != nil {
@@ -734,9 +734,10 @@ func (s *Service) publishedLocales(ctx context.Context, tx db.TenantTx) []string
 func (s *Service) httpShop(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	sc := current(ctx)
-	shop := s.shopURL(ctx)
+	links := s.links(ctx)
+	shop := links.Shop()
 	out := Shop{Name: sc.Name, URL: shop, Domain: strings.TrimPrefix(strings.TrimPrefix(shop, "https://"), "http://"), Currency: sc.Currency,
-		Country: sc.Country, PrimaryLocale: sc.PrimaryLocale, Policies: []Policy{}, CheckoutURLFmt: shop + "/cart/c/{cart_token}"}
+		Country: sc.Country, PrimaryLocale: sc.PrimaryLocale, Policies: []Policy{}, CheckoutURLFmt: links.CartCheckout("{cart_token}")}
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		_ = tx.QueryRow(ctx, `SELECT coalesce(contact_email::text, ''), coalesce(support_phone, '') FROM store_settings`).Scan(&out.ContactEmail, &out.Phone)
 		out.Locales = s.publishedLocales(ctx, tx)

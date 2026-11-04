@@ -21,6 +21,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // ---------- input ----------
@@ -528,7 +529,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in ProductInput) (Pr
 		meta := map[string]any{"variants": len(n.variants)}
 		if cur.Handle != p.Handle {
 			meta["previous_handle"] = cur.Handle
-			if err := s.handleMoved(ctx, tx, "/products/", cur.Handle, p.Handle); err != nil {
+			if err := s.handleMoved(ctx, tx, storelinks.ProductPath(""), cur.Handle, p.Handle); err != nil {
 				return err
 			}
 		}
