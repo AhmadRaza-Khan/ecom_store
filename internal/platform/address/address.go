@@ -23,8 +23,8 @@ var localesFS embed.FS
 
 var phrases = i18n.MustLoadPhrases(localesFS, "locales")
 
-// Address is the one shape every country uses. Extra is kept for reading
-// old data only: forms no longer have country-specific fields.
+// Address is the one shape every country uses. Extra holds the regional
+// fields (regional.go) by name: only a country's known ones are kept.
 type Address struct {
 	FirstName    string            `json:"first_name"`
 	LastName     string            `json:"last_name"`
@@ -50,7 +50,9 @@ type Field struct {
 	Pattern  string            `json:"pattern,omitempty"` // whole-value regexp
 	Hint     map[string]string `json:"hint,omitempty"`
 	Options  []Option          `json:"options,omitempty"` // provinces
-	pattern  *regexp.Regexp
+	// Short is printed before a regional value ("Zone 56"); Label otherwise.
+	Short   map[string]string `json:"short,omitempty"`
+	pattern *regexp.Regexp
 }
 
 type Option struct {
@@ -62,6 +64,9 @@ type Option struct {
 type Schema struct {
 	Country string  `json:"country"`
 	Fields  []Field `json:"fields"`
+	// Regional lists the country's extra fields a merchant can turn on
+	// (With); Fields has only the ones turned on.
+	Regional []Field `json:"regional"`
 	// Format lines use {field} placeholders; empty lines are dropped.
 	Format []string `json:"format"`
 }
@@ -122,7 +127,50 @@ var schemas = map[string]Schema{
 			[3]string{"SJ", "South Ash Sharqiyah", "جنوب الشرقية"}, [3]string{"ZA", "Ad Dhahirah", "الظاهرة"}, [3]string{"BU", "Al Buraimi", "البريمي"},
 			[3]string{"WU", "Al Wusta", "الوسطى"}, [3]string{"ZU", "Dhofar", "ظفار"}, [3]string{"MU", "Musandam", "مسندم"})},
 		Field{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Pattern: `[0-9]{3}`}), Format: standardFormat},
+	"US": {Country: "US", Fields: standard(
+		Field{Key: "province_code", Label: l("State", "الولاية"), Required: true, Options: usStates},
+		Field{Key: "zip", Label: l("ZIP code", "الرمز البريدي"), Required: true, Pattern: `[0-9]{5}(-[0-9]{4})?`}), Format: standardFormat},
+	"CA": {Country: "CA", Fields: standard(
+		Field{Key: "province_code", Label: l("Province", "المقاطعة"), Required: true, Options: caProvinces},
+		Field{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Required: true, Pattern: `[A-Z][0-9][A-Z] ?[0-9][A-Z][0-9]`}), Format: standardFormat},
+	"AU": {Country: "AU", Fields: standard(
+		Field{Key: "province_code", Label: l("State / territory", "الولاية / الإقليم"), Required: true, Options: auStates},
+		Field{Key: "zip", Label: l("Postcode", "الرمز البريدي"), Required: true, Pattern: `[0-9]{4}`}), Format: standardFormat},
+	"GB": {Country: "GB", Fields: standard(
+		Field{Key: "province_code", Label: l("County", "المقاطعة")},
+		Field{Key: "zip", Label: l("Postcode", "الرمز البريدي"), Required: true, Pattern: `[A-Z]{1,2}[0-9][0-9A-Z]? ?[0-9][A-Z]{2}`}), Format: standardFormat},
+	"IN": {Country: "IN", Fields: standard(
+		Field{Key: "province_code", Label: l("State", "الولاية"), Required: true},
+		Field{Key: "zip", Label: l("PIN code", "الرمز البريدي"), Required: true, Pattern: `[0-9]{6}`}), Format: standardFormat},
+	"PK": {Country: "PK", Fields: standard(
+		Field{Key: "province_code", Label: l("Province", "المقاطعة")},
+		Field{Key: "zip", Label: l("Postal code", "الرمز البريدي"), Pattern: `[0-9]{5}`}), Format: standardFormat},
 }
+
+// State lists. Names are the postal ones couriers use, in both languages.
+func named(pairs ...string) []Option {
+	out := make([]Option, 0, len(pairs)/2)
+	for i := 0; i+1 < len(pairs); i += 2 {
+		out = append(out, Option{Code: pairs[i], Label: l(pairs[i+1], pairs[i+1])})
+	}
+	return out
+}
+
+var (
+	usStates = named("AL", "Alabama", "AK", "Alaska", "AZ", "Arizona", "AR", "Arkansas", "CA", "California", "CO", "Colorado", "CT", "Connecticut",
+		"DE", "Delaware", "DC", "District of Columbia", "FL", "Florida", "GA", "Georgia", "HI", "Hawaii", "ID", "Idaho", "IL", "Illinois",
+		"IN", "Indiana", "IA", "Iowa", "KS", "Kansas", "KY", "Kentucky", "LA", "Louisiana", "ME", "Maine", "MD", "Maryland",
+		"MA", "Massachusetts", "MI", "Michigan", "MN", "Minnesota", "MS", "Mississippi", "MO", "Missouri", "MT", "Montana",
+		"NE", "Nebraska", "NV", "Nevada", "NH", "New Hampshire", "NJ", "New Jersey", "NM", "New Mexico", "NY", "New York",
+		"NC", "North Carolina", "ND", "North Dakota", "OH", "Ohio", "OK", "Oklahoma", "OR", "Oregon", "PA", "Pennsylvania",
+		"PR", "Puerto Rico", "RI", "Rhode Island", "SC", "South Carolina", "SD", "South Dakota", "TN", "Tennessee", "TX", "Texas",
+		"UT", "Utah", "VT", "Vermont", "VA", "Virginia", "WA", "Washington", "WV", "West Virginia", "WI", "Wisconsin", "WY", "Wyoming")
+	caProvinces = named("AB", "Alberta", "BC", "British Columbia", "MB", "Manitoba", "NB", "New Brunswick", "NL", "Newfoundland and Labrador",
+		"NS", "Nova Scotia", "NT", "Northwest Territories", "NU", "Nunavut", "ON", "Ontario", "PE", "Prince Edward Island",
+		"QC", "Quebec", "SK", "Saskatchewan", "YT", "Yukon")
+	auStates = named("ACT", "Australian Capital Territory", "NSW", "New South Wales", "NT", "Northern Territory", "QLD", "Queensland",
+		"SA", "South Australia", "TAS", "Tasmania", "VIC", "Victoria", "WA", "Western Australia")
+)
 
 var generic = Schema{Fields: standard(state, zip), Format: standardFormat}
 
@@ -138,18 +186,50 @@ func init() {
 			phrases.Fill(f.Options[j].Label)
 		}
 	}
-	for code, s := range schemas {
-		for i := range s.Fields {
-			if p := s.Fields[i].Pattern; p != "" {
-				s.Fields[i].pattern = regexp.MustCompile(`^(?:` + p + `)$`)
+	prepare := func(fs []Field) {
+		for i := range fs {
+			if p := fs[i].Pattern; p != "" {
+				fs[i].pattern = regexp.MustCompile(`^(?:` + p + `)$`)
 			}
-			translate(&s.Fields[i])
+			translate(&fs[i])
+			if fs[i].Short != nil {
+				phrases.Fill(fs[i].Short)
+			}
 		}
+	}
+	for code, s := range schemas {
+		prepare(s.Fields)
 		schemas[code] = s
 	}
-	for i := range generic.Fields {
-		translate(&generic.Fields[i])
+	prepare(generic.Fields)
+	for _, fs := range regional {
+		prepare(fs)
 	}
+	prepare(genericRegional)
+	// The landmark is shared: copy the prepared one into each country.
+	for code, fs := range regional {
+		for i := range fs {
+			if fs[i].Key == landmark.Key {
+				fs[i] = genericRegional[0]
+			}
+		}
+		regional[code] = fs
+	}
+}
+
+// withRegional attaches a country's regional fields and prints them on
+// their own line, after the apartment line.
+func withRegional(s Schema) Schema {
+	s.Regional = regionalFor(s.Country)
+	format := make([]string, 0, len(s.Format)+1)
+	for _, line := range s.Format {
+		format = append(format, line)
+		if line == "{address2}" {
+			format = append(format, regionalLine(s.Regional))
+		}
+	}
+	s.Format = format
+	return s
 }
 
 // SchemaFor returns the form for a country (a generic one for countries
@@ -157,11 +237,11 @@ func init() {
 func SchemaFor(country string) Schema {
 	country = strings.ToUpper(country)
 	if s, ok := schemas[country]; ok {
-		return s
+		return withRegional(s)
 	}
 	s := generic
 	s.Country = country
-	return s
+	return withRegional(s)
 }
 
 // Countries lists the countries with a dedicated schema.
@@ -195,16 +275,29 @@ func (a *Address) get(key string) string {
 
 func clean(s string) string { return strings.Join(strings.Fields(s), " ") }
 
-// Normalize trims every field, upper-cases codes, drops extra keys (no
-// form has them) and normalizes the phone (E.164 when it parses, else kept for the
-// validator to reject).
+// Normalize trims every field, upper-cases codes, keeps only the country's
+// regional fields (codes like Saudi short addresses upper-cased, number
+// fields without spaces), upper-cases postal codes and normalizes the phone (E.164 when it parses,
+// else kept for the validator to reject).
 func (a *Address) Normalize() {
 	a.CountryCode = strings.ToUpper(strings.TrimSpace(a.CountryCode))
 	for _, p := range []*string{&a.FirstName, &a.LastName, &a.Company, &a.Address1, &a.Address2, &a.City, &a.Zip, &a.Phone} {
 		*p = clean(*p)
 	}
 	a.ProvinceCode = strings.ToUpper(clean(a.ProvinceCode))
-	a.Extra = map[string]string{}
+	extra := map[string]string{}
+	for _, f := range regionalFor(a.CountryCode) {
+		name := strings.TrimPrefix(f.Key, "extra.")
+		v := clean(a.Extra[name])
+		if f.Pattern != "" {
+			v = strings.ToUpper(strings.ReplaceAll(v, " ", ""))
+		}
+		if v != "" {
+			extra[name] = v
+		}
+	}
+	a.Extra = extra
+	a.Zip = strings.ToUpper(a.Zip) // "sw1a 1aa" → "SW1A 1AA"
 	if p, err := phone.Normalize(a.Phone, a.CountryCode); err == nil {
 		a.Phone = p
 	}
@@ -212,11 +305,38 @@ func (a *Address) Normalize() {
 
 // Validate checks a normalized address against its country's schema.
 func (a *Address) Validate() []FieldError {
+	if !countryRe.MatchString(a.CountryCode) {
+		return []FieldError{{"country_code", "invalid", "Choose a country."}}
+	}
+	return a.ValidateWith(SchemaFor(a.CountryCode))
+}
+
+// ValidateWith checks a normalized address against a schema with the
+// merchant's choices applied (Schema.With): the regional fields they
+// require, and the address line made optional. Regional values given are
+// checked whether or not the schema asks for them.
+func (a *Address) ValidateWith(s Schema) []FieldError {
 	var out []FieldError
 	if !countryRe.MatchString(a.CountryCode) {
 		return []FieldError{{"country_code", "invalid", "Choose a country."}}
 	}
-	s := SchemaFor(a.CountryCode)
+	asked := map[string]bool{}
+	for _, f := range s.Fields {
+		asked[f.Key] = true
+	}
+	for _, f := range s.Regional {
+		if !asked[f.Key] && a.get(f.Key) != "" {
+			if f.pattern != nil && !f.pattern.MatchString(a.get(f.Key)) {
+				out = append(out, FieldError{f.Key, "invalid", fmt.Sprintf("%s doesn't look right.", f.Label["en"])})
+			}
+		}
+	}
+	// With the address line optional, the regional fields must say where.
+	for _, f := range s.Fields {
+		if f.Key == "address1" && !f.Required && a.Address1 == "" && len(a.Extra) == 0 {
+			out = append(out, FieldError{"address1", "required", "Enter the address."})
+		}
+	}
 	for _, f := range s.Fields {
 		v := a.get(f.Key)
 		switch {
@@ -262,8 +382,10 @@ func (a *Address) Lines(locale string, countryName func(code string) string) []s
 	if countryName != nil {
 		vals["country"] = countryName(a.CountryCode)
 	}
-	for k, v := range a.Extra {
-		vals["extra."+k] = v
+	for _, f := range regionalFor(a.CountryCode) {
+		if v := a.Extra[strings.TrimPrefix(f.Key, "extra.")]; v != "" {
+			vals[f.Key] = f.printed(locale, v)
+		}
 	}
 	var out []string
 	for _, line := range s.Format {

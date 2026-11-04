@@ -7,6 +7,7 @@ import { useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
 import { Banner, Button, Card, Choice, ErrorState, Field, fieldError, Input, Page, SaveBar, SettingCheck, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
+import { countryName, type AddressSchema } from "../../lib/customers";
 import type { Key } from "../../locales/en";
 
 type Visibility = "hidden" | "optional" | "required";
@@ -16,6 +17,8 @@ type CheckoutSettings = {
   email_marketing: "hidden" | "unchecked" | "checked"; sms_marketing: "hidden" | "unchecked" | "checked";
   tipping_enabled: boolean; tip_presets: number[]; terms_checkbox: boolean; billing_same_default: boolean; order_notes: boolean;
   logo_asset_id: string | null; logo_url?: string; accent_color: string; button_radius: number; version: number;
+  /** Per country ("*" = every other), the regional address fields turned on, and "address1": "optional". */
+  address_fields: Record<string, Record<string, string>>;
 };
 
 // Settings > Checkout: how buyers are contacted, which fields the
@@ -133,6 +136,8 @@ export function CheckoutSettingsPage() {
         </SettingRows>
       </Card>
 
+      <RegionalFields value={f.address_fields ?? {}} disabled={!edit} storeCountry={summary.data?.country ?? ""} onChange={(v) => set("address_fields", v)} />
+
       <Card title={t("co.marketing")} description={t("co.marketing_hint")}>
         <SettingRows>
           {options("email_marketing", "co.mkt.email", ["hidden", "unchecked", "checked"] as const, "co.mkt")}
@@ -166,5 +171,74 @@ export function CheckoutSettingsPage() {
         </SettingRows>
       </Card>
     </Page>
+  );
+}
+
+// Regional address fields (Qatar's zone and building numbers, Saudi Arabia's
+// national address…): per country, which ones checkout asks for, and whether
+// the address line stays required once they locate the address.
+function RegionalFields({ value, onChange, disabled, storeCountry }: {
+  value: Record<string, Record<string, string>>; onChange: (v: Record<string, Record<string, string>>) => void; disabled: boolean; storeCountry: string;
+}) {
+  const { t, locale } = useI18n();
+  const { id } = useStore();
+  const q = useQuery({ queryKey: ["address-schemas", "regional"], enabled: !!id, staleTime: Infinity,
+    queryFn: () => api<{ data: AddressSchema[] }>(storePath(id!, "/address-schemas")) });
+  if (!q.data) return <Card title={t("co.regional")}><Skeleton lines={3} /></Card>;
+  // The store's own country first; "*" (every other country) last.
+  const schemas = [...q.data.data].sort((a, b) =>
+    (b.country === storeCountry ? 1 : 0) - (a.country === storeCountry ? 1 : 0) || (a.country === "*" ? 1 : 0) - (b.country === "*" ? 1 : 0));
+  const label = (m: Record<string, string>) => m[locale] ?? m.en;
+  const setMode = (country: string, field: string, mode: string) => {
+    const next = { ...value, [country]: { ...value[country], [field]: mode } };
+    if (mode === "hidden" || (field === "address1" && mode === "required")) delete next[country][field];
+    // The address line can only be optional while a regional field is on.
+    if (!Object.keys(next[country]).some((k) => k !== "address1")) delete next[country];
+    onChange(next);
+  };
+  return (
+    <Card title={t("co.regional")} description={t("co.regional_hint")}>
+      <div className="divide-y divide-stone-200">
+        {schemas.map((s) => {
+          const modes = value[s.country] ?? {};
+          const on = Object.keys(modes).filter((k) => k !== "address1").length;
+          const name = s.country === "*" ? t("co.regional_other") : countryName(s.country, locale);
+          return (
+            <details key={s.country} open={s.country === storeCountry || on > 0} className="group py-3 first:pt-0 last:pb-0">
+              <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-medium">
+                <span>{name}</span>
+                <span className="text-xs font-normal text-ink-muted">{on > 0 ? t("co.regional_on", { n: on }) : t("co.regional_off")}</span>
+              </summary>
+              <div className="mt-3 space-y-3">
+                {(s.regional ?? []).map((f) => {
+                  const field = f.key.slice("extra.".length);
+                  const cur = modes[field] ?? "hidden";
+                  return (
+                    <fieldset key={f.key} className="grid gap-1.5 md:grid-cols-[minmax(0,14rem)_1fr] md:items-center">
+                      <legend className="contents"><span className="text-sm">{label(f.label)}</span></legend>
+                      <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+                        {(["hidden", "optional", "required"] as const).map((m) => (
+                          <label key={m} className="flex items-center gap-2 text-sm">
+                            <input type="radio" name={`${s.country}-${field}`} checked={cur === m} disabled={disabled} onChange={() => setMode(s.country, field, m)} />
+                            {t(`co.vis.${m}` as Key)}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  );
+                })}
+                {on > 0 && (
+                  <label className="flex items-start gap-2 pt-1 text-sm">
+                    <input type="checkbox" className="mt-0.5" checked={modes.address1 === "optional"} disabled={disabled}
+                      onChange={(e) => setMode(s.country, "address1", e.target.checked ? "optional" : "required")} />
+                    <span>{t("co.regional_address1")}<span className="block text-xs text-ink-muted">{t("co.regional_address1_hint")}</span></span>
+                  </label>
+                )}
+              </div>
+            </details>
+          );
+        })}
+      </div>
+    </Card>
   );
 }

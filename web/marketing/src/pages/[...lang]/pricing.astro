@@ -65,7 +65,7 @@ const schema = [{
 
   <section class="section-compact flush-top band-tint">
     <div class="wrap">
-      <PricingPlans client:load cards={cards} labels={{ monthly: pr.monthly, yearly: pr.yearly, billing: pr.billing, perMonth: pr.perMonth, perYear: pr.perYear, recommended: pr.recommended, start: pr.start }} featured={site.featuredPlan} locale={locale}
+      <PricingPlans client:load cards={cards} labels={{ monthly: pr.monthly, yearly: pr.yearly, billing: pr.billing, perMonth: pr.perMonth, perYear: pr.perYear, recommended: pr.recommended, start: pr.start, getStarted: pr.getStarted, paidNote: pr.paidNote }} trialPlan={site.trialPlan} featured={site.featuredPlan} locale={locale}
         enterprise={{ ...pr.enterprise, href: href(locale, "/contact") + "?topic=enterprise" }} />
 
       <div class="fee-highlight on-dark">

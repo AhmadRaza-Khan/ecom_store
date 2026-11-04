@@ -2766,27 +2766,28 @@ type BillingAccount struct {
 }
 
 type BillingCheckout struct {
-	ID               uuid.UUID  `json:"id"`
-	StoreID          uuid.UUID  `json:"store_id"`
-	OrgID            uuid.UUID  `json:"org_id"`
-	SubscriptionID   uuid.UUID  `json:"subscription_id"`
-	InvoiceID        *uuid.UUID `json:"invoice_id"`
-	PlanID           uuid.UUID  `json:"plan_id"`
-	Kind             string     `json:"kind"`
-	Gateway          string     `json:"gateway"`
-	GatewayRef       *string    `json:"gateway_ref"`
-	PayUrl           *string    `json:"pay_url"`
-	AmountMinor      int64      `json:"amount_minor"`
-	FirstAmountMinor int64      `json:"first_amount_minor"`
-	Currency         string     `json:"currency"`
-	CreditMinor      int64      `json:"credit_minor"`
-	PromoCode        *string    `json:"promo_code"`
-	ReplacesRef      *string    `json:"replaces_ref"`
-	Status           string     `json:"status"`
-	FailureReason    string     `json:"failure_reason"`
-	CreatedBy        *uuid.UUID `json:"created_by"`
-	CreatedAt        time.Time  `json:"created_at"`
-	CompletedAt      *time.Time `json:"completed_at"`
+	ID                  uuid.UUID  `json:"id"`
+	StoreID             uuid.UUID  `json:"store_id"`
+	OrgID               *uuid.UUID `json:"org_id"`
+	SubscriptionID      uuid.UUID  `json:"subscription_id"`
+	InvoiceID           *uuid.UUID `json:"invoice_id"`
+	PlanID              uuid.UUID  `json:"plan_id"`
+	Kind                string     `json:"kind"`
+	Gateway             string     `json:"gateway"`
+	GatewayRef          *string    `json:"gateway_ref"`
+	PayUrl              *string    `json:"pay_url"`
+	AmountMinor         int64      `json:"amount_minor"`
+	FirstAmountMinor    int64      `json:"first_amount_minor"`
+	Currency            string     `json:"currency"`
+	CreditMinor         int64      `json:"credit_minor"`
+	PromoCode           *string    `json:"promo_code"`
+	ReplacesRef         *string    `json:"replaces_ref"`
+	ReplacedCancelledAt *time.Time `json:"replaced_cancelled_at"`
+	Status              string     `json:"status"`
+	FailureReason       string     `json:"failure_reason"`
+	CreatedBy           *uuid.UUID `json:"created_by"`
+	CreatedAt           time.Time  `json:"created_at"`
+	CompletedAt         *time.Time `json:"completed_at"`
 }
 
 type BillingCredit struct {
@@ -2809,6 +2810,15 @@ type BillingEvent struct {
 	Data      []byte    `json:"data"`
 	Actor     string    `json:"actor"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type BillingGatewaySetting struct {
+	Gateway    string    `json:"gateway"`
+	Mode       string    `json:"mode"`
+	SandboxEnc []byte    `json:"sandbox_enc"`
+	LiveEnc    []byte    `json:"live_enc"`
+	UpdatedBy  string    `json:"updated_by"`
+	UpdatedAt  time.Time `json:"updated_at"`
 }
 
 type BillingWebhook struct {
@@ -2924,15 +2934,16 @@ type Cart struct {
 }
 
 type CartLine struct {
-	StoreID    uuid.UUID `json:"store_id"`
-	ID         uuid.UUID `json:"id"`
-	CartID     uuid.UUID `json:"cart_id"`
-	LineKey    string    `json:"line_key"`
-	VariantID  uuid.UUID `json:"variant_id"`
-	Quantity   int32     `json:"quantity"`
-	Properties []byte    `json:"properties"`
-	Position   int32     `json:"position"`
-	AddedAt    time.Time `json:"added_at"`
+	StoreID       uuid.UUID  `json:"store_id"`
+	ID            uuid.UUID  `json:"id"`
+	CartID        uuid.UUID  `json:"cart_id"`
+	LineKey       string     `json:"line_key"`
+	VariantID     uuid.UUID  `json:"variant_id"`
+	Quantity      int32      `json:"quantity"`
+	Properties    []byte     `json:"properties"`
+	Position      int32      `json:"position"`
+	AddedAt       time.Time  `json:"added_at"`
+	SellingPlanID *uuid.UUID `json:"selling_plan_id"`
 }
 
 type Checkout struct {
@@ -3009,6 +3020,7 @@ type CheckoutSetting struct {
 	ButtonRadius       int32      `json:"button_radius"`
 	UpdatedAt          time.Time  `json:"updated_at"`
 	Version            int32      `json:"version"`
+	AddressFields      []byte     `json:"address_fields"`
 }
 
 type CollaboratorRequest struct {
@@ -4311,6 +4323,8 @@ type OrderLine struct {
 	WeightGrams         int32      `json:"weight_grams"`
 	FulfilledQuantity   int32      `json:"fulfilled_quantity"`
 	RefundedQuantity    int32      `json:"refunded_quantity"`
+	SellingPlan         []byte     `json:"selling_plan"`
+	ParentLineID        *uuid.UUID `json:"parent_line_id"`
 }
 
 type OrderTag struct {
@@ -4542,7 +4556,7 @@ type PlatformAuditEvent struct {
 type PlatformInvoice struct {
 	ID             uuid.UUID             `json:"id"`
 	Number         *string               `json:"number"`
-	OrgID          uuid.UUID             `json:"org_id"`
+	OrgID          *uuid.UUID            `json:"org_id"`
 	StoreID        uuid.UUID             `json:"store_id"`
 	SubscriptionID *uuid.UUID            `json:"subscription_id"`
 	PlanID         *uuid.UUID            `json:"plan_id"`
@@ -4581,7 +4595,7 @@ type PlatformPayment struct {
 	ID            uuid.UUID  `json:"id"`
 	InvoiceID     *uuid.UUID `json:"invoice_id"`
 	StoreID       uuid.UUID  `json:"store_id"`
-	OrgID         uuid.UUID  `json:"org_id"`
+	OrgID         *uuid.UUID `json:"org_id"`
 	Gateway       string     `json:"gateway"`
 	Ref           string     `json:"ref"`
 	Kind          string     `json:"kind"`
@@ -4628,29 +4642,30 @@ type PrivacyRequest struct {
 }
 
 type Product struct {
-	StoreID        uuid.UUID      `json:"store_id"`
-	ID             uuid.UUID      `json:"id"`
-	Title          string         `json:"title"`
-	Handle         string         `json:"handle"`
-	BodyHtml       string         `json:"body_html"`
-	Status         ProductStatus  `json:"status"`
-	ProductType    string         `json:"product_type"`
-	Vendor         string         `json:"vendor"`
-	CategoryID     *string        `json:"category_id"`
-	TemplateSuffix string         `json:"template_suffix"`
-	SeoTitle       string         `json:"seo_title"`
-	SeoDescription string         `json:"seo_description"`
-	PublishedAt    *time.Time     `json:"published_at"`
-	PublishAt      *time.Time     `json:"publish_at"`
-	GiftCard       bool           `json:"gift_card"`
-	Options        []byte         `json:"options"`
-	CreatedAt      time.Time      `json:"created_at"`
-	UpdatedAt      time.Time      `json:"updated_at"`
-	DeletedAt      *time.Time     `json:"deleted_at"`
-	Version        int32          `json:"version"`
-	Rating         pgtype.Numeric `json:"rating"`
-	RatingCount    int32          `json:"rating_count"`
-	IsSample       bool           `json:"is_sample"`
+	StoreID             uuid.UUID      `json:"store_id"`
+	ID                  uuid.UUID      `json:"id"`
+	Title               string         `json:"title"`
+	Handle              string         `json:"handle"`
+	BodyHtml            string         `json:"body_html"`
+	Status              ProductStatus  `json:"status"`
+	ProductType         string         `json:"product_type"`
+	Vendor              string         `json:"vendor"`
+	CategoryID          *string        `json:"category_id"`
+	TemplateSuffix      string         `json:"template_suffix"`
+	SeoTitle            string         `json:"seo_title"`
+	SeoDescription      string         `json:"seo_description"`
+	PublishedAt         *time.Time     `json:"published_at"`
+	PublishAt           *time.Time     `json:"publish_at"`
+	GiftCard            bool           `json:"gift_card"`
+	Options             []byte         `json:"options"`
+	CreatedAt           time.Time      `json:"created_at"`
+	UpdatedAt           time.Time      `json:"updated_at"`
+	DeletedAt           *time.Time     `json:"deleted_at"`
+	Version             int32          `json:"version"`
+	Rating              pgtype.Numeric `json:"rating"`
+	RatingCount         int32          `json:"rating_count"`
+	IsSample            bool           `json:"is_sample"`
+	CombinedListingRole *string        `json:"combined_listing_role"`
 }
 
 type ProductMedium struct {

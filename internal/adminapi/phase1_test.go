@@ -217,6 +217,9 @@ func TestPartnerDevStoreTransfer(t *testing.T) {
 	assert.Equal(t, "trial", out["status"])
 	assert.Equal(t, true, out["me"].(map[string]any)["owner"])
 	assert.Equal(t, "trialing", out["subscription"].(map[string]any)["status"])
+	status, out = e.do(plain(client), http.MethodGet, storeURL(sid, "/billing/subscription"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Equal(t, "basic", out["subscription"].(map[string]any)["plan"].(map[string]any)["key"], "the client's trial is of Basic")
 
 	status, out = e.do(plain(p), http.MethodGet, storeURL(sid, "/me/permissions"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", out)

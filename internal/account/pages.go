@@ -150,10 +150,18 @@ func (s *Service) httpAddresses(w http.ResponseWriter, r *http.Request) {
 }
 
 // httpAddressSchema answers the address form: the country's fields and
-// regions in the page's language.
+// regions, with the regional fields the store asks for at checkout.
 func (s *Service) httpAddressSchema(w http.ResponseWriter, r *http.Request) {
-	sc := address.SchemaFor(strings.ToUpper(r.URL.Query().Get("country")))
-	w.Header().Set("Cache-Control", "public, max-age=3600")
+	ctx := r.Context()
+	country := strings.ToUpper(r.URL.Query().Get("country"))
+	sc := address.SchemaFor(country)
+	_ = s.tdb.WithStore(ctx, current(ctx).ID, func(tx db.TenantTx) error {
+		if st, err := s.checkout.Branding(ctx, tx); err == nil {
+			sc = st.AddressSchema(country)
+		}
+		return nil
+	})
+	w.Header().Set("Cache-Control", "public, max-age=300")
 	httpx.WriteJSON(w, http.StatusOK, sc)
 }
 

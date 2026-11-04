@@ -10,6 +10,7 @@ integration marked `live` against the Go code on each build.
 | Claim | Where on the site | Source of truth |
 |---|---|---|
 | 30-day (one month) free trial, no card to start | hero note, pricing, FAQ | `internal/billing/service.go` `DefaultTrialDays`, `StartSubscription` (no payment method needed). Checked by the script. |
+| The free trial is of Basic only; Grow and Advanced start from it and are paid from day one | pricing (card buttons and note, intro), FAQ | `internal/billing/service.go` `TrialPlan`; `internal/store/provision.go` `stepSubscription`. Checked by the script (`site.trialPlan`). |
 | Plan names, prices, limits, flags | pricing cards and table, FAQ "plans start at…" | `GET /public/v1/plans` at build time (`src/lib/plans.ts`). Nothing typed by hand. |
 | 0% transaction fee from Sooquna | pricing, FAQ, local-services section | specs 29 §3 (default 0%); no fee is charged anywhere in `internal/payments` or `internal/billing`. `src/content/site.ts` `transactionFeePercent`. |
 | Partner revenue share: 20% for 24 months | /partners | `internal/partner/service.go` `ReferralSharePct`, `ReferralShareMonths`. Checked by the script. |

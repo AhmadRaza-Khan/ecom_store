@@ -75,6 +75,12 @@ const facts = [
   ["partner share %", num(partners, /sharePercent:\s*(\d+)/, "sharePercent"), num(partner, /ReferralSharePct\s*=\s*"(\d+)/, "partner.ReferralSharePct")],
   ["partner share months", num(partners, /shareMonths:\s*(\d+)/, "shareMonths"), num(partner, /ReferralShareMonths\s*=\s*(\d+)/, "partner.ReferralShareMonths")],
 ];
+const str = (text, re, what) => {
+  const m = text.match(re);
+  if (!m) fail(`can't find ${what}`);
+  return m ? m[1] : "";
+};
+facts.push(["trial plan", str(site, /trialPlan:\s*"(\w+)"/, "trialPlan in site.ts"), str(billing, /TrialPlan\s*=\s*"(\w+)"/, "billing.TrialPlan")]);
 for (const [what, ours, theirs] of facts) if (ours !== theirs) fail(`${what}: the site says ${ours}, the platform ${theirs}`);
 
 // Integrations marked live must exist in the platform.

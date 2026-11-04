@@ -40,8 +40,11 @@ export type TimelineEntry = {
 export type AddressField = {
   key: string; label: Record<string, string>; required: boolean; pattern?: string; hint?: Record<string, string>;
   options?: { code: string; label: Record<string, string> }[];
+  /** Regional fields: the word printed before the value ("Zone 56"). */
+  short?: Record<string, string>;
 };
-export type AddressSchema = { country: string; fields: AddressField[]; format: string[] };
+/** A country's address form. `regional` lists its extra fields (zone, building…) a merchant can turn on at checkout. */
+export type AddressSchema = { country: string; fields: AddressField[]; regional?: AddressField[]; format: string[] };
 
 export type PrivacyRequest = {
   id: string; customer_id: string; customer_name?: string; kind: "export" | "erase"; status: string; source: "customer" | "merchant";
@@ -108,7 +111,12 @@ export function addressLines(a: Address, schema: AddressSchema | undefined, loca
     name: [a.first_name, a.last_name].filter(Boolean).join(" "), company: a.company, address1: a.address1, address2: a.address2,
     city: a.city, zip: a.zip, province, country: countryName(a.country_code, locale),
   };
-  for (const [k, v] of Object.entries(a.extra ?? {})) vals[`extra.${k}`] = v;
+  // Regional values print with their label: "Zone 56".
+  for (const [k, v] of Object.entries(a.extra ?? {})) {
+    const f = (schema?.regional ?? schema?.fields)?.find((x) => x.key === `extra.${k}`);
+    const word = f && (f.short ?? f.label);
+    vals[`extra.${k}`] = word ? `${word[locale] ?? word.en} ${v}` : v;
+  }
   const format = schema?.format ?? ["{name}", "{company}", "{address1}", "{address2}", "{city} {province} {zip}", "{country}"];
   return format.map((line) => line.split(", ").map((part) => {
     let filled = false;

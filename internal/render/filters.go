@@ -24,6 +24,7 @@ import (
 	"golang.org/x/text/language"
 
 	"github.com/sooquna/sooquna/internal/media/mediaurl"
+	"github.com/sooquna/sooquna/internal/platform/address"
 )
 
 func esc(s string) string { return template.HTMLEscapeString(s) }
@@ -560,14 +561,18 @@ func addFilters(e *liquid.Engine) {
 		}
 		return strings.TrimSuffix(strings.TrimSuffix(fmt.Sprintf("%.2f", g/1000), "0"), ".0") + " kg"
 	})
-	reg("format_address", func(v any, _ *state) any {
+	reg("format_address", func(v any, st *state) any {
 		m, ok := unsafe(v).(map[string]any)
 		if !ok {
 			return ""
 		}
 		var lines []string
-		for _, k := range []string{"name", "company", "address1", "address2", "city", "province", "zip", "country"} {
-			if s := str(m[k]); s != "" {
+		for _, k := range []string{"name", "company", "address1", "address2", "regional", "city", "province", "zip", "country"} {
+			s := str(m[k])
+			if k == "regional" {
+				s = regionalLine(m, st.lang)
+			}
+			if s != "" {
 				lines = append(lines, esc(s))
 			}
 		}
@@ -1004,4 +1009,18 @@ func isEmpty(v any, blank bool) bool {
 		return t.kind == "image_url" && t.String() == ""
 	}
 	return false
+}
+
+// regionalLine is an address's regional fields ("Zone 56, Street 950,
+// Building 12") from its extra values, in the page's language.
+func regionalLine(m map[string]any, lang string) string {
+	extra, _ := m["extra"].(map[string]any)
+	if len(extra) == 0 {
+		return ""
+	}
+	a := address.Address{CountryCode: str(m["country_code"]), Extra: map[string]string{}}
+	for k, v := range extra {
+		a.Extra[k] = str(v)
+	}
+	return a.RegionalLine(lang)
 }

@@ -620,11 +620,11 @@ func TestCSVImportExport(t *testing.T) {
 		return a.ID
 	}
 	e.create(CustomerInput{Email: sp("existing@example.com"), FirstName: sp("Old")})
-	data := "\ufeffFirst Name,Last Name,Email,Phone,Accepts Email Marketing,Default Address Address1,Default Address City,Default Address Country Code,Tags,Note\n" +
-		"Huda,Saleh,huda@example.com,+97455559999,yes,Villa 7,Doha,QA,\"vip, wholesale\",Likes oud\n" +
-		"New,Name,existing@example.com,,no,,,,,\n" +
-		",,,,,,,,,\n" +
-		"Ali,,ali@example.com,,,1 High St,London,GB,,\n"
+	data := "\ufeffFirst Name,Last Name,Email,Phone,Accepts Email Marketing,Default Address Address1,Default Address City,Default Address Country Code,Default Address Zip,Tags,Note\n" +
+		"Huda,Saleh,huda@example.com,+97455559999,yes,Villa 7,Doha,QA,,\"vip, wholesale\",Likes oud\n" +
+		"New,Name,existing@example.com,,no,,,,,,\n" +
+		",,,,,,,,,,\n" +
+		"Ali,,ali@example.com,,,1 High St,London,GB,SW1A 1AA,,\n"
 	res, err := e.s.runImport(e.ctx, ImportArgs{Input: ImportInput{AssetID: upload(data), UpdateExisting: true}}, func(int) error { return nil })
 	require.NoError(t, err)
 	assert.Equal(t, 2, res.Created)

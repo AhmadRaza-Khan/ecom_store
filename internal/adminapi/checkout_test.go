@@ -404,3 +404,110 @@ func TestCheckoutCompleteVelocity(t *testing.T) {
 	assert.Equal(t, http.StatusTooManyRequests, status, "%v", out)
 	assert.Equal(t, "too_many_attempts", out["code"])
 }
+
+// Regional address fields: the merchant turns on Qatar's national address
+// and makes the address line optional; checkout shows the fields, requires
+// them, keeps their values, and the admin lists every country's fields.
+func TestCheckoutRegionalAddressFields(t *testing.T) {
+	e := newEnv(t)
+	variant := e.storeWithStock()
+	e.svc.Checkout.SetPayments(fakePayments{})
+	e.svc.Checkout.SetOrders(&fakeOrders{})
+	owner := plain(e.ownerID)
+
+	status, list := e.do(owner, http.MethodGet, e.store("/address-schemas"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", list)
+	countries := []string{}
+	for _, s := range list["data"].([]any) {
+		countries = append(countries, s.(map[string]any)["country"].(string))
+	}
+	assert.Equal(t, []string{"AE", "BH", "KW", "OM", "QA", "SA", "*"}, countries)
+
+	status, st := e.do(owner, http.MethodGet, e.store("/checkout/settings"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", st)
+	assert.Equal(t, map[string]any{}, st["address_fields"], "off by default: the standard form")
+	bad := map[string]any{}
+	for k, v := range st {
+		bad[k] = v
+	}
+	bad["address_fields"] = map[string]any{"GB": map[string]any{"zone": "required"}}
+	status, out := e.do(owner, http.MethodPatch, e.store("/checkout/settings"), bad)
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "Britain has no zones: %v", out)
+	st["address_fields"] = map[string]any{"QA": map[string]any{"zone": "required", "street": "required", "building": "required",
+		"unit": "optional", "landmark": "hidden", "address1": "optional"}}
+	status, st = e.do(owner, http.MethodPatch, e.store("/checkout/settings"), st)
+	require.Equal(t, http.StatusOK, status, "%v", st)
+	assert.Equal(t, map[string]any{"QA": map[string]any{"zone": "required", "street": "required", "building": "required", "unit": "optional",
+		"address1": "optional"}}, st["address_fields"], "hidden fields aren't stored")
+
+	s := e.shopper()
+	s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 1})
+	res, _ := s.do(http.MethodGet, "/checkout", "", nil)
+	require.Equal(t, http.StatusSeeOther, res.StatusCode)
+	token := tokenRe.FindStringSubmatch(res.Header.Get("Location"))[1]
+	res, page := s.do(http.MethodGet, "/checkouts/"+token, "", nil)
+	require.Equal(t, http.StatusOK, res.StatusCode)
+	assert.Contains(t, string(page), `name="shipping_address[extra.zone]"`, "the store is in Qatar: its fields show")
+	assert.Contains(t, string(page), "Building number")
+	assert.NotContains(t, string(page), `name="shipping_address[extra.landmark]"`)
+
+	// Without the regional fields: they're required.
+	status, view := s.api(http.MethodPatch, token, "", map[string]any{"email": "noor@example.com",
+		"shipping_address": map[string]any{"country_code": "QA", "last_name": "Hassan", "city": "Doha", "extra": map[string]any{"zone": "66"}}})
+	require.Equal(t, http.StatusOK, status, "%v", view)
+	status, out = s.api(http.MethodPost, token, "/complete", map[string]any{"signature": view["signature"], "payment_method": "cod"})
+	require.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+	fields := map[string]bool{}
+	for _, fe := range out["errors"].([]any) {
+		fields[fe.(map[string]any)["field"].(string)] = true
+	}
+	assert.True(t, fields["shipping_address.extra.street"])
+	assert.True(t, fields["shipping_address.extra.building"])
+	assert.False(t, fields["shipping_address.address1"], "the address line is optional")
+
+	// With them, and no address line: the order goes through and keeps them.
+	status, view = s.api(http.MethodPatch, token, "", map[string]any{
+		"shipping_address": map[string]any{"country_code": "QA", "last_name": "Hassan", "city": "Doha",
+			"extra": map[string]any{"zone": "66", "street": "950", "building": "12", "colour": "blue"}}})
+	require.Equal(t, http.StatusOK, status, "%v", view)
+	status, out = s.api(http.MethodPost, token, "/complete", map[string]any{"signature": view["signature"], "payment_method": "cod"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	var extra map[string]string
+	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT shipping_address->'extra' FROM checkouts WHERE token = $1`, token).Scan(&extra))
+	assert.Equal(t, map[string]string{"zone": "66", "street": "950", "building": "12"}, extra, "known fields only")
+
+	// Another country: its own form (the UAE has nothing turned on).
+	status, form := s.api(http.MethodGet, token, "/address?prefix=shipping_address&country=AE", nil)
+	require.Equal(t, http.StatusOK, status, "%v", form)
+	assert.NotContains(t, form["html"], "extra.")
+}
+
+// The pricing pipeline's extension point (specs-v2/00 §4): a stage inserted
+// after "lines" (as bundles and B2B price lists will be) changes a price,
+// and discounts, tax and totals all follow it.
+func TestPricingStageInsert(t *testing.T) {
+	e := newEnv(t)
+	variant := e.storeWithStock()
+	require.ErrorContains(t, e.svc.Checkout.InsertPricingStage("nope", checkout.PricingStageFunc("x", nil)), "no pricing stage")
+	var seen []string
+	require.NoError(t, e.svc.Checkout.InsertPricingStage("lines", checkout.PricingStageFunc("bundle-price", func(_ context.Context, r *checkout.PricingRun) error {
+		seen = append(seen, "bundle-price")
+		for i := range r.Out.Lines {
+			r.Out.Lines[i].UnitPrice = 4000 // a bundle price instead of 50.00
+			r.Out.Lines[i].OriginalLinePrice = 4000 * r.Out.Lines[i].Quantity
+			r.Cart.Lines[i].UnitPrice = 4000
+			r.Out.OriginalSubtotal = r.Out.Lines[i].OriginalLinePrice
+		}
+		return nil
+	})))
+	require.NoError(t, e.svc.Checkout.InsertPricingStage("totals", checkout.PricingStageFunc("last", func(_ context.Context, r *checkout.PricingRun) error {
+		seen = append(seen, "last")
+		return nil
+	})))
+
+	s := e.shopper()
+	s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 2})
+	_, cart := s.json(http.MethodGet, "/cart.js", nil)
+	assert.Equal(t, float64(8000), cart["total_price"], "2 × 40.00 from the inserted stage")
+	assert.Equal(t, []string{"bundle-price", "last"}, seen[:2], "in pipeline order")
+}

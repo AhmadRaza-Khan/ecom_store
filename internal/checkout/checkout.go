@@ -954,7 +954,7 @@ func (s *Service) validateForPayment(ctx context.Context, c *Checkout, v View, i
 		if st.ShippingPhoneField == "required" && prefix == "shipping_address" && strings.TrimSpace(a.Phone) == "" {
 			add(prefix+".phone", "required", "Enter a phone number.")
 		}
-		for _, e := range a.Validate() {
+		for _, e := range a.ValidateWith(st.AddressSchema(a.CountryCode)) {
 			add(prefix+"."+e.Field, e.Code, e.Message)
 		}
 	}
