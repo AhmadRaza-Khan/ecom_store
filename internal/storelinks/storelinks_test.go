@@ -51,6 +51,25 @@ func TestLinks(t *testing.T) {
 	assert.Equal(t, "/products/", ProductPath(""), "the prefix the catalog's redirects use")
 }
 
+// Links use the primary domain: the merchant's own once it's primary, so
+// emails never show the platform address next to a connected domain.
+func TestLinksUsePrimaryDomain(t *testing.T) {
+	sc := tenancy.StoreContext{Handle: "noor", PrimaryHost: "Shop.NoorPerfumes.com"}
+	l := For(sc, "https://noor.sooquna.store")
+	assert.Equal(t, "https://shop.noorperfumes.com/orders/tok", l.OrderStatus("tok"))
+	assert.Equal(t, "https://shop.noorperfumes.com/products/oud-oil", l.Product("oud-oil"))
+	assert.Equal(t, "https://shop.noorperfumes.com/account/reset?token=t", l.AccountReset("t"))
+
+	dev := For(sc, "https://noor.sooquna.test:8443/")
+	assert.Equal(t, "https://shop.noorperfumes.com:8443/cart", dev.Cart(), "the dev port carries over")
+
+	none := For(tenancy.StoreContext{Handle: "noor"}, "https://noor.sooquna.store")
+	assert.Equal(t, "https://noor.sooquna.store/cart", none.Cart(), "no primary domain yet: the platform address")
+
+	fixed := Platform("https://noor.sooquna.store/")
+	assert.Equal(t, "https://noor.sooquna.store", fixed.Hosted(), "WhatsApp templates keep the platform address")
+}
+
 // Store links are built here only (specs-v2/00 §4): a hand-built shop path
 // elsewhere would keep pointing at the Liquid storefront once a store has
 // another frontend (specs-v2/69).

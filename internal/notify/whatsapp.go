@@ -436,9 +436,11 @@ func (s *Service) SubmitTemplates(ctx context.Context) (WhatsAppSettings, error)
 	}
 	base := ""
 	if s.storefrontURL != nil {
-		// One fixed base for every button (shop and hosted paths): Sooquna's.
+		// One fixed base for every button (shop and hosted paths): the
+		// platform address, which redirects to the primary domain, so a
+		// domain change never needs the templates approved again.
 		sc, _ := tenancy.FromContext(ctx)
-		base = storelinks.For(sc, s.storefrontURL(sc.Handle)).Hosted() + "/"
+		base = storelinks.Platform(s.storefrontURL(sc.Handle)).Hosted() + "/"
 	}
 	for _, t := range waTemplates {
 		for _, lang := range t.languages() {

@@ -12,9 +12,10 @@
 //     buyer account, review and gift card pages, Sooquna's tracked links
 //     and feeds) are always served by Sooquna.
 //
-// Today both kinds start at the store's storefront address. A headless
-// frontend changes only For: shop links then use its address, hosted links
-// stay on Sooquna.
+// Both kinds start at the store's primary domain: the merchant's own domain
+// once it's connected and primary, else the platform address
+// ({handle}.sooquna.store). A headless frontend changes only For: shop links
+// then use its address, hosted links stay on Sooquna.
 package storelinks
 
 import (
@@ -31,9 +32,26 @@ type Links struct {
 	shop, hosted string
 }
 
-// For is a store's links. base is its storefront address on Sooquna
-// (store.StorefrontURL, e.g. https://noor.sooquna.store).
-func For(_ tenancy.StoreContext, base string) Links {
+// For is a store's links, at its primary domain (sc.PrimaryHost). base is
+// its platform address (store.StorefrontURL, e.g. https://noor.sooquna.store),
+// used until the store has a primary domain; its port, if any (local
+// development), carries over.
+func For(sc tenancy.StoreContext, base string) Links {
+	base = strings.TrimRight(base, "/")
+	if sc.PrimaryHost != "" {
+		u := "https://" + strings.ToLower(sc.PrimaryHost)
+		if p, err := url.Parse(base); err == nil && p.Port() != "" {
+			u += ":" + p.Port()
+		}
+		base = u
+	}
+	return Links{shop: base, hosted: base}
+}
+
+// Platform is a store's links at its platform address, which never changes
+// and redirects to the primary domain: for links fixed when they're
+// approved (WhatsApp template buttons), so changing domains can't break them.
+func Platform(base string) Links {
 	base = strings.TrimRight(base, "/")
 	return Links{shop: base, hosted: base}
 }
