@@ -32,6 +32,7 @@ export const modules: NavModule[] = [
     { to: "/customers", label: "nav.customers", icon: "customers", perm: "customers.view", children: [
       { to: "/customers/segments", label: "nav.segments", icon: "segments", perm: "customers.view" },
     ] },
+    { to: "/inbox", label: "nav.inbox", icon: "inbox", perm: "inbox.view" },
     { to: "/messages", label: "nav.form_submissions", icon: "messages", perm: "online_store.content" },
   ] },
   { id: "growth", label: "nav.module.growth", icon: "growth", items: [

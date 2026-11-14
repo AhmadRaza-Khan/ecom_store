@@ -31,6 +31,7 @@ import (
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
@@ -141,6 +142,7 @@ type Services struct {
 	Billing       *billing.Service
 	Authz         *authz.Service
 	Notify        *notify.Service
+	Inbox         *inbox.Service
 	Stores        *store.Service
 	Partner       *partner.Service
 	Media         *media.Service
@@ -273,6 +275,11 @@ func Build(c Config, d Deps) *Services {
 		}
 		return set.On(features.OrderNotifications)
 	}, st.StorefrontURL, c.APIURL)
+	// The shared WhatsApp inbox (specs-v2/58): notify hands it what arrives
+	// on the store's number.
+	inb := inbox.NewService(d.Tenant, d.Cache, d.Jobs, feat, n, az, d.Log)
+	inb.SetStores(d.Resolver)
+	n.SetWhatsAppInbox(inb)
 	acct := account.NewService(account.Config{ClientIPSource: d.IPSource}, d.Tenant, cust, ord, co, feat, ratelimit.New(d.Cache), d.Log)
 	acct.SetInvoiceLinks(invs.CheckoutLinks)
 	eng := engage.NewService(engage.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, feat, n, ord, cust, acct,
@@ -324,6 +331,6 @@ func Build(c Config, d Deps) *Services {
 	aiSvc := ai.NewService(ai.Deps{Tenant: d.Tenant, Cache: d.Cache, Jobs: d.Jobs, Model: model, Config: aiCfg, Themes: themes,
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
-	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

@@ -5,6 +5,7 @@
  "back_in_stock.button": "Shop now",
  "cod_confirmation.body": "Hi {{1}}, please confirm your cash on delivery order {{2}} for {{3}} from {{4}} so we can ship it.",
  "cod_confirmation.button": "Confirm order",
+ "conversation_followup.body": "Hi {{1}}, {{2}} replied to your message. Reply here to continue the conversation.",
  "delivered.body": "Hi {{1}}, your order {{2}} was delivered. Thank you for shopping with {{3}}!",
  "delivered.button": "View order",
  "order_cancelled.body": "Hi {{1}}, your order {{2}} was cancelled. Any payment will be refunded to the original method.",

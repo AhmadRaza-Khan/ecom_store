@@ -101,6 +101,7 @@ const (
 	GiftMessage         = "gift_message"
 	QuickView           = "quick_view"
 	ImageZoom           = "image_zoom"
+	WhatsAppInbox       = "whatsapp_inbox"
 )
 
 // Registry is every capability, in the admin's order. Defaults follow what
@@ -170,6 +171,11 @@ var Registry = []Capability{
 	}},
 	{Key: QuickView, Category: Shopping, Tier: 2, DefaultEnabled: true, Theme: true},
 	{Key: ImageZoom, Category: Shopping, Tier: 2, DefaultEnabled: true, Theme: true},
+	// ---- V2 ----
+	// The shared WhatsApp inbox (specs-v2/58): customers' messages to the
+	// store's WhatsApp number, answered by staff. Off until the merchant
+	// turns it on; needs the number connected (Settings › Notifications).
+	{Key: WhatsAppInbox, Category: Engagement, Tier: 2, Admin: "/inbox"},
 }
 
 // Lookup finds a capability by key.

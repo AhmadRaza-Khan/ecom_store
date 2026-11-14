@@ -22,6 +22,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -116,6 +117,9 @@ var waTemplates = []waTemplate{
 		Button: true, Example: []string{"Linen Shirt", "Sahil Store"}},
 	{Type: "abandoned_checkout", Category: "MARKETING", Params: []string{"name", "store"},
 		Button: true, Example: []string{"Noor", "Sahil Store"}},
+	// The inbox's reply outside WhatsApp's 24-hour window (whatsapp_inbox.go).
+	{Type: TypeConversationFollowUp, Category: "UTILITY", Params: []string{"name", "store"},
+		Example: []string{"Noor", "Sahil Store"}},
 }
 
 func waTemplateFor(typ string) (waTemplate, bool) {
@@ -851,10 +855,12 @@ type waHook struct {
 	Entry []struct {
 		Changes []struct {
 			Value struct {
+				waHookValue
 				Statuses []struct {
-					ID     string `json:"id"`
-					Status string `json:"status"` // sent | delivered | read | failed
-					Errors []struct {
+					ID        string `json:"id"`
+					Status    string `json:"status"` // sent | delivered | read | failed
+					Timestamp string `json:"timestamp"`
+					Errors    []struct {
 						Title string `json:"title"`
 						Code  int    `json:"code"`
 					} `json:"errors"`
@@ -886,9 +892,23 @@ func (s *Service) httpWAHook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
+	var after func(context.Context)
 	err = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		var inbound []WAInbound
+		var statuses []WAStatus
 		for _, e := range hook.Entry {
 			for _, c := range e.Changes {
+				inbound = append(inbound, parseInbound(c.Value.waHookValue)...)
+				for _, st := range c.Value.Statuses {
+					ws := WAStatus{ProviderID: st.ID, Status: st.Status, At: time.Now().UTC()}
+					if sec, err := strconv.ParseInt(st.Timestamp, 10, 64); err == nil {
+						ws.At = time.Unix(sec, 0).UTC()
+					}
+					if len(st.Errors) > 0 {
+						ws.Error = st.Errors[0].Title
+					}
+					statuses = append(statuses, ws)
+				}
 				for _, st := range c.Value.Statuses {
 					var status, reason string
 					switch st.Status {
@@ -912,8 +932,16 @@ func (s *Service) httpWAHook(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
+		if s.waInbox != nil && (len(inbound) > 0 || len(statuses) > 0) {
+			var err error
+			after, err = s.waInbox.HandleWhatsApp(ctx, tx, inbound, statuses)
+			return err
+		}
 		return nil
 	})
+	if err == nil && after != nil {
+		after(ctx)
+	}
 	if err != nil {
 		s.log.WarnContext(ctx, "whatsapp webhook", slog.Any("error", err))
 		http.Error(w, "retry", http.StatusInternalServerError)

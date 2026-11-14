@@ -71,6 +71,7 @@ type Service struct {
 	storefrontURL func(handle string) string
 	apiURL        string
 	graph         string
+	waInbox       WhatsAppInbox
 }
 
 func NewService(tdb *db.TenantDB, platform *pgxpool.Pool, jc *jobs.Client, rc redis.Cmdable, ids *identity.Service, az *authz.Service, log *slog.Logger) *Service {

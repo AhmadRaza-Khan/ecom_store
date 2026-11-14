@@ -32,6 +32,7 @@ import (
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/idempotency"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/leads"
@@ -155,6 +156,7 @@ func run() error {
 		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, Keyring: keyring, Log: b.Log})
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
 	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
+	river.AddWorker(workers, &inbox.SendWorker{Inbox: svc.Inbox})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &billing.CycleWorker{Billing: svc.Billing})

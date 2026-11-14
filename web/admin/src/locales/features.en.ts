@@ -132,6 +132,8 @@ const featuresEn = {
   "feat.quick_view.description": "Open a product from a collection in a pop-up and add it to the cart without leaving the page.",
   "feat.image_zoom.name": "Image zoom",
   "feat.image_zoom.description": "Customers zoom into product photos on the product page.",
+  "feat.whatsapp_inbox.name": "WhatsApp inbox",
+  "feat.whatsapp_inbox.description": "Answer customers’ WhatsApp messages from the admin, with their orders beside the chat. Needs your WhatsApp number connected.",
 } as const;
 
 export default featuresEn;

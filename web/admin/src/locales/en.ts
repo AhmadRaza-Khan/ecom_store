@@ -21,6 +21,7 @@ import invoicesEn from "./invoices.en";
 import billingEn from "./billing.en";
 import featuresEn from "./features.en";
 import whatsappEn from "./whatsapp.en";
+import inboxEn from "./inbox.en";
 import engageEn from "./engage.en";
 import analyticsEn from "./analytics.en";
 import marketingEn from "./marketing.en";
@@ -44,6 +45,7 @@ const en = {
   ...billingEn,
   ...featuresEn,
   ...whatsappEn,
+  ...inboxEn,
   ...appsEn,
   ...platformEn,
   ...sampleEn,

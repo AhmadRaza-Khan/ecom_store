@@ -59,6 +59,28 @@ default, so they cost nothing on live stores until a module uses them.
   accepts any `marketplace_…` / `social_…` name, so a new channel needs no
   migration.
 
+## Progress
+
+### 58 WhatsApp commerce
+
+| Part | State |
+|---|---|
+| a) Order, shipping, COD, refund, back-in-stock and abandoned-checkout messages (templates, approval, email fallback) | V1 |
+| d) Shared inbox: inbound messages, conversations linked to customers by phone, replies inside the 24-hour window, the follow-up template outside it, notes, assignment, labels, open/waiting/closed, quick replies, away message with business hours, delivery ticks, live updates and typing presence, the customer sidebar (orders, left checkout) | Done 2026-11-14: `internal/inbox`, migration `202611140067_inbox`, admin People › Inbox. Store feature `whatsapp_inbox` (off by default); permissions `inbox.view`, `inbox.reply` (Support role has both) |
+| b) COD confirmation with tap buttons (Confirm / Cancel / Change address) | Next |
+| a) Missing templates: payment link, return updates, login code | To do |
+| e) Catalog sync, WhatsApp carts to draft orders | To do |
+| f) Order attribution from conversations | To do |
+| g) Broadcasts with marketing templates | To do |
+| Embedded Signup | To do; needs Meta Tech Provider approval for Sooquna |
+
+Notes:
+- Meta's `messages` webhook field carries both customer messages and delivery updates; stores already
+  subscribed for delivery updates need nothing new.
+- `conversation_messages` is partitioned monthly; the daily partition job (`audit.partitions`) now creates
+  its months, and those of `inventory_adjustments`, which had none after the migration's first four.
+- Erasing a customer deletes their conversations.
+
 ## Rules for building V2 without affecting running stores
 
 1. **Every module ships off.** Register it as a store feature

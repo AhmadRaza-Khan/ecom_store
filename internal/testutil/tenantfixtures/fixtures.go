@@ -770,6 +770,25 @@ var Rows = map[string]RowFunc{
 	"audit_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "actor_type": "system", "action": fmt.Sprintf("test.event_%d", n)}
 	},
+	// WhatsApp inbox (specs-v2/58)
+	"conversations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": fixedID(s, n, "conversation"), "contact_phone": fmt.Sprintf("+9745000%04d", n)}
+	},
+	"conversation_messages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "conversation_id": uuid.New(), "direction": "in", "type": "text", "text": fmt.Sprintf("hi %d", n)}
+	},
+	"inbox_send_keys": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "client_id": fmt.Sprintf("client-key-%d", n), "message_id": uuid.New()}
+	},
+	"inbox_inbound_keys": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "provider_message_id": fmt.Sprintf("wamid.%d", n)}
+	},
+	"inbox_quick_replies": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "shortcut": fmt.Sprintf("reply%d", n), "body": "Thanks!"}
+	},
+	"inbox_settings": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
 }
 
 func orderRow(s uuid.UUID, n int, id uuid.UUID) map[string]any {

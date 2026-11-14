@@ -86,6 +86,7 @@ const GiftCardDetail = lazyRouteComponent(() => import("./routes/products/GiftCa
 const SEOPage = lazyRouteComponent(() => import("./routes/online-store/SEO"), "SEOPage");
 const CustomerEventsSettings = lazyRouteComponent(() => import("./routes/settings/CustomerEvents"), "CustomerEventsSettings");
 const ReviewsPage = lazyRouteComponent(() => import("./routes/engage/Reviews"), "ReviewsPage");
+const InboxPage = lazyRouteComponent(() => import("./routes/inbox/Inbox"), "InboxPage");
 const ReturnsPage = lazyRouteComponent(() => import("./routes/engage/Returns"), "ReturnsPage");
 const WishlistInsightsPage = lazyRouteComponent(() => import("./routes/engage/Insights"), "WishlistInsightsPage");
 const StockInsightsPage = lazyRouteComponent(() => import("./routes/engage/Insights"), "StockInsightsPage");
@@ -248,6 +249,7 @@ const routeTree = root.addChildren([
     r("/storefront/features/wishlist", WishlistInsightsPage, store),
     r("/storefront/features/back_in_stock", StockInsightsPage, store),
     r("/reviews", ReviewsPage, store),
+    r("/inbox", InboxPage, store),
     r("/gift_cards", GiftCardList, store),
     r("/gift_cards/$giftCardId", GiftCardDetail, store),
     r("/marketing", MarketingOverview, store),

@@ -79,6 +79,9 @@ const (
 
 	AppsManage Permission = "apps.manage"
 
+	InboxView  Permission = "inbox.view"  // read WhatsApp conversations (specs-v2/58)
+	InboxReply Permission = "inbox.reply" // reply, assign, label, close
+
 	StoreDelete   Permission = "store.delete"
 	StoreExport   Permission = "store.export"
 	StoreTransfer Permission = "store.transfer"
@@ -106,6 +109,7 @@ var Catalog = []Group{
 	{"staff", []Permission{StaffView, StaffManage}},
 	{"billing", []Permission{BillingView, BillingManage}},
 	{"apps", []Permission{AppsManage}},
+	{"inbox", []Permission{InboxView, InboxReply}},
 	{"store", []Permission{StoreDelete, StoreTransfer, StoreExport}},
 }
 
@@ -173,7 +177,7 @@ var SystemRoles = func() map[string]SystemRole {
 		{"marketing", []Permission{HomeView, MarketingView, MarketingManage, DiscountsView, DiscountsManage, AnalyticsView,
 			CustomersView, ProductsView, OnlineContent}},
 		{"support", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersEdit, ReturnsManage, CustomersView, CustomersEdit,
-			CustomersViewPII, ProductsView, GiftCardsView}},
+			CustomersViewPII, ProductsView, GiftCardsView, InboxView, InboxReply}},
 		{"accountant", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersExport, ReportsFinancial, AnalyticsView,
 			GiftCardsView, BillingView, SettingsTaxes, ProductsView, ProductsCostView}},
 		{"warehouse", []Permission{HomeView, OrdersView, OrdersFulfill, ProductsView, InventoryView, InventoryAdjust,

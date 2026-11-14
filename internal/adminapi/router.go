@@ -27,6 +27,7 @@ import (
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/leads"
@@ -98,6 +99,7 @@ type Deps struct {
 	AI           *ai.Service // AI Builder; nil: not mounted
 	Billing      *billing.Service
 	Notify       *notify.Service
+	Inbox        *inbox.Service // WhatsApp inbox (specs-v2/58); nil: not mounted
 	Store        *store.Service
 	Partner      *partner.Service
 	Shell        *shell.Service
@@ -168,6 +170,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	d.Media.StoreRoutes(store)
 	d.Store.StoreRoutes(store)
 	d.Notify.StoreRoutes(store)
+	if d.Inbox != nil {
+		d.Inbox.StoreRoutes(store)
+	}
 	d.Partner.StoreRoutes(store)
 	d.Billing.StoreRoutes(store)
 	if d.Shell != nil {
