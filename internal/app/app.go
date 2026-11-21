@@ -313,6 +313,7 @@ func Build(c Config, d Deps) *Services {
 	// The WhatsApp catalog (specs-v2/58 e): carts in chats become drafts.
 	wac := wacommerce.NewService(d.Tenant, d.Jobs, n, mkt, ord, feat, d.Resolver, d.Log)
 	wac.SetReplier(inb)
+	ord.SetConversations(inb) // orders from WhatsApp chats (specs-v2/58 f)
 	n.AddWhatsAppHandler(wac)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {

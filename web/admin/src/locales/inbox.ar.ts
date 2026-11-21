@@ -80,6 +80,7 @@ const inboxAr: Record<keyof typeof inboxEn, string> = {
   "inbox.closed_day": "مغلق",
   "inbox.today": "اليوم",
   "inbox.yesterday": "أمس",
+  "inbox.from_chat": "من هذه المحادثة",
 };
 
 export default inboxAr;

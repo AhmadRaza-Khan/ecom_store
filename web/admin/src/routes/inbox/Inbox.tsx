@@ -33,7 +33,7 @@ type QuickReply = { id: string; shortcut: string; body: string };
 type Status = { enabled: boolean; connected: boolean; display_phone: string };
 type Ctx = {
   customer: { id: string; name: string; email: string; phone: string; orders_count: number; total_spent: string; currency: string; tags: string[]; note: string } | null;
-  orders: { id: string; name: string; created_at: string; total: string; currency: string; financial_status: string; fulfillment_status: string; cancelled: boolean; items: number }[];
+  orders: { id: string; name: string; created_at: string; total: string; currency: string; financial_status: string; fulfillment_status: string; cancelled: boolean; items: number; from_chat: boolean }[];
   checkout: { id: string; total: string; currency: string; items: number; abandoned_at: string } | null;
 };
 type Tab = "mine" | "unassigned" | "open" | "pending" | "closed";
@@ -52,7 +52,8 @@ export function InboxPage() {
   const [tab, setTab] = useState<Tab>("open");
   const [search, setSearch] = useState("");
   const q = useDebounced(search);
-  const [selected, setSelected] = useState<string | null>(null);
+  // ?c=<conversation> opens one (links from an order).
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get("c"));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [typing, setTyping] = useState<Record<string, { name: string; until: number; user: string }>>({});
 
@@ -335,7 +336,7 @@ function Thread({ storeId, conversationId, initial, agents, quick, meId, typingN
                 {side.data!.orders.map((o) => (
                   <li key={o.id}>
                     <Link to="/store/$handle/orders/$orderId" params={{ handle, orderId: o.id }} className="block rounded-lg border border-line p-2 hover:bg-muted/60">
-                      <div className="flex justify-between gap-2"><span className="font-medium">{o.name}</span><span className="num">{money(Number(o.total), o.currency)}</span></div>
+                      <div className="flex justify-between gap-2"><span className="font-medium">{o.name}{o.from_chat && <span className="ms-1.5 rounded bg-[#25D366]/15 px-1.5 text-[11px] font-normal text-[#128C7E]">{t("inbox.from_chat")}</span>}</span><span className="num">{money(Number(o.total), o.currency)}</span></div>
                       <div className="text-xs text-ink-muted">{date(o.created_at)} · {o.cancelled ? "cancelled" : `${o.financial_status.replace(/_/g, " ")} · ${o.fulfillment_status.replace(/_/g, " ")}`}</div>
                     </Link>
                   </li>

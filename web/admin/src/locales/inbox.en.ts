@@ -79,6 +79,7 @@ const inboxEn = {
   "inbox.closed_day": "Closed",
   "inbox.today": "Today",
   "inbox.yesterday": "Yesterday",
+  "inbox.from_chat": "From this chat",
 } as const;
 
 export default inboxEn;

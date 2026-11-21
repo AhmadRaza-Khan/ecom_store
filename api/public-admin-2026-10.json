@@ -3982,7 +3982,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3990,7 +3990,7 @@
                 }
               }
             },
-            "description": "Created"
+            "description": "OK"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
@@ -4044,7 +4044,7 @@
           }
         },
         "responses": {
-          "201": {
+          "200": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4052,7 +4052,7 @@
                 }
               }
             },
-            "description": "Created"
+            "description": "OK"
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"

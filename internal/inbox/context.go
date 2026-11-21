@@ -44,6 +44,7 @@ type OrderInfo struct {
 	FulfillmentStatus string    `json:"fulfillment_status"`
 	Cancelled         bool      `json:"cancelled"`
 	Items             int       `json:"items"`
+	FromChat          bool      `json:"from_chat"` // attributed to this conversation
 }
 
 type CheckoutInfo struct {
@@ -88,15 +89,15 @@ func (s *Service) Context(ctx context.Context, id uuid.UUID) (ContextView, error
 		}
 		// Orders by the linked customer, or placed with this phone number.
 		rows, err := tx.Query(ctx, `SELECT o.id, o.name, o.created_at, o.total, o.currency, o.financial_status::text, o.fulfillment_status::text,
-			o.cancelled_at IS NOT NULL, coalesce((SELECT sum(quantity) FROM order_lines l WHERE l.order_id = o.id), 0)
-			FROM orders o WHERE (o.customer_id = $1 OR o.phone = $2) ORDER BY o.created_at DESC LIMIT 5`, c.CustomerID, c.ContactPhone)
+			o.cancelled_at IS NOT NULL, coalesce((SELECT sum(quantity) FROM order_lines l WHERE l.order_id = o.id), 0), o.conversation_id IS NOT DISTINCT FROM $3
+			FROM orders o WHERE (o.customer_id = $1 OR o.phone = $2 OR o.conversation_id = $3) ORDER BY o.created_at DESC LIMIT 5`, c.CustomerID, c.ContactPhone, c.ID)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var o OrderInfo
 			var total int64
-			if err := rows.Scan(&o.ID, &o.Name, &o.CreatedAt, &total, &o.Currency, &o.FinancialStatus, &o.FulfillmentStatus, &o.Cancelled, &o.Items); err != nil {
+			if err := rows.Scan(&o.ID, &o.Name, &o.CreatedAt, &total, &o.Currency, &o.FinancialStatus, &o.FulfillmentStatus, &o.Cancelled, &o.Items, &o.FromChat); err != nil {
 				rows.Close()
 				return err
 			}

@@ -63,7 +63,17 @@ type Service struct {
 	// confirmation (store feature "cod_confirmation", 39).
 	codConfirm func(ctx context.Context, tx db.TenantTx) bool
 	giftCards  GiftCardRefunds
+	chats      Conversations
 }
+
+// Conversations finds the WhatsApp conversation an order is credited to
+// (the inbox, specs-v2/58 f).
+type Conversations interface {
+	ConversationFor(ctx context.Context, tx db.TenantTx, phone string, customerID *uuid.UUID) (*uuid.UUID, error)
+}
+
+// SetConversations connects order attribution to WhatsApp conversations.
+func (s *Service) SetConversations(c Conversations) { s.chats = c }
 
 // GiftCardRefunds (16 §4): refunds go back to the gift cards that paid,
 // and can be given as a new gift card.

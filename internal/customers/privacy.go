@@ -174,6 +174,7 @@ func (s *Service) erase(ctx context.Context, tx db.TenantTx, q *customersdb.Quer
 		"DELETE FROM customer_tags WHERE customer_id = $1",
 		"DELETE FROM segment_members WHERE customer_id = $1",
 		// WhatsApp inbox (specs-v2/58): the chats with this customer.
+		"UPDATE orders SET conversation_id = NULL WHERE conversation_id IN (SELECT id FROM conversations WHERE customer_id = $1)",
 		"DELETE FROM conversation_messages WHERE conversation_id IN (SELECT id FROM conversations WHERE customer_id = $1)",
 		"DELETE FROM conversations WHERE customer_id = $1",
 	} {

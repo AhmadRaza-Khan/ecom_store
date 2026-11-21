@@ -17,6 +17,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/address"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/phone"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/tax"
 )
@@ -388,6 +389,9 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	if err := event(ctx, tx, id, "placed", placed, nil); err != nil {
 		return uuid.Nil, err
 	}
+	if err := s.attribute(ctx, tx, id, o.Phone, customerID); err != nil {
+		return uuid.Nil, err
+	}
 	if o.PaymentEvent != "" {
 		if err := event(ctx, tx, id, "payment", o.PaymentEvent, nil); err != nil {
 			return uuid.Nil, err
@@ -469,4 +473,18 @@ func (s *Service) adminURL(ctx context.Context, path string) string {
 		return ""
 	}
 	return strings.TrimRight(s.cfg.AdminURL, "/") + "/store/" + current(ctx).Handle + path
+}
+
+// attribute credits the order to the buyer's recent WhatsApp conversation.
+func (s *Service) attribute(ctx context.Context, tx db.TenantTx, id uuid.UUID, rawPhone string, customerID *uuid.UUID) error {
+	if s.chats == nil {
+		return nil
+	}
+	ph, _ := phone.Normalize(rawPhone, current(ctx).Country)
+	conv, err := s.chats.ConversationFor(ctx, tx, ph, customerID)
+	if err != nil || conv == nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE orders SET conversation_id = $2 WHERE id = $1`, id, *conv)
+	return err
 }

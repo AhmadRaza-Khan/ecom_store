@@ -307,6 +307,7 @@ const ordersEn = {
   "draft.invoice_help": "The customer gets a link to pay {total} online. When they pay, this draft becomes a paid order. WhatsApp is used too when your number is connected.",
   "draft.invoice_message": "Message (optional)",
   "draft.invoice_message_placeholder": "e.g. Thanks for your order! Pay here and we'll ship today.",
+  "ord.from_chat": "From a WhatsApp chat",
 } as const;
 
 export default ordersEn;

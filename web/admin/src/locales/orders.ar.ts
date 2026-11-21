@@ -309,6 +309,7 @@ const ordersAr: Record<keyof typeof ordersEn, string> = {
   "draft.invoice_help": "يتلقى العميل رابطًا لدفع {total} إلكترونيًا. عند الدفع، تصبح هذه المسودة طلبًا مدفوعًا. يُستخدم واتساب أيضًا عند ربط رقمك.",
   "draft.invoice_message": "رسالة (اختياري)",
   "draft.invoice_message_placeholder": "مثال: شكرًا لطلبك! ادفع هنا وسنشحن اليوم.",
+  "ord.from_chat": "من محادثة واتساب",
 };
 
 export default ordersAr;

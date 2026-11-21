@@ -721,3 +721,26 @@ func (s *Service) Agents(ctx context.Context) ([]authz.Member, error) {
 
 // ensure notify implements Sender.
 var _ Sender = (*notify.Service)(nil)
+
+// AttributionWindow: an order within this long of the customer's last
+// message is credited to the conversation (specs-v2/58 f).
+const AttributionWindow = 7 * 24 * time.Hour
+
+// ConversationFor is the conversation an order placed now is attributed to:
+// the one with this phone (or customer) whose last customer message is the
+// latest within the window. Nil when there's none.
+func (s *Service) ConversationFor(ctx context.Context, tx db.TenantTx, phone string, customerID *uuid.UUID) (*uuid.UUID, error) {
+	if phone == "" && customerID == nil {
+		return nil, nil
+	}
+	var id uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT id FROM conversations WHERE (contact_phone = $1 OR customer_id = $2) AND last_inbound_at > $3
+		ORDER BY last_inbound_at DESC LIMIT 1`, phone, customerID, s.now().Add(-AttributionWindow)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
+}
