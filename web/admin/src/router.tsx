@@ -80,6 +80,8 @@ const CampaignList = lazyRouteComponent(() => import("./routes/marketing/Campaig
 const CampaignEditor = lazyRouteComponent(() => import("./routes/marketing/Campaigns"), "CampaignEditor");
 const AutomationList = lazyRouteComponent(() => import("./routes/marketing/Automations"), "AutomationList");
 const AutomationEditor = lazyRouteComponent(() => import("./routes/marketing/Automations"), "AutomationEditor");
+const BroadcastList = lazyRouteComponent(() => import("./routes/marketing/WhatsAppBroadcasts"), "BroadcastList");
+const BroadcastEditor = lazyRouteComponent(() => import("./routes/marketing/WhatsAppBroadcasts"), "BroadcastEditor");
 const FeedsPage = lazyRouteComponent(() => import("./routes/marketing/Feeds"), "FeedsPage");
 const GiftCardList = lazyRouteComponent(() => import("./routes/products/GiftCards"), "GiftCardList");
 const GiftCardDetail = lazyRouteComponent(() => import("./routes/products/GiftCards"), "GiftCardDetail");
@@ -259,6 +261,9 @@ const routeTree = root.addChildren([
     r("/marketing/automations", AutomationList, store),
     r("/marketing/automations/$flowId", AutomationEditor, store),
     r("/marketing/feeds", FeedsPage, store),
+    r("/marketing/whatsapp", BroadcastList, store),
+    r("/marketing/whatsapp/new", BroadcastEditor, store),
+    r("/marketing/whatsapp/$broadcastId", BroadcastEditor, store),
     r("/storefront/seo", SEOPage, store),
     r("/analytics", AnalyticsDashboard, store),
     r("/analytics/reports", ReportsLibrary, store),

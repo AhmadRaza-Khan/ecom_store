@@ -3158,36 +3158,38 @@ type CustomPixel struct {
 }
 
 type Customer struct {
-	StoreID               uuid.UUID     `json:"store_id"`
-	ID                    uuid.UUID     `json:"id"`
-	Email                 *string       `json:"email"`
-	Phone                 *string       `json:"phone"`
-	FirstName             string        `json:"first_name"`
-	LastName              string        `json:"last_name"`
-	Locale                string        `json:"locale"`
-	State                 CustomerState `json:"state"`
-	Note                  string        `json:"note"`
-	TaxExempt             bool          `json:"tax_exempt"`
-	TaxExemptions         []string      `json:"tax_exemptions"`
-	EmailMarketingState   string        `json:"email_marketing_state"`
-	EmailOptInLevel       string        `json:"email_opt_in_level"`
-	EmailConsentUpdatedAt *time.Time    `json:"email_consent_updated_at"`
-	SmsMarketingState     string        `json:"sms_marketing_state"`
-	SmsOptInLevel         string        `json:"sms_opt_in_level"`
-	SmsConsentUpdatedAt   *time.Time    `json:"sms_consent_updated_at"`
-	OrdersCount           int32         `json:"orders_count"`
-	TotalSpent            int64         `json:"total_spent"`
-	Currency              string        `json:"currency"`
-	FirstOrderAt          *time.Time    `json:"first_order_at"`
-	LastOrderAt           *time.Time    `json:"last_order_at"`
-	MergedIntoID          *uuid.UUID    `json:"merged_into_id"`
-	ErasedAt              *time.Time    `json:"erased_at"`
-	CreatedAt             time.Time     `json:"created_at"`
-	UpdatedAt             time.Time     `json:"updated_at"`
-	DeletedAt             *time.Time    `json:"deleted_at"`
-	Version               int32         `json:"version"`
-	SearchText            *string       `json:"search_text"`
-	IsSample              bool          `json:"is_sample"`
+	StoreID                  uuid.UUID     `json:"store_id"`
+	ID                       uuid.UUID     `json:"id"`
+	Email                    *string       `json:"email"`
+	Phone                    *string       `json:"phone"`
+	FirstName                string        `json:"first_name"`
+	LastName                 string        `json:"last_name"`
+	Locale                   string        `json:"locale"`
+	State                    CustomerState `json:"state"`
+	Note                     string        `json:"note"`
+	TaxExempt                bool          `json:"tax_exempt"`
+	TaxExemptions            []string      `json:"tax_exemptions"`
+	EmailMarketingState      string        `json:"email_marketing_state"`
+	EmailOptInLevel          string        `json:"email_opt_in_level"`
+	EmailConsentUpdatedAt    *time.Time    `json:"email_consent_updated_at"`
+	SmsMarketingState        string        `json:"sms_marketing_state"`
+	SmsOptInLevel            string        `json:"sms_opt_in_level"`
+	SmsConsentUpdatedAt      *time.Time    `json:"sms_consent_updated_at"`
+	OrdersCount              int32         `json:"orders_count"`
+	TotalSpent               int64         `json:"total_spent"`
+	Currency                 string        `json:"currency"`
+	FirstOrderAt             *time.Time    `json:"first_order_at"`
+	LastOrderAt              *time.Time    `json:"last_order_at"`
+	MergedIntoID             *uuid.UUID    `json:"merged_into_id"`
+	ErasedAt                 *time.Time    `json:"erased_at"`
+	CreatedAt                time.Time     `json:"created_at"`
+	UpdatedAt                time.Time     `json:"updated_at"`
+	DeletedAt                *time.Time    `json:"deleted_at"`
+	Version                  int32         `json:"version"`
+	SearchText               *string       `json:"search_text"`
+	IsSample                 bool          `json:"is_sample"`
+	WhatsappMarketingState   string        `json:"whatsapp_marketing_state"`
+	WhatsappConsentUpdatedAt *time.Time    `json:"whatsapp_consent_updated_at"`
 }
 
 type CustomerAddress struct {
@@ -4353,6 +4355,7 @@ type Order struct {
 	GiftMessage           string                 `json:"gift_message"`
 	IsSample              bool                   `json:"is_sample"`
 	CodAddressRequestedAt *time.Time             `json:"cod_address_requested_at"`
+	ConversationID        *uuid.UUID             `json:"conversation_id"`
 }
 
 type OrderEvent struct {
@@ -5792,6 +5795,43 @@ type WebhookSubscription struct {
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 	Version             int32      `json:"version"`
+}
+
+type WhatsappBroadcast struct {
+	StoreID           uuid.UUID  `json:"store_id"`
+	ID                uuid.UUID  `json:"id"`
+	Name              string     `json:"name"`
+	Locale            string     `json:"locale"`
+	Body              string     `json:"body"`
+	ButtonText        string     `json:"button_text"`
+	ButtonPath        string     `json:"button_path"`
+	SegmentID         *uuid.UUID `json:"segment_id"`
+	ExcludeRecentDays int32      `json:"exclude_recent_days"`
+	TemplateVersion   int32      `json:"template_version"`
+	Status            string     `json:"status"`
+	RejectedReason    string     `json:"rejected_reason"`
+	CheckedAt         *time.Time `json:"checked_at"`
+	ScheduledAt       *time.Time `json:"scheduled_at"`
+	SentAt            *time.Time `json:"sent_at"`
+	Error             string     `json:"error"`
+	CreatedBy         string     `json:"created_by"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	Version           int32      `json:"version"`
+}
+
+type WhatsappBroadcastMessage struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	ID          uuid.UUID  `json:"id"`
+	BroadcastID uuid.UUID  `json:"broadcast_id"`
+	CustomerID  uuid.UUID  `json:"customer_id"`
+	Phone       string     `json:"phone"`
+	FirstName   string     `json:"first_name"`
+	Status      string     `json:"status"`
+	ProviderID  *string    `json:"provider_id"`
+	Error       string     `json:"error"`
+	SentAt      *time.Time `json:"sent_at"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 type WhatsappCatalog struct {

@@ -81,15 +81,16 @@ type Stores interface {
 }
 
 type Service struct {
-	tdb     *db.TenantDB
-	jobs    *jobs.Client
-	wa      WhatsApp
-	items   Items
-	drafts  Drafts
-	feat    Features
-	stores  Stores
-	replier Replier
-	log     *slog.Logger
+	tdb       *db.TenantDB
+	jobs      *jobs.Client
+	wa        WhatsApp
+	items     Items
+	drafts    Drafts
+	feat      Features
+	stores    Stores
+	replier   Replier
+	customers Customers
+	log       *slog.Logger
 }
 
 func NewService(tdb *db.TenantDB, jc *jobs.Client, wa WhatsApp, items Items, drafts Drafts, feat Features, stores Stores, log *slog.Logger) *Service {

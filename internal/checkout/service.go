@@ -64,7 +64,8 @@ type Service struct {
 	invoices  func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
 	// gift: whether the store takes gift messages, and the longest one
 	// (store feature "gift_message", 39).
-	gift func(ctx context.Context, tx db.TenantTx) (bool, int)
+	gift        func(ctx context.Context, tx db.TenantTx) (bool, int)
+	waMarketing func(ctx context.Context, tx db.TenantTx) bool
 	// tracker records the cart and checkout steps for analytics (26).
 	tracker Tracker
 	// stages is the pricing pipeline (price.go), the built-in stages until a
@@ -87,6 +88,12 @@ func (s *Service) track(w http.ResponseWriter, r *http.Request, e analytics.Even
 }
 
 // SetGiftMessages connects the gift message feature.
+// SetWhatsAppMarketing tells whether the phone marketing box covers
+// WhatsApp broadcasts.
+func (s *Service) SetWhatsAppMarketing(fn func(ctx context.Context, tx db.TenantTx) bool) {
+	s.waMarketing = fn
+}
+
 func (s *Service) SetGiftMessages(fn func(ctx context.Context, tx db.TenantTx) (bool, int)) {
 	s.gift = fn
 }

@@ -69,6 +69,9 @@ var Before = map[string]Prereq{
 	"admin_notification_reads": func(s uuid.UUID, n int) []Row {
 		return []Row{{"admin_notifications", map[string]any{"store_id": s, "id": fixedID(s, n, "notif"), "type": "test", "title": "t"}}}
 	},
+	"whatsapp_broadcast_messages": func(s uuid.UUID, n int) []Row {
+		return []Row{{"whatsapp_broadcasts", map[string]any{"store_id": s, "id": fixedID(s, n, "broadcast"), "name": fmt.Sprintf("Eid %d", n)}}}
+	},
 	"product_tags":    productPrereq,
 	"product_options": productPrereq,
 	"variants":        productPrereq,
@@ -791,6 +794,13 @@ var Rows = map[string]RowFunc{
 	},
 	"whatsapp_catalogs": func(s uuid.UUID, _ int) map[string]any {
 		return map[string]any{"store_id": s, "catalog_id": "123456789"}
+	},
+	"whatsapp_broadcasts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Sale %d", n)}
+	},
+	"whatsapp_broadcast_messages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "broadcast_id": fixedID(s, n, "broadcast"), "customer_id": uuid.New(),
+			"phone": fmt.Sprintf("+9745100%04d", n)}
 	},
 	"whatsapp_catalog_items": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "retailer_id": fmt.Sprintf("item-%d", n), "hash": []byte{1, 2, 3}}

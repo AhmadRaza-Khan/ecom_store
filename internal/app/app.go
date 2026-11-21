@@ -314,6 +314,15 @@ func Build(c Config, d Deps) *Services {
 	wac := wacommerce.NewService(d.Tenant, d.Jobs, n, mkt, ord, feat, d.Resolver, d.Log)
 	wac.SetReplier(inb)
 	ord.SetConversations(inb) // orders from WhatsApp chats (specs-v2/58 f)
+	// WhatsApp broadcasts (specs-v2/58 g): checkout's phone marketing box
+	// covers WhatsApp while the feature is on.
+	wac.SetCustomers(cust)
+	waMarketing := func(ctx context.Context, tx db.TenantTx) bool {
+		set, err := feat.Enabled(ctx, tx)
+		return err == nil && set.On(features.WhatsAppBroadcasts)
+	}
+	co.SetWhatsAppMarketing(waMarketing)
+	ord.SetWhatsAppMarketing(waMarketing)
 	n.AddWhatsAppHandler(wac)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {

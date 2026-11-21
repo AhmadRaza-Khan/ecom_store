@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // WAInbound is one message a customer sent to the store's number.
@@ -295,4 +296,13 @@ func (s *Service) WhatsAppGraph(ctx context.Context, storeID uuid.UUID, method, 
 		return errors.Join(ErrWhatsAppPermanent, err)
 	}
 	return err
+}
+
+// WhatsAppLinkBase is the fixed base of template buttons for a store (its
+// platform address, which redirects to the primary domain), ending in "/".
+func (s *Service) WhatsAppLinkBase(handle string) string {
+	if s.storefrontURL == nil {
+		return ""
+	}
+	return storelinks.Platform(s.storefrontURL(handle)).Hosted() + "/"
 }

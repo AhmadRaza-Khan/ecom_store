@@ -160,6 +160,9 @@ func run() error {
 	river.AddWorker(workers, &inbox.SendWorker{Inbox: svc.Inbox})
 	river.AddWorker(workers, &wacommerce.SyncWorker{WACommerce: svc.WACommerce})
 	river.AddWorker(workers, &wacommerce.SweepWorker{Pool: b.Platform.Pool(), WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.BroadcastStartWorker{WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.BroadcastSendWorker{WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.BroadcastSweepWorker{Pool: b.Platform.Pool(), WACommerce: svc.WACommerce})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &billing.CycleWorker{Billing: svc.Billing})
@@ -265,6 +268,7 @@ func run() error {
 			checkout.SweepJob(),
 			payments.ReconcileJob(),
 			wacommerce.SweepJob(),
+			wacommerce.BroadcastSweepJob(),
 			couriers.TrackJob(),
 			invoices.SubmitJob(),
 			content.PublishJob(),

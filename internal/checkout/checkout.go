@@ -305,11 +305,14 @@ type View struct {
 	GiftMessage     string                     `json:"gift_message"`
 	// GiftMessages: the store offers gift messages (store feature); the
 	// longest message it takes.
-	GiftMessages   bool       `json:"gift_messages"`
-	GiftMessageMax int        `json:"gift_message_max"`
-	Settings       Settings   `json:"settings"`
-	OrderID        *uuid.UUID `json:"order_id,omitempty"`
-	Blockers       []string   `json:"blockers"` // what still stops "Pay now"
+	GiftMessages   bool `json:"gift_messages"`
+	GiftMessageMax int  `json:"gift_message_max"`
+	// WhatsAppMarketing: the phone marketing box offers WhatsApp too
+	// (store feature whatsapp_broadcasts, specs-v2/58 g).
+	WhatsAppMarketing bool       `json:"whatsapp_marketing"`
+	Settings          Settings   `json:"settings"`
+	OrderID           *uuid.UUID `json:"order_id,omitempty"`
+	Blockers          []string   `json:"blockers"` // what still stops "Pay now"
 }
 
 type TipOption struct {
@@ -333,6 +336,7 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 		v.DiscountCodes = []string{}
 	}
 	v.GiftMessages, v.GiftMessageMax = s.giftMessages(ctx, tx)
+	v.WhatsAppMarketing = s.waMarketing != nil && s.waMarketing(ctx, tx)
 	taxExempt := false
 	if c.CustomerID != nil {
 		if cust, err := s.customers.CheckoutCustomerIn(ctx, tx, *c.CustomerID); err == nil && cust != nil {

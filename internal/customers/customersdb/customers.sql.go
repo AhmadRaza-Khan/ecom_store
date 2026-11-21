@@ -132,7 +132,7 @@ func (q *Queries) CountCustomers(ctx context.Context) (int64, error) {
 }
 
 const customerByEmail = `-- name: CustomerByEmail :one
-SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample FROM customers WHERE email = $1 AND deleted_at IS NULL
+SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at FROM customers WHERE email = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) CustomerByEmail(ctx context.Context, email *string) (Customer, error) {
@@ -169,12 +169,14 @@ func (q *Queries) CustomerByEmail(ctx context.Context, email *string) (Customer,
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }
 
 const customerByPhone = `-- name: CustomerByPhone :one
-SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample FROM customers WHERE phone = $1 AND deleted_at IS NULL
+SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at FROM customers WHERE phone = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) CustomerByPhone(ctx context.Context, phone *string) (Customer, error) {
@@ -211,6 +213,8 @@ func (q *Queries) CustomerByPhone(ctx context.Context, phone *string) (Customer,
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }
@@ -559,7 +563,7 @@ func (q *Queries) GetCredential(ctx context.Context, customerID uuid.UUID) (Cust
 
 const getCustomer = `-- name: GetCustomer :one
 
-SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample FROM customers WHERE id = $1 AND deleted_at IS NULL
+SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at FROM customers WHERE id = $1 AND deleted_at IS NULL
 `
 
 // ---------- customers ----------
@@ -597,12 +601,14 @@ func (q *Queries) GetCustomer(ctx context.Context, id uuid.UUID) (Customer, erro
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }
 
 const getCustomerAny = `-- name: GetCustomerAny :one
-SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample FROM customers WHERE id = $1
+SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at FROM customers WHERE id = $1
 `
 
 // Includes merged and deleted rows (merge redirects).
@@ -640,12 +646,14 @@ func (q *Queries) GetCustomerAny(ctx context.Context, id uuid.UUID) (Customer, e
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }
 
 const getCustomerForUpdate = `-- name: GetCustomerForUpdate :one
-SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample FROM customers WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at FROM customers WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetCustomerForUpdate(ctx context.Context, id uuid.UUID) (Customer, error) {
@@ -682,6 +690,8 @@ func (q *Queries) GetCustomerForUpdate(ctx context.Context, id uuid.UUID) (Custo
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }
@@ -860,7 +870,7 @@ INSERT INTO customers (store_id, id, email, phone, first_name, last_name, locale
   email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, currency)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
   $12, $13, $14, $15, $16, $17, $18)
-RETURNING store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample
+RETURNING store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at
 `
 
 type InsertCustomerParams struct {
@@ -937,6 +947,8 @@ func (q *Queries) InsertCustomer(ctx context.Context, arg InsertCustomerParams) 
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }
@@ -1921,7 +1933,7 @@ const updateCustomer = `-- name: UpdateCustomer :one
 UPDATE customers SET email = $1, phone = $2, first_name = $3, last_name = $4, locale = $5,
   state = $6, note = $7, tax_exempt = $8, tax_exemptions = $9, version = version + 1
 WHERE id = $10 AND deleted_at IS NULL
-RETURNING store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample
+RETURNING store_id, id, email, phone, first_name, last_name, locale, state, note, tax_exempt, tax_exemptions, email_marketing_state, email_opt_in_level, email_consent_updated_at, sms_marketing_state, sms_opt_in_level, sms_consent_updated_at, orders_count, total_spent, currency, first_order_at, last_order_at, merged_into_id, erased_at, created_at, updated_at, deleted_at, version, search_text, is_sample, whatsapp_marketing_state, whatsapp_consent_updated_at
 `
 
 type UpdateCustomerParams struct {
@@ -1982,6 +1994,8 @@ func (q *Queries) UpdateCustomer(ctx context.Context, arg UpdateCustomerParams) 
 		&i.Version,
 		&i.SearchText,
 		&i.IsSample,
+		&i.WhatsappMarketingState,
+		&i.WhatsappConsentUpdatedAt,
 	)
 	return i, err
 }

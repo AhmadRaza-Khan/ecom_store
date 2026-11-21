@@ -61,9 +61,10 @@ type Service struct {
 	log       *slog.Logger
 	// codConfirm: cash on delivery orders wait for the customer's
 	// confirmation (store feature "cod_confirmation", 39).
-	codConfirm func(ctx context.Context, tx db.TenantTx) bool
-	giftCards  GiftCardRefunds
-	chats      Conversations
+	codConfirm  func(ctx context.Context, tx db.TenantTx) bool
+	waMarketing func(ctx context.Context, tx db.TenantTx) bool
+	giftCards   GiftCardRefunds
+	chats       Conversations
 }
 
 // Conversations finds the WhatsApp conversation an order is credited to
@@ -84,6 +85,12 @@ type GiftCardRefunds interface {
 
 // SetGiftCards connects gift card refunds.
 func (s *Service) SetGiftCards(g GiftCardRefunds) { s.giftCards = g }
+
+// SetWhatsAppMarketing tells whether checkout's phone marketing box
+// covers WhatsApp broadcasts (its consent is recorded for both).
+func (s *Service) SetWhatsAppMarketing(fn func(ctx context.Context, tx db.TenantTx) bool) {
+	s.waMarketing = fn
+}
 
 // SetCODConfirmation connects the COD confirmation feature.
 func (s *Service) SetCODConfirmation(fn func(ctx context.Context, tx db.TenantTx) bool) {

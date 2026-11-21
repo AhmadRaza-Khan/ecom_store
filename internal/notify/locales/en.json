@@ -194,5 +194,8 @@
   "draft_invoice.body": "{message} Your total is {total}. Pay securely online with the button below.",
   "draft_invoice.footer": "You received this email because {store} sent you an invoice.",
   "draft_invoice.subject": "Your invoice {order} from {store}",
-  "whatsapp_order.title": "New WhatsApp order {draft} ({total})"
+  "whatsapp_order.title": "New WhatsApp order {draft} ({total})",
+  "broadcast_sent.title": "WhatsApp broadcast {name} sent to {count} customers",
+  "broadcast_approved.title": "WhatsApp approved the broadcast {name}",
+  "broadcast_rejected.title": "WhatsApp rejected the broadcast {name}"
 }

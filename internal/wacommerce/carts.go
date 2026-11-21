@@ -29,7 +29,64 @@ type waOrder struct {
 
 // HandleWhatsApp turns carts sent in chats into draft orders and answers
 // them (notify's webhook transaction).
-func (s *Service) HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []notify.WAInbound, _ []notify.WAStatus) (func(context.Context), error) {
+func (s *Service) HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []notify.WAInbound, st []notify.WAStatus) (func(context.Context), error) {
+	if err := broadcastStatuses(ctx, tx, st); err != nil {
+		return nil, err
+	}
+	afters, err := s.stops(ctx, tx, in)
+	if err != nil {
+		return nil, err
+	}
+	more, err := s.carts(ctx, tx, in)
+	if err != nil {
+		return nil, err
+	}
+	afters = append(afters, more...)
+	if len(afters) == 0 {
+		return nil, nil
+	}
+	return func(ctx context.Context) {
+		for _, a := range afters {
+			if a != nil {
+				a(ctx)
+			}
+		}
+	}, nil
+}
+
+// stops unsubscribes customers who reply STOP, and tells them so.
+func (s *Service) stops(ctx context.Context, tx db.TenantTx, in []notify.WAInbound) ([]func(context.Context), error) {
+	var afters []func(context.Context)
+	for _, m := range in {
+		if !stopRequest(m) || s.customers == nil {
+			continue
+		}
+		done, err := s.customers.UnsubscribeWhatsApp(ctx, tx, m.From)
+		if err != nil || !done {
+			if err != nil {
+				return nil, err
+			}
+			continue
+		}
+		sc, err := s.stores.ByID(ctx, tx.StoreID())
+		if err != nil {
+			return nil, err
+		}
+		lang := i18n.Negotiate(sc.PrimaryLocale, "")
+		if strings.ToUpper(strings.TrimSpace(m.Text)) != "STOP" && strings.ToUpper(strings.TrimSpace(m.Text)) != "UNSUBSCRIBE" {
+			lang = "ar"
+		}
+		after, err := s.reply(tenancy.NewContext(ctx, sc), tx, m.From, cmpOr(stopReplies[lang], stopReplies["en"]))
+		if err != nil {
+			return nil, err
+		}
+		afters = append(afters, after)
+	}
+	return afters, nil
+}
+
+// carts turns carts sent in chats into draft orders.
+func (s *Service) carts(ctx context.Context, tx db.TenantTx, in []notify.WAInbound) ([]func(context.Context), error) {
 	var afters []func(context.Context)
 	var sc tenancy.StoreContext
 	var st *Settings
@@ -40,10 +97,10 @@ func (s *Service) HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []notif
 		if st == nil {
 			set, err := loadSettings(ctx, tx)
 			if err != nil {
-				return nil, nil //nolint:nilerr // no catalog connected: the inbox shows the message
+				return afters, nil //nolint:nilerr // no catalog connected: the inbox shows the message
 			}
 			if on, err := s.on(ctx, tx); err != nil || !on || !set.CartsToDrafts {
-				return nil, err
+				return afters, err
 			}
 			if sc, err = s.stores.ByID(ctx, tx.StoreID()); err != nil {
 				return nil, err
@@ -90,16 +147,7 @@ func (s *Service) HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []notif
 		}
 		afters = append(afters, after)
 	}
-	if len(afters) == 0 {
-		return nil, nil
-	}
-	return func(ctx context.Context) {
-		for _, a := range afters {
-			if a != nil {
-				a(ctx)
-			}
-		}
-	}, nil
+	return afters, nil
 }
 
 // reply answers in the chat: through the inbox when it's on (staff see

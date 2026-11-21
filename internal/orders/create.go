@@ -106,6 +106,10 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 	if a := o.BillingAddr; a != nil {
 		o.Buyer.FirstName, o.Buyer.LastName = a.FirstName, a.LastName
 	}
+	if co.MarketingSMS {
+		o.Buyer.AcceptsSMS = true
+		o.Buyer.AcceptsWhatsApp = s.waMarketing != nil && s.waMarketing(ctx, tx)
+	}
 	if b.RequiresShipping && co.ShippingLine != nil {
 		sl := co.ShippingLine
 		o.DeliveryMethod = string(sl.Kind)

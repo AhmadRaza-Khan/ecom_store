@@ -98,6 +98,7 @@ var tables = map[string]policy{
 	"inbox_send_keys": {skip: transient}, "inbox_inbound_keys": {skip: transient},
 	// WhatsApp catalog
 	"whatsapp_catalogs": {}, "whatsapp_catalog_items": {skip: transient},
+	"whatsapp_broadcasts": {}, "whatsapp_broadcast_messages": {},
 	"whatsapp_settings":        {redact: []string{"credentials", "verify_token"}},
 	"admin_notifications":      {skip: transient},
 	"admin_notification_reads": {skip: transient},

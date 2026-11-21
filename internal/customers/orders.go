@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/customers/customersdb"
 	"github.com/sooquna/sooquna/internal/platform/address"
 	"github.com/sooquna/sooquna/internal/platform/db"
@@ -22,6 +23,21 @@ type OrderBuyer struct {
 	LastName         string
 	Address          *address.Address
 	AcceptsMarketing bool
+	// AcceptsSMS: the checkout's phone marketing box was ticked; WhatsApp
+	// too when its label offered WhatsApp (store feature whatsapp_broadcasts).
+	AcceptsSMS, AcceptsWhatsApp bool
+}
+
+// phoneConsents subscribes a buyer who ticked the phone marketing box at
+// checkout (fresh consent, so it also renews an earlier unsubscribe).
+func (b OrderBuyer) phoneConsents(in *CustomerInput) {
+	sub := func() *ConsentInput { return &ConsentInput{State: "subscribed", OptInLevel: "single_opt_in"} }
+	if b.AcceptsSMS {
+		in.SMSMarketing = sub()
+	}
+	if b.AcceptsWhatsApp {
+		in.WhatsAppMarketing = sub()
+	}
 }
 
 // CustomerForOrder finds (by id, email, then phone) or creates the buyer
@@ -30,7 +46,7 @@ func (s *Service) CustomerForOrder(ctx context.Context, tx db.TenantTx, b OrderB
 	q := customersdb.New(tx)
 	if b.CustomerID != nil {
 		if c, err := q.GetCustomer(ctx, *b.CustomerID); err == nil && c.DeletedAt == nil && c.ErasedAt == nil {
-			return &c.ID, nil
+			return &c.ID, s.existingPhoneConsents(ctx, tx, q, c, b)
 		}
 	}
 	email, ph, err := contact(ctx, strPtr(b.Email), strPtr(b.Phone))
@@ -39,14 +55,14 @@ func (s *Service) CustomerForOrder(ctx context.Context, tx db.TenantTx, b OrderB
 	}
 	if email != nil {
 		if c, err := q.CustomerByEmail(ctx, email); err == nil {
-			return &c.ID, nil
+			return &c.ID, s.existingPhoneConsents(ctx, tx, q, c, b)
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
 	}
 	if ph != nil {
 		if c, err := q.CustomerByPhone(ctx, ph); err == nil {
-			return &c.ID, nil
+			return &c.ID, s.existingPhoneConsents(ctx, tx, q, c, b)
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return nil, err
 		}
@@ -57,6 +73,9 @@ func (s *Service) CustomerForOrder(ctx context.Context, tx db.TenantTx, b OrderB
 	in := CustomerInput{Email: email, Phone: ph, FirstName: strPtr(b.FirstName), LastName: strPtr(b.LastName), Source: "checkout"}
 	if b.AcceptsMarketing && email != nil {
 		in.EmailMarketing = &ConsentInput{State: "subscribed", OptInLevel: "single_opt_in"}
+	}
+	if ph != nil {
+		b.phoneConsents(&in)
 	}
 	// An address the customer form rejects never blocks an order: it's
 	// checked first (a failed create can't be retried in this transaction).
@@ -129,4 +148,35 @@ func (s *Service) UnsubscribeEmail(ctx context.Context, tx db.TenantTx, customer
 	q := customersdb.New(tx)
 	return s.applyConsents(ctx, tx, q, customerID, CustomerInput{EmailMarketing: &ConsentInput{State: "unsubscribed", OptInLevel: "single_opt_in"},
 		Source: "form"})
+}
+
+// existingPhoneConsents records phone marketing consent given at checkout
+// by a known customer (with a phone on file), unless already subscribed.
+func (s *Service) existingPhoneConsents(ctx context.Context, tx db.TenantTx, q *customersdb.Queries, c customersdb.Customer, b OrderBuyer) error {
+	if c.Phone == nil || (!b.AcceptsSMS && !b.AcceptsWhatsApp) {
+		return nil
+	}
+	in := CustomerInput{Source: "checkout"}
+	b.AcceptsSMS = b.AcceptsSMS && c.SmsMarketingState != "subscribed"
+	b.AcceptsWhatsApp = b.AcceptsWhatsApp && c.WhatsappMarketingState != "subscribed"
+	b.phoneConsents(&in)
+	if in.SMSMarketing == nil && in.WhatsAppMarketing == nil {
+		return nil
+	}
+	return s.applyConsents(ctx, tx, q, c.ID, in)
+}
+
+// UnsubscribeWhatsApp records a customer's "STOP" reply on WhatsApp (in
+// the webhook's transaction). It reports whether anyone was subscribed.
+func (s *Service) UnsubscribeWhatsApp(ctx context.Context, tx db.TenantTx, phone string) (bool, error) {
+	q := customersdb.New(tx)
+	c, err := q.CustomerByPhone(ctx, &phone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil || c.WhatsappMarketingState != "subscribed" {
+		return false, err
+	}
+	return true, s.applyConsents(audit.WithActor(ctx, audit.Actor{Type: "customer", ID: c.ID.String(), Name: "WhatsApp reply"}), tx, q, c.ID,
+		CustomerInput{Source: "whatsapp", WhatsAppMarketing: &ConsentInput{State: "unsubscribed", OptInLevel: "single_opt_in"}})
 }

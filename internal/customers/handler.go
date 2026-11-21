@@ -279,14 +279,15 @@ func (s *Service) httpDefaultAddress(w http.ResponseWriter, r *http.Request) {
 func (s *Service) httpMarketing(w http.ResponseWriter, r *http.Request) {
 	withID("id", func(w http.ResponseWriter, r *http.Request, id uuid.UUID) {
 		in, err := decode[struct {
-			Email *ConsentInput `json:"email"`
-			SMS   *ConsentInput `json:"sms"`
+			Email    *ConsentInput `json:"email"`
+			SMS      *ConsentInput `json:"sms"`
+			WhatsApp *ConsentInput `json:"whatsapp"`
 		}](w, r)
 		if err != nil {
 			respond(w, r, 0, nil, err)
 			return
 		}
-		c, err := s.SetMarketing(r.Context(), id, in.Email, in.SMS)
+		c, err := s.SetMarketing(r.Context(), id, in.Email, in.SMS, in.WhatsApp)
 		respond(w, r, http.StatusOK, c, err)
 	})(w, r)
 }

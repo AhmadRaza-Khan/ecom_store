@@ -194,5 +194,8 @@
   "draft_invoice.body": "{message} المبلغ الإجمالي {total}. ادفع بأمان عبر الإنترنت من الزر أدناه.",
   "draft_invoice.footer": "وصلك هذا البريد لأن {store} أرسل إليك فاتورة.",
   "draft_invoice.subject": "فاتورتك {order} من {store}",
-  "whatsapp_order.title": "طلب واتساب جديد {draft} ({total})"
+  "whatsapp_order.title": "طلب واتساب جديد {draft} ({total})",
+  "broadcast_sent.title": "أُرسل بث واتساب {name} إلى {count} عميل",
+  "broadcast_approved.title": "وافق واتساب على البث {name}",
+  "broadcast_rejected.title": "رفض واتساب البث {name}"
 }
