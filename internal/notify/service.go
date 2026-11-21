@@ -313,7 +313,7 @@ var buyerEmails = map[string]bool{
 	"customer_privacy_export": true, "customer_privacy_erase": true,
 	"order_confirmation": true, "cod_confirmation": true, "invoice_issued": true, "shipping_confirmation": true,
 	"shipping_update": true, "out_for_delivery": true, "delivered": true, "ready_for_pickup": true,
-	"order_cancelled": true, "refund_notification": true, "return_approved": true, "return_declined": true,
+	"order_cancelled": true, "draft_invoice": true, "refund_notification": true, "return_approved": true, "return_declined": true,
 	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
 	"back_in_stock": true, "review_request": true,
 }

@@ -50,6 +50,7 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
 const (
@@ -99,7 +100,8 @@ type Deps struct {
 	AI           *ai.Service // AI Builder; nil: not mounted
 	Billing      *billing.Service
 	Notify       *notify.Service
-	Inbox        *inbox.Service // WhatsApp inbox (specs-v2/58); nil: not mounted
+	Inbox        *inbox.Service      // WhatsApp inbox (specs-v2/58); nil: not mounted
+	WACommerce   *wacommerce.Service // WhatsApp catalog (specs-v2/58 e); nil: not mounted
 	Store        *store.Service
 	Partner      *partner.Service
 	Shell        *shell.Service
@@ -172,6 +174,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	d.Notify.StoreRoutes(store)
 	if d.Inbox != nil {
 		d.Inbox.StoreRoutes(store)
+	}
+	if d.WACommerce != nil {
+		d.WACommerce.StoreRoutes(store)
 	}
 	d.Partner.StoreRoutes(store)
 	d.Billing.StoreRoutes(store)

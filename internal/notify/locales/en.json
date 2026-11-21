@@ -189,5 +189,10 @@
   "billing_subscription_cancelled.subject": "Your {store} subscription ends on {date}",
   "billing_subscription_cancelled.body": "You cancelled the subscription of {store}. It stays open until {date}, then closes. Changed your mind? Resume it in Settings > Plan before then.",
   "billing_subscription_cancelled.action": "Manage plan",
-  "billing_subscription_cancelled.title": "Subscription ends on {date}"
+  "billing_subscription_cancelled.title": "Subscription ends on {date}",
+  "draft_invoice.action": "Pay now",
+  "draft_invoice.body": "{message} Your total is {total}. Pay securely online with the button below.",
+  "draft_invoice.footer": "You received this email because {store} sent you an invoice.",
+  "draft_invoice.subject": "Your invoice {order} from {store}",
+  "whatsapp_order.title": "New WhatsApp order {draft} ({total})"
 }

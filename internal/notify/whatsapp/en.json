@@ -22,5 +22,13 @@
  "refund_notification.body": "Hi {{1}}, we refunded {{2}} for your order {{3}}. It can take a few days to reach your account.",
  "refund_notification.button": "View order",
  "shipping_confirmation.body": "Good news {{1}}! Your order {{2}} is on its way with {{3}}. Tracking number: {{4}}.",
- "shipping_confirmation.button": "Track order"
+ "shipping_confirmation.button": "Track order",
+ "customer_login_code.body": "{{1}} is your verification code.",
+ "customer_login_code.button": "Copy code",
+ "draft_invoice.body": "Hi {{1}}, {{2}} sent you an invoice {{3}} for {{4}}. Tap below to pay securely online.",
+ "draft_invoice.button": "Pay now",
+ "return_approved.body": "Hi {{1}}, your return {{2}} for order {{3}} is approved. Tap below for the next steps.",
+ "return_approved.button": "View return",
+ "return_declined.body": "Hi {{1}}, we couldn't accept your return {{2}} for order {{3}}. Tap below to see why.",
+ "return_declined.button": "View order"
 }

@@ -50,7 +50,7 @@ const graphBase = "https://graph.facebook.com/v21.0"
 // {{2}}…: "name" (the customer), "store", or a notification var.
 type waTemplate struct {
 	Type     string
-	Category string // UTILITY | MARKETING
+	Category string // UTILITY | MARKETING | AUTHENTICATION (a one-time code: Meta's own text, a copy-code button)
 	Params   []string
 	Button   bool // a URL button ("View order")
 	Example  []string
@@ -91,7 +91,7 @@ func fillTexts(t *waTemplate) {
 	for _, l := range i18n.Supported {
 		if waMsgs.Has(l, t.Type+".body") || l == i18n.Default {
 			t.body[l] = waMsgs.T(l, t.Type+".body")
-			if t.Button {
+			if t.Button || t.Category == categoryAuth {
 				t.buttonText[l] = waMsgs.T(l, t.Type+".button")
 			}
 			for _, k := range t.QuickReplies {
@@ -170,17 +170,40 @@ var waTemplates = []waTemplate{
 		Button: true, Example: []string{"Noor", "#1001", "Sahil Store"}},
 	{Type: "ready_for_pickup", Category: "UTILITY", Params: []string{"name", "order", "location"},
 		Button: true, Example: []string{"Noor", "#1001", "West Bay"}},
+	// A draft order's payment link (specs 13 §4, specs-v2/58).
+	{Type: "draft_invoice", Category: "UTILITY", Params: []string{"name", "store", "order", "total"},
+		Button: true, Example: []string{"Noor", "Sahil Store", "#D12", "QAR 450.00"}},
 	{Type: "order_cancelled", Category: "UTILITY", Params: []string{"name", "order"},
 		Button: true, Example: []string{"Noor", "#1001"}},
 	{Type: "refund_notification", Category: "UTILITY", Params: []string{"name", "amount", "order"},
 		Button: true, Example: []string{"Noor", "QAR 50.00", "#1001"}},
+	// Return requests (39): approved or declined.
+	{Type: "return_approved", Category: "UTILITY", Params: []string{"name", "return", "order"},
+		Button: true, Example: []string{"Noor", "#R1001-1", "#1001"}},
+	{Type: "return_declined", Category: "UTILITY", Params: []string{"name", "return", "order"},
+		Button: true, Example: []string{"Noor", "#R1001-1", "#1001"}},
 	{Type: "back_in_stock", Category: "UTILITY", Params: []string{"product", "store"},
 		Button: true, Example: []string{"Linen Shirt", "Sahil Store"}},
 	{Type: "abandoned_checkout", Category: "MARKETING", Params: []string{"name", "store"},
 		Button: true, Example: []string{"Noor", "Sahil Store"}},
+	// A customer sign-in code (specs 10 §4, specs-v2/58).
+	{Type: "customer_login_code", Category: "AUTHENTICATION", Params: []string{"code"}, Example: []string{"123456"}},
 	// The inbox's reply outside WhatsApp's 24-hour window (whatsapp_inbox.go).
 	{Type: TypeConversationFollowUp, Category: "UTILITY", Params: []string{"name", "store"},
 		Example: []string{"Noor", "Sahil Store"}},
+}
+
+const categoryAuth = "AUTHENTICATION"
+
+// WhatsAppTemplateReady reports whether a message of typ can go out on
+// WhatsApp now: the store's number is connected and the template approved.
+func (s *Service) WhatsAppTemplateReady(ctx context.Context, tx db.TenantTx, typ string) bool {
+	r, err := loadWA(ctx, tx)
+	if err != nil || !r.enabled || r.status != "connected" {
+		return false
+	}
+	_, _, ok := r.pickTemplate(typ, i18n.Default)
+	return ok
 }
 
 func waTemplateFor(typ string) (waTemplate, bool) {
@@ -523,6 +546,10 @@ func (s *Service) SubmitTemplates(ctx context.Context) (WhatsAppSettings, error)
 				continue
 			}
 			comps := []map[string]any{{"type": "BODY", "text": t.body[lang], "example": map[string]any{"body_text": [][]string{t.Example}}}}
+			if t.Category == categoryAuth { // Meta writes the text; the code expires with the challenge
+				comps = []map[string]any{{"type": "BODY", "add_security_recommendation": true}, {"type": "FOOTER", "code_expiration_minutes": 10},
+					{"type": "BUTTONS", "buttons": []map[string]any{{"type": "OTP", "otp_type": "COPY_CODE", "text": t.buttonText[lang]}}}}
+			}
 			if t.Button && base != "" {
 				comps = append(comps, map[string]any{"type": "BUTTONS", "buttons": []map[string]any{{"type": "URL", "text": t.buttonText[lang],
 					"url": base + "{{1}}", "example": []string{base + "orders/abc123"}}}})
@@ -736,6 +763,9 @@ func (s *Service) queueWhatsApp(ctx context.Context, tx db.TenantTx, e Email) er
 	args := WhatsAppArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg, Template: t.name(), Language: lang, Params: params}
 	if t.Button {
 		args.Button = strings.TrimPrefix(e.ButtonPath, "/")
+	}
+	if t.Category == categoryAuth { // the copy-code button carries the code
+		args.Button = e.Vars["code"]
 	}
 	for _, k := range t.QuickReplies {
 		args.Payloads = append(args.Payloads, t.Type+":"+k+":"+e.RelatedID)

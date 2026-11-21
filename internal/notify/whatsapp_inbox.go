@@ -267,3 +267,32 @@ func parseInbound(v waHookValue) []WAInbound {
 	}
 	return out
 }
+
+// WhatsAppGraph calls Meta's Graph API with the store's WhatsApp token (the
+// catalog, specs-v2/58 e). In path, "{waba}" and "{phone}" stand for the
+// store's account and number ids. A refusal Meta won't change on retry
+// wraps ErrWhatsAppPermanent.
+func (s *Service) WhatsAppGraph(ctx context.Context, storeID uuid.UUID, method, path string, body, into any) error {
+	var r waRow
+	if err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		var err error
+		r, err = loadWA(ctx, tx)
+		return err
+	}); err != nil {
+		return err
+	}
+	if r.status != "connected" || !r.enabled {
+		return errors.Join(ErrWhatsAppPermanent, errors.New("WhatsApp is not connected"))
+	}
+	creds, err := s.waCreds(storeID, r)
+	if err != nil {
+		return errors.Join(ErrWhatsAppPermanent, errors.New("WhatsApp credentials unavailable"))
+	}
+	path = strings.NewReplacer("{waba}", r.wabaID, "{phone}", r.phoneID).Replace(path)
+	err = s.graph1(ctx, creds.AccessToken, method, path, body, into)
+	var ge *graphError
+	if (errors.As(err, &ge) && ge.status < 500 && ge.status != http.StatusTooManyRequests) || errors.Is(err, errWhatsAppAuth) {
+		return errors.Join(ErrWhatsAppPermanent, err)
+	}
+	return err
+}

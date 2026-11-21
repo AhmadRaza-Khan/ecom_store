@@ -667,3 +667,10 @@ func (s *Service) CheckFeed(ctx context.Context, id uuid.UUID) (FeedReport, erro
 	})
 	return rep, err
 }
+
+// CatalogItems are the store's products as catalog items in locale (the
+// WhatsApp catalog, specs-v2/58 e). Out-of-stock items are included, marked
+// as such, so a shared product never disappears from a chat.
+func (s *Service) CatalogItems(ctx context.Context, tx db.TenantTx, locale string) ([]FeedItem, error) {
+	return s.feedItems(ctx, tx, Feed{Channel: "meta", Locale: locale, Country: current(ctx).Country, Settings: FeedSettings{IncludeOutOfStock: true}})
+}

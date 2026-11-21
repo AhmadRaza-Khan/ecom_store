@@ -59,6 +59,7 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
 // Config is shared by api and worker (env).
@@ -143,6 +144,7 @@ type Services struct {
 	Authz         *authz.Service
 	Notify        *notify.Service
 	Inbox         *inbox.Service
+	WACommerce    *wacommerce.Service
 	Stores        *store.Service
 	Partner       *partner.Service
 	Media         *media.Service
@@ -255,6 +257,8 @@ func Build(c Config, d Deps) *Services {
 	sh.SetQuoter(cour)
 	invs := invoices.NewService(invoices.Config{GotenbergURL: c.GotenbergURL, StorefrontURL: st.StorefrontURL}, d.Tenant, ord, n, d.Resolver, d.Log)
 	co.SetInvoiceLinks(invs.CheckoutLinks)
+	co.SetDraftInvoices(ord)
+	pay.SetDrafts(draftPayer{ord})
 	feat := features.NewService(d.Tenant, d.Cache, d.Jobs, bill, d.Log)
 	themes.SetFeatures(func(ctx context.Context, tx db.TenantTx) (map[string]bool, error) {
 		set, err := feat.Enabled(ctx, tx)
@@ -306,6 +310,10 @@ func Build(c Config, d Deps) *Services {
 		d.Tenant, appSvc, co, cust, srch, ms, d.Resolver, ratelimit.New(d.Cache), d.Log)
 	mkt := marketing.NewService(marketing.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, feat, n, disc, cust, co, ms, d.Resolver, bill, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	// The WhatsApp catalog (specs-v2/58 e): carts in chats become drafts.
+	wac := wacommerce.NewService(d.Tenant, d.Jobs, n, mkt, ord, feat, d.Resolver, d.Log)
+	wac.SetReplier(inb)
+	n.AddWhatsAppHandler(wac)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
 		mt = dl
@@ -335,6 +343,14 @@ func Build(c Config, d Deps) *Services {
 	aiSvc := ai.NewService(ai.Deps{Tenant: d.Tenant, Cache: d.Cache, Jobs: d.Jobs, Model: model, Config: aiCfg, Themes: themes,
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
-	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+}
+
+// draftPayer: a draft paid from its payment link becomes an order (12 → 13).
+type draftPayer struct{ o *orders.Service }
+
+func (d draftPayer) PayDraft(ctx context.Context, tx db.TenantTx, id uuid.UUID, p payments.DraftPaid) (uuid.UUID, error) {
+	return d.o.PayDraftIn(ctx, tx, id, orders.DraftPayment{Provider: p.Provider, Method: p.Method, Status: p.Status, Amount: p.Amount,
+		AttemptID: p.AttemptID, Reference: p.Reference, Test: p.Test})
 }

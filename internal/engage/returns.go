@@ -387,8 +387,8 @@ func (s *Service) emailReturn(ctx context.Context, tx db.TenantTx, rr ReturnRequ
 	if rr.Status == "declined" {
 		typ, vars = "return_declined", map[string]string{"return": rr.Name, "order": rr.OrderName, "reason": rr.DeclineReason}
 	}
-	return s.notify.Send(ctx, tx, notify.Email{Type: typ, To: email, Name: first, Locale: locale, EventID: typ + ":" + rr.ID.String(),
-		RelatedType: "order", RelatedID: rr.OrderID.String(), Link: s.links(ctx).OrderStatus(token), Vars: vars})
+	return s.notify.Send(ctx, tx, notify.Email{Type: typ, To: email, Phone: phone, Name: first, Locale: locale, EventID: typ + ":" + rr.ID.String(),
+		RelatedType: "order", RelatedID: rr.OrderID.String(), Link: s.links(ctx).OrderStatus(token), ButtonPath: "orders/" + token, Vars: vars})
 }
 
 // ---------- the order page ----------

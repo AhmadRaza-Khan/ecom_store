@@ -29,6 +29,8 @@
   if (auth) {
     const back = auth.dataset.return;
     let email = '';
+    let phone = ''; // signing in with a code on WhatsApp
+    let by = 'email';
     const step = (name) => auth.querySelector(`[data-step="${name}"]`);
     const submit = (name, fn) => {
       const form = step(name);
@@ -41,18 +43,32 @@
       });
     };
     const sendCode = async () => {
-      await api('POST', '/code', { email });
+      if (by === 'phone') await api('POST', '/phone-code', { phone, locale: document.documentElement.lang });
+      else await api('POST', '/code', { email });
       const code = step('code');
-      code.querySelector('[data-code-sent]').textContent = auth.querySelector('[data-sent-text]').content.textContent.replace('{email}', email);
-      step('email').hidden = true;
+      code.querySelector('[data-code-sent]').textContent = by === 'phone'
+        ? auth.querySelector('[data-sent-phone-text]').content.textContent.replace('{phone}', phone)
+        : auth.querySelector('[data-sent-text]').content.textContent.replace('{email}', email);
+      step(by).hidden = true;
       auth.querySelector('[data-hint-email]')?.setAttribute('hidden', '');
       code.hidden = false;
       code.querySelector('input').focus();
     };
-    submit('email', async (_, v) => { email = v.email.trim(); await sendCode(); });
-    submit('code', async (_, v) => { await api('POST', '/code/verify', { email, code: v.code.trim() }); go(back); });
+    submit('email', async (_, v) => { by = 'email'; email = v.email.trim(); await sendCode(); });
+    submit('phone', async (_, v) => { by = 'phone'; phone = v.phone.trim(); await sendCode(); });
+    submit('code', async (_, v) => {
+      if (by === 'phone') await api('POST', '/phone-code/verify', { phone, code: v.code.trim() });
+      else await api('POST', '/code/verify', { email, code: v.code.trim() });
+      go(back);
+    });
+    const show = (name) => {
+      ['email', 'phone', 'code'].forEach((n) => { const f = step(n); if (f) f.hidden = n !== name; });
+      step(name)?.querySelector('input')?.focus();
+    };
+    auth.querySelector('[data-use-phone]')?.addEventListener('click', () => { auth.querySelector('[data-hint-email]')?.setAttribute('hidden', ''); show('phone'); });
+    auth.querySelector('[data-use-email]')?.addEventListener('click', () => { auth.querySelector('[data-hint-email]')?.removeAttribute('hidden'); show('email'); });
     auth.querySelector('[data-resend]')?.addEventListener('click', () => sendCode().catch((err) => showError(step('code'), err)));
-    auth.querySelector('[data-change-email]')?.addEventListener('click', () => { step('code').hidden = true; step('email').hidden = false; step('email').querySelector('input').focus(); });
+    auth.querySelector('[data-change-email]')?.addEventListener('click', () => show(by));
     submit('password', async (_, v) => { await api('POST', '/login', { email: v.email.trim(), password: v.password }); go(back); });
     submit('register', async (form, v) => {
       const res = await api('POST', '/register', { email: v.email.trim(), password: v.password, first_name: v.first_name, last_name: v.last_name,

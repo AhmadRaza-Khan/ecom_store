@@ -59,6 +59,7 @@ type Service struct {
 
 	payments  Payments
 	orders    Orders
+	drafts    DraftInvoices // draft orders' payment links (13)
 	giftCards GiftCards
 	invoices  func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
 	// gift: whether the store takes gift messages, and the longest one

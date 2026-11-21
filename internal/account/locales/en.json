@@ -30,7 +30,6 @@
  "field.phone": "Phone",
  "login.activation_sent": "This email already has an account. We sent a link to finish setting it up.",
  "login.back_to_sign_in": "Back to sign in",
- "login.change_email": "Change email",
  "login.code_intro": "Enter your email and we'll send you a code to sign in. New here? This creates your account.",
  "login.code_sent": "We sent a 6-digit code to {email}. It expires in 10 minutes.",
  "login.continue": "Continue",
@@ -162,5 +161,11 @@
  "totals.tip": "Tip",
  "totals.total": "Total",
  "format.date": "Jan 2, 2006",
- "format.datetime": "Jan 2, 2006 · 15:04"
+ "format.datetime": "Jan 2, 2006 · 15:04",
+ "login.change": "Change",
+ "login.code_sent_whatsapp": "We sent a 6-digit code on WhatsApp to {phone}. It expires in 10 minutes.",
+ "login.phone_intro": "Enter your phone number and we'll send you a code on WhatsApp. New here? This creates your account.",
+ "login.send_whatsapp": "Send code on WhatsApp",
+ "login.use_email": "Use your email instead",
+ "login.use_phone": "Use your phone number (WhatsApp) instead"
 }

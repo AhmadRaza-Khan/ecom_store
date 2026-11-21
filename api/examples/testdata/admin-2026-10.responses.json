@@ -156,11 +156,11 @@
       },
       "rows": [
         [
-          "2026-09-27",
+          "2026-10-23",
           0
         ],
         [
-          "2026-09-28",
+          "2026-10-24",
           0
         ]
       ],
@@ -752,6 +752,7 @@
       "discount": null,
       "email": "noora@example.com",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "invoice_sent_at": null,
       "item_count": 3,
       "lines": [
         {
@@ -883,7 +884,7 @@
           "expires_on": null,
           "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
           "initial_value": 25000,
-          "last4": "HVX6",
+          "last4": "KJ22",
           "message": "Eid Mubarak!",
           "note": "",
           "order_id": null,
@@ -914,7 +915,7 @@
       "expires_on": null,
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "HVX6",
+      "last4": "KJ22",
       "message": "Eid Mubarak!",
       "note": "",
       "order_id": null,
@@ -1093,7 +1094,7 @@
   "GET /inventory/levels": {
     "body": {
       "data": {
-        "01a17a31-7fbc-7ede-b2e8-b966d5565df9": [
+        "01a1fdcc-75ee-72bb-9578-ff9f27bc1c3a": [
           {
             "available": 0,
             "committed": 0,
@@ -1570,13 +1571,13 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "450.00",
       "tags": [],
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -2339,8 +2340,8 @@
         {
           "modified": false,
           "path": "assets/base.css",
-          "sha": "b6d22ab4d1de5373adc51c621686ea30028525663fcb2c6f54297c1944c8b2be",
-          "size": 50455,
+          "sha": "1168d799df2a06f5405300b6575e58853cfa903d044ffcf98ecac91ccb38bf64",
+          "size": 50728,
           "updated_at": "2026-10-18T09:30:00Z"
         }
       ]
@@ -2764,7 +2765,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "450.00",
       "tags": [
         "phone",
@@ -2773,7 +2774,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -2949,7 +2950,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -2958,7 +2959,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -3285,7 +3286,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "QNZUD353QH",
+      "code": "MWN9BZKWUG",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3312,7 +3313,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "active",
-      "title": "QNZUD353QH",
+      "title": "MWN9BZKWUG",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3345,7 +3346,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "QNZUD353QH",
+      "code": "MWN9BZKWUG",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3372,7 +3373,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "expired",
-      "title": "QNZUD353QH",
+      "title": "MWN9BZKWUG",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3393,7 +3394,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "QNZUD353QH",
+      "code": "MWN9BZKWUG",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3420,7 +3421,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "active",
-      "title": "QNZUD353QH",
+      "title": "MWN9BZKWUG",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3447,6 +3448,7 @@
       "discount": null,
       "email": "noora@example.com",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "invoice_sent_at": null,
       "item_count": 3,
       "lines": [
         {
@@ -3543,6 +3545,7 @@
       "discount": null,
       "email": "noora@example.com",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000022",
+      "invoice_sent_at": null,
       "item_count": 1,
       "lines": [
         {
@@ -3696,13 +3699,13 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "450.00",
       "tags": [],
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -3716,10 +3719,146 @@
     },
     "status": 200
   },
+  "POST /draft-orders/{id}/payment-link": {
+    "body": {
+      "billing_address": null,
+      "completed_at": null,
+      "created_at": "2026-10-18T09:30:00Z",
+      "currency": "QAR",
+      "customer": {
+        "email": "noora@example.com",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+        "name": "Noora Al-Kuwari",
+        "orders_count": 0,
+        "phone": "+97455123456"
+      },
+      "discount": {
+        "title": "Loyal customer",
+        "type": "percentage",
+        "value": "10"
+      },
+      "email": "noora@example.com",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "invoice_sent_at": null,
+      "invoice_url": "https://shop.sooquna.test/invoices/inv_-R-ikWGakJs2kfCww2YtxHAAtVgX148d",
+      "item_count": 1,
+      "lines": [
+        {
+          "available": 5,
+          "custom": false,
+          "discount": null,
+          "discount_amount": "0.00",
+          "image": "",
+          "missing": false,
+          "price": "450.00",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "quantity": 1,
+          "requires_shipping": true,
+          "sku": "ABY-LIN-M",
+          "taxable": true,
+          "title": "Embroidered linen abaya",
+          "total": "450.00",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "variant_title": "M"
+        }
+      ],
+      "name": "#D1",
+      "note": "",
+      "order_discount": "45.00",
+      "order_id": null,
+      "order_name": "",
+      "phone": "+97455123456",
+      "shipping": {
+        "price": "15.00",
+        "title": "Doha delivery"
+      },
+      "shipping_address": null,
+      "shipping_total": "15.00",
+      "status": "open",
+      "subtotal": "450.00",
+      "tags": [],
+      "tax": "0.00",
+      "tax_exempt": false,
+      "tax_lines": [],
+      "taxes_included": true,
+      "total": "420.00",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "version": 3
+    },
+    "status": 200
+  },
+  "POST /draft-orders/{id}/send-invoice": {
+    "body": {
+      "billing_address": null,
+      "completed_at": null,
+      "created_at": "2026-10-18T09:30:00Z",
+      "currency": "QAR",
+      "customer": {
+        "email": "noora@example.com",
+        "id": "0193a1b2-c3d4-7e5f-8a6b-000000000009",
+        "name": "Noora Al-Kuwari",
+        "orders_count": 0,
+        "phone": "+97455123456"
+      },
+      "discount": {
+        "title": "Loyal customer",
+        "type": "percentage",
+        "value": "10"
+      },
+      "email": "noora@example.com",
+      "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "invoice_sent_at": "2026-10-18T09:30:00Z",
+      "invoice_url": "https://shop.sooquna.test/invoices/inv_-R-ikWGakJs2kfCww2YtxHAAtVgX148d",
+      "item_count": 1,
+      "lines": [
+        {
+          "available": 5,
+          "custom": false,
+          "discount": null,
+          "discount_amount": "0.00",
+          "image": "",
+          "missing": false,
+          "price": "450.00",
+          "product_id": "0193a1b2-c3d4-7e5f-8a6b-000000000007",
+          "quantity": 1,
+          "requires_shipping": true,
+          "sku": "ABY-LIN-M",
+          "taxable": true,
+          "title": "Embroidered linen abaya",
+          "total": "450.00",
+          "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000017",
+          "variant_title": "M"
+        }
+      ],
+      "name": "#D1",
+      "note": "",
+      "order_discount": "45.00",
+      "order_id": null,
+      "order_name": "",
+      "phone": "+97455123456",
+      "shipping": {
+        "price": "15.00",
+        "title": "Doha delivery"
+      },
+      "shipping_address": null,
+      "shipping_total": "15.00",
+      "status": "invoice_sent",
+      "subtotal": "450.00",
+      "tags": [],
+      "tax": "0.00",
+      "tax_exempt": false,
+      "tax_lines": [],
+      "taxes_included": true,
+      "total": "420.00",
+      "updated_at": "2026-10-18T09:30:00Z",
+      "version": 3
+    },
+    "status": 200
+  },
   "POST /gift-cards": {
     "body": {
       "balance": 25000,
-      "code": "992D A8AZ 83MH HVX6",
+      "code": "SAUB T97K DXSA KJ22",
       "created_at": "2026-10-18T09:30:00Z",
       "created_by": "Docs",
       "currency": "QAR",
@@ -3728,7 +3867,7 @@
       "expires_on": null,
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "HVX6",
+      "last4": "KJ22",
       "message": "Eid Mubarak!",
       "note": "",
       "order_id": null,
@@ -3765,7 +3904,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "HVX6",
+      "last4": "KJ22",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -3812,7 +3951,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "HVX6",
+      "last4": "KJ22",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -3859,7 +3998,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "HVX6",
+      "last4": "KJ22",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -4397,7 +4536,7 @@
       },
       "source": "api",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cb40757eb124f930e28df4ec",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc6307ac38b86260a8c2833fc",
       "subtotal": "480.00",
       "tags": [
         "marketplace"
@@ -4405,7 +4544,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cb40757eb124f930e28df4ec",
+      "token": "01a1fdccc6307ac38b86260a8c2833fc",
       "total": "495.00",
       "total_discounts": "0.00",
       "total_outstanding": "0.00",
@@ -4615,7 +4754,7 @@
       },
       "source": "draft",
       "state": "archived",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -4624,7 +4763,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -4805,7 +4944,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -4814,7 +4953,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "885.00",
@@ -4968,7 +5107,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -4977,7 +5116,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "885.00",
@@ -5153,7 +5292,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5162,7 +5301,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -5343,7 +5482,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5352,7 +5491,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -5575,7 +5714,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5584,7 +5723,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -5826,7 +5965,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5835,7 +5974,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -6016,7 +6155,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a17a31cafa726e871280bb303dea2f",
+      "status_url": "https://shop.sooquna.test/orders/01a1fdccc1fe70e1aba6f38887773921",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -6025,7 +6164,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a17a31cafa726e871280bb303dea2f",
+      "token": "01a1fdccc1fe70e1aba6f38887773921",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "785.00",
@@ -6906,6 +7045,7 @@
       },
       "email": "noora@example.com",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
+      "invoice_sent_at": null,
       "item_count": 1,
       "lines": [
         {
@@ -6963,7 +7103,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "HVX6",
+      "last4": "KJ22",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,

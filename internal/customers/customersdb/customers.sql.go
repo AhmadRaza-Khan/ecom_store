@@ -996,13 +996,13 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) (Custo
 const insertOTP = `-- name: InsertOTP :one
 INSERT INTO customer_otp_challenges (store_id, id, email, code_hash, expires_at)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING store_id, id, email, code_hash, attempts, expires_at, consumed_at, created_at
+RETURNING store_id, id, email, code_hash, attempts, expires_at, consumed_at, created_at, phone
 `
 
 type InsertOTPParams struct {
 	StoreID   uuid.UUID `json:"store_id"`
 	ID        uuid.UUID `json:"id"`
-	Email     string    `json:"email"`
+	Email     *string   `json:"email"`
 	CodeHash  []byte    `json:"code_hash"`
 	ExpiresAt time.Time `json:"expires_at"`
 }
@@ -1025,6 +1025,7 @@ func (q *Queries) InsertOTP(ctx context.Context, arg InsertOTPParams) (CustomerO
 		&i.ExpiresAt,
 		&i.ConsumedAt,
 		&i.CreatedAt,
+		&i.Phone,
 	)
 	return i, err
 }
@@ -1194,11 +1195,11 @@ func (q *Queries) InsertToken(ctx context.Context, arg InsertTokenParams) (Custo
 }
 
 const latestOTP = `-- name: LatestOTP :one
-SELECT store_id, id, email, code_hash, attempts, expires_at, consumed_at, created_at FROM customer_otp_challenges WHERE email = $1 AND consumed_at IS NULL AND expires_at > now()
+SELECT store_id, id, email, code_hash, attempts, expires_at, consumed_at, created_at, phone FROM customer_otp_challenges WHERE email = $1 AND consumed_at IS NULL AND expires_at > now()
 ORDER BY created_at DESC LIMIT 1
 `
 
-func (q *Queries) LatestOTP(ctx context.Context, email string) (CustomerOtpChallenge, error) {
+func (q *Queries) LatestOTP(ctx context.Context, email *string) (CustomerOtpChallenge, error) {
 	row := q.db.QueryRow(ctx, latestOTP, email)
 	var i CustomerOtpChallenge
 	err := row.Scan(
@@ -1210,6 +1211,7 @@ func (q *Queries) LatestOTP(ctx context.Context, email string) (CustomerOtpChall
 		&i.ExpiresAt,
 		&i.ConsumedAt,
 		&i.CreatedAt,
+		&i.Phone,
 	)
 	return i, err
 }
@@ -1524,7 +1526,7 @@ const recentOTPCount = `-- name: RecentOTPCount :one
 SELECT count(*) FROM customer_otp_challenges WHERE email = $1 AND created_at > now() - interval '1 hour'
 `
 
-func (q *Queries) RecentOTPCount(ctx context.Context, email string) (int64, error) {
+func (q *Queries) RecentOTPCount(ctx context.Context, email *string) (int64, error) {
 	row := q.db.QueryRow(ctx, recentOTPCount, email)
 	var count int64
 	err := row.Scan(&count)

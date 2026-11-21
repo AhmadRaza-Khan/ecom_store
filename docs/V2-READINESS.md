@@ -67,9 +67,11 @@ default, so they cost nothing on live stores until a module uses them.
 |---|---|
 | a) Order, shipping, COD, refund, back-in-stock and abandoned-checkout messages (templates, approval, email fallback) | V1 |
 | d) Shared inbox: inbound messages, conversations linked to customers by phone, replies inside the 24-hour window, the follow-up template outside it, notes, assignment, labels, open/waiting/closed, quick replies, away message with business hours, delivery ticks, live updates and typing presence, the customer sidebar (orders, left checkout) | Done 2026-11-14: `internal/inbox`, migration `202611140067_inbox`, admin People › Inbox. Store feature `whatsapp_inbox` (off by default); permissions `inbox.view`, `inbox.reply` (Support role has both) |
-| b) COD confirmation with tap buttons (Confirm / Cancel / Change address) | Next |
-| a) Missing templates: payment link, return updates, login code | To do |
-| e) Catalog sync, WhatsApp carts to draft orders | To do |
+| b) COD confirmation with tap buttons (Confirm / Cancel / Change address) | Done 2026-11-21: `cod_confirmation` template v2 with quick replies (v1 still sent until v2 is approved), `internal/engage/cod_whatsapp.go`, migration `202611210068_cod_whatsapp_buttons` |
+| a) Payment link for draft orders (also a V1 gap: specs 13 §4 "send invoice") | Done 2026-11-21: "Copy payment link" and "Send invoice" on a manual order; the hosted page `/invoices/<token>` (checkout); payment attempts can belong to a draft; paid → the draft becomes a paid order. Template `draft_invoice`. Migration `202611210069_draft_payment_links` |
+| a) Return approved / declined on WhatsApp | Done 2026-11-21: templates `return_approved`, `return_declined` |
+| a) Sign-in code on WhatsApp | Done 2026-11-21: AUTHENTICATION template `customer_login_code` (copy-code button); "Use your phone number" on the sign-in page when the store's number is connected and the template approved (passwordless stores). A new number gets an account. Migration `202611210070_phone_login` |
+| e) Catalog sync, WhatsApp carts to draft orders | Done 2026-11-21: `internal/wacommerce`. The merchant enters their Meta catalog ID (Settings › Notifications › WhatsApp catalog); we link it to the WhatsApp account and number (cart on), and sync products through Meta's batch API hourly and on "Sync now", sending only changes (hash per item) and deleting what's gone. A cart sent in a chat becomes a draft order tagged `whatsapp` (store prices, customer by phone, their default address), staff are notified, and the customer is answered: a thank-you, or the payment link at once when the store chose that. Store feature `whatsapp_catalog` (off by default). Migration `202611210071_whatsapp_catalog` |
 | f) Order attribution from conversations | To do |
 | g) Broadcasts with marketing templates | To do |
 | Embedded Signup | To do; needs Meta Tech Provider approval for Sooquna |
@@ -80,6 +82,15 @@ Notes:
 - `conversation_messages` is partitioned monthly; the daily partition job (`audit.partitions`) now creates
   its months, and those of `inventory_adjustments`, which had none after the migration's first four.
 - Erasing a customer deletes their conversations.
+- Catalog items are the product feed's (27 §5, `marketing.CatalogItems`): variant ID as Meta's retailer ID, so a cart's
+  items map straight back to variants. Items without an image or price are left out (Meta refuses them).
+- The catalog needs the WhatsApp token's system user to have the catalog assigned (`catalog_management`); Embedded
+  Signup will request it.
+- Template changes reach Meta when the merchant presses "Submit templates" again (Settings › WhatsApp);
+  until approved, those messages go by email only.
+- A payment link paid after staff already completed the draft by hand adds a "check payment" note to the
+  order (a possible duplicate to refund); a draft edited after its link was sent keeps the buyer's payment
+  and marks the order for a payment check when the amounts differ.
 
 ## Rules for building V2 without affecting running stores
 

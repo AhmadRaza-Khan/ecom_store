@@ -60,6 +60,8 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Put("/draft-orders/{id}", create, s.httpUpdateDraft)
 	rt.Delete("/draft-orders/{id}", create, s.httpDeleteDraft)
 	rt.Post("/draft-orders/{id}/complete", create, idem(s.httpCompleteDraft))
+	rt.Post("/draft-orders/{id}/payment-link", create, s.httpDraftPaymentLink)
+	rt.Post("/draft-orders/{id}/send-invoice", create, s.httpSendDraftInvoice)
 }
 
 func pathID(r *http.Request, name string) (uuid.UUID, error) {
@@ -423,6 +425,24 @@ func (s *Service) httpCompleteDraft(w http.ResponseWriter, r *http.Request) {
 		}
 		o, err := s.CompleteDraft(r.Context(), ids[0], in)
 		respond(w, r, http.StatusOK, o, err)
+	})(w, r)
+}
+
+func (s *Service) httpDraftPaymentLink(w http.ResponseWriter, r *http.Request) {
+	withIDs([]string{"id"}, func(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) {
+		d, err := s.DraftPaymentLink(r.Context(), ids[0])
+		respond(w, r, http.StatusOK, d, err)
+	})(w, r)
+}
+
+func (s *Service) httpSendDraftInvoice(w http.ResponseWriter, r *http.Request) {
+	withIDs([]string{"id"}, func(w http.ResponseWriter, r *http.Request, ids []uuid.UUID) {
+		in, ok := decode[SendInvoiceInput](w, r)
+		if !ok {
+			return
+		}
+		d, err := s.SendDraftInvoice(r.Context(), ids[0], in)
+		respond(w, r, http.StatusOK, d, err)
 	})(w, r)
 }
 

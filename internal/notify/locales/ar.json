@@ -189,5 +189,10 @@
   "billing_subscription_cancelled.subject": "ينتهي اشتراك {store} في {date}",
   "billing_subscription_cancelled.body": "ألغيت اشتراك {store}. يبقى المتجر مفتوحاً حتى {date} ثم يُغلق. غيّرت رأيك؟ استأنف الاشتراك من الإعدادات > الباقة قبل ذلك.",
   "billing_subscription_cancelled.action": "إدارة الباقة",
-  "billing_subscription_cancelled.title": "ينتهي الاشتراك في {date}"
+  "billing_subscription_cancelled.title": "ينتهي الاشتراك في {date}",
+  "draft_invoice.action": "ادفع الآن",
+  "draft_invoice.body": "{message} المبلغ الإجمالي {total}. ادفع بأمان عبر الإنترنت من الزر أدناه.",
+  "draft_invoice.footer": "وصلك هذا البريد لأن {store} أرسل إليك فاتورة.",
+  "draft_invoice.subject": "فاتورتك {order} من {store}",
+  "whatsapp_order.title": "طلب واتساب جديد {draft} ({total})"
 }

@@ -102,6 +102,7 @@ const (
 	QuickView           = "quick_view"
 	ImageZoom           = "image_zoom"
 	WhatsAppInbox       = "whatsapp_inbox"
+	WhatsAppCatalog     = "whatsapp_catalog"
 )
 
 // Registry is every capability, in the admin's order. Defaults follow what
@@ -176,6 +177,9 @@ var Registry = []Capability{
 	// store's WhatsApp number, answered by staff. Off until the merchant
 	// turns it on; needs the number connected (Settings › Notifications).
 	{Key: WhatsAppInbox, Category: Engagement, Tier: 2, Admin: "/inbox"},
+	// WhatsApp catalog (specs-v2/58 e): products synced to the store's Meta
+	// catalog to share in chats; carts sent back become draft orders.
+	{Key: WhatsAppCatalog, Category: Engagement, Tier: 2, Admin: "/settings/notifications"},
 }
 
 // Lookup finds a capability by key.

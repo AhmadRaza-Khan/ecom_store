@@ -118,9 +118,12 @@ type DraftOrder struct {
 	OrderID         *uuid.UUID       `json:"order_id"`
 	OrderName       string           `json:"order_name"`
 	CompletedAt     *time.Time       `json:"completed_at"`
-	CreatedAt       time.Time        `json:"created_at"`
-	UpdatedAt       time.Time        `json:"updated_at"`
-	Version         int              `json:"version"`
+	// The payment link (once made): the buyer pays the draft online.
+	InvoiceURL    string     `json:"invoice_url,omitempty"`
+	InvoiceSentAt *time.Time `json:"invoice_sent_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	Version       int        `json:"version"`
 }
 
 // ---------- pricing ----------
@@ -288,6 +291,8 @@ type draftRow struct {
 	in          DraftInput
 	orderID     *uuid.UUID
 	completedAt *time.Time
+	invoiceTok  *string
+	invoiceSent *time.Time
 	createdAt   time.Time
 	updatedAt   time.Time
 	version     int
@@ -295,14 +300,15 @@ type draftRow struct {
 
 func loadDraft(ctx context.Context, tx db.TenantTx, id uuid.UUID, lock bool) (draftRow, error) {
 	sql := `SELECT id, number, status, customer_id, coalesce(email, ''), coalesce(phone, ''), currency, lines, discount, shipping,
-		shipping_address, billing_address, tax_exempt, note, tags, order_id, completed_at, created_at, updated_at, version FROM draft_orders WHERE id = $1`
+		shipping_address, billing_address, tax_exempt, note, tags, order_id, completed_at, invoice_token, invoice_sent_at, created_at, updated_at, version
+		FROM draft_orders WHERE id = $1`
 	if lock {
 		sql += " FOR UPDATE"
 	}
 	var d draftRow
 	var lines, disc, ship, sa, ba []byte
 	err := tx.QueryRow(ctx, sql, id).Scan(&d.id, &d.number, &d.status, &d.customerID, &d.email, &d.phone, &d.currency, &lines, &disc, &ship,
-		&sa, &ba, &d.in.TaxExempt, &d.in.Note, &d.in.Tags, &d.orderID, &d.completedAt, &d.createdAt, &d.updatedAt, &d.version)
+		&sa, &ba, &d.in.TaxExempt, &d.in.Note, &d.in.Tags, &d.orderID, &d.completedAt, &d.invoiceTok, &d.invoiceSent, &d.createdAt, &d.updatedAt, &d.version)
 	if noRows(err) {
 		return d, ErrDraftNotFound
 	}
@@ -341,6 +347,9 @@ func (s *Service) draftView(ctx context.Context, tx db.TenantTx, d draftRow) (Dr
 	}
 	if d.orderID != nil {
 		out.OrderName = s.OrderName(ctx, tx, *d.orderID)
+	}
+	if d.invoiceTok != nil {
+		out.InvoiceURL, out.InvoiceSentAt = s.invoiceURL(ctx, *d.invoiceTok), d.invoiceSent
 	}
 	// Lines whose variant was deleted can't be priced: show them, flagged.
 	in := d.in
@@ -595,15 +604,8 @@ func (s *Service) SaveDraft(ctx context.Context, id *uuid.UUID, in DraftInput) (
 		}
 		var did uuid.UUID
 		if id == nil {
-			did = ids.New()
-			if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('draft_orders:' || $1::text))`, tx.StoreID()); err != nil {
-				return err
-			}
-			if _, err := tx.Exec(ctx, `INSERT INTO draft_orders (store_id, id, number, customer_id, email, phone, currency, lines, discount, shipping,
-				shipping_address, billing_address, tax_exempt, note, tags)
-				VALUES ($1, $2, (SELECT coalesce(max(number), 0) + 1 FROM draft_orders), $3, nullif($4, ''), nullif($5, ''), $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
-				tx.StoreID(), did, in.CustomerID, in.Email, in.Phone, cur, lines, jsonOrNil(in.Discount), jsonOrNil(in.Shipping),
-				jsonOrNil(in.ShippingAddress), jsonOrNil(in.BillingAddress), in.TaxExempt, in.Note, in.Tags); err != nil {
+			var err error
+			if did, err = insertDraft(ctx, tx, cur, in); err != nil {
 				return err
 			}
 		} else {
@@ -640,6 +642,24 @@ func (s *Service) SaveDraft(ctx context.Context, id *uuid.UUID, in DraftInput) (
 		return err
 	})
 	return out, err
+}
+
+// insertDraft adds a draft (numbered #D1, #D2… per store), in tx.
+func insertDraft(ctx context.Context, tx db.TenantTx, currency string, in DraftInput) (uuid.UUID, error) {
+	lines := jsonOrNil(in.Lines)
+	if lines == nil {
+		lines = []byte("[]")
+	}
+	did := ids.New()
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('draft_orders:' || $1::text))`, tx.StoreID()); err != nil {
+		return did, err
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO draft_orders (store_id, id, number, customer_id, email, phone, currency, lines, discount, shipping,
+		shipping_address, billing_address, tax_exempt, note, tags)
+		VALUES ($1, $2, (SELECT coalesce(max(number), 0) + 1 FROM draft_orders), $3, nullif($4, ''), nullif($5, ''), $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+		tx.StoreID(), did, in.CustomerID, in.Email, in.Phone, currency, lines, jsonOrNil(in.Discount), jsonOrNil(in.Shipping),
+		jsonOrNil(in.ShippingAddress), jsonOrNil(in.BillingAddress), in.TaxExempt, in.Note, in.Tags)
+	return did, err
 }
 
 // DeleteDraft deletes an open draft order.
@@ -718,6 +738,10 @@ type placement struct {
 	paidEvent   string // timeline line for the payment ("" = marked as paid)
 	idempotency string
 	noReceipt   bool // don't email the buyer the confirmation (API imports)
+	// A payment taken online (the draft's payment link).
+	attemptID  *uuid.UUID
+	gatewayRef string
+	test       bool
 }
 
 // place prices the lines, commits stock and inserts the order (with its
@@ -824,8 +848,9 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 	if !pl.pending && p.total > 0 {
 		// Sample payments are test transactions: no gateway volume.
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
-			actor, idempotency_key, test) VALUES ($1, $2, $3, 'sale', 'success', $8, $9, $4, $5, $6, $7, $10)`,
-			tx.StoreID(), ids.New(), orderID, p.total, pl.currency, actorName(ctx), pl.idempotency, pl.provider, pl.method, pl.sample); err != nil {
+			actor, idempotency_key, test, attempt_id, gateway_ref) VALUES ($1, $2, $3, 'sale', 'success', $8, $9, $4, $5, $6, $7, $10, $11, nullif($12, ''))`,
+			tx.StoreID(), ids.New(), orderID, p.total, pl.currency, actorName(ctx), pl.idempotency, pl.provider, pl.method, pl.sample || pl.test,
+			pl.attemptID, pl.gatewayRef); err != nil {
 			return uuid.Nil, err
 		}
 	}

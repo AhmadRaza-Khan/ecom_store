@@ -26,6 +26,12 @@ type fakeGraph struct {
 	mu        sync.Mutex
 	templates []map[string]any
 	sent      []map[string]any
+	calls     []graphCall // the catalog's calls (specs-v2/58 e)
+}
+
+type graphCall struct {
+	Method, Path, Query string
+	Body                map[string]any
 }
 
 func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
@@ -63,6 +69,14 @@ func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
 		case r.Method == http.MethodPost && r.URL.Path == "/1100223344/messages":
 			f.sent = append(f.sent, body)
 			_, _ = w.Write([]byte(`{"messaging_product":"whatsapp","messages":[{"id":"wamid.HBgM` + string(rune('A'+len(f.sent))) + `"}]}`))
+		case r.URL.Path == "/9988776655/product_catalogs" || r.URL.Path == "/1100223344/whatsapp_commerce_settings":
+			f.calls = append(f.calls, graphCall{r.Method, r.URL.Path, r.URL.RawQuery, body})
+			_, _ = w.Write([]byte(`{"success":true}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/555000111":
+			_, _ = w.Write([]byte(`{"id":"555000111","name":"Sahil catalog"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/555000111/items_batch":
+			f.calls = append(f.calls, graphCall{r.Method, r.URL.Path, r.URL.RawQuery, body})
+			_, _ = w.Write([]byte(`{"handles":["AcxH1"]}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -126,10 +140,10 @@ func TestWhatsAppNotifications(t *testing.T) {
 	// Templates go to Meta in English and Arabic, then sync as approved.
 	status, wa = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/submit"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", wa)
-	assert.Len(t, f.templates, 22)
+	assert.Len(t, f.templates, 30)
 	status, _ = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/submit"), nil)
 	require.Equal(t, http.StatusOK, status, "pending ones aren't sent again")
-	assert.Len(t, f.templates, 22)
+	assert.Len(t, f.templates, 30)
 	status, wa = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/sync"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", wa)
 	first := wa["templates"].([]any)[0].(map[string]any)

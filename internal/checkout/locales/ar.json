@@ -125,5 +125,21 @@
  "summary.gift_card_left": "المتبقي {amount}",
  "summary.order_total": "إجمالي الطلب",
  "summary.total_due": "المبلغ المستحق",
- "payment.covered": "بطاقات الهدايا تغطي هذا الطلب. لا يوجد مبلغ إضافي للدفع."
+ "payment.covered": "بطاقات الهدايا تغطي هذا الطلب. لا يوجد مبلغ إضافي للدفع.",
+ "invoice.choose": "اختر طريقة الدفع.",
+ "invoice.continue": "المتابعة إلى الدفع",
+ "invoice.gone": "الفاتورة غير موجودة",
+ "invoice.gone_body": "رابط الدفع هذا غير موجود أو لم يعد صالحًا. تواصل مع المتجر للحصول على رابط جديد.",
+ "invoice.heading": "أكمل الدفع إلى {store}",
+ "invoice.no_methods": "الدفع الإلكتروني غير متاح لهذه الفاتورة. تواصل مع المتجر للدفع.",
+ "invoice.paid": "تم دفع هذه الفاتورة",
+ "invoice.paid_body": "شكرًا لك. تم تأكيد طلبك وأرسلنا إليك التفاصيل.",
+ "invoice.pay": "ادفع {amount}",
+ "invoice.pending": "ما زلنا ننتظر تأكيد الدفع. أعد تحميل الصفحة بعد دقيقة.",
+ "invoice.redirect_body": "إذا لم يحدث شيء، استخدم الزر أدناه.",
+ "invoice.redirecting": "جارٍ نقلك إلى الدفع…",
+ "invoice.taxes": "الضرائب",
+ "invoice.taxes_included": "تشمل {amount} ضرائب",
+ "invoice.title": "الفاتورة {name}",
+ "invoice.total": "الإجمالي"
 }

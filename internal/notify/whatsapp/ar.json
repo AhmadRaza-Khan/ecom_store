@@ -22,5 +22,13 @@
  "refund_notification.body": "مرحباً {{1}}، استرددنا {{2}} من طلبك {{3}}. قد يستغرق وصوله إلى حسابك بضعة أيام.",
  "refund_notification.button": "عرض الطلب",
  "shipping_confirmation.body": "أخبار سارة يا {{1}}! طلبك {{2}} في الطريق مع {{3}}. رقم التتبع: {{4}}.",
- "shipping_confirmation.button": "تتبع الطلب"
+ "shipping_confirmation.button": "تتبع الطلب",
+ "customer_login_code.body": "{{1}} هو رمز التحقق الخاص بك.",
+ "customer_login_code.button": "نسخ الرمز",
+ "draft_invoice.body": "مرحباً {{1}}، أرسل إليك {{2}} الفاتورة {{3}} بمبلغ {{4}}. اضغط أدناه للدفع بأمان عبر الإنترنت.",
+ "draft_invoice.button": "ادفع الآن",
+ "return_approved.body": "مرحباً {{1}}، تمت الموافقة على طلب الإرجاع {{2}} للطلب {{3}}. اضغط أدناه لمعرفة الخطوات التالية.",
+ "return_approved.button": "عرض الإرجاع",
+ "return_declined.body": "مرحباً {{1}}، لم نتمكن من قبول طلب الإرجاع {{2}} للطلب {{3}}. اضغط أدناه لمعرفة السبب.",
+ "return_declined.button": "عرض الطلب"
 }

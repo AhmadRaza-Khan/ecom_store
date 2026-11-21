@@ -85,6 +85,8 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 		r.Get("/checkouts/{token}", s.httpCheckoutPage)
 		r.Get("/checkouts/{token}/thank-you", s.httpThankYou)
 		r.Get("/checkouts/{token}/brand.css", s.httpBrandCSS)
+		r.Get("/invoices/{token}", s.httpInvoice)
+		r.Post("/invoices/{token}/pay", s.httpInvoicePay)
 	})
 	r.Route("/checkouts/{token}/api", func(r chi.Router) {
 		r.Use(checkoutCSRF)

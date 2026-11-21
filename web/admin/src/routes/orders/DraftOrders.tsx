@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Package, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { FileText, Link2, Package, Send, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { api, isAuthPrompt, newKey, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -15,7 +15,7 @@ import { ItemPicker } from "../inventory/ItemPicker";
 import { useDebounced } from "../products/ProductList";
 import type { Key } from "../../locales/en";
 
-const statuses = ["", "open", "completed"] as const;
+const statuses = ["", "open", "invoice_sent", "completed"] as const;
 
 // Orders > Manual orders — orders taken by phone or WhatsApp.
 export function DraftOrderList() {
@@ -61,7 +61,7 @@ export function DraftOrderList() {
                     <td className="px-4 py-2.5 font-semibold" dir="ltr">{d.name}</td>
                     <td className="px-3 py-2.5 text-stone-600">{date(d.updated_at, { dateStyle: "medium", timeStyle: "short" })}</td>
                     <td className="max-w-48 truncate px-3 py-2.5">{d.customer?.name || d.email || <span className="text-stone-400">—</span>}</td>
-                    <td className="px-3 py-2.5">{d.status === "completed" ? <Badge>{t("draft.completed")} · <span dir="ltr">{d.order_name}</span></Badge> : <Badge tone="info">{t("draft.open")}</Badge>}</td>
+                    <td className="px-3 py-2.5">{d.status === "completed" ? <Badge>{t("draft.completed")} · <span dir="ltr">{d.order_name}</span></Badge> : d.status === "invoice_sent" ? <Badge tone="warning">{t("draft.invoice_sent")}</Badge> : <Badge tone="info">{t("draft.open")}</Badge>}</td>
                     <td className="px-4 py-2.5 text-end">{money(Number(d.total), d.currency)}</td>
                   </tr>
                 ))}
@@ -145,6 +145,27 @@ export function DraftOrderEditor() {
     },
     onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
   });
+  // The payment link (saved first: the buyer pays what's saved).
+  const savedId = async () => (isNew || dirty ? (await save.mutateAsync(f!)).id : draftId);
+  const copyLink = useMutation({
+    mutationFn: async () => api<DraftOrder>(storePath(id!, `/draft-orders/${await savedId()}/payment-link`), { method: "POST" }),
+    onSuccess: async (d) => {
+      qc.setQueryData(["store", id, "drafts", "one", d.id], d);
+      try { await navigator.clipboard.writeText(d.invoice_url ?? ""); toast(t("draft.link_copied")); } catch { toast(d.invoice_url ?? ""); }
+    },
+    onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
+  });
+  const [invoiceOpen, setInvoiceOpen] = useState(false);
+  const sendInvoice = useMutation({
+    mutationFn: async (message: string) => api<DraftOrder>(storePath(id!, `/draft-orders/${await savedId()}/send-invoice`), { body: { message } }),
+    onSuccess: (d) => {
+      qc.setQueryData(["store", id, "drafts", "one", d.id], d);
+      qc.invalidateQueries({ queryKey: ["store", id, "drafts"] });
+      setInvoiceOpen(false);
+      toast(t("draft.invoice_sent_toast"));
+    },
+    onError: (e) => { if (!isAuthPrompt(e)) toast(e.message, true); },
+  });
   const remove = useMutation({
     mutationFn: () => api(storePath(id!, `/draft-orders/${draftId}`), { method: "DELETE" }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["store", id, "drafts"] }); navigate({ to: "/store/$handle/orders/manual", params: { handle } }); },
@@ -172,6 +193,9 @@ export function DraftOrderEditor() {
         <Banner tone="success" action={<Link to="/store/$handle/orders/$orderId" params={{ handle, orderId: saved.data.order_id }}><Button>{t("draft.view_order")}</Button></Link>}>
           {t("draft.completed_banner", { name: saved.data.order_name })}
         </Banner>
+      )}
+      {!done && saved.data?.invoice_sent_at && (
+        <div className="mb-5"><Banner tone="info">{t("draft.invoice_sent_banner", { date: new Date(saved.data.invoice_sent_at).toLocaleString() })}</Banner></div>
       )}
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
@@ -234,7 +258,9 @@ export function DraftOrderEditor() {
             {edit && <label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={f.tax_exempt} onChange={(e) => set({ tax_exempt: e.target.checked })} />{t("draft.tax_exempt")}</label>}
             {edit && (
               <div className="-mx-5 -mb-5 mt-4 flex flex-wrap justify-end gap-2 border-t border-stone-100 px-5 py-3">
-                <Button disabled={!dirty && !isNew} loading={save.isPending && !complete.isPending} onClick={() => save.mutate(f, { onSuccess: () => toast(t("draft.saved")) })}>{t("draft.save")}</Button>
+                <Button disabled={!dirty && !isNew} loading={save.isPending && !complete.isPending && !copyLink.isPending && !sendInvoice.isPending} onClick={() => save.mutate(f, { onSuccess: () => toast(t("draft.saved")) })}>{t("draft.save")}</Button>
+                <Button disabled={f.lines.length === 0} loading={copyLink.isPending} onClick={() => copyLink.mutate()}><Link2 className="size-4" />{t("draft.copy_link")}</Button>
+                <Button disabled={f.lines.length === 0} onClick={() => setInvoiceOpen(true)}><Send className="size-4" />{t("draft.send_invoice")}</Button>
                 <MenuButton label={<span className="font-medium">{t("draft.collect_payment")} ▾</span>}>
                   {(close) => (
                     <>
@@ -282,6 +308,10 @@ export function DraftOrderEditor() {
       {modal === "address" && (
         <AddressModal value={f.shipping_address ?? emptyAddress(summary.data?.country ?? "QA")} onClose={() => setModal("")}
           onSave={(a) => { set({ shipping_address: a }); setModal(""); }} />
+      )}
+      {invoiceOpen && (
+        <SendInvoiceModal to={[f.email, f.phone].filter(Boolean).join(" · ")} total={m(v?.total ?? 0)} busy={sendInvoice.isPending}
+          onClose={() => setInvoiceOpen(false)} onSend={(msg) => sendInvoice.mutate(msg)} />
       )}
       {(save.error || complete.error) && !isAuthPrompt(save.error ?? complete.error) && fieldError(save.error ?? complete.error, "lines") && (
         <div className="mt-4"><Banner tone="critical">{fieldError(save.error ?? complete.error, "lines")}</Banner></div>
@@ -408,6 +438,24 @@ function AddressModal({ value, onClose, onSave }: { value: Address; onClose: () 
     <Modal open variant="sheet" title={t("ord.shipping_address")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" onClick={() => onSave(a)}>{t("draft.apply")}</Button></>}>
       <AddressForm value={a} onChange={setA} />
+    </Modal>
+  );
+}
+
+// "Send invoice": the payment link by email (and WhatsApp when connected).
+function SendInvoiceModal({ to, total, busy, onClose, onSend }: { to: string; total: string; busy: boolean; onClose: () => void; onSend: (message: string) => void }) {
+  const { t } = useI18n();
+  const [msg, setMsg] = useState("");
+  return (
+    <Modal open title={t("draft.send_invoice")} onClose={onClose}
+      footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" loading={busy} disabled={!to} onClick={() => onSend(msg)}>{t("draft.send")}</Button></>}>
+      <div className="space-y-4 text-sm">
+        {to ? <p>{t("draft.invoice_to", { to })}</p> : <Banner tone="warning">{t("draft.invoice_no_contact")}</Banner>}
+        <p className="text-stone-600">{t("draft.invoice_help", { total })}</p>
+        <Field label={t("draft.invoice_message")}>
+          <Textarea rows={4} maxLength={1000} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder={t("draft.invoice_message_placeholder")} />
+        </Field>
+      </div>
     </Modal>
   );
 }

@@ -789,6 +789,12 @@ var Rows = map[string]RowFunc{
 	"inbox_settings": func(s uuid.UUID, _ int) map[string]any {
 		return map[string]any{"store_id": s}
 	},
+	"whatsapp_catalogs": func(s uuid.UUID, _ int) map[string]any {
+		return map[string]any{"store_id": s, "catalog_id": "123456789"}
+	},
+	"whatsapp_catalog_items": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "retailer_id": fmt.Sprintf("item-%d", n), "hash": []byte{1, 2, 3}}
+	},
 }
 
 func orderRow(s uuid.UUID, n int, id uuid.UUID) map[string]any {

@@ -3096,6 +3096,43 @@ type ContactSubmission struct {
 	ReadAt    *time.Time  `json:"read_at"`
 }
 
+type Conversation struct {
+	StoreID          uuid.UUID  `json:"store_id"`
+	ID               uuid.UUID  `json:"id"`
+	Channel          string     `json:"channel"`
+	ContactPhone     string     `json:"contact_phone"`
+	ContactName      string     `json:"contact_name"`
+	CustomerID       *uuid.UUID `json:"customer_id"`
+	AssignedUserID   *uuid.UUID `json:"assigned_user_id"`
+	Status           string     `json:"status"`
+	Labels           []string   `json:"labels"`
+	Unread           int32      `json:"unread"`
+	LastMessageAt    time.Time  `json:"last_message_at"`
+	LastMessageText  string     `json:"last_message_text"`
+	LastInboundAt    *time.Time `json:"last_inbound_at"`
+	SessionExpiresAt *time.Time `json:"session_expires_at"`
+	AwaySentAt       *time.Time `json:"away_sent_at"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+	Version          int32      `json:"version"`
+}
+
+type ConversationMessage struct {
+	StoreID           uuid.UUID  `json:"store_id"`
+	ID                uuid.UUID  `json:"id"`
+	ConversationID    uuid.UUID  `json:"conversation_id"`
+	Direction         string     `json:"direction"`
+	Type              string     `json:"type"`
+	Body              []byte     `json:"body"`
+	Text              string     `json:"text"`
+	ProviderMessageID *string    `json:"provider_message_id"`
+	Status            string     `json:"status"`
+	Error             string     `json:"error"`
+	SentByUserID      *uuid.UUID `json:"sent_by_user_id"`
+	ClientID          *string    `json:"client_id"`
+	CreatedAt         time.Time  `json:"created_at"`
+}
+
 type ConversionEvent struct {
 	StoreID   uuid.UUID  `json:"store_id"`
 	Provider  string     `json:"provider"`
@@ -3233,12 +3270,13 @@ type CustomerMarketingConsent struct {
 type CustomerOtpChallenge struct {
 	StoreID    uuid.UUID  `json:"store_id"`
 	ID         uuid.UUID  `json:"id"`
-	Email      string     `json:"email"`
+	Email      *string    `json:"email"`
 	CodeHash   []byte     `json:"code_hash"`
 	Attempts   int32      `json:"attempts"`
 	ExpiresAt  time.Time  `json:"expires_at"`
 	ConsumedAt *time.Time `json:"consumed_at"`
 	CreatedAt  time.Time  `json:"created_at"`
+	Phone      *string    `json:"phone"`
 }
 
 type CustomerSession struct {
@@ -3424,6 +3462,9 @@ type DraftOrder struct {
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
 	Version         int32      `json:"version"`
+	InvoiceToken    *string    `json:"invoice_token"`
+	InvoiceSentAt   *time.Time `json:"invoice_sent_at"`
+	SourceMessageID *string    `json:"source_message_id"`
 }
 
 type EinvoiceSubmission struct {
@@ -3663,6 +3704,37 @@ type ImpersonationSession struct {
 	EndedAt       *time.Time `json:"ended_at"`
 	EndedReason   string     `json:"ended_reason"`
 	CreatedAt     time.Time  `json:"created_at"`
+}
+
+type InboxInboundKey struct {
+	StoreID           uuid.UUID `json:"store_id"`
+	ProviderMessageID string    `json:"provider_message_id"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+type InboxQuickReply struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ID        uuid.UUID `json:"id"`
+	Shortcut  string    `json:"shortcut"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type InboxSendKey struct {
+	StoreID   uuid.UUID `json:"store_id"`
+	ClientID  string    `json:"client_id"`
+	MessageID uuid.UUID `json:"message_id"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type InboxSetting struct {
+	StoreID       uuid.UUID `json:"store_id"`
+	AwayEnabled   bool      `json:"away_enabled"`
+	AwayMessage   string    `json:"away_message"`
+	BusinessHours []byte    `json:"business_hours"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	Version       int32     `json:"version"`
 }
 
 type InventoryAdjustment struct {
@@ -4227,59 +4299,60 @@ type OpsWebauthnCredential struct {
 }
 
 type Order struct {
-	StoreID              uuid.UUID              `json:"store_id"`
-	ID                   uuid.UUID              `json:"id"`
-	Number               int64                  `json:"number"`
-	Name                 string                 `json:"name"`
-	Token                string                 `json:"token"`
-	CheckoutID           *uuid.UUID             `json:"checkout_id"`
-	DraftOrderID         *uuid.UUID             `json:"draft_order_id"`
-	CustomerID           *uuid.UUID             `json:"customer_id"`
-	Email                *string                `json:"email"`
-	Phone                *string                `json:"phone"`
-	Currency             string                 `json:"currency"`
-	Locale               string                 `json:"locale"`
-	Source               string                 `json:"source"`
-	FinancialStatus      OrderFinancialStatus   `json:"financial_status"`
-	FulfillmentStatus    OrderFulfillmentStatus `json:"fulfillment_status"`
-	State                OrderState             `json:"state"`
-	DeliveryMethod       string                 `json:"delivery_method"`
-	PaymentMethod        string                 `json:"payment_method"`
-	Subtotal             int64                  `json:"subtotal"`
-	OrderDiscount        int64                  `json:"order_discount"`
-	TotalDiscounts       int64                  `json:"total_discounts"`
-	TotalShipping        int64                  `json:"total_shipping"`
-	TotalTax             int64                  `json:"total_tax"`
-	TaxesIncluded        bool                   `json:"taxes_included"`
-	Tip                  int64                  `json:"tip"`
-	PaymentFee           int64                  `json:"payment_fee"`
-	Total                int64                  `json:"total"`
-	TotalReceived        int64                  `json:"total_received"`
-	TotalRefunded        int64                  `json:"total_refunded"`
-	ShippingAddress      []byte                 `json:"shipping_address"`
-	BillingAddress       []byte                 `json:"billing_address"`
-	ShippingLine         []byte                 `json:"shipping_line"`
-	DiscountApplications []byte                 `json:"discount_applications"`
-	DiscountCodes        []string               `json:"discount_codes"`
-	TaxLines             []byte                 `json:"tax_lines"`
-	Note                 string                 `json:"note"`
-	Attributes           []byte                 `json:"attributes"`
-	MarketingEmail       bool                   `json:"marketing_email"`
-	ClientDetails        []byte                 `json:"client_details"`
-	CancelledAt          *time.Time             `json:"cancelled_at"`
-	CancelReason         *string                `json:"cancel_reason"`
-	ClosedAt             *time.Time             `json:"closed_at"`
-	ProcessedAt          time.Time              `json:"processed_at"`
-	CreatedAt            time.Time              `json:"created_at"`
-	UpdatedAt            time.Time              `json:"updated_at"`
-	Version              int32                  `json:"version"`
-	CodStatus            *string                `json:"cod_status"`
-	CodConfirmedAt       *time.Time             `json:"cod_confirmed_at"`
-	CodConfirmedBy       string                 `json:"cod_confirmed_by"`
-	CodRemindedAt        *time.Time             `json:"cod_reminded_at"`
-	Gift                 bool                   `json:"gift"`
-	GiftMessage          string                 `json:"gift_message"`
-	IsSample             bool                   `json:"is_sample"`
+	StoreID               uuid.UUID              `json:"store_id"`
+	ID                    uuid.UUID              `json:"id"`
+	Number                int64                  `json:"number"`
+	Name                  string                 `json:"name"`
+	Token                 string                 `json:"token"`
+	CheckoutID            *uuid.UUID             `json:"checkout_id"`
+	DraftOrderID          *uuid.UUID             `json:"draft_order_id"`
+	CustomerID            *uuid.UUID             `json:"customer_id"`
+	Email                 *string                `json:"email"`
+	Phone                 *string                `json:"phone"`
+	Currency              string                 `json:"currency"`
+	Locale                string                 `json:"locale"`
+	Source                string                 `json:"source"`
+	FinancialStatus       OrderFinancialStatus   `json:"financial_status"`
+	FulfillmentStatus     OrderFulfillmentStatus `json:"fulfillment_status"`
+	State                 OrderState             `json:"state"`
+	DeliveryMethod        string                 `json:"delivery_method"`
+	PaymentMethod         string                 `json:"payment_method"`
+	Subtotal              int64                  `json:"subtotal"`
+	OrderDiscount         int64                  `json:"order_discount"`
+	TotalDiscounts        int64                  `json:"total_discounts"`
+	TotalShipping         int64                  `json:"total_shipping"`
+	TotalTax              int64                  `json:"total_tax"`
+	TaxesIncluded         bool                   `json:"taxes_included"`
+	Tip                   int64                  `json:"tip"`
+	PaymentFee            int64                  `json:"payment_fee"`
+	Total                 int64                  `json:"total"`
+	TotalReceived         int64                  `json:"total_received"`
+	TotalRefunded         int64                  `json:"total_refunded"`
+	ShippingAddress       []byte                 `json:"shipping_address"`
+	BillingAddress        []byte                 `json:"billing_address"`
+	ShippingLine          []byte                 `json:"shipping_line"`
+	DiscountApplications  []byte                 `json:"discount_applications"`
+	DiscountCodes         []string               `json:"discount_codes"`
+	TaxLines              []byte                 `json:"tax_lines"`
+	Note                  string                 `json:"note"`
+	Attributes            []byte                 `json:"attributes"`
+	MarketingEmail        bool                   `json:"marketing_email"`
+	ClientDetails         []byte                 `json:"client_details"`
+	CancelledAt           *time.Time             `json:"cancelled_at"`
+	CancelReason          *string                `json:"cancel_reason"`
+	ClosedAt              *time.Time             `json:"closed_at"`
+	ProcessedAt           time.Time              `json:"processed_at"`
+	CreatedAt             time.Time              `json:"created_at"`
+	UpdatedAt             time.Time              `json:"updated_at"`
+	Version               int32                  `json:"version"`
+	CodStatus             *string                `json:"cod_status"`
+	CodConfirmedAt        *time.Time             `json:"cod_confirmed_at"`
+	CodConfirmedBy        string                 `json:"cod_confirmed_by"`
+	CodRemindedAt         *time.Time             `json:"cod_reminded_at"`
+	Gift                  bool                   `json:"gift"`
+	GiftMessage           string                 `json:"gift_message"`
+	IsSample              bool                   `json:"is_sample"`
+	CodAddressRequestedAt *time.Time             `json:"cod_address_requested_at"`
 }
 
 type OrderEvent struct {
@@ -4468,7 +4541,7 @@ type PartnerReferral struct {
 type PaymentAttempt struct {
 	StoreID        uuid.UUID            `json:"store_id"`
 	ID             uuid.UUID            `json:"id"`
-	CheckoutID     uuid.UUID            `json:"checkout_id"`
+	CheckoutID     *uuid.UUID           `json:"checkout_id"`
 	CheckoutToken  string               `json:"checkout_token"`
 	Provider       string               `json:"provider"`
 	Method         string               `json:"method"`
@@ -4484,6 +4557,7 @@ type PaymentAttempt struct {
 	OrderID        *uuid.UUID           `json:"order_id"`
 	CreatedAt      time.Time            `json:"created_at"`
 	UpdatedAt      time.Time            `json:"updated_at"`
+	DraftOrderID   *uuid.UUID           `json:"draft_order_id"`
 }
 
 type PaymentProvider struct {
@@ -5718,6 +5792,28 @@ type WebhookSubscription struct {
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 	Version             int32      `json:"version"`
+}
+
+type WhatsappCatalog struct {
+	StoreID       uuid.UUID  `json:"store_id"`
+	CatalogID     string     `json:"catalog_id"`
+	Locale        string     `json:"locale"`
+	CartsToDrafts bool       `json:"carts_to_drafts"`
+	SendLink      bool       `json:"send_link"`
+	Status        string     `json:"status"`
+	LastError     string     `json:"last_error"`
+	Items         int32      `json:"items"`
+	LastSyncedAt  *time.Time `json:"last_synced_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+	Version       int32      `json:"version"`
+}
+
+type WhatsappCatalogItem struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	RetailerID string    `json:"retailer_id"`
+	Hash       []byte    `json:"hash"`
+	SyncedAt   time.Time `json:"synced_at"`
 }
 
 type WhatsappSetting struct {

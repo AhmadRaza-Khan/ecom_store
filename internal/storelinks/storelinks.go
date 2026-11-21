@@ -106,6 +106,11 @@ func (l Links) AccountReset(token string) string {
 func (l Links) Review(token string) string {
 	return join(l.hosted, "/account/review?token="+url.QueryEscape(token))
 }
+
+// DraftInvoice is a draft order's payment link (the buyer pays online).
+func (l Links) DraftInvoice(token string) string {
+	return join(l.hosted, "/invoices/"+url.PathEscape(token))
+}
 func (l Links) Account() string       { return join(l.hosted, "/account") }
 func (l Links) GiftCardCheck() string { return join(l.hosted, "/gift_cards/check") }
 func (l Links) Feed(token, ext string) string {

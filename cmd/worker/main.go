@@ -62,6 +62,7 @@ import (
 	"github.com/sooquna/sooquna/internal/storeexport"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
 type cfg struct {
@@ -157,6 +158,8 @@ func run() error {
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
 	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
 	river.AddWorker(workers, &inbox.SendWorker{Inbox: svc.Inbox})
+	river.AddWorker(workers, &wacommerce.SyncWorker{WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.SweepWorker{Pool: b.Platform.Pool(), WACommerce: svc.WACommerce})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &billing.CycleWorker{Billing: svc.Billing})
@@ -261,6 +264,7 @@ func run() error {
 			shipping.ExpireSlotHoldsJob(),
 			checkout.SweepJob(),
 			payments.ReconcileJob(),
+			wacommerce.SweepJob(),
 			couriers.TrackJob(),
 			invoices.SubmitJob(),
 			content.PublishJob(),

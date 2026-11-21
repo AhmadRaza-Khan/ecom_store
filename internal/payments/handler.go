@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -144,7 +145,7 @@ func (s *Service) httpReturn(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "/cart", http.StatusSeeOther)
 			return
 		}
-		http.Redirect(w, r, "/checkouts/"+token+"?payment=failed", http.StatusSeeOther) //nolint:gosec // token comes from our payment attempt
+		http.Redirect(w, r, backTo(token, "failed"), http.StatusSeeOther) //nolint:gosec // a path on this host, from our payment attempt
 		return
 	}
 	if ref == "" && attempt != uuid.Nil { // no reference on the way back: the attempt has it
@@ -168,12 +169,24 @@ func (s *Service) httpReturn(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case err == nil && state == "paid":
-		http.Redirect(w, r, "/checkouts/"+token+"/thank-you", http.StatusSeeOther) //nolint:gosec // token comes from our payment attempt
+		http.Redirect(w, r, backTo(token, "paid"), http.StatusSeeOther) //nolint:gosec // a path on this host, from our payment attempt
 	case err == nil && state == "failed":
-		http.Redirect(w, r, "/checkouts/"+token+"?payment=failed", http.StatusSeeOther) //nolint:gosec // as above
+		http.Redirect(w, r, backTo(token, "failed"), http.StatusSeeOther) //nolint:gosec // a path on this host, from our payment attempt
 	default: // still pending (or the provider unreachable): the job finishes it
-		http.Redirect(w, r, "/checkouts/"+token+"?payment=pending", http.StatusSeeOther) //nolint:gosec // as above
+		http.Redirect(w, r, backTo(token, "pending"), http.StatusSeeOther) //nolint:gosec // a path on this host, from our payment attempt
 	}
+}
+
+// backTo is the page a buyer returns to: the checkout, or the draft's
+// payment link (tokens "inv_…").
+func backTo(token, state string) string {
+	if strings.HasPrefix(token, "inv_") {
+		return "/invoices/" + url.PathEscape(token) + "?payment=" + state
+	}
+	if state == "paid" {
+		return "/checkouts/" + url.PathEscape(token) + "/thank-you"
+	}
+	return "/checkouts/" + url.PathEscape(token) + "?payment=" + state
 }
 
 var payFormPage = template.Must(template.New("pay").Parse(`<!doctype html>

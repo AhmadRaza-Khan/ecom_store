@@ -96,6 +96,8 @@ var tables = map[string]policy{
 	// WhatsApp inbox
 	"conversations": {}, "conversation_messages": {}, "inbox_quick_replies": {}, "inbox_settings": {},
 	"inbox_send_keys": {skip: transient}, "inbox_inbound_keys": {skip: transient},
+	// WhatsApp catalog
+	"whatsapp_catalogs": {}, "whatsapp_catalog_items": {skip: transient},
 	"whatsapp_settings":        {redact: []string{"credentials", "verify_token"}},
 	"admin_notifications":      {skip: transient},
 	"admin_notification_reads": {skip: transient},
