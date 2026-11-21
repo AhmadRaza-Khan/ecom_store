@@ -154,10 +154,12 @@ func TestWhatsAppNotifications(t *testing.T) {
 	assert.Equal(t, "97455123456", msg["to"])
 	tpl := msg["template"].(map[string]any)
 	// COD confirmation is on by default: the customer is asked to confirm instead.
-	assert.Equal(t, "sooquna_cod_confirmation_v1", tpl["name"])
+	assert.Equal(t, "sooquna_cod_confirmation_v2", tpl["name"], "the version with tap buttons, once approved")
 	comps := tpl["components"].([]any)
 	assert.Equal(t, "QAR 65.00", comps[0].(map[string]any)["parameters"].([]any)[2].(map[string]any)["text"], "the total")
-	assert.Contains(t, comps[1].(map[string]any)["parameters"].([]any)[0].(map[string]any)["text"], "orders/", "button opens the order page")
+	require.Len(t, comps, 4, "the body and three quick replies")
+	assert.Equal(t, "quick_reply", comps[1].(map[string]any)["sub_type"])
+	assert.Contains(t, comps[1].(map[string]any)["parameters"].([]any)[0].(map[string]any)["payload"], "cod_confirmation:confirm:")
 
 	// Delivery updates arrive signed.
 	var wamid string

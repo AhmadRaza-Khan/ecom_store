@@ -74,6 +74,7 @@ type Service struct {
 	jobs      *jobs.Client
 	events    outbox.Emitter
 	limiter   *ratelimit.Limiter
+	replier   Replier // WhatsApp inbox (specs-v2/58); nil: off
 	log       *slog.Logger
 }
 

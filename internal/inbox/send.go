@@ -275,3 +275,37 @@ func (s *Service) Retry(ctx context.Context, conversationID, messageID uuid.UUID
 	}
 	return m, err
 }
+
+// AutoReply sends an automatic message (e.g. "your order is confirmed")
+// into the conversation with phone, inside the caller's transaction, so the
+// team sees it in the inbox. handled is false when the inbox is off or
+// there's no conversation: the caller sends it another way. after publishes
+// the realtime events once committed.
+func (s *Service) AutoReply(ctx context.Context, tx db.TenantTx, phone, text, tag string) (after func(context.Context), handled bool, err error) {
+	on, err := s.on(ctx, tx)
+	if err != nil || !on {
+		return nil, false, err
+	}
+	var id uuid.UUID
+	err = tx.QueryRow(ctx, `SELECT id FROM conversations WHERE channel = 'whatsapp' AND contact_phone = $1 FOR UPDATE`, phone).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	msg := Message{ID: ids.New(), ConversationID: id, Direction: "out", Type: "text", Text: text, Body: map[string]any{"auto": tag},
+		Status: "queued", CreatedAt: s.now()}
+	if err := insertOut(ctx, tx, msg, nil); err != nil {
+		return nil, false, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE conversations SET last_message_at = $2, last_message_text = $3, version = version + 1 WHERE id = $1`,
+		id, msg.CreatedAt, preview(text)); err != nil {
+		return nil, false, err
+	}
+	if _, err := jobs.InsertForStore(ctx, s.jobs, tx, SendArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg.ID}, nil); err != nil {
+		return nil, false, err
+	}
+	storeID := tx.StoreID()
+	return func(ctx context.Context) { s.publish(ctx, storeID, "inbox.message", msg) }, true, nil
+}

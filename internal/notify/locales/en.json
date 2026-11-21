@@ -120,6 +120,7 @@
   "return_requested.title": "Return requested for order {order}",
   "cod_confirmed.title": "Order {order} confirmed by the customer",
   "cod_declined.title": "Order {order} cancelled by the customer (cash on delivery)",
+  "cod_address_change.title": "Order {order}: the customer wants to change the delivery address",
   "review_submitted.title": "New review waiting: {rating}★ on {product}",
   "report_scheduled.subject": "Your {report} report: {range}",
   "report_scheduled.body": "Here is your scheduled {report} report for {range}. The top rows are below; open the report for everything.",

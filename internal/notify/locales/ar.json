@@ -120,6 +120,7 @@
   "return_requested.title": "طلب إرجاع للطلب {order}",
   "cod_confirmed.title": "أكد العميل الطلب {order}",
   "cod_declined.title": "ألغى العميل الطلب {order} (الدفع عند الاستلام)",
+  "cod_address_change.title": "الطلب {order}: يريد العميل تغيير عنوان التوصيل",
   "review_submitted.title": "تقييم جديد بانتظارك: {rating}★ على {product}",
   "report_scheduled.subject": "تقرير {report}: {range}",
   "report_scheduled.body": "إليك تقرير {report} المجدول للفترة {range}. أهم الصفوف أدناه؛ افتح التقرير لرؤية كل شيء.",

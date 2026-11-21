@@ -48,8 +48,15 @@ type WhatsAppInbox interface {
 	HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []WAInbound, st []WAStatus) (after func(context.Context), err error)
 }
 
-// SetWhatsAppInbox wires the inbox.
-func (s *Service) SetWhatsAppInbox(h WhatsAppInbox) { s.waInbox = h }
+// SetWhatsAppInbox wires the inbox (it runs first: later handlers find
+// the conversation it stores).
+func (s *Service) SetWhatsAppInbox(h WhatsAppInbox) {
+	s.waHandlers = append([]WhatsAppInbox{h}, s.waHandlers...)
+}
+
+// AddWhatsAppHandler adds another receiver of inbound messages, e.g. the
+// COD confirmation buttons (engage).
+func (s *Service) AddWhatsAppHandler(h WhatsAppInbox) { s.waHandlers = append(s.waHandlers, h) }
 
 // WhatsAppReady reports whether the store's number is connected and
 // enabled (inside the store's transaction).
@@ -119,17 +126,13 @@ func (s *Service) SendWhatsApp(ctx context.Context, storeID uuid.UUID, to string
 // language when approved: name, language and body parameters. ok is false
 // when none is approved yet.
 func (s *Service) FollowUpTemplate(ctx context.Context, tx db.TenantTx, locale, customerName string) (name, lang string, params []string, ok bool, err error) {
-	t, _ := waTemplateFor(TypeConversationFollowUp)
 	r, err := loadWA(ctx, tx)
 	if err != nil {
 		return "", "", nil, false, err
 	}
-	lang = locale
-	if r.templates[t.Type].Languages[lang] != "APPROVED" {
-		lang = "en"
-		if r.templates[t.Type].Languages[lang] != "APPROVED" {
-			return "", "", nil, false, nil
-		}
+	t, lang, approved := r.pickTemplate(TypeConversationFollowUp, locale)
+	if !approved {
+		return "", "", nil, false, nil
 	}
 	info, err := s.info(ctx, tx.StoreID())
 	if err != nil {

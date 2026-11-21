@@ -54,9 +54,19 @@ type waTemplate struct {
 	Params   []string
 	Button   bool // a URL button ("View order")
 	Example  []string
-	// body and buttonText by language: every platform language with this
-	// template in whatsapp/<code>.json (filled at start).
+	// Version names the template ("…_v2"). Meta doesn't let an approved
+	// template change, so a new layout is a new version; Prev are the older
+	// ones, still sent while the new one waits for approval.
+	Version int
+	Prev    []waTemplate
+	// QuickReplies are tap buttons; their texts are <type>.quick.<key> in
+	// whatsapp/<code>.json and a tap comes back as the payload
+	// "<type>:<key>:<related id>" (webhook, WAInbound.Payload).
+	QuickReplies []string
+	// body, buttonText and quick-reply texts by language: every platform
+	// language with this template in whatsapp/<code>.json (filled at start).
 	body, buttonText map[string]string
+	quickText        map[string][]string
 }
 
 // Template text in every language Meta should get it in: whatsapp/<code>.json
@@ -69,14 +79,23 @@ var waMsgs = i18n.MustLoad(whatsappFS, "whatsapp")
 
 func init() {
 	for i := range waTemplates {
-		t := &waTemplates[i]
-		t.body, t.buttonText = map[string]string{}, map[string]string{}
-		for _, l := range i18n.Supported {
-			if waMsgs.Has(l, t.Type+".body") || l == i18n.Default {
-				t.body[l] = waMsgs.T(l, t.Type+".body")
-				if t.Button {
-					t.buttonText[l] = waMsgs.T(l, t.Type+".button")
-				}
+		fillTexts(&waTemplates[i])
+		for j := range waTemplates[i].Prev {
+			fillTexts(&waTemplates[i].Prev[j])
+		}
+	}
+}
+
+func fillTexts(t *waTemplate) {
+	t.body, t.buttonText, t.quickText = map[string]string{}, map[string]string{}, map[string][]string{}
+	for _, l := range i18n.Supported {
+		if waMsgs.Has(l, t.Type+".body") || l == i18n.Default {
+			t.body[l] = waMsgs.T(l, t.Type+".body")
+			if t.Button {
+				t.buttonText[l] = waMsgs.T(l, t.Type+".button")
+			}
+			for _, k := range t.QuickReplies {
+				t.quickText[l] = append(t.quickText[l], waMsgs.T(l, t.Type+".quick."+k))
 			}
 		}
 	}
@@ -93,14 +112,56 @@ func (t waTemplate) languages() []string {
 	return out
 }
 
-func (t waTemplate) name() string { return "sooquna_" + t.Type + "_v1" }
+func (t waTemplate) version() int { return max(t.Version, 1) }
+
+func (t waTemplate) name() string { return "sooquna_" + t.Type + "_v" + strconv.Itoa(t.version()) }
+
+// stateKey is where a template version's approval is kept: the current
+// version under its type, older ones under "<type>@v<n>".
+func (t waTemplate) stateKey(current bool) string {
+	if current {
+		return t.Type
+	}
+	return t.Type + "@v" + strconv.Itoa(t.version())
+}
+
+// approved reports whether this version is approved in lang.
+func (r waRow) approved(t waTemplate, current bool, lang string) bool {
+	st := r.templates[t.stateKey(current)]
+	return st.Name == t.name() && st.Languages[lang] == "APPROVED"
+}
+
+// pickTemplate is the template version to send for a type in lang (or
+// English): the newest approved one.
+func (r waRow) pickTemplate(typ, lang string) (waTemplate, string, bool) {
+	t, ok := waTemplateFor(typ)
+	if !ok {
+		return t, "", false
+	}
+	for _, l := range []string{lang, "en"} {
+		if r.approved(t, true, l) {
+			return t, l, true
+		}
+		for i := len(t.Prev) - 1; i >= 0; i-- {
+			if r.approved(t.Prev[i], false, l) {
+				return t.Prev[i], l, true
+			}
+		}
+	}
+	return t, "", false
+}
 
 // waTemplates are the messages that can go out on WhatsApp.
 var waTemplates = []waTemplate{
 	{Type: "order_confirmation", Category: "UTILITY", Params: []string{"name", "order", "store"},
 		Button: true, Example: []string{"Noor", "#1001", "Sahil Store"}},
+	// Version 2 asks with tap buttons (specs-v2/58 §2b); version 1, the link
+	// to the order page, goes out until version 2 is approved.
 	{Type: "cod_confirmation", Category: "UTILITY", Params: []string{"name", "order", "total", "store"},
-		Button: true, Example: []string{"Noor", "#1001", "QAR 115.00", "Sahil Store"}},
+		Example: []string{"Noor", "#1001", "QAR 115.00", "Sahil Store"}, Version: 2,
+		QuickReplies: []string{"confirm", "cancel", "address"},
+		Prev: []waTemplate{{Type: "cod_confirmation", Category: "UTILITY", Params: []string{"name", "order", "total", "store"},
+			Button: true, Example: []string{"Noor", "#1001", "QAR 115.00", "Sahil Store"}}}},
 	{Type: "shipping_confirmation", Category: "UTILITY", Params: []string{"name", "order", "carrier", "tracking"},
 		Button: true, Example: []string{"Noor", "#1001", "Aramex", "1234567890"}},
 	{Type: "out_for_delivery", Category: "UTILITY", Params: []string{"name", "order"},
@@ -447,6 +508,16 @@ func (s *Service) SubmitTemplates(ctx context.Context) (WhatsAppSettings, error)
 		base = storelinks.Platform(s.storefrontURL(sc.Handle)).Hosted() + "/"
 	}
 	for _, t := range waTemplates {
+		// The stored state is an older version's: keep it (still sent until
+		// this one is approved) and start the new version's.
+		if cur, ok := r.templates[t.Type]; ok && cur.Name != "" && cur.Name != t.name() {
+			for _, p := range t.Prev {
+				if p.name() == cur.Name {
+					r.templates[p.stateKey(false)] = cur
+				}
+			}
+			r.templates[t.Type] = waTemplateState{Name: t.name(), Languages: map[string]string{}}
+		}
 		for _, lang := range t.languages() {
 			if st := r.templates[t.Type].Languages[lang]; st == "APPROVED" || st == "PENDING" {
 				continue
@@ -455,6 +526,13 @@ func (s *Service) SubmitTemplates(ctx context.Context) (WhatsAppSettings, error)
 			if t.Button && base != "" {
 				comps = append(comps, map[string]any{"type": "BUTTONS", "buttons": []map[string]any{{"type": "URL", "text": t.buttonText[lang],
 					"url": base + "{{1}}", "example": []string{base + "orders/abc123"}}}})
+			}
+			if len(t.QuickReplies) > 0 {
+				var buttons []map[string]any
+				for _, text := range t.quickText[lang] {
+					buttons = append(buttons, map[string]any{"type": "QUICK_REPLY", "text": text})
+				}
+				comps = append(comps, map[string]any{"type": "BUTTONS", "buttons": buttons})
 			}
 			body := map[string]any{"name": t.name(), "language": lang, "category": t.Category, "components": comps}
 			var res struct {
@@ -503,7 +581,7 @@ func (s *Service) SyncTemplates(ctx context.Context) (WhatsAppSettings, error) {
 	if err := s.graph1(ctx, creds.AccessToken, http.MethodGet, "/"+r.wabaID+"/message_templates?fields=name,language,status,rejected_reason&limit=250", nil, &res); err != nil {
 		return WhatsAppSettings{}, errs.Conflict("whatsapp_error", "Meta: "+err.Error())
 	}
-	for _, t := range waTemplates {
+	stateOf := func(t waTemplate) waTemplateState {
 		st := waTemplateState{Name: t.name(), Languages: map[string]string{}}
 		for _, d := range res.Data {
 			if d.Name == t.name() {
@@ -514,7 +592,17 @@ func (s *Service) SyncTemplates(ctx context.Context) (WhatsAppSettings, error) {
 				}
 			}
 		}
-		r.templates[t.Type] = st
+		return st
+	}
+	for _, t := range waTemplates {
+		r.templates[t.Type] = stateOf(t)
+		for _, p := range t.Prev {
+			if st := stateOf(p); len(st.Languages) > 0 {
+				r.templates[p.stateKey(false)] = st
+			} else {
+				delete(r.templates, p.stateKey(false))
+			}
+		}
 	}
 	return s.saveTemplates(ctx, storeID, r.templates, "whatsapp.templates_synced")
 }
@@ -578,7 +666,8 @@ type WhatsAppArgs struct {
 	Template  string    `json:"template"`
 	Language  string    `json:"language"`
 	Params    []string  `json:"params"`
-	Button    string    `json:"button,omitempty"` // URL suffix on the storefront
+	Button    string    `json:"button,omitempty"`   // URL suffix on the storefront
+	Payloads  []string  `json:"payloads,omitempty"` // one per quick-reply button
 }
 
 func (WhatsAppArgs) Kind() string { return "notify.whatsapp" }
@@ -592,8 +681,7 @@ func (s *Service) queueWhatsApp(ctx context.Context, tx db.TenantTx, e Email) er
 	if e.Phone == "" {
 		return nil
 	}
-	t, ok := waTemplateFor(e.Type)
-	if !ok {
+	if _, ok := waTemplateFor(e.Type); !ok {
 		return nil
 	}
 	r, err := loadWA(ctx, tx)
@@ -607,12 +695,9 @@ func (s *Service) queueWhatsApp(ctx context.Context, tx db.TenantTx, e Email) er
 	if !on || (s.waGate != nil && !s.waGate(ctx, tx, e.Type)) {
 		return nil
 	}
-	lang := i18n.Negotiate(e.Locale, "")
-	if r.templates[e.Type].Languages[lang] != "APPROVED" {
-		lang = "en"
-		if r.templates[e.Type].Languages[lang] != "APPROVED" {
-			return nil // not approved yet: email only
-		}
+	t, lang, approved := r.pickTemplate(e.Type, i18n.Negotiate(e.Locale, ""))
+	if !approved {
+		return nil // not approved yet: email only
 	}
 	to := waNumber(e.Phone)
 	if len(to) < 8 {
@@ -648,8 +733,14 @@ func (s *Service) queueWhatsApp(ctx context.Context, tx db.TenantTx, e Email) er
 	if err != nil {
 		return err
 	}
-	_, err = jobs.InsertForStore(ctx, s.jobs, tx, WhatsAppArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg, Template: t.name(), Language: lang,
-		Params: params, Button: strings.TrimPrefix(e.ButtonPath, "/")}, nil)
+	args := WhatsAppArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg, Template: t.name(), Language: lang, Params: params}
+	if t.Button {
+		args.Button = strings.TrimPrefix(e.ButtonPath, "/")
+	}
+	for _, k := range t.QuickReplies {
+		args.Payloads = append(args.Payloads, t.Type+":"+k+":"+e.RelatedID)
+	}
+	_, err = jobs.InsertForStore(ctx, s.jobs, tx, args, nil)
 	return err
 }
 
@@ -715,6 +806,10 @@ func (w *WhatsAppWorker) Work(ctx context.Context, job *river.Job[WhatsAppArgs])
 	if a.Button != "" {
 		comps = append(comps, map[string]any{"type": "button", "sub_type": "url", "index": "0",
 			"parameters": []map[string]string{{"type": "text", "text": a.Button}}})
+	}
+	for i, p := range a.Payloads {
+		comps = append(comps, map[string]any{"type": "button", "sub_type": "quick_reply", "index": strconv.Itoa(i),
+			"parameters": []map[string]string{{"type": "payload", "payload": p}}})
 	}
 	body := map[string]any{"messaging_product": "whatsapp", "to": to, "type": "template",
 		"template": map[string]any{"name": a.Template, "language": map[string]string{"code": a.Language}, "components": comps}}
@@ -932,10 +1027,25 @@ func (s *Service) httpWAHook(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		}
-		if s.waInbox != nil && (len(inbound) > 0 || len(statuses) > 0) {
-			var err error
-			after, err = s.waInbox.HandleWhatsApp(ctx, tx, inbound, statuses)
-			return err
+		if len(inbound) == 0 && len(statuses) == 0 {
+			return nil
+		}
+		var afters []func(context.Context)
+		for _, h := range s.waHandlers {
+			a, err := h.HandleWhatsApp(ctx, tx, inbound, statuses)
+			if err != nil {
+				return err
+			}
+			if a != nil {
+				afters = append(afters, a)
+			}
+		}
+		if len(afters) > 0 {
+			after = func(ctx context.Context) {
+				for _, a := range afters {
+					a(ctx)
+				}
+			}
 		}
 		return nil
 	})

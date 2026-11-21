@@ -284,6 +284,10 @@ func Build(c Config, d Deps) *Services {
 	acct.SetInvoiceLinks(invs.CheckoutLinks)
 	eng := engage.NewService(engage.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, feat, n, ord, cust, acct,
 		d.Resolver, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	// COD confirmation buttons in WhatsApp (specs-v2/58 §2b): replies go
+	// through the inbox when it's on.
+	eng.SetReplier(inb)
+	n.AddWhatsAppHandler(eng)
 	co.SetGiftMessages(eng.GiftMessages)
 	an := analytics.NewService(analytics.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, d.Jobs, d.Keyring, d.Resolver, d.Log)

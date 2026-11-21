@@ -253,3 +253,97 @@ func TestWhatsAppInbox(t *testing.T) {
 	status, _ = e.do(owner, http.MethodGet, e.store("/inbox/conversations/"+id), nil)
 	assert.Equal(t, http.StatusNotFound, status)
 }
+
+func buttonHook(id, from, text, payload string) string {
+	return fmt.Sprintf(`{"object":"whatsapp_business_account","entry":[{"changes":[{"value":{"messaging_product":"whatsapp",
+		"contacts":[{"wa_id":%q,"profile":{"name":"Noor"}}],
+		"messages":[{"id":%q,"from":%q,"timestamp":"%d","type":"button","button":{"text":%q,"payload":%q}}]}}]}]}`, from, id, from, time.Now().Unix(), text, payload)
+}
+
+// COD confirmation with tap buttons (specs-v2/58 §2b).
+func TestWhatsAppCODButtons(t *testing.T) {
+	e := newEnv(t)
+	e.storeSettings()
+	f := e.connectWhatsApp()
+	variant := e.storeWithStock()
+
+	// The order's confirmation goes out with three tap buttons.
+	order := e.codOrder(variant, 1) // +97455123456
+	e.drainEvents()
+	require.Equal(t, 1, e.runWhatsAppJobs())
+	tpl := f.sent[len(f.sent)-1]["template"].(map[string]any)
+	assert.Equal(t, "sooquna_cod_confirmation_v2", tpl["name"])
+	payload := func(i int) string {
+		return tpl["components"].([]any)[i].(map[string]any)["parameters"].([]any)[0].(map[string]any)["payload"].(string)
+	}
+	assert.Equal(t, "cod_confirmation:confirm:"+order["id"].(string), payload(1))
+	assert.Equal(t, "cod_confirmation:cancel:"+order["id"].(string), payload(2))
+	assert.Equal(t, "cod_confirmation:address:"+order["id"].(string), payload(3))
+	codStatus := func(id string) string {
+		var s string
+		require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT coalesce(cod_status, '') FROM orders WHERE id = $1`, id).Scan(&s))
+		return s
+	}
+	assert.Equal(t, "pending", codStatus(order["id"].(string)))
+
+	// A tap from another number does nothing.
+	require.Equal(t, http.StatusOK, e.whatsAppHook(buttonHook("wamid.b0", "97455999999", "Confirm order", payload(1))))
+	assert.Equal(t, "pending", codStatus(order["id"].(string)))
+
+	// "Confirm order": confirmed, the hold released, and a thank-you (the
+	// inbox is off here, so it's sent straight away). Meta's retry changes nothing.
+	sent := len(f.sent)
+	require.Equal(t, http.StatusOK, e.whatsAppHook(buttonHook("wamid.b1", "97455123456", "Confirm order", payload(1))))
+	require.Equal(t, http.StatusOK, e.whatsAppHook(buttonHook("wamid.b1", "97455123456", "Confirm order", payload(1))))
+	assert.Equal(t, "confirmed", codStatus(order["id"].(string)))
+	got := e.order(order["id"].(string))
+	assert.NotEqual(t, "on_hold", got["fulfillment_status"], "the hold was released")
+	require.Greater(t, len(f.sent), sent)
+	assert.Contains(t, f.sent[sent]["text"].(map[string]any)["body"], "is confirmed")
+
+	// "Change address" with the inbox on: staff are told once, the
+	// customer's reply goes through the inbox.
+	e.setFeature("whatsapp_inbox", ptrBool(true), nil)
+	second := e.codOrder(variant, 1)
+	e.drainEvents()
+	require.Equal(t, 1, e.runWhatsAppJobs())
+	addr := "cod_confirmation:address:" + second["id"].(string)
+	require.Equal(t, http.StatusOK, e.whatsAppHook(buttonHook("wamid.b2", "97455123456", "Change address", addr)))
+	require.Equal(t, http.StatusOK, e.whatsAppHook(buttonHook("wamid.b3", "97455123456", "Change address", addr)))
+	assert.Equal(t, "pending", codStatus(second["id"].(string)), "still waiting for confirmation")
+	var asked int
+	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT count(*) FROM admin_notifications WHERE store_id = $1 AND type = 'cod_address_change'`, e.storeID).Scan(&asked))
+	assert.Equal(t, 1, asked)
+	before := len(f.sent)
+	assert.Equal(t, 2, e.runInboxJobs(), "two taps, two replies in the conversation")
+	assert.Contains(t, f.sent[before]["text"].(map[string]any)["body"], "update the delivery address")
+	status, list := e.do(plain(e.ownerID), http.MethodGet, e.store("/inbox/conversations"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", list)
+	require.Len(t, list["data"], 1, "the taps are in the inbox")
+
+	// "Cancel order": cancelled and restocked.
+	require.Equal(t, http.StatusOK, e.whatsAppHook(buttonHook("wamid.b4", "97455123456", "Cancel order", "cod_confirmation:cancel:"+second["id"].(string))))
+	assert.Equal(t, "declined", codStatus(second["id"].(string)))
+	assert.NotNil(t, e.order(second["id"].(string))["cancelled_at"])
+
+	// A store whose tap-button version isn't approved yet still sends the
+	// first version (the link to the order page).
+	_, err := e.owner.Exec(context.Background(), `UPDATE whatsapp_settings SET templates = templates
+		|| jsonb_build_object('cod_confirmation', jsonb_build_object('name', 'sooquna_cod_confirmation_v2', 'languages', jsonb_build_object('en', 'PENDING')),
+		                      'cod_confirmation@v1', jsonb_build_object('name', 'sooquna_cod_confirmation_v1', 'languages', jsonb_build_object('en', 'APPROVED')))
+		WHERE store_id = $1`, e.storeID)
+	require.NoError(t, err)
+	mark := len(f.sent)
+	e.codOrder(variant, 1)
+	e.drainEvents()
+	require.Equal(t, 2, e.runWhatsAppJobs(), "this order's confirmation, and the earlier one's cancellation")
+	var old map[string]any
+	for _, m := range f.sent[mark:] {
+		if tp, ok := m["template"].(map[string]any); ok && strings.HasPrefix(tp["name"].(string), "sooquna_cod_confirmation") {
+			old = tp
+		}
+	}
+	require.NotNil(t, old)
+	assert.Equal(t, "sooquna_cod_confirmation_v1", old["name"])
+	assert.Equal(t, "url", old["components"].([]any)[1].(map[string]any)["sub_type"])
+}
