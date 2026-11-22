@@ -30,6 +30,21 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Post("/whatsapp/broadcasts/{id}/submit", manage, s.httpSubmitBroadcast)
 	rt.Post("/whatsapp/broadcasts/{id}/schedule", manage, s.httpScheduleBroadcast)
 	rt.Post("/whatsapp/broadcasts/{id}/cancel", manage, s.httpCancelBroadcast)
+	rt.Get("/whatsapp/report", authz.Decl{Permission: authz.AnalyticsView}, s.httpReport)
+}
+
+func (s *Service) httpReport(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	to := time.Now()
+	from := to.AddDate(0, 0, -29)
+	if v, err := time.Parse(time.DateOnly, q.Get("from")); err == nil {
+		from = v
+	}
+	if v, err := time.Parse(time.DateOnly, q.Get("to")); err == nil {
+		to = v
+	}
+	rep, err := s.Report(r.Context(), from, to)
+	respond(w, r, http.StatusOK, rep, err)
 }
 
 func pathID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {

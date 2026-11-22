@@ -238,9 +238,12 @@ func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
 
 func (s *Service) finish(ctx context.Context, storeID uuid.UUID, m Message, status, providerID, reason string) error {
 	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
-		return tx.QueryRow(ctx, `UPDATE conversation_messages SET status = $2, provider_message_id = nullif($3, ''), error = left($4, 500)
+		if err := tx.QueryRow(ctx, `UPDATE conversation_messages SET status = $2, provider_message_id = nullif($3, ''), error = left($4, 500)
 			WHERE id = $1 AND status = 'queued' RETURNING `+msgCols, m.ID, status, providerID, reason).
-			Scan(&m.ID, &m.ConversationID, &m.Direction, &m.Type, &m.Text, &m.Body, &m.Status, &m.Error, &m.SentByUserID, &m.ClientID, &m.CreatedAt)
+			Scan(&m.ID, &m.ConversationID, &m.Direction, &m.Type, &m.Text, &m.Body, &m.Status, &m.Error, &m.SentByUserID, &m.ClientID, &m.CreatedAt); err != nil {
+			return err
+		}
+		return s.emitMessage(ctx, tx, "whatsapp_message.created", m) // sent (or failed) by the store
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil

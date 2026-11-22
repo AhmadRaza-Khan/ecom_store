@@ -422,6 +422,15 @@ const marketingEn = {
   "bc.unschedule": "Cancel schedule",
   "bc.delete_title": "Delete this broadcast?",
   "bc.delete_body": "It's removed with its results.",
+  "wr.title": "WhatsApp, last 30 days",
+  "wr.conversations": "Chats started",
+  "wr.chat_orders": "Orders from chats",
+  "wr.cod_confirmed": "COD confirmed",
+  "wr.cod_of": "of {n} asked",
+  "wr.refused": "Refused (confirmed orders)",
+  "wr.refused_vs": "{rate} when not asked",
+  "wr.broadcasts": "Broadcast messages",
+  "wr.broadcasts_n": "{n} broadcasts",
 } as const;
 
 export default marketingEn;

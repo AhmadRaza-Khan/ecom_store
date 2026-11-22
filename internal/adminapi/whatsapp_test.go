@@ -27,6 +27,8 @@ type fakeGraph struct {
 	templates []map[string]any
 	sent      []map[string]any
 	calls     []graphCall // the catalog's calls (specs-v2/58 e)
+	quality   string      // the number's quality rating and limit
+	limit     string
 }
 
 type graphCall struct {
@@ -35,7 +37,7 @@ type graphCall struct {
 }
 
 func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
-	f := &fakeGraph{}
+	f := &fakeGraph{quality: "GREEN", limit: "TIER_1K"}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
@@ -49,7 +51,8 @@ func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/1100223344":
-			_, _ = w.Write([]byte(`{"display_phone_number":"+974 5000 0000","verified_name":"Sahil Store","id":"1100223344"}`))
+			_, _ = w.Write([]byte(`{"display_phone_number":"+974 5000 0000","verified_name":"Sahil Store","id":"1100223344","quality_rating":"` + f.quality +
+				`","messaging_limit_tier":"` + f.limit + `"}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/9988776655/message_templates":
 			for _, t := range f.templates {
 				if t["name"] == body["name"] && t["language"] == body["language"] {

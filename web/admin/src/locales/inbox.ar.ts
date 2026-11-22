@@ -81,6 +81,17 @@ const inboxAr: Record<keyof typeof inboxEn, string> = {
   "inbox.today": "اليوم",
   "inbox.yesterday": "أمس",
   "inbox.from_chat": "من هذه المحادثة",
+  "inbox.insert_product": "منتج",
+  "inbox.insert_pay": "رابط الدفع",
+  "inbox.insert_order": "حالة الطلب",
+  "inbox.search_products": "ابحث عن المنتجات",
+  "inbox.link_text": "قيمة طلبك {name} هي {total}. ادفع بأمان من هنا: {link}",
+  "inbox.no_drafts": "لا يوجد طلب يدوي مفتوح لهذا العميل. أنشئ واحداً من الطلبات › الطلبات اليدوية.",
+  "inbox.draft_sent": "أُرسلت الفاتورة",
+  "inbox.draft_open": "مفتوح",
+  "inbox.order_text": "يمكنك متابعة طلبك {name} من هنا: {link}",
+  "inbox.tracking_text": "رقم تتبع {company}: {number}",
+  "inbox.has_tracking": "له رقم تتبع",
 };
 
 export default inboxAr;

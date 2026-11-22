@@ -15091,6 +15091,8 @@
     "themes/publish",
     "themes/update",
     "themes/delete",
+    "whatsapp_messages/create",
+    "whatsapp_messages/update",
     "domains/create",
     "domains/update",
     "domains/destroy"

@@ -90,6 +90,15 @@ const whatsappEn = {
   "wac.disconnect": "Disconnect",
   "wac.disconnect_title": "Disconnect the catalog?",
   "wac.disconnect_body": "We stop syncing. The products already in your Meta catalog stay there until you remove them in Commerce Manager.",
+  "wa.quality": "Quality rating",
+  "wa.quality.green": "High",
+  "wa.quality.yellow": "Medium",
+  "wa.quality.red": "Low",
+  "wa.quality.unknown": "Not rated yet",
+  "wa.limit": "Messaging limit",
+  "wa.limit_n": "{n} new conversations a day",
+  "wa.limit_unlimited": "Unlimited",
+  "wa.quality_low": "Customers are blocking or reporting your messages. Meta may lower your limit or stop your number: send fewer marketing messages, and only to customers who asked for them.",
 } as const;
 
 export default whatsappEn;

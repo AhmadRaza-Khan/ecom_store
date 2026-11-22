@@ -346,4 +346,12 @@ func TestWhatsAppCODButtons(t *testing.T) {
 	require.NotNil(t, old)
 	assert.Equal(t, "sooquna_cod_confirmation_v1", old["name"])
 	assert.Equal(t, "url", old["components"].([]any)[1].(map[string]any)["sub_type"])
+
+	// The WhatsApp report counts the answers.
+	status, rep := e.do(plain(e.ownerID), http.MethodGet, e.store("/whatsapp/report"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", rep)
+	assert.InDelta(t, 3, rep["cod_asked"], 0)
+	assert.InDelta(t, 1, rep["cod_confirmed"], 0)
+	assert.InDelta(t, 1, rep["cod_declined"], 0)
+	assert.InDelta(t, 1, rep["cod_no_answer"], 0)
 }

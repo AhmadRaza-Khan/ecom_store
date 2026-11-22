@@ -260,6 +260,7 @@ type waRow struct {
 	creds                                      []byte
 	templates                                  map[string]waTemplateState
 	status, lastError                          string
+	quality, limit                             string // Meta's quality rating (GREEN…) and messaging limit (TIER_1K…)
 	connectedAt                                *time.Time
 	version                                    int
 }
@@ -268,8 +269,8 @@ func loadWA(ctx context.Context, tx db.TenantTx) (waRow, error) {
 	var r waRow
 	var raw []byte
 	err := tx.QueryRow(ctx, `SELECT enabled, phone_number_id, waba_id, display_phone, verified_name, verify_token, credentials, templates, status,
-		last_error, connected_at, version FROM whatsapp_settings`).Scan(&r.enabled, &r.phoneID, &r.wabaID, &r.display, &r.verified, &r.verify, &r.creds,
-		&raw, &r.status, &r.lastError, &r.connectedAt, &r.version)
+		last_error, connected_at, version, quality_rating, messaging_limit FROM whatsapp_settings`).Scan(&r.enabled, &r.phoneID, &r.wabaID, &r.display,
+		&r.verified, &r.verify, &r.creds, &raw, &r.status, &r.lastError, &r.connectedAt, &r.version, &r.quality, &r.limit)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return waRow{status: "disconnected", templates: map[string]waTemplateState{}}, nil
 	}
@@ -319,12 +320,17 @@ type WhatsAppSettings struct {
 	VerifyToken   string             `json:"verify_token"`
 	ConnectedAt   *time.Time         `json:"connected_at"`
 	Templates     []WhatsAppTemplate `json:"templates"`
-	Version       int                `json:"version"`
+	// QualityRating: GREEN | YELLOW | RED (Meta's view of the number);
+	// MessagingLimit: TIER_250, TIER_1K… business-started chats a day.
+	QualityRating  string `json:"quality_rating"`
+	MessagingLimit string `json:"messaging_limit"`
+	Version        int    `json:"version"`
 }
 
 func (s *Service) waView(storeID uuid.UUID, r waRow) WhatsAppSettings {
 	out := WhatsAppSettings{Enabled: r.enabled, Status: r.status, LastError: r.lastError, PhoneNumberID: r.phoneID, WABAID: r.wabaID,
-		DisplayPhone: r.display, VerifiedName: r.verified, HasToken: len(r.creds) > 0, VerifyToken: r.verify, ConnectedAt: r.connectedAt, Version: r.version}
+		DisplayPhone: r.display, VerifiedName: r.verified, HasToken: len(r.creds) > 0, VerifyToken: r.verify, ConnectedAt: r.connectedAt, Version: r.version,
+		QualityRating: r.quality, MessagingLimit: r.limit}
 	if s.apiURL != "" {
 		out.WebhookURL = strings.TrimRight(s.apiURL, "/") + "/hooks/whatsapp/" + storeID.String()
 	}
@@ -417,8 +423,11 @@ func (s *Service) ConnectWhatsApp(ctx context.Context, in ConnectInput) (WhatsAp
 	var phone struct {
 		Display  string `json:"display_phone_number"`
 		Verified string `json:"verified_name"`
+		Quality  string `json:"quality_rating"`
+		Limit    string `json:"messaging_limit_tier"`
 	}
-	if err := s.graph1(ctx, creds.AccessToken, http.MethodGet, "/"+in.PhoneNumberID+"?fields=display_phone_number,verified_name", nil, &phone); err != nil {
+	if err := s.graph1(ctx, creds.AccessToken, http.MethodGet, "/"+in.PhoneNumberID+"?fields=display_phone_number,verified_name,quality_rating,messaging_limit_tier",
+		nil, &phone); err != nil {
 		return WhatsAppSettings{}, waFieldErr("access_token", "Meta didn't accept these details: "+err.Error())
 	}
 	raw, _ := json.Marshal(creds) //nolint:gosec // encrypted on the next line, never stored or logged in clear
@@ -432,14 +441,19 @@ func (s *Service) ConnectWhatsApp(ctx context.Context, in ConnectInput) (WhatsAp
 	}
 	var out WhatsAppSettings
 	err = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		quality := strings.ToUpper(phone.Quality)
+		if _, ok := qualityRank[quality]; !ok {
+			quality = ""
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO whatsapp_settings (store_id, enabled, phone_number_id, waba_id, display_phone, verified_name, credentials,
-			  verify_token, status, last_error, connected_at)
-			VALUES ($1, true, $2, $3, $4, $5, $6, $7, 'connected', '', now())
+			  verify_token, status, last_error, connected_at, quality_rating, messaging_limit, quality_checked_at)
+			VALUES ($1, true, $2, $3, $4, $5, $6, $7, 'connected', '', now(), $8, $9, now())
 			ON CONFLICT (store_id) DO UPDATE SET enabled = true, phone_number_id = $2, waba_id = $3, display_phone = $4, verified_name = $5,
 			  credentials = $6, verify_token = $7, status = 'connected', last_error = '', connected_at = now(),
+			  quality_rating = $8, messaging_limit = $9, quality_checked_at = now(),
 			  templates = CASE WHEN whatsapp_settings.waba_id = $3 THEN whatsapp_settings.templates ELSE '{}' END,
 			  version = whatsapp_settings.version + 1`,
-			storeID, in.PhoneNumberID, in.WABAID, phone.Display, phone.Verified, enc, verify); err != nil {
+			storeID, in.PhoneNumberID, in.WABAID, phone.Display, phone.Verified, enc, verify, quality, clipStr(strings.ToUpper(phone.Limit), 32)); err != nil {
 			return err
 		}
 		r, err := loadWA(ctx, tx)
@@ -979,8 +993,10 @@ func (s *Service) httpWAVerify(w http.ResponseWriter, r *http.Request) {
 type waHook struct {
 	Entry []struct {
 		Changes []struct {
+			Field string `json:"field"`
 			Value struct {
 				waHookValue
+				waAccountEvent
 				Statuses []struct {
 					ID        string `json:"id"`
 					Status    string `json:"status"` // sent | delivered | read | failed
@@ -1054,6 +1070,13 @@ func (s *Service) httpWAHook(w http.ResponseWriter, r *http.Request) {
 						WHERE provider = 'whatsapp' AND provider_id = $1 AND NOT (status = 'read' AND $2 = 'delivered')`, st.ID, status, reason); err != nil {
 						return err
 					}
+				}
+			}
+		}
+		for _, e := range hook.Entry {
+			for _, c := range e.Changes {
+				if err := s.accountEvent(ctx, tx, row, c.Field, c.Value.waAccountEvent); err != nil {
+					return err
 				}
 			}
 		}

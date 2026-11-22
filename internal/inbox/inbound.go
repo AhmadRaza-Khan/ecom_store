@@ -74,6 +74,9 @@ func (s *Service) HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []notif
 		if err != nil {
 			return nil, err
 		}
+		if err := s.emitMessage(ctx, tx, "whatsapp_message.updated", m); err != nil {
+			return nil, err
+		}
 		published = append(published, eventOf("inbox.message", m))
 	}
 
@@ -162,6 +165,9 @@ func (s *Service) storeInbound(ctx context.Context, tx db.TenantTx, m notify.WAI
 	msg := Message{ID: ids.New(), ConversationID: conv.ID, Direction: "in", Type: typ, Text: clip(m.Text, 4096), Body: body, Status: "received", CreatedAt: at}
 	if _, err := tx.Exec(ctx, `INSERT INTO conversation_messages (store_id, id, conversation_id, direction, type, body, text, provider_message_id, status, created_at)
 		VALUES ($1, $2, $3, 'in', $4, $5, $6, $7, 'received', $8)`, tx.StoreID(), msg.ID, conv.ID, typ, body, msg.Text, m.ProviderID, at); err != nil {
+		return nil, uuid.Nil, err
+	}
+	if err := s.emitMessage(ctx, tx, "whatsapp_message.created", msg); err != nil {
 		return nil, uuid.Nil, err
 	}
 	reopen := ""

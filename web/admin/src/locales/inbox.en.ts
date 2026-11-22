@@ -80,6 +80,17 @@ const inboxEn = {
   "inbox.today": "Today",
   "inbox.yesterday": "Yesterday",
   "inbox.from_chat": "From this chat",
+  "inbox.insert_product": "Product",
+  "inbox.insert_pay": "Payment link",
+  "inbox.insert_order": "Order status",
+  "inbox.search_products": "Search products",
+  "inbox.link_text": "Your order {name} comes to {total}. Pay securely here: {link}",
+  "inbox.no_drafts": "No open manual order for this customer. Create one in Orders › Manual orders.",
+  "inbox.draft_sent": "invoice sent",
+  "inbox.draft_open": "open",
+  "inbox.order_text": "You can follow your order {name} here: {link}",
+  "inbox.tracking_text": "{company} tracking number: {number}",
+  "inbox.has_tracking": "has tracking",
 } as const;
 
 export default inboxEn;

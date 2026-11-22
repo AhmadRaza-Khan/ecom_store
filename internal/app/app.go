@@ -283,6 +283,7 @@ func Build(c Config, d Deps) *Services {
 	// on the store's number.
 	inb := inbox.NewService(d.Tenant, d.Cache, d.Jobs, feat, n, az, d.Log)
 	inb.SetStores(d.Resolver)
+	inb.SetEvents(outbox.Emitter{Jobs: d.Jobs})
 	n.SetWhatsAppInbox(inb)
 	acct := account.NewService(account.Config{ClientIPSource: d.IPSource}, d.Tenant, cust, ord, co, feat, ratelimit.New(d.Cache), d.Log)
 	acct.SetInvoiceLinks(invs.CheckoutLinks)

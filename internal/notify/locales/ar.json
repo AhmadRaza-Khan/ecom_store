@@ -197,5 +197,8 @@
   "whatsapp_order.title": "طلب واتساب جديد {draft} ({total})",
   "broadcast_sent.title": "أُرسل بث واتساب {name} إلى {count} عميل",
   "broadcast_approved.title": "وافق واتساب على البث {name}",
-  "broadcast_rejected.title": "رفض واتساب البث {name}"
+  "broadcast_rejected.title": "رفض واتساب البث {name}",
+  "whatsapp_quality.title": "انخفضت جودة رقم واتساب الخاص بك إلى {quality}. يحظر العملاء رسائلك أو يبلّغون عنها: قلّل الرسائل التسويقية وأرسلها فقط لمن طلبها.",
+  "whatsapp_limit.title": "خفّضت Meta حد رسائل واتساب الخاص بك إلى {limit} محادثة جديدة يومياً.",
+  "whatsapp_account.title": "قيّدت Meta حساب واتساب للأعمال الخاص بك. قد لا تُرسل الرسائل: راجع WhatsApp Manager."
 }

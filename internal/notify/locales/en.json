@@ -197,5 +197,8 @@
   "whatsapp_order.title": "New WhatsApp order {draft} ({total})",
   "broadcast_sent.title": "WhatsApp broadcast {name} sent to {count} customers",
   "broadcast_approved.title": "WhatsApp approved the broadcast {name}",
-  "broadcast_rejected.title": "WhatsApp rejected the broadcast {name}"
+  "broadcast_rejected.title": "WhatsApp rejected the broadcast {name}",
+  "whatsapp_quality.title": "Your WhatsApp number's quality dropped to {quality}. Customers are blocking or reporting your messages: send fewer marketing messages, and only to people who asked.",
+  "whatsapp_limit.title": "Meta lowered your WhatsApp messaging limit to {limit} new conversations a day.",
+  "whatsapp_account.title": "Meta restricted your WhatsApp Business account. Messages may not go out: check WhatsApp Manager."
 }

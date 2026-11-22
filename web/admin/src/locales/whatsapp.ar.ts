@@ -92,6 +92,15 @@ const whatsappAr: Record<keyof typeof whatsappEn, string> = {
   "wac.disconnect": "فصل",
   "wac.disconnect_title": "فصل الكتالوج؟",
   "wac.disconnect_body": "سنتوقف عن المزامنة. تبقى المنتجات الموجودة في كتالوج Meta حتى تحذفها من Commerce Manager.",
+  "wa.quality": "تقييم الجودة",
+  "wa.quality.green": "مرتفعة",
+  "wa.quality.yellow": "متوسطة",
+  "wa.quality.red": "منخفضة",
+  "wa.quality.unknown": "لم تُقيَّم بعد",
+  "wa.limit": "حد الرسائل",
+  "wa.limit_n": "{n} محادثة جديدة يومياً",
+  "wa.limit_unlimited": "غير محدود",
+  "wa.quality_low": "يحظر العملاء رسائلك أو يبلّغون عنها. قد تخفّض Meta حدّك أو توقف رقمك: قلّل الرسائل التسويقية وأرسلها فقط للعملاء الذين طلبوها.",
 };
 
 export default whatsappAr;

@@ -3,6 +3,7 @@ package inbox
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,6 +21,16 @@ type ContextView struct {
 	Customer *CustomerInfo `json:"customer"`
 	Orders   []OrderInfo   `json:"orders"`
 	Checkout *CheckoutInfo `json:"checkout"`
+	// Drafts: the customer's open manual orders (their payment links can
+	// go in a reply).
+	Drafts []DraftInfo `json:"drafts"`
+}
+
+type DraftInfo struct {
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Currency string    `json:"currency"`
+	Status   string    `json:"status"`
 }
 
 type CustomerInfo struct {
@@ -45,6 +56,10 @@ type OrderInfo struct {
 	Cancelled         bool      `json:"cancelled"`
 	Items             int       `json:"items"`
 	FromChat          bool      `json:"from_chat"` // attributed to this conversation
+	Token             string    `json:"token"`     // the order status page (/orders/<token>)
+	TrackingNumber    string    `json:"tracking_number,omitempty"`
+	TrackingURL       string    `json:"tracking_url,omitempty"`
+	TrackingCompany   string    `json:"tracking_company,omitempty"`
 }
 
 type CheckoutInfo struct {
@@ -62,7 +77,7 @@ func (s *Service) Context(ctx context.Context, id uuid.UUID) (ContextView, error
 	}
 	seeCustomer := authz.Require(ctx, authz.CustomersView) == nil
 	seeOrders := authz.Require(ctx, authz.OrdersView) == nil
-	out := ContextView{Orders: []OrderInfo{}}
+	out := ContextView{Orders: []OrderInfo{}, Drafts: []DraftInfo{}}
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		c, err := s.getConv(ctx, tx, id, false)
 		if err != nil {
@@ -89,15 +104,18 @@ func (s *Service) Context(ctx context.Context, id uuid.UUID) (ContextView, error
 		}
 		// Orders by the linked customer, or placed with this phone number.
 		rows, err := tx.Query(ctx, `SELECT o.id, o.name, o.created_at, o.total, o.currency, o.financial_status::text, o.fulfillment_status::text,
-			o.cancelled_at IS NOT NULL, coalesce((SELECT sum(quantity) FROM order_lines l WHERE l.order_id = o.id), 0), o.conversation_id IS NOT DISTINCT FROM $3
-			FROM orders o WHERE (o.customer_id = $1 OR o.phone = $2 OR o.conversation_id = $3) ORDER BY o.created_at DESC LIMIT 5`, c.CustomerID, c.ContactPhone, c.ID)
+			o.cancelled_at IS NOT NULL, coalesce((SELECT sum(quantity) FROM order_lines l WHERE l.order_id = o.id), 0), o.conversation_id IS NOT DISTINCT FROM $3, o.token,
+			coalesce(f.tracking_number, ''), coalesce(f.tracking_url, ''), coalesce(f.tracking_company, '')
+			FROM orders o LEFT JOIN LATERAL (SELECT tracking_number, tracking_url, tracking_company FROM fulfillments x
+			  WHERE x.store_id = o.store_id AND x.order_id = o.id AND x.status = 'success' AND x.tracking_number <> '' ORDER BY x.created_at DESC LIMIT 1) f ON true WHERE (o.customer_id = $1 OR o.phone = $2 OR o.conversation_id = $3) ORDER BY o.created_at DESC LIMIT 5`, c.CustomerID, c.ContactPhone, c.ID)
 		if err != nil {
 			return err
 		}
 		for rows.Next() {
 			var o OrderInfo
 			var total int64
-			if err := rows.Scan(&o.ID, &o.Name, &o.CreatedAt, &total, &o.Currency, &o.FinancialStatus, &o.FulfillmentStatus, &o.Cancelled, &o.Items, &o.FromChat); err != nil {
+			if err := rows.Scan(&o.ID, &o.Name, &o.CreatedAt, &total, &o.Currency, &o.FinancialStatus, &o.FulfillmentStatus, &o.Cancelled, &o.Items, &o.FromChat, &o.Token,
+				&o.TrackingNumber, &o.TrackingURL, &o.TrackingCompany); err != nil {
 				rows.Close()
 				return err
 			}
@@ -106,6 +124,25 @@ func (s *Service) Context(ctx context.Context, id uuid.UUID) (ContextView, error
 		}
 		rows.Close()
 		if err := rows.Err(); err != nil {
+			return err
+		}
+		drows, err := tx.Query(ctx, `SELECT d.id, d.number, d.currency, d.status FROM draft_orders d
+			WHERE d.status <> 'completed' AND (d.customer_id = $1 OR d.phone = $2) ORDER BY d.updated_at DESC LIMIT 5`, c.CustomerID, c.ContactPhone)
+		if err != nil {
+			return err
+		}
+		for drows.Next() {
+			var d DraftInfo
+			var n int64
+			if err := drows.Scan(&d.ID, &n, &d.Currency, &d.Status); err != nil {
+				drows.Close()
+				return err
+			}
+			d.Name = fmt.Sprintf("#D%d", n)
+			out.Drafts = append(out.Drafts, d)
+		}
+		drows.Close()
+		if err := drows.Err(); err != nil {
 			return err
 		}
 		var co CheckoutInfo

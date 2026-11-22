@@ -422,6 +422,15 @@ const marketingAr = {
   "bc.unschedule": "إلغاء الجدولة",
   "bc.delete_title": "حذف هذه الرسالة؟",
   "bc.delete_body": "ستُحذف مع نتائجها.",
+  "wr.title": "واتساب، آخر 30 يوماً",
+  "wr.conversations": "محادثات بدأت",
+  "wr.chat_orders": "طلبات من المحادثات",
+  "wr.cod_confirmed": "تأكيد الدفع عند الاستلام",
+  "wr.cod_of": "من {n} طُلب تأكيدها",
+  "wr.refused": "مرفوضة (طلبات مؤكدة)",
+  "wr.refused_vs": "{rate} دون طلب تأكيد",
+  "wr.broadcasts": "رسائل جماعية",
+  "wr.broadcasts_n": "{n} حملة",
 } as const;
 
 export default marketingAr;

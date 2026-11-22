@@ -30,6 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/events"
@@ -84,6 +85,25 @@ type Service struct {
 	staff  Staff
 	log    *slog.Logger
 	now    func() time.Time
+	events *outbox.Emitter // whatsapp_messages/* app webhooks (30)
+}
+
+// SetEvents wires app webhooks for messages (whatsapp_messages/create, /update).
+func (s *Service) SetEvents(e outbox.Emitter) { s.events = &e }
+
+// emitMessage tells apps about a message (no phone number: apps with
+// read_customers get the customer id; the raw WhatsApp body stays here).
+func (s *Service) emitMessage(ctx context.Context, tx db.TenantTx, typ string, m Message) error {
+	if s.events == nil || m.Direction == "note" {
+		return nil
+	}
+	var customerID *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT customer_id FROM conversations WHERE id = $1`, m.ConversationID).Scan(&customerID); err != nil {
+		return err
+	}
+	return s.events.Emit(ctx, tx, typ, outbox.Resource{Type: "whatsapp_message", ID: m.ID.String()}, map[string]any{
+		"id": m.ID, "conversation_id": m.ConversationID, "customer_id": customerID, "direction": m.Direction, "type": m.Type,
+		"text": m.Text, "status": m.Status, "error": m.Error, "created_at": m.CreatedAt})
 }
 
 func NewService(tdb *db.TenantDB, rc redis.Cmdable, jc *jobs.Client, feat Features, send Sender, staff Staff, log *slog.Logger) *Service {

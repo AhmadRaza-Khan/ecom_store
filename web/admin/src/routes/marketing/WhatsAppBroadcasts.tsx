@@ -7,9 +7,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageCircle, Plus, Send, Trash2 } from "lucide-react";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
-import { useStore, useStoreQuery } from "../../lib/store";
+import { useStore } from "../../lib/store";
 import { useSegments } from "../../lib/customers";
-import type { Summary } from "../../lib/store";
 import { Badge, Banner, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MarketingTabs } from "./Marketing";
 import { langName } from "./Campaigns";
@@ -38,6 +37,7 @@ export function BroadcastList() {
   return (
     <Page title={t("nav.marketing")} actions={create}>
       <MarketingTabs />
+      {can("analytics.view") && <WhatsAppResults />}
       <FeatureOffBanner feature="whatsapp_broadcasts" />
       {q.isError ? <ErrorState error={q.error} /> : q.isPending ? <Card><Skeleton lines={4} /></Card> : q.data.length === 0 ? (
         <Card><EmptyState icon={<MessageCircle className="size-6" />} title={t("bc.empty_title")} body={t("bc.empty_body")} action={create || undefined} /></Card>
@@ -74,13 +74,12 @@ type Form = { name: string; locale: string; body: string; button_text: string; b
 
 export function BroadcastEditor() {
   const { t, locale: ui, date, num, money } = useI18n();
-  const { id, handle, can } = useStore();
+  const { id, handle, can, summary } = useStore();
   const { broadcastId } = useParams({ strict: false }) as { broadcastId?: string };
   const isNew = !broadcastId;
   const qc = useQueryClient();
   const toast = useToast();
   const navigate = useNavigate();
-  const summary = useStoreQuery<Summary>(id, "");
   const segments = useSegments(id);
   const key = ["store", id, "broadcasts", broadcastId];
   const q = useQuery({ queryKey: key, enabled: !!id && !isNew, queryFn: () => api<Broadcast>(storePath(id!, `/whatsapp/broadcasts/${broadcastId}`)),
@@ -233,5 +232,40 @@ export function BroadcastEditor() {
         </div>
       </div>
     </Page>
+  );
+}
+
+type WAReport = {
+  conversations: number; chat_orders: number; chat_sales: string; cod_orders: number; cod_asked: number; cod_confirmed: number; cod_declined: number;
+  cod_no_answer: number; shipped_confirmed: number; refused_confirmed: number; shipped_not_asked: number; refused_not_asked: number;
+  broadcasts_sent: number; broadcast_messages: number;
+};
+
+const pct = (a: number, b: number) => (b > 0 ? `${Math.round((100 * a) / b)}%` : "—");
+
+// WhatsAppResults: the last 30 days of WhatsApp (chats, COD confirmations,
+// refused deliveries with and without confirmation).
+function WhatsAppResults() {
+  const { t, num, money } = useI18n();
+  const { id, summary } = useStore();
+  const q = useQuery({ queryKey: ["store", id, "whatsapp", "report"], enabled: !!id, queryFn: () => api<WAReport>(storePath(id!, "/whatsapp/report")) });
+  const r = q.data;
+  if (!r) return null;
+  const cur = summary.data?.currency ?? "QAR";
+  const tiles: [Key, string, string?][] = [
+    ["wr.conversations", num(r.conversations)],
+    ["wr.chat_orders", num(r.chat_orders), money(Number(r.chat_sales), cur)],
+    ["wr.cod_confirmed", pct(r.cod_confirmed, r.cod_asked), t("wr.cod_of", { n: num(r.cod_asked) })],
+    ["wr.refused", pct(r.refused_confirmed, r.shipped_confirmed), t("wr.refused_vs", { rate: pct(r.refused_not_asked, r.shipped_not_asked) })],
+    ["wr.broadcasts", num(r.broadcast_messages), t("wr.broadcasts_n", { n: num(r.broadcasts_sent) })],
+  ];
+  return (
+    <Card title={t("wr.title")} className="mb-5">
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-5">
+        {tiles.map(([k, v, sub]) => (
+          <div key={k}><dt className="text-xs text-ink-muted">{t(k)}</dt><dd className="text-xl font-semibold num">{v}</dd>{sub && <dd className="text-xs text-ink-muted">{sub}</dd>}</div>
+        ))}
+      </dl>
+    </Card>
   );
 }

@@ -252,6 +252,10 @@ var Topics = []Topic{
 	{Name: "themes/publish", Resource: "themes", events: []string{"theme.published"}, path: byID("/themes")},
 	{Name: "themes/update", Resource: "themes", events: []string{"theme.updated"}, path: byID("/themes")},
 	{Name: "themes/delete", Resource: "themes", events: []string{"theme.deleted"}, payload: deleted},
+	// WhatsApp conversations (specs-v2/58, 30): a message received or sent,
+	// then its delivery status. No phone number: the customer id.
+	{Name: "whatsapp_messages/create", Resource: "customers", events: []string{"whatsapp_message.created"}, payload: eventData},
+	{Name: "whatsapp_messages/update", Resource: "customers", events: []string{"whatsapp_message.updated"}, payload: eventData},
 	{Name: "domains/create", events: []string{"domain.added"}, payload: domainPayload},
 	{Name: "domains/update", events: []string{"domain.verified", "domain.updated", "domain.disconnected"}, payload: domainPayload},
 	{Name: "domains/destroy", events: []string{"domain.removed"}, payload: deleted},

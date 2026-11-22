@@ -3,10 +3,10 @@
 // label, notes, quick replies, live updates and typing presence. WhatsApp
 // allows free replies for 24 hours after the customer's last message; after
 // that only the approved follow-up template goes out.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
-import { AlertCircle, ArrowLeft, Check, CheckCheck, Clock, MessageCircle, Search, Settings2, ShoppingCart, StickyNote, UserRound } from "lucide-react";
+import { AlertCircle, ArrowLeft, Check, CheckCheck, Clock, Link2, MessageCircle, Package, Search, Settings2, ShoppingCart, StickyNote, Truck, UserRound } from "lucide-react";
 import { api, ApiError, newKey, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { meQuery, useStore } from "../../lib/store";
@@ -33,8 +33,10 @@ type QuickReply = { id: string; shortcut: string; body: string };
 type Status = { enabled: boolean; connected: boolean; display_phone: string };
 type Ctx = {
   customer: { id: string; name: string; email: string; phone: string; orders_count: number; total_spent: string; currency: string; tags: string[]; note: string } | null;
-  orders: { id: string; name: string; created_at: string; total: string; currency: string; financial_status: string; fulfillment_status: string; cancelled: boolean; items: number; from_chat: boolean }[];
+  orders: { id: string; name: string; created_at: string; total: string; currency: string; financial_status: string; fulfillment_status: string; cancelled: boolean; items: number; from_chat: boolean; token: string;
+    tracking_number?: string; tracking_url?: string; tracking_company?: string }[];
   checkout: { id: string; total: string; currency: string; items: number; abandoned_at: string } | null;
+  drafts: { id: string; name: string; currency: string; status: string }[];
 };
 type Tab = "mine" | "unassigned" | "open" | "pending" | "closed";
 
@@ -311,7 +313,7 @@ function Thread({ storeId, conversationId, initial, agents, quick, meId, typingN
           ))}
           {typingName && <div className="text-xs italic text-ink-muted">{t("inbox.typing", { name: typingName })}</div>}
         </div>
-        {c && reply && <Composer base={base} storeId={storeId} conv={c} quick={quick} />}
+        {c && reply && <Composer base={base} storeId={storeId} conv={c} quick={quick} ctx={side.data} />}
       </div>
       {/* sidebar */}
       <aside className="hidden w-72 shrink-0 space-y-4 overflow-y-auto border-s border-line p-4 text-sm lg:block">
@@ -409,8 +411,10 @@ function Tick({ status }: { status: string }) {
   return null;
 }
 
-function Composer({ base, storeId, conv, quick }: { base: string; storeId: string; conv: Conversation; quick: QuickReply[] }) {
+function Composer({ base, storeId, conv, quick, ctx }: { base: string; storeId: string; conv: Conversation; quick: QuickReply[]; ctx?: Ctx }) {
   const { t } = useI18n();
+  const [insert, setInsert] = useState<"" | "product" | "link" | "order">("");
+  const put = (s: string) => { setText((v) => (v.trim() ? v.replace(/\s*$/, "") + "\n\n" : "") + s); setInsert(""); };
   const toast = useToast();
   const qc = useQueryClient();
   const [text, setText] = useState("");
@@ -483,13 +487,89 @@ function Composer({ base, storeId, conv, quick }: { base: string; storeId: strin
       <div className="mb-2 flex gap-1 text-xs">
         <button type="button" onClick={() => setNote(false)} className={cx("rounded-full px-2.5 py-1", !note ? "bg-brand-tint font-medium text-brand" : "text-ink-muted hover:bg-muted")}>{t("inbox.reply")}</button>
         <button type="button" onClick={() => setNote(true)} className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1", note ? "bg-amber-100 font-medium text-amber-800" : "text-ink-muted hover:bg-muted")}><StickyNote className="size-3" />{t("inbox.note")}</button>
+        {!note && <span className="ms-auto flex gap-1">
+          {([["product", Package, "inbox.insert_product"], ["link", Link2, "inbox.insert_pay"], ["order", Truck, "inbox.insert_order"]] as const).map(([k, Icon, label]) => (
+            <button key={k} type="button" onClick={() => setInsert(insert === k ? "" : k)} title={t(label)} aria-label={t(label)}
+              className={cx("inline-flex items-center gap-1 rounded-full px-2 py-1", insert === k ? "bg-muted text-ink" : "text-ink-muted hover:bg-muted")}>
+              <Icon className="size-3.5" /><span className="hidden lg:inline">{t(label)}</span></button>
+          ))}
+        </span>}
       </div>
+      {insert && <InsertPanel kind={insert} storeId={storeId} ctx={ctx} onPick={put} onClose={() => setInsert("")} />}
       <div className="flex items-end gap-2">
         <Textarea rows={2} value={text} onChange={(e) => onChange(e.target.value)} onKeyDown={onKey} dir="auto" maxLength={4096}
           placeholder={note ? t("inbox.placeholder_note") : t("inbox.placeholder")} className={cx("min-h-[44px] flex-1 resize-none", note && "bg-amber-50")} />
         <Button variant="primary" loading={send.isPending} disabled={!text.trim()} onClick={submit}>{t("inbox.send")}</Button>
       </div>
       <p className="mt-1 hidden text-[11px] text-ink-faint sm:block">{t("inbox.enter_hint")}</p>
+    </div>
+  );
+}
+
+// InsertPanel: a product, a payment link or an order's status to drop into
+// the reply (staff can still edit it before sending).
+function InsertPanel({ kind, storeId, ctx, onPick, onClose }: { kind: "product" | "link" | "order"; storeId: string; ctx?: Ctx; onPick: (s: string) => void; onClose: () => void }) {
+  const { t, money } = useI18n();
+  const { summary } = useStore();
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const dq = useDebounced(q);
+  const shop = (summary.data?.storefront_url ?? "").replace(/\/$/, "");
+  const products = useQuery({ queryKey: ["store", storeId, "inbox", "products", dq], enabled: kind === "product",
+    queryFn: () => api<{ data: { id: string; title: string; handle: string; price_min: string; price_max: string; image?: string }[] }>(
+      storePath(storeId, `/products?${new URLSearchParams({ q: dq, status: "active", limit: "8" })}`)).then((r) => r.data) });
+  const link = useMutation({
+    mutationFn: (draftId: string) => api<{ name: string; total: string; currency: string; invoice_url?: string }>(storePath(storeId, `/draft-orders/${draftId}/payment-link`), { method: "POST" }),
+    onSuccess: (d) => onPick(t("inbox.link_text", { name: d.name, total: money(Number(d.total), d.currency), link: d.invoice_url ?? "" })),
+    onError: (e) => toast((e as Error).message, true),
+  });
+  const cur = summary.data?.currency ?? "QAR";
+  let body: ReactNode;
+  if (kind === "product") {
+    body = (
+      <>
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("inbox.search_products")}
+          className="mb-2 w-full rounded-lg border border-line px-2.5 py-1.5 text-sm outline-none focus:border-brand" />
+        {products.isPending ? <Skeleton lines={2} /> : (products.data ?? []).length === 0 ? <p className="text-sm text-ink-muted">{t("common.none")}</p> : (
+          <ul className="max-h-48 space-y-1 overflow-y-auto">
+            {products.data!.map((p) => (
+              <li key={p.id}><button type="button" className="flex w-full items-center gap-2 rounded-lg p-1.5 text-start text-sm hover:bg-muted"
+                onClick={() => onPick(`${p.title} · ${money(Number(p.price_min), cur)}${p.price_max !== p.price_min ? "+" : ""}\n${shop}/products/${p.handle}`)}>
+                <span className="size-8 shrink-0 overflow-hidden rounded bg-muted">{p.image && <img src={p.image} alt="" className="size-full object-cover" />}</span>
+                <span className="min-w-0 flex-1 truncate">{p.title}</span><span className="num text-ink-muted">{money(Number(p.price_min), cur)}</span>
+              </button></li>
+            ))}
+          </ul>
+        )}
+      </>
+    );
+  } else if (kind === "link") {
+    body = (ctx?.drafts ?? []).length === 0 ? <p className="text-sm text-ink-muted">{t("inbox.no_drafts")}</p> : (
+      <ul className="space-y-1">
+        {ctx!.drafts.map((d) => (
+          <li key={d.id}><button type="button" disabled={link.isPending} className="w-full rounded-lg p-1.5 text-start text-sm hover:bg-muted" onClick={() => link.mutate(d.id)}>
+            <span className="font-medium">{d.name}</span> <span className="text-ink-muted">· {t(d.status === "invoice_sent" ? "inbox.draft_sent" : "inbox.draft_open")}</span>
+          </button></li>
+        ))}
+      </ul>
+    );
+  } else {
+    body = (ctx?.orders ?? []).length === 0 ? <p className="text-sm text-ink-muted">{t("inbox.no_orders")}</p> : (
+      <ul className="space-y-1">
+        {ctx!.orders.map((o) => (
+          <li key={o.id}><button type="button" className="w-full rounded-lg p-1.5 text-start text-sm hover:bg-muted" onClick={() => onPick(
+            t("inbox.order_text", { name: o.name, link: `${shop}/orders/${o.token}` }) +
+            (o.tracking_number ? "\n" + t("inbox.tracking_text", { company: o.tracking_company || "", number: o.tracking_number }) + (o.tracking_url ? "\n" + o.tracking_url : "") : ""))}>
+            <span className="font-medium">{o.name}</span> <span className="text-ink-muted">· {o.tracking_number ? t("inbox.has_tracking") : o.fulfillment_status.replace(/_/g, " ")}</span>
+          </button></li>
+        ))}
+      </ul>
+    );
+  }
+  return (
+    <div className="mb-2 rounded-lg border border-line bg-subtle/60 p-2">
+      <div className="mb-1 flex justify-end"><button type="button" onClick={onClose} className="text-xs text-ink-muted hover:text-ink">{t("common.cancel")}</button></div>
+      {body}
     </div>
   );
 }
