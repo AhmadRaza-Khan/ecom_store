@@ -99,6 +99,8 @@ type Config struct {
 	AnthropicKey string `env:"ANTHROPIC_API_KEY"`
 	AIConfigFile string `env:"AI_CONFIG_FILE"`
 	Billing      BillingConfig
+	// Push to staff devices (specs-v2/44): VAPID keys, Expo token.
+	Push notify.PushConfig
 }
 
 // BillingConfig: how Sooquna collects its subscriptions (specs 29). Without
@@ -204,6 +206,7 @@ func Build(c Config, d Deps) *Services {
 	bill.SetGatewaySource(d.Keyring, skipcashgw.Factory, billing.GatewayCreds{ClientID: b.SkipCashClientID, KeyID: b.SkipCashKeyID,
 		KeySecret: b.SkipCashKeySecret, WebhookKey: b.SkipCashWebhookKey}, b.SkipCashLive)
 	n.SetStores(st)
+	n.SetPush(c.Push)
 	st.SetOrgs(p)
 	ctl := controls.NewService(d.Platform, d.Log)
 	st.SetScreener(ctl)

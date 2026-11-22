@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/ids"
@@ -184,6 +185,14 @@ func (s *Service) storeInbound(ctx context.Context, tx db.TenantTx, m notify.WAI
 	if err != nil {
 		return nil, uuid.Nil, err
 	}
+	// A push to the assigned agent (or everyone in the inbox) on their phones.
+	if typ != "reaction" {
+		who := cmpOr(conv.CustomerName, cmpOr(conv.ContactName, conv.ContactPhone))
+		if err := s.send.Push(ctx, tx, notify.PushMessage{Type: "inbox_message", UserID: conv.AssignedUserID, Permission: authz.InboxView,
+			Title: who, Body: clip(previewOf(typ, msg.Text), 180), Link: "/inbox?c=" + conv.ID.String()}); err != nil {
+			return nil, uuid.Nil, err
+		}
+	}
 	out := []any{eventOf("inbox.message", msg), eventOf("inbox.conversation", conv)}
 
 	// Away message: outside business hours, at most once every 12 hours.
@@ -236,4 +245,11 @@ func insertOut(ctx context.Context, tx db.TenantTx, m Message, userID *uuid.UUID
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
 		tx.StoreID(), m.ID, m.ConversationID, m.Direction, m.Type, m.Body, m.Text, m.Status, userID, m.ClientID, m.CreatedAt)
 	return err
+}
+
+func cmpOr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
 }

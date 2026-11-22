@@ -166,6 +166,16 @@ func run() error {
 	}); err != nil {
 		return fmt.Errorf("register admin client: %w", err)
 	}
+	// The Sooquna merchant app (specs-v2/44): a public client with PKCE,
+	// signing in through the system browser back to sooquna://auth.
+	if err := oauthSrv.UpsertClient(ctx, oauth.ClientSpec{
+		ID: "sooquna-mobile", Name: "Sooquna app", Public: true,
+		RedirectURIs: []string{"sooquna://auth"}, PostLogoutRedirectURIs: []string{"sooquna://signed-out"},
+		GrantTypes: []string{"authorization_code", "refresh_token"}, Scopes: oauth.FirstPartyScopes,
+		Audience: []string{c.APIURL}, FirstParty: true,
+	}); err != nil {
+		return fmt.Errorf("register mobile client: %w", err)
+	}
 
 	accountsWeb, err := auth.New(auth.Config{
 		BaseURL: c.AccountsURL, Env: c.Env, ClientIPSource: c.ClientIPSource,

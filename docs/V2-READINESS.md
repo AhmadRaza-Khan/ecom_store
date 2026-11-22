@@ -98,6 +98,16 @@ Notes:
   order (a possible duplicate to refund); a draft edited after its link was sent keeps the buyer's payment
   and marks the order for a payment check when the amounts differ.
 
+### 44 Merchant mobile app
+
+| Part | State |
+|---|---|
+| Push to staff devices | Done 2026-11-22: `push_subscriptions` (per store and staff member), Web Push (VAPID, RFC 8291 encryption, stdlib only) and Expo push; every admin notification queues `notify.push`, plus new WhatsApp messages (`inbox_message`); per-type choices in `user_notification_prefs.push` (new orders, WhatsApp orders and messages, returns, COD answers on by default); dead devices are forgotten. `go run ./cmd/vapidkeys` makes the VAPID pair. Migration `202611220075_push` |
+| Installable admin (Stage A) | Done 2026-11-22: manifest with shortcuts (Orders, Products, Inbox via `/stores?go=`), service worker (`web/admin/public/sw.js`: offline page, cached hashed assets, never the API), "new version" prompt, install banner on phones (iOS instructions), Phone notifications under the bell (this device, per-type choices, devices, test) |
+| Forced updates | Done: `mobile_app_versions` (global), `GET /public/v1/app/version?platform=&version=` |
+| Native app (Stage B) | Built 2026-11-22 in `sooquna-merchant-app/` (gitignored, Expo SDK 58): sign-in via OAuth + PKCE (client `sooquna-mobile`, `sooquna://auth`, registered at api start), home, orders (fulfil with tracking, mark paid, call/WhatsApp), products (price, stock, camera photos, barcode scan), WhatsApp inbox, push with a new-order sound, app lock, en/ar RTL. Typechecks, expo-doctor clean, bundles for iOS and Android. Needs an Expo account (EAS project id for push), Apple and Google developer accounts to ship |
+| POS shared packages (39) | Not started: the app is a single project until POS exists |
+
 ## Rules for building V2 without affecting running stores
 
 1. **Every module ships off.** Register it as a store feature

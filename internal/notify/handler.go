@@ -30,6 +30,15 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Post("/notifications/{id}/read", personal, s.httpRead)
 	rt.Post("/notifications/read-all", personal, s.httpReadAll)
 	rt.Get("/notifications/settings", authz.Decl{Permission: authz.SettingsNotifications}, s.httpSettings)
+	// Push on the caller's own devices (specs-v2/44).
+	device := authz.Decl{AnyMember: true, NoAudit: true, Why: "the caller's own device and push choices, not store data"}
+	rt.Get("/push/config", authz.Decl{AnyMember: true}, s.httpPushConfig)
+	rt.Get("/push/devices", authz.Decl{AnyMember: true}, s.httpPushDevices)
+	rt.Post("/push/devices", device, s.httpPushSubscribe)
+	rt.Post("/push/devices/remove", device, s.httpPushUnsubscribe)
+	rt.Get("/push/prefs", authz.Decl{AnyMember: true}, s.httpPushPrefs)
+	rt.Put("/push/prefs", device, s.httpSetPushPrefs)
+	rt.Post("/push/test", device, s.httpPushTest)
 	rt.Patch("/notifications/settings", authz.Decl{Permission: authz.SettingsNotifications}, s.httpUpdateSettings)
 	rt.Get("/messages", authz.Decl{Permission: authz.SettingsNotifications}, s.httpMessages)
 	s.whatsAppRoutes(rt)
@@ -235,4 +244,87 @@ func (s *Service) httpMessages(w http.ResponseWriter, r *http.Request) {
 			RelatedType: m.RelatedType, RelatedID: m.RelatedID, CreatedAt: m.CreatedAt, SentAt: m.SentAt}
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out})
+}
+
+// ---------- push (the caller's devices) ----------
+
+func (s *Service) httpPushConfig(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"web_push_key": s.push.VAPIDPublic, "web_push": s.vapid != nil,
+		"types": PushTypes})
+}
+
+func (s *Service) httpPushDevices(w http.ResponseWriter, r *http.Request) {
+	e, _ := caller(r)
+	list, err := s.Devices(r.Context(), e.UserID)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+func (s *Service) httpPushSubscribe(w http.ResponseWriter, r *http.Request) {
+	e, _ := caller(r)
+	var in SubscribeInput
+	if err := httpx.DecodeJSON(w, r, &in, 8<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	d, err := s.Subscribe(r.Context(), e.UserID, in)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, d)
+}
+
+func (s *Service) httpPushUnsubscribe(w http.ResponseWriter, r *http.Request) {
+	e, _ := caller(r)
+	var in struct {
+		Endpoint string     `json:"endpoint"`
+		ID       *uuid.UUID `json:"id"`
+	}
+	if err := httpx.DecodeJSON(w, r, &in, 4<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if err := s.Unsubscribe(r.Context(), e.UserID, in.Endpoint, in.ID); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Service) httpPushPrefs(w http.ResponseWriter, r *http.Request) {
+	e, _ := caller(r)
+	list, err := s.PushPrefs(r.Context(), e.UserID)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+func (s *Service) httpSetPushPrefs(w http.ResponseWriter, r *http.Request) {
+	e, _ := caller(r)
+	var in map[string]bool
+	if err := httpx.DecodeJSON(w, r, &in, 8<<10); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	list, err := s.SetPushPrefs(r.Context(), e.UserID, in)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": list})
+}
+
+func (s *Service) httpPushTest(w http.ResponseWriter, r *http.Request) {
+	e, _ := caller(r)
+	if err := s.TestPush(r.Context(), e.UserID); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
 }

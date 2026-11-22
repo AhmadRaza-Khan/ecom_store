@@ -63,6 +63,7 @@ type Sender interface {
 	WhatsAppReady(ctx context.Context, tx db.TenantTx) (bool, string, error)
 	SendWhatsApp(ctx context.Context, storeID uuid.UUID, to string, msg map[string]any) (string, error)
 	FollowUpTemplate(ctx context.Context, tx db.TenantTx, locale, customerName string) (name, lang string, params []string, ok bool, err error)
+	Push(ctx context.Context, tx db.TenantTx, m notify.PushMessage) error
 }
 
 // Staff names the store's members (authz).

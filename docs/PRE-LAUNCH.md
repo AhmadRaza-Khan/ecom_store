@@ -24,6 +24,11 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       interim software keys (`deploy/ops/README.md` > "Switching to security keys").
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 
+- [ ] **Push notifications (44)**: `go run ./cmd/vapidkeys`, put `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in
+      `/etc/sooquna/sooquna.env` (api and worker), restart. Keep the pair forever (subscriptions depend on it).
+- [ ] **Merchant app (44, `sooquna-merchant-app/`, kept out of git)**: Apple Developer Program and Google Play
+      Console accounts, an Expo account (EAS builds), the app's store listings; then `mobile_app_versions` rows per
+      release (minimum supported version per platform).
 - [ ] **AI Builder: Anthropic account**: organisation, billing card, rate-limit tier, and two API keys
       (staging, production). Put the production key in `/etc/sooquna/sooquna.env` as `ANTHROPIC_API_KEY`.
 - [ ] **AI Builder: staged rollout**: copy `internal/ai/aiconfig/ai-models.yaml` to

@@ -6,12 +6,14 @@ package notify
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
+	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
@@ -69,9 +71,13 @@ type Service struct {
 	keyring       crypto.Keyring
 	waGate        WhatsAppGate
 	storefrontURL func(handle string) string
-	apiURL        string
-	graph         string
-	waHandlers    []WhatsAppInbox
+	// Push to staff devices (specs-v2/44).
+	push       PushConfig
+	vapid      *ecdsa.PrivateKey
+	pushHTTP   *http.Client
+	apiURL     string
+	graph      string
+	waHandlers []WhatsAppInbox
 }
 
 func NewService(tdb *db.TenantDB, platform *pgxpool.Pool, jc *jobs.Client, rc redis.Cmdable, ids *identity.Service, az *authz.Service, log *slog.Logger) *Service {
@@ -270,6 +276,9 @@ func (s *Service) addAdmin(ctx context.Context, tx db.TenantTx, n AdminNotificat
 		Link: n.Link, Severity: n.Severity, Permission: string(n.Permission), Vars: vars,
 	})
 	if err != nil {
+		return err
+	}
+	if err := s.queuePush(ctx, tx, row.ID); err != nil {
 		return err
 	}
 	// Best effort: the row is the source of truth; the push only refreshes open admins.

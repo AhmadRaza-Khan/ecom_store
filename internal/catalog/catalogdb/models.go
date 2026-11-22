@@ -4097,6 +4097,14 @@ type MetaobjectDefinition struct {
 	Version          int32     `json:"version"`
 }
 
+type MobileAppVersion struct {
+	Platform     string    `json:"platform"`
+	Version      string    `json:"version"`
+	MinSupported bool      `json:"min_supported"`
+	ReleasedAt   time.Time `json:"released_at"`
+	Notes        string    `json:"notes"`
+}
+
 type NotificationSetting struct {
 	StoreID    uuid.UUID `json:"store_id"`
 	Type       string    `json:"type"`
@@ -4865,6 +4873,22 @@ type PurchaseOrderLine struct {
 	ReceivedQty     int32     `json:"received_qty"`
 	RejectedQty     int32     `json:"rejected_qty"`
 	Position        int32     `json:"position"`
+}
+
+type PushSubscription struct {
+	StoreID    uuid.UUID  `json:"store_id"`
+	ID         uuid.UUID  `json:"id"`
+	UserID     uuid.UUID  `json:"user_id"`
+	Platform   string     `json:"platform"`
+	Provider   string     `json:"provider"`
+	Endpoint   string     `json:"endpoint"`
+	P256dh     string     `json:"p256dh"`
+	Auth       string     `json:"auth"`
+	AppVersion string     `json:"app_version"`
+	DeviceName string     `json:"device_name"`
+	Failures   int32      `json:"failures"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+	CreatedAt  time.Time  `json:"created_at"`
 }
 
 type Redirect struct {
@@ -5857,20 +5881,23 @@ type WhatsappCatalogItem struct {
 }
 
 type WhatsappSetting struct {
-	StoreID       uuid.UUID  `json:"store_id"`
-	Enabled       bool       `json:"enabled"`
-	PhoneNumberID string     `json:"phone_number_id"`
-	WabaID        string     `json:"waba_id"`
-	DisplayPhone  string     `json:"display_phone"`
-	VerifiedName  string     `json:"verified_name"`
-	Credentials   []byte     `json:"credentials"`
-	VerifyToken   string     `json:"verify_token"`
-	Templates     []byte     `json:"templates"`
-	Status        string     `json:"status"`
-	LastError     string     `json:"last_error"`
-	ConnectedAt   *time.Time `json:"connected_at"`
-	UpdatedAt     time.Time  `json:"updated_at"`
-	Version       int32      `json:"version"`
+	StoreID          uuid.UUID  `json:"store_id"`
+	Enabled          bool       `json:"enabled"`
+	PhoneNumberID    string     `json:"phone_number_id"`
+	WabaID           string     `json:"waba_id"`
+	DisplayPhone     string     `json:"display_phone"`
+	VerifiedName     string     `json:"verified_name"`
+	Credentials      []byte     `json:"credentials"`
+	VerifyToken      string     `json:"verify_token"`
+	Templates        []byte     `json:"templates"`
+	Status           string     `json:"status"`
+	LastError        string     `json:"last_error"`
+	ConnectedAt      *time.Time `json:"connected_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+	Version          int32      `json:"version"`
+	QualityRating    string     `json:"quality_rating"`
+	MessagingLimit   string     `json:"messaging_limit"`
+	QualityCheckedAt *time.Time `json:"quality_checked_at"`
 }
 
 type WishlistItem struct {

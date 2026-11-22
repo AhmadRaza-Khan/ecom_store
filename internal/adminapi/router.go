@@ -116,6 +116,7 @@ func NewRouter(d Deps) chi.Router {
 	r.Route(PublicPrefix, func(r chi.Router) {
 		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
 		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
+		public.Get("/app/version", authz.Decl{Public: true}, d.Notify.AppVersionHandler) // the merchant app's forced updates
 		if d.Leads != nil {
 			public.Post("/leads", authz.Decl{Public: true, NoAudit: true,
 				Why: "marketing contact form: emails sales, changes no account or store"}, d.Leads.Handler)

@@ -159,6 +159,7 @@ func run() error {
 	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
 	river.AddWorker(workers, &inbox.SendWorker{Inbox: svc.Inbox})
 	river.AddWorker(workers, &notify.HealthWorker{Notify: svc.Notify, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &notify.PushWorker{Notify: svc.Notify})
 	river.AddWorker(workers, &wacommerce.SyncWorker{WACommerce: svc.WACommerce})
 	river.AddWorker(workers, &wacommerce.SweepWorker{Pool: b.Platform.Pool(), WACommerce: svc.WACommerce})
 	river.AddWorker(workers, &wacommerce.BroadcastStartWorker{WACommerce: svc.WACommerce})

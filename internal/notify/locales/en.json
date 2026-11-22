@@ -200,5 +200,6 @@
   "broadcast_rejected.title": "WhatsApp rejected the broadcast {name}",
   "whatsapp_quality.title": "Your WhatsApp number's quality dropped to {quality}. Customers are blocking or reporting your messages: send fewer marketing messages, and only to people who asked.",
   "whatsapp_limit.title": "Meta lowered your WhatsApp messaging limit to {limit} new conversations a day.",
-  "whatsapp_account.title": "Meta restricted your WhatsApp Business account. Messages may not go out: check WhatsApp Manager."
+  "whatsapp_account.title": "Meta restricted your WhatsApp Business account. Messages may not go out: check WhatsApp Manager.",
+  "push.test_body": "Push notifications work on this device."
 }

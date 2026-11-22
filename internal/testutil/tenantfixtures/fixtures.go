@@ -802,6 +802,10 @@ var Rows = map[string]RowFunc{
 		return map[string]any{"store_id": s, "id": uuid.New(), "broadcast_id": fixedID(s, n, "broadcast"), "customer_id": uuid.New(),
 			"phone": fmt.Sprintf("+9745100%04d", n)}
 	},
+	"push_subscriptions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "user_id": uuid.New(), "platform": "web", "provider": "webpush",
+			"endpoint": fmt.Sprintf("https://push.example/%d", n)}
+	},
 	"whatsapp_catalog_items": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "retailer_id": fmt.Sprintf("item-%d", n), "hash": []byte{1, 2, 3}}
 	},

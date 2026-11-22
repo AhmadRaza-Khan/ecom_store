@@ -13,6 +13,7 @@ import "@fontsource/ibm-plex-sans-arabic/arabic-500.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-600.css";
 import "@fontsource/ibm-plex-sans-arabic/arabic-700.css";
 import "./index.css";
+import { registerServiceWorker } from "./lib/pwa";
 
 // Keep marketing attribution (utm_*, ref) from the first landing URL for onboarding.
 try {
@@ -38,6 +39,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+registerServiceWorker();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
