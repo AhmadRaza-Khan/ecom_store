@@ -222,9 +222,16 @@ var contextFilters = []string{"t", "asset_url", "asset_img_url", "file_url", "fi
 	"money_without_currency", "money_without_trailing_zeros", "date", "time_tag", "structured_data", "font_face", "font_url",
 	"product_img_url", "format_address", "global_asset_url", "sooquna_asset_url", "within", "link_to_type", "link_to_vendor"}
 
-// Parse compiles a theme file.
-func Parse(path string, src []byte) (*liquid.Template, error) {
-	t, err := engine.ParseTemplateLocation([]byte(preprocess(string(src))), path, 1)
+// Parse compiles a theme file. The Liquid library panics on some input
+// (an identifier with a character like "³", found by FuzzParse): that is a
+// syntax error in the merchant's file, not a crash.
+func Parse(path string, src []byte) (t *liquid.Template, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			t, err = nil, fmt.Errorf("liquid syntax error in %s: %v", path, r)
+		}
+	}()
+	t, err = engine.ParseTemplateLocation([]byte(preprocess(string(src))), path, 1)
 	if err != nil {
 		return nil, err
 	}

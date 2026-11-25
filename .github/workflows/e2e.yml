@@ -43,10 +43,16 @@ jobs:
 
       - name: Configure (.env with fresh local secrets; email to Mailpit)
         run: make .env && echo "MAIL_PROVIDER=smtp" >> .env
+      # The browser maps *.sooquna.test itself (--host-resolver-rules); the
+      # tests' own API calls (sign-in, the BFF) need the fixed hosts here.
+      - name: Resolve the local hosts
+        run: echo "127.0.0.1 sooquna.test admin.sooquna.test accounts.sooquna.test api.sooquna.test cdn.sooquna.test s3.sooquna.test" | sudo tee -a /etc/hosts
       - name: Start dependencies
         run: docker compose -f deploy/compose/docker-compose.yml up -d --wait postgres valkey meilisearch s3 mailpit caddy
       - name: Migrate (and load the theme library)
-        run: go run ./cmd/migrate up
+        run: |
+          set -a; . ./.env; set +a
+          go run ./cmd/migrate up
       - name: Build and start the platform
         run: |
           mkdir -p tmp/logs bin

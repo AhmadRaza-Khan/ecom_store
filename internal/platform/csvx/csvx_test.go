@@ -14,6 +14,7 @@ func FuzzReader(f *testing.F) {
 		"Handle,Title,Variant Price\ntee,Tee,10\n",
 		"\xef\xbb\xbfHandle;Title\r\ntee;\"Linen, white\"\r\n",
 		"a,\"b\nc\",d\n", "\"unterminated\n", "\xff\xfe\x00a\x00", ",,,\n,,\n", "",
+		" \ufeff,x\n", // a byte-order mark after a space: header matching wasn't stable
 	} {
 		f.Add([]byte(s))
 	}
