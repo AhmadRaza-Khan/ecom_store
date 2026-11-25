@@ -36,3 +36,4 @@ ca-certificate.crt
 shopaldukan
 # The Sooquna merchant app (Expo, specs-v2/44): kept out of this repository.
 /sooquna-merchant-app/
+sooquna-merchant-app
