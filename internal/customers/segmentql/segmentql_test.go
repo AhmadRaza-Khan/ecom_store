@@ -157,6 +157,7 @@ func FuzzCompile(f *testing.F) {
 		"email_subscription_status = 'SUBSCRIBED'", "customer_email_domain = 'x'' OR 1=1 --'",
 		"products_purchased(id: '01a10c9a-cb76-722c-85e0-000000000001')", "(((tax_exempt = true)))",
 		"customer_language = '\\'; DROP TABLE customers; --'", "last_order_date BETWEEN 2026-01-01 AND 2026-12-31",
+		`customer_language = '\\'`, `customer_language = 'a\\b'`, // a backslash in the text: Format must round-trip it
 	} {
 		f.Add(s)
 	}
@@ -179,4 +180,22 @@ func FuzzCompile(f *testing.F) {
 			t.Fatalf("format of %q does not parse: %v", q, err)
 		}
 	})
+}
+
+// A backslash in a text value survives formatting (FuzzCompile found
+// customer_language = '\\' formatted to a query that didn't parse).
+func TestFormatBackslash(t *testing.T) {
+	for _, q := range []string{`customer_language = '\\'`, `customer_language = 'a\\b''c'`} {
+		n, err := Parse(q)
+		if err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		back, err := Parse(Format(n))
+		if err != nil {
+			t.Fatalf("format of %s: %v", q, err)
+		}
+		if Format(back) != Format(n) {
+			t.Fatalf("%s: %s != %s", q, Format(back), Format(n))
+		}
+	}
 }
