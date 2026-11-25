@@ -52,6 +52,9 @@ type cfg struct {
 	AccountsURL string `env:"ACCOUNTS_URL,required"` // https://accounts.sooquna.com (OAuth issuer)
 	APIURL      string `env:"API_URL,required"`      // https://api.sooquna.com (token audience)
 	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.sooquna.com
+	// AUTH_SIGNUP_LIMIT_PER_MINUTE: sign-ups per minute from one address
+	// (default 5; the e2e workflow raises it).
+	SignupPerMinute int `env:"AUTH_SIGNUP_LIMIT_PER_MINUTE"`
 	// MARKETING_URL: the public website (https://sooquna.com), allowed to call
 	// /public/v1 (plans, contact form) from the browser.
 	// The public website's origins (comma-separated: sooquna.com and sooquna.qa).
@@ -180,7 +183,7 @@ func run() error {
 	accountsWeb, err := auth.New(auth.Config{
 		BaseURL: c.AccountsURL, Env: c.Env, ClientIPSource: c.ClientIPSource,
 		TurnstileSiteKey: c.TurnstileSiteKey, TurnstileSecret: c.TurnstileSecret,
-		Google: c.Google, Apple: c.Apple, AdminURL: c.AdminURL,
+		Google: c.Google, Apple: c.Apple, AdminURL: c.AdminURL, SignupPerMinute: c.SignupPerMinute,
 	}, ids, oauthSrv, ratelimit.New(b.Cache), keyring, b.Log)
 	if err != nil {
 		return err

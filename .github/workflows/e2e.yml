@@ -47,6 +47,8 @@ jobs:
       - name: Configure (.env with fresh local secrets; email to Mailpit)
         run: |
           make .env && echo "MAIL_PROVIDER=smtp" >> .env
+          # Every test signs up a merchant from this one runner.
+          echo "AUTH_SIGNUP_LIMIT_PER_MINUTE=1000" >> .env
           grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env >> "$GITHUB_ENV"
       # The browser maps *.sooquna.test itself (--host-resolver-rules); the
       # tests' own API calls (sign-in, the BFF) need the fixed hosts here.
