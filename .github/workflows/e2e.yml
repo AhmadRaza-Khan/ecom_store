@@ -64,6 +64,8 @@ jobs:
           mkdir -p tmp/logs bin
           for b in api storefront worker; do go build -o bin/$b ./cmd/$b; done
           for b in api storefront worker; do nohup bin/$b > tmp/logs/$b.log 2>&1 & done
+          # The admin's settings (where the API is) aren't in git: the example's local values.
+          cp web/admin/.env.example web/admin/.env
           (cd web/admin && npm ci && nohup npx vite --host 0.0.0.0 > ../../tmp/logs/admin.log 2>&1 &)
           for u in http://127.0.0.1:8081/readyz http://127.0.0.1:9080/readyz http://127.0.0.1:5173/; do
             for i in $(seq 60); do curl -fs -o /dev/null $u && break; sleep 2; done
