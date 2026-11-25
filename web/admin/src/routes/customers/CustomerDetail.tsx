@@ -24,6 +24,7 @@ import { FulfillmentBadge, PaymentBadge } from "../orders/OrderList";
 import type { OrderSummary } from "../../lib/orders";
 import type { Key } from "../../locales/en";
 import { languageName } from "../../lib/countries";
+import { useFeature } from "../online-store/Features";
 
 const back = (handle: string, label: string) => <Link to="/store/$handle/customers" params={{ handle }} className="text-sm text-stone-500 hover:text-stone-900">← {label}</Link>;
 
@@ -109,6 +110,7 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 
 function ExistingCustomer({ id: customerId }: { id: string }) {
   const { t, money, num, date, relative } = useI18n();
+  const waOn = !!useFeature("whatsapp_broadcasts").feature?.enabled;
   const { id, handle, can } = useStore();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -213,8 +215,8 @@ function ExistingCustomer({ id: customerId }: { id: string }) {
 
           <Card title={t("cust.marketing")} actions={<Button variant="plain" onClick={() => setModal("consents")}>{t("cust.history")}</Button>}>
             <div className="space-y-3 text-sm">
-              {(["email", "sms"] as const).map((ch) => {
-                const cs = ch === "email" ? c.email_marketing : c.sms_marketing;
+              {(["email", "sms", ...(waOn || c.whatsapp_marketing.state !== "not_subscribed" ? ["whatsapp"] as const : [])] as const).map((ch) => {
+                const cs = ch === "email" ? c.email_marketing : ch === "sms" ? c.sms_marketing : c.whatsapp_marketing;
                 const on = cs.state === "subscribed";
                 return (
                   <div key={ch} className="flex items-center justify-between gap-2">

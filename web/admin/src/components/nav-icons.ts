@@ -3,7 +3,7 @@
 // pick nav icons ad hoc.
 import {
   Activity, ArrowLeftRight, Mail, Rss, SearchCheck, Workflow, Languages, SpellCheck, BadgePercent, Bell, Blocks, Boxes, Building2, ChartNoAxesCombined, ClipboardCheck, ClipboardList, CreditCard,
-  FileText, Gift, Globe, HandCoins, Images, Landmark, LayoutDashboard, LayoutGrid, LifeBuoy, ListTree, MessageSquareText, Newspaper,
+  FileText, Gift, Globe, HandCoins, Images, Landmark, LayoutDashboard, LayoutGrid, LifeBuoy, ListTree, MessageCircle, MessageSquareText, Newspaper,
   Package, PanelsTopLeft, Plug, Power, ReceiptText, Rocket, ScanSearch, ScrollText, Send, Settings2, Shapes, ShieldCheck, ShoppingBag, ShoppingCart, Star, Radio, Table2, MousePointerClick, ToggleRight, Undo2,
   SlidersHorizontal, Sparkles, Store, TicketPercent, Truck, UserCog, UserRound, UsersRound, Wallet, Warehouse, type LucideIcon,
 } from "lucide-react";
@@ -33,6 +33,7 @@ export const navIcons = {
   customers: UsersRound,
   segments: Blocks,
   messages: MessageSquareText,
+  inbox: MessageCircle,
   campaigns: Send,
   emailCampaigns: Mail,
   automations: Workflow,

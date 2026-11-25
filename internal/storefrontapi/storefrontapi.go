@@ -28,6 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/search"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -71,11 +72,12 @@ func (s *Service) inStore(ctx context.Context, fn func(tx db.TenantTx) error) er
 	return s.tdb.WithStore(ctx, current(ctx).ID, fn)
 }
 
-func (s *Service) shopURL(ctx context.Context) string {
+// links is the store's customer-facing links (storelinks).
+func (s *Service) links(ctx context.Context) storelinks.Links {
 	if s.cfg.StorefrontURL == nil {
-		return ""
+		return storelinks.Links{}
 	}
-	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/")
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 // Routes mounts the API (r is already at Prefix).

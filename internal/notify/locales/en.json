@@ -120,6 +120,7 @@
   "return_requested.title": "Return requested for order {order}",
   "cod_confirmed.title": "Order {order} confirmed by the customer",
   "cod_declined.title": "Order {order} cancelled by the customer (cash on delivery)",
+  "cod_address_change.title": "Order {order}: the customer wants to change the delivery address",
   "review_submitted.title": "New review waiting: {rating}★ on {product}",
   "report_scheduled.subject": "Your {report} report: {range}",
   "report_scheduled.body": "Here is your scheduled {report} report for {range}. The top rows are below; open the report for everything.",
@@ -188,5 +189,17 @@
   "billing_subscription_cancelled.subject": "Your {store} subscription ends on {date}",
   "billing_subscription_cancelled.body": "You cancelled the subscription of {store}. It stays open until {date}, then closes. Changed your mind? Resume it in Settings > Plan before then.",
   "billing_subscription_cancelled.action": "Manage plan",
-  "billing_subscription_cancelled.title": "Subscription ends on {date}"
+  "billing_subscription_cancelled.title": "Subscription ends on {date}",
+  "draft_invoice.action": "Pay now",
+  "draft_invoice.body": "{message} Your total is {total}. Pay securely online with the button below.",
+  "draft_invoice.footer": "You received this email because {store} sent you an invoice.",
+  "draft_invoice.subject": "Your invoice {order} from {store}",
+  "whatsapp_order.title": "New WhatsApp order {draft} ({total})",
+  "broadcast_sent.title": "WhatsApp broadcast {name} sent to {count} customers",
+  "broadcast_approved.title": "WhatsApp approved the broadcast {name}",
+  "broadcast_rejected.title": "WhatsApp rejected the broadcast {name}",
+  "whatsapp_quality.title": "Your WhatsApp number's quality dropped to {quality}. Customers are blocking or reporting your messages: send fewer marketing messages, and only to people who asked.",
+  "whatsapp_limit.title": "Meta lowered your WhatsApp messaging limit to {limit} new conversations a day.",
+  "whatsapp_account.title": "Meta restricted your WhatsApp Business account. Messages may not go out: check WhatsApp Manager.",
+  "push.test_body": "Push notifications work on this device."
 }

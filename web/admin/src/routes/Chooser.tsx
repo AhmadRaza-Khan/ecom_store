@@ -26,6 +26,13 @@ export function Chooser() {
   // New users (no organization yet) go through onboarding first. Invited
   // staff belong to stores without an organization of their own: they skip it.
   if (orgs.data && orgs.data.length === 0 && stores.data && !q && list.length === 0) return <Navigate to="/onboarding" />;
+  // The installed app's shortcuts (Orders, Products, Inbox): straight into
+  // the store last opened.
+  const go = new URLSearchParams(location.search).get("go");
+  if (go && ["orders", "products", "inbox"].includes(go) && !q && list.length > 0) {
+    const last = [...list].sort((a, b) => (b.last_opened_at ?? "").localeCompare(a.last_opened_at ?? ""))[0];
+    return <Navigate to={`/store/${last.handle}/${go}` as never} />;
+  }
   const partnerOrgs = orgs.data?.filter((o) => o.type === "partner") ?? [];
 
   return (

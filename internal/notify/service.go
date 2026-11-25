@@ -6,12 +6,14 @@ package notify
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html/template"
 	"log/slog"
+	"net/http"
 	"strings"
 
 	"github.com/google/uuid"
@@ -69,8 +71,13 @@ type Service struct {
 	keyring       crypto.Keyring
 	waGate        WhatsAppGate
 	storefrontURL func(handle string) string
-	apiURL        string
-	graph         string
+	// Push to staff devices (specs-v2/44).
+	push       PushConfig
+	vapid      *ecdsa.PrivateKey
+	pushHTTP   *http.Client
+	apiURL     string
+	graph      string
+	waHandlers []WhatsAppInbox
 }
 
 func NewService(tdb *db.TenantDB, platform *pgxpool.Pool, jc *jobs.Client, rc redis.Cmdable, ids *identity.Service, az *authz.Service, log *slog.Logger) *Service {
@@ -271,6 +278,9 @@ func (s *Service) addAdmin(ctx context.Context, tx db.TenantTx, n AdminNotificat
 	if err != nil {
 		return err
 	}
+	if err := s.queuePush(ctx, tx, row.ID); err != nil {
+		return err
+	}
 	// Best effort: the row is the source of truth; the push only refreshes open admins.
 	if err := events.Publish(ctx, s.rc, tx.StoreID(), "notification.created", map[string]string{"id": row.ID.String()}); err != nil {
 		s.log.InfoContext(ctx, "notification push failed", slog.Any("error", err))
@@ -312,7 +322,7 @@ var buyerEmails = map[string]bool{
 	"customer_privacy_export": true, "customer_privacy_erase": true,
 	"order_confirmation": true, "cod_confirmation": true, "invoice_issued": true, "shipping_confirmation": true,
 	"shipping_update": true, "out_for_delivery": true, "delivered": true, "ready_for_pickup": true,
-	"order_cancelled": true, "refund_notification": true, "return_approved": true, "return_declined": true,
+	"order_cancelled": true, "draft_invoice": true, "refund_notification": true, "return_approved": true, "return_declined": true,
 	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
 	"back_in_stock": true, "review_request": true,
 }

@@ -294,6 +294,20 @@ const ordersEn = {
   "draft.remove_shipping": "Remove shipping",
   "draft.rate_name": "Rate name",
   "draft.rate_placeholder": "e.g. Courier",
+  "draft.tab.invoice_sent": "Invoice sent",
+  "draft.invoice_sent": "Invoice sent",
+  "draft.copy_link": "Copy payment link",
+  "draft.link_copied": "Payment link copied",
+  "draft.send_invoice": "Send invoice",
+  "draft.send": "Send",
+  "draft.invoice_sent_toast": "Invoice sent",
+  "draft.invoice_sent_banner": "Invoice sent {date}. The order is created when the customer pays.",
+  "draft.invoice_to": "To: {to}",
+  "draft.invoice_no_contact": "Add the customer's email or phone number first.",
+  "draft.invoice_help": "The customer gets a link to pay {total} online. When they pay, this draft becomes a paid order. WhatsApp is used too when your number is connected.",
+  "draft.invoice_message": "Message (optional)",
+  "draft.invoice_message_placeholder": "e.g. Thanks for your order! Pay here and we'll ship today.",
+  "ord.from_chat": "From a WhatsApp chat",
 } as const;
 
 export default ordersEn;

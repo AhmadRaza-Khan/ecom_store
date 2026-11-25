@@ -41,6 +41,8 @@ func (s *Service) StorefrontRoutes(r chi.Router, limiter *ratelimit.Limiter) {
 		r.Get("/settings", s.sfSettings)
 		r.Post("/code", s.sfRequestCode)
 		r.Post("/code/verify", s.sfVerifyCode)
+		r.Post("/phone-code", s.sfRequestPhoneCode)
+		r.Post("/phone-code/verify", s.sfVerifyPhoneCode)
 		r.Post("/login", s.sfLogin)
 		r.Post("/register", s.sfRegister)
 		r.Post("/activate", s.sfActivate)
@@ -157,7 +159,7 @@ func (s *Service) signedIn(w http.ResponseWriter, r *http.Request, sess Session,
 
 func (s *Service) sfSettings(w http.ResponseWriter, r *http.Request) {
 	c, err := s.AccountSettings(r.Context())
-	respond(w, r, http.StatusOK, map[string]string{"accounts": c.Accounts, "login_method": c.LoginMethod}, err)
+	respond(w, r, http.StatusOK, map[string]any{"accounts": c.Accounts, "login_method": c.LoginMethod, "phone_login": c.PhoneLogin}, err)
 }
 
 type emailInput struct {
@@ -170,6 +172,30 @@ func (s *Service) sfRequestCode(w http.ResponseWriter, r *http.Request) {
 		err = s.RequestCode(r.Context(), in.Email, s.clientOf(r))
 	}
 	respond(w, r, http.StatusAccepted, map[string]bool{"sent": true}, err)
+}
+
+func (s *Service) sfRequestPhoneCode(w http.ResponseWriter, r *http.Request) {
+	in, err := decode[struct {
+		Phone  string `json:"phone"`
+		Locale string `json:"locale"`
+	}](w, r)
+	if err == nil {
+		err = s.RequestPhoneCode(r.Context(), in.Phone, in.Locale, s.clientOf(r))
+	}
+	respond(w, r, http.StatusAccepted, map[string]bool{"sent": true}, err)
+}
+
+func (s *Service) sfVerifyPhoneCode(w http.ResponseWriter, r *http.Request) {
+	in, err := decode[struct {
+		Phone string `json:"phone"`
+		Code  string `json:"code"`
+	}](w, r)
+	if err != nil {
+		respond(w, r, 0, nil, err)
+		return
+	}
+	sess, err := s.VerifyPhoneCode(r.Context(), in.Phone, in.Code, s.clientOf(r))
+	s.signedIn(w, r, sess, err)
 }
 
 func (s *Service) sfVerifyCode(w http.ResponseWriter, r *http.Request) {

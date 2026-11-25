@@ -237,12 +237,11 @@ func (s *Service) sendOne(ctx context.Context, storeID uuid.UUID, q queued, b br
 	for k, v := range q.Vars {
 		vars[k] = v
 	}
-	base := b.ShopURL + "/.sooquna/m/"
-	unsub := base + "u/" + q.Token
+	unsub := b.Links.Tracked("u/" + q.Token)
 	html, text, err := b.render(c, renderOpts{Locale: q.Locale, Subject: subject, Preheader: preheader, Vars: vars, UTMCampaign: utm,
 		Track: func(bi, i int, _ string) string {
-			return base + "c/" + q.Token + "?b=" + strconv.Itoa(bi) + "&i=" + strconv.Itoa(i)
-		}, OpenPixel: base + "o/" + q.Token, Unsubscribe: unsub})
+			return b.Links.Tracked("c/" + q.Token + "?b=" + strconv.Itoa(bi) + "&i=" + strconv.Itoa(i))
+		}, OpenPixel: b.Links.Tracked("o/" + q.Token), Unsubscribe: unsub})
 	if err != nil {
 		return "failed", nil, err.Error()
 	}
@@ -340,7 +339,7 @@ func (s *Service) httpOpen(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) httpClick(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	target := s.storefront(ctx) + "/"
+	target := s.links(ctx).Home()
 	bi, _ := strconv.Atoi(r.URL.Query().Get("b"))
 	i, _ := strconv.Atoi(r.URL.Query().Get("i"))
 	_ = s.inStore(ctx, func(tx db.TenantTx) error {

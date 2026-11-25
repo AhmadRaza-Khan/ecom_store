@@ -38,6 +38,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/i18n"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -73,6 +74,7 @@ type Service struct {
 	jobs      *jobs.Client
 	events    outbox.Emitter
 	limiter   *ratelimit.Limiter
+	replier   Replier // WhatsApp inbox (specs-v2/58); nil: off
 	log       *slog.Logger
 }
 
@@ -138,11 +140,12 @@ func (s *Service) inStore(ctx context.Context, fn func(tx db.TenantTx) error) er
 	return s.tdb.WithStore(ctx, current(ctx).ID, fn)
 }
 
-func (s *Service) storefront(ctx context.Context) string {
+// links is the store's customer-facing links (storelinks).
+func (s *Service) links(ctx context.Context) storelinks.Links {
 	if s.cfg.StorefrontURL == nil {
-		return ""
+		return storelinks.Links{}
 	}
-	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/")
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 func fieldErr(field, code, msg string) error {

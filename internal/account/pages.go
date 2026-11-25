@@ -39,6 +39,7 @@ type loginData struct {
 	Mode        string // login | register | recover
 	LoginMethod string // passwordless | classic
 	Disabled    bool   // the store has customer accounts off
+	PhoneLogin  bool   // a code on WhatsApp signs in too
 }
 
 func (s *Service) httpLogin(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +62,7 @@ func (s *Service) httpLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	p := s.basePage(r, "login.title_"+mode)
 	p.ReturnTo = cmpOr(back, s.localized(r, "/account"))
-	p.Data = loginData{Mode: mode, LoginMethod: settings.LoginMethod, Disabled: settings.Accounts == "disabled"}
+	p.Data = loginData{Mode: mode, LoginMethod: settings.LoginMethod, Disabled: settings.Accounts == "disabled", PhoneLogin: settings.PhoneLogin}
 	render(w, "login.html", p)
 }
 

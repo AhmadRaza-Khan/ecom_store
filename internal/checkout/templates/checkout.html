@@ -39,7 +39,7 @@
           <label class="check"><input type="checkbox" name="marketing_email" {{if .View.MarketingEmail}}checked{{end}}> {{.T "contact.marketing"}}</label>
           {{end}}
           {{if ne .View.Settings.SMSMarketing "hidden"}}
-          <label class="check"><input type="checkbox" name="marketing_sms" {{if .View.MarketingSMS}}checked{{end}}> {{.T "contact.marketing_sms"}}</label>
+          <label class="check"><input type="checkbox" name="marketing_sms" {{if .View.MarketingSMS}}checked{{end}}> {{if .View.WhatsAppMarketing}}{{.T "contact.marketing_phone_wa"}}{{else}}{{.T "contact.marketing_sms"}}{{end}}</label>
           {{end}}
         </section>
 

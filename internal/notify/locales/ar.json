@@ -120,6 +120,7 @@
   "return_requested.title": "طلب إرجاع للطلب {order}",
   "cod_confirmed.title": "أكد العميل الطلب {order}",
   "cod_declined.title": "ألغى العميل الطلب {order} (الدفع عند الاستلام)",
+  "cod_address_change.title": "الطلب {order}: يريد العميل تغيير عنوان التوصيل",
   "review_submitted.title": "تقييم جديد بانتظارك: {rating}★ على {product}",
   "report_scheduled.subject": "تقرير {report}: {range}",
   "report_scheduled.body": "إليك تقرير {report} المجدول للفترة {range}. أهم الصفوف أدناه؛ افتح التقرير لرؤية كل شيء.",
@@ -188,5 +189,17 @@
   "billing_subscription_cancelled.subject": "ينتهي اشتراك {store} في {date}",
   "billing_subscription_cancelled.body": "ألغيت اشتراك {store}. يبقى المتجر مفتوحاً حتى {date} ثم يُغلق. غيّرت رأيك؟ استأنف الاشتراك من الإعدادات > الباقة قبل ذلك.",
   "billing_subscription_cancelled.action": "إدارة الباقة",
-  "billing_subscription_cancelled.title": "ينتهي الاشتراك في {date}"
+  "billing_subscription_cancelled.title": "ينتهي الاشتراك في {date}",
+  "draft_invoice.action": "ادفع الآن",
+  "draft_invoice.body": "{message} المبلغ الإجمالي {total}. ادفع بأمان عبر الإنترنت من الزر أدناه.",
+  "draft_invoice.footer": "وصلك هذا البريد لأن {store} أرسل إليك فاتورة.",
+  "draft_invoice.subject": "فاتورتك {order} من {store}",
+  "whatsapp_order.title": "طلب واتساب جديد {draft} ({total})",
+  "broadcast_sent.title": "أُرسل بث واتساب {name} إلى {count} عميل",
+  "broadcast_approved.title": "وافق واتساب على البث {name}",
+  "broadcast_rejected.title": "رفض واتساب البث {name}",
+  "whatsapp_quality.title": "انخفضت جودة رقم واتساب الخاص بك إلى {quality}. يحظر العملاء رسائلك أو يبلّغون عنها: قلّل الرسائل التسويقية وأرسلها فقط لمن طلبها.",
+  "whatsapp_limit.title": "خفّضت Meta حد رسائل واتساب الخاص بك إلى {limit} محادثة جديدة يومياً.",
+  "whatsapp_account.title": "قيّدت Meta حساب واتساب للأعمال الخاص بك. قد لا تُرسل الرسائل: راجع WhatsApp Manager.",
+  "push.test_body": "تعمل الإشعارات الفورية على هذا الجهاز."
 }

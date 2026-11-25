@@ -52,6 +52,9 @@ type cfg struct {
 	AccountsURL string `env:"ACCOUNTS_URL,required"` // https://accounts.sooquna.com (OAuth issuer)
 	APIURL      string `env:"API_URL,required"`      // https://api.sooquna.com (token audience)
 	AdminURL    string `env:"ADMIN_URL,required"`    // https://admin.sooquna.com
+	// AUTH_SIGNUP_LIMIT_PER_MINUTE: sign-ups per minute from one address
+	// (default 5; the e2e workflow raises it).
+	SignupPerMinute int `env:"AUTH_SIGNUP_LIMIT_PER_MINUTE"`
 	// MARKETING_URL: the public website (https://sooquna.com), allowed to call
 	// /public/v1 (plans, contact form) from the browser.
 	// The public website's origins (comma-separated: sooquna.com and sooquna.qa).
@@ -166,11 +169,21 @@ func run() error {
 	}); err != nil {
 		return fmt.Errorf("register admin client: %w", err)
 	}
+	// The Sooquna merchant app (specs-v2/44): a public client with PKCE,
+	// signing in through the system browser back to sooquna://auth.
+	if err := oauthSrv.UpsertClient(ctx, oauth.ClientSpec{
+		ID: "sooquna-mobile", Name: "Sooquna app", Public: true,
+		RedirectURIs: []string{"sooquna://auth"}, PostLogoutRedirectURIs: []string{"sooquna://signed-out"},
+		GrantTypes: []string{"authorization_code", "refresh_token"}, Scopes: oauth.FirstPartyScopes,
+		Audience: []string{c.APIURL}, FirstParty: true,
+	}); err != nil {
+		return fmt.Errorf("register mobile client: %w", err)
+	}
 
 	accountsWeb, err := auth.New(auth.Config{
 		BaseURL: c.AccountsURL, Env: c.Env, ClientIPSource: c.ClientIPSource,
 		TurnstileSiteKey: c.TurnstileSiteKey, TurnstileSecret: c.TurnstileSecret,
-		Google: c.Google, Apple: c.Apple, AdminURL: c.AdminURL,
+		Google: c.Google, Apple: c.Apple, AdminURL: c.AdminURL, SignupPerMinute: c.SignupPerMinute,
 	}, ids, oauthSrv, ratelimit.New(b.Cache), keyring, b.Log)
 	if err != nil {
 		return err
@@ -206,7 +219,7 @@ func run() error {
 	api.Handle("/email-art/*", emailart.Handler()) // the logo and pictures in emails (public, immutable)
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
-		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI, Billing: svc.Billing, Notify: svc.Notify, Store: svc.Stores,
+		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI, Billing: svc.Billing, Notify: svc.Notify, Inbox: svc.Inbox, WACommerce: svc.WACommerce, Store: svc.Stores,
 		Partner: svc.Partner, Sample: svc.Sample, StoreExport: svc.StoreExport, Leads: contact,
 		DocsFeedback: docsfeedback.NewService(platformPool, ratelimit.New(b.Cache), c.ClientIPSource), Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,

@@ -19,6 +19,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/i18n"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // CartCookie holds the cart token on the store domain (Sooquna: "cart").
@@ -106,7 +107,7 @@ func toCartJSON(c *Cart, b Breakdown) cartJSON {
 	for _, l := range b.Lines {
 		it := cartItemJSON{ID: l.VariantID, Key: l.Key, Quantity: l.Quantity, VariantID: l.VariantID, ProductID: l.ProductID,
 			ProductTitle: l.ProductTitle, Title: l.ProductTitle, SKU: l.SKU, Vendor: l.Vendor, ProductType: l.ProductType, Handle: l.Handle,
-			URL: "/products/" + l.Handle + "?variant=" + l.VariantID.String(), Properties: l.Properties, Price: l.UnitPrice,
+			URL: storelinks.VariantPath(l.Handle, l.VariantID), Properties: l.Properties, Price: l.UnitPrice,
 			OriginalPrice: l.UnitPrice, LinePrice: l.FinalLinePrice, OriginalLinePrice: l.OriginalLinePrice, FinalLinePrice: l.FinalLinePrice,
 			TotalDiscount: l.LineDiscount, Discounts: []cartDiscountJSON{}, LineLevelDiscounts: []DiscountAllocation{},
 			RequiresShipping: l.RequiresShipping, GiftCard: l.GiftCard, Grams: l.WeightGrams, Taxable: l.Taxable}

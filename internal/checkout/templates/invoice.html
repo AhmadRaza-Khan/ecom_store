@@ -1,0 +1,91 @@
+{{define "invoice.html"}}{{template "head" .}}<title>{{.T "invoice.title" "name" .Invoice.Name}} · {{.Store.Name}}</title></head>
+<body class="simple">
+<main class="narrow wide invoice">
+  {{template "brand" .}}
+  {{if eq .Invoice.Status "completed"}}
+  <div class="confirmed">
+    <span class="check-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div>
+      {{if .Invoice.OrderName}}<p class="muted small">{{.T "thanks.order" "name" .Invoice.OrderName}}</p>{{end}}
+      <h1>{{.T "invoice.paid"}}</h1>
+    </div>
+  </div>
+  <p class="muted">{{.T "invoice.paid_body"}}</p>
+  {{if .Invoice.OrderToken}}<a class="button primary continue" href="/orders/{{.Invoice.OrderToken}}">{{.T "thanks.order_status"}}</a>{{end}}
+  <p class="center"><a class="small-link" href="/">{{.T "thanks.continue"}}</a></p>
+  {{else}}
+  <p class="muted small">{{.T "invoice.title" "name" .Invoice.Name}}</p>
+  <h1>{{.T "invoice.heading" "store" .Store.Name}}</h1>
+  {{if eq .PaymentNotice "failed"}}<div class="notice error-notice" role="alert">{{.T "payment.failed"}}</div>{{end}}
+  {{if eq .PaymentNotice "pending"}}<div class="notice" role="status">{{.T "invoice.pending"}}</div>{{end}}
+  {{if .Invoice.Note}}<p class="preline">{{.Invoice.Note}}</p>{{end}}
+
+  <section class="block card">
+    <ul class="lines">
+    {{range .Invoice.Lines}}
+      <li class="line">
+        <span class="thumb">{{if .Image}}<img src="{{.Image}}" alt="" loading="lazy">{{end}}<span class="qty">{{.Quantity}}</span></span>
+        <span class="info"><span class="name">{{.Title}}</span>{{if .VariantTitle}}<span class="meta">{{.VariantTitle}}</span>{{end}}</span>
+        <span class="price">{{$.Money .Total}}</span>
+      </li>
+    {{end}}
+    </ul>
+    <dl class="totals">
+      <div><dt>{{.T "summary.subtotal"}}</dt><dd>{{.Money .Invoice.Subtotal}}</dd></div>
+      {{if nonzero .Invoice.Discount}}<div class="discount"><dt>{{.T "summary.order_discount"}}</dt><dd>−{{.Money .Invoice.Discount}}</dd></div>{{end}}
+      {{if nonzero .Invoice.Shipping}}<div><dt>{{.T "summary.shipping"}}</dt><dd>{{.Money .Invoice.Shipping}}</dd></div>{{end}}
+      {{if and (nonzero .Invoice.Tax) (not .Invoice.Taxes)}}<div><dt>{{.T "invoice.taxes"}}</dt><dd>{{.Money .Invoice.Tax}}</dd></div>{{end}}
+      <div class="total"><dt>{{.T "invoice.total"}}</dt><dd><span class="cur">{{.View.Currency}}</span>{{.Amount .Invoice.Total}}</dd></div>
+      {{if and (nonzero .Invoice.Tax) .Invoice.Taxes}}<p class="muted small">{{.T "invoice.taxes_included" "amount" (.Money .Invoice.Tax)}}</p>{{end}}
+    </dl>
+  </section>
+
+  {{with .Invoice.ShipTo}}<section class="block">
+    <h2>{{$.T "thanks.shipping_address"}}</h2>
+    <p>{{.FirstName}} {{.LastName}}<br>{{.Address1}}{{if .City}}<br>{{.City}}{{end}}<br>{{$.CountryName .CountryCode}}</p>
+  </section>{{end}}
+
+  <section class="block">
+    <h2>{{.T "payment.title"}}</h2>
+    {{if .Methods}}
+    <p class="muted small">{{.T "payment.secure"}}</p>
+    <form method="post" action="/invoices/{{.Token}}/pay">
+      {{if .Error}}<p class="error banner" role="alert">{{.Error}}</p>{{end}}
+      <div class="choices stacked">
+        {{range $i, $m := .Methods}}
+        <label class="choice">
+          <input type="radio" name="payment_method" value="{{$m.Handle}}" {{if eq $i 0}}checked{{end}}>
+          <span class="body"><span class="title">{{$m.Title}}</span>{{if $m.Description}}<span class="meta">{{$m.Description}}</span>{{end}}</span>
+        </label>
+        {{end}}
+      </div>
+      <button type="submit" class="button primary continue">{{.T "invoice.pay" "amount" (.Money .Invoice.Total)}}</button>
+    </form>
+    {{else}}
+    <div class="notice">{{.T "invoice.no_methods"}}</div>
+    {{end}}
+  </section>
+  {{end}}
+</main>
+</body></html>{{end}}
+
+{{define "invoice_redirect.html"}}{{template "head" .}}<meta http-equiv="refresh" content="0;url={{.GoTo}}">
+<title>{{.T "invoice.redirecting"}} · {{.Store.Name}}</title></head>
+<body class="simple">
+<main class="narrow">
+  {{template "brand" .}}
+  <h1>{{.T "invoice.redirecting"}}</h1>
+  <p class="muted">{{.T "invoice.redirect_body"}}</p>
+  <a class="button primary" href="{{.GoTo}}" rel="noreferrer">{{.T "invoice.continue"}}</a>
+</main>
+</body></html>{{end}}
+
+{{define "invoice_gone.html"}}{{template "head" .}}<title>{{.T "invoice.gone"}}</title></head>
+<body class="simple">
+<main class="narrow">
+  <a class="brand" href="/"><span>{{.Store.Name}}</span></a>
+  <h1>{{.T "invoice.gone"}}</h1>
+  <p class="muted">{{.T "invoice.gone_body"}}</p>
+  <a class="button primary" href="/">{{.T "thanks.continue"}}</a>
+</main>
+</body></html>{{end}}

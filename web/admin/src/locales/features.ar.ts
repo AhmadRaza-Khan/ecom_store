@@ -134,6 +134,10 @@ const featuresAr: Record<keyof typeof featuresEn, string> = {
   "feat.quick_view.description": "فتح المنتج من المجموعة في نافذة منبثقة وإضافته للسلة دون مغادرة الصفحة.",
   "feat.image_zoom.name": "تكبير الصور",
   "feat.image_zoom.description": "تكبير صور المنتج في صفحة المنتج.",
+  "feat.whatsapp_inbox.name": "صندوق رسائل واتساب",
+  "feat.whatsapp_inbox.description": "الرد على رسائل العملاء في واتساب من لوحة التحكم، مع طلباتهم بجانب المحادثة. يتطلب ربط رقم واتساب الخاص بمتجرك.",
+  "feat.whatsapp_catalog.name": "كتالوج واتساب",
+  "feat.whatsapp_catalog.description": "اعرض منتجاتك في محادثات واتساب من كتالوج Meta الخاص بك. تتحول السلال التي يرسلها العملاء إلى طلبات يدوية مع رابط دفع. يتطلب ربط رقم واتساب الخاص بمتجرك.",
 };
 
 export default featuresAr;

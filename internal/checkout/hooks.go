@@ -38,12 +38,15 @@ type PaymentMethod struct {
 
 type PaymentRequest struct {
 	CheckoutID uuid.UUID
-	Token      string
-	Method     string
-	Amount     int64
-	Currency   string
-	Email      string
-	Phone      string
+	// DraftOrderID: a draft paid from its payment link (no checkout); Token
+	// is then the link's token.
+	DraftOrderID *uuid.UUID
+	Token        string
+	Method       string
+	Amount       int64
+	Currency     string
+	Email        string
+	Phone        string
 	// The billing name and address (gateways send them for risk checks).
 	FirstName, LastName string
 	Street, City, State string

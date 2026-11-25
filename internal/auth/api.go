@@ -111,6 +111,14 @@ func (h *Handler) allow(w http.ResponseWriter, r *http.Request, name, id string,
 	return true
 }
 
+// signupLimit is the per-address sign-up limit (limitSignup unless configured).
+func (h *Handler) signupLimit() ratelimit.Limit {
+	if n := h.cfg.SignupPerMinute; n > 0 {
+		return ratelimit.PerMinute(n, n)
+	}
+	return limitSignup
+}
+
 func (h *Handler) ip(r *http.Request) string { return h.client(r).IP.String() }
 
 // checkCaptcha verifies a Turnstile token when required (and configured).
@@ -160,7 +168,7 @@ func (h *Handler) apiSignup(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	if !h.allow(w, r, "signup", h.ip(r), limitSignup) || !h.checkCaptcha(w, r, in.Captcha, true) {
+	if !h.allow(w, r, "signup", h.ip(r), h.signupLimit()) || !h.checkCaptcha(w, r, in.Captcha, true) {
 		return
 	}
 	ensureDevice(w, r)

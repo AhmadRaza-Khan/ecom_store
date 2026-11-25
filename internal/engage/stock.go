@@ -17,6 +17,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/phone"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // Back-in-stock alerts (store feature "back_in_stock"): a shopper leaves an
@@ -148,15 +149,15 @@ func (s *Service) alertVariant(ctx context.Context, tx db.TenantTx, variantID uu
 	if err != nil {
 		return err
 	}
-	base := s.storefront(ctx)
+	links := s.links(ctx)
 	for _, d := range list {
 		product := d.title
 		if d.v != "" && d.v != "Default Title" {
 			product += " (" + d.v + ")"
 		}
-		path := "products/" + d.handle + "?variant=" + variantID.String()
 		e := notify.Email{Type: "back_in_stock", Locale: d.locale, EventID: "back_in_stock:" + d.id.String(), RelatedType: "variant",
-			RelatedID: variantID.String(), Link: base + "/" + path, ButtonPath: path, Vars: map[string]string{"product": product}}
+			RelatedID: variantID.String(), Link: links.Variant(d.handle, variantID),
+			ButtonPath: strings.TrimPrefix(storelinks.VariantPath(d.handle, variantID), "/"), Vars: map[string]string{"product": product}}
 		if d.kind == "email" {
 			e.To = d.value
 		} else {

@@ -32,12 +32,14 @@ export const modules: NavModule[] = [
     { to: "/customers", label: "nav.customers", icon: "customers", perm: "customers.view", children: [
       { to: "/customers/segments", label: "nav.segments", icon: "segments", perm: "customers.view" },
     ] },
+    { to: "/inbox", label: "nav.inbox", icon: "inbox", perm: "inbox.view" },
     { to: "/messages", label: "nav.form_submissions", icon: "messages", perm: "online_store.content" },
   ] },
   { id: "growth", label: "nav.module.growth", icon: "growth", items: [
     { to: "/marketing", label: "nav.marketing", icon: "campaigns", perm: "marketing.view", children: [
       { to: "/marketing/campaigns", label: "nav.campaigns", icon: "emailCampaigns", perm: "marketing.view" },
       { to: "/marketing/automations", label: "nav.automations", icon: "automations", perm: "marketing.view" },
+      { to: "/marketing/whatsapp", label: "nav.whatsapp_broadcasts", icon: "inbox", perm: "marketing.view" },
       { to: "/marketing/feeds", label: "nav.feeds", icon: "feeds", perm: "marketing.view" },
     ] },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },

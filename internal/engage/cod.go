@@ -87,7 +87,7 @@ func (s *Service) startCOD(ctx context.Context, tx db.TenantTx, orderID uuid.UUI
 
 func (s *Service) askCOD(ctx context.Context, tx db.TenantTx, o codOrder, eventID string) error {
 	return s.notify.Send(ctx, tx, notify.Email{Type: "cod_confirmation", To: o.email, Phone: o.phone, Name: o.first, Locale: o.locale,
-		EventID: eventID, RelatedType: "order", RelatedID: o.id.String(), Link: s.storefront(ctx) + "/orders/" + o.token,
+		EventID: eventID, RelatedType: "order", RelatedID: o.id.String(), Link: s.links(ctx).OrderStatus(o.token),
 		ButtonPath: "orders/" + o.token, Vars: map[string]string{"order": o.name, "total": o.totalText()}})
 }
 

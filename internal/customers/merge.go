@@ -394,14 +394,18 @@ func (s *Service) mergeChildren(ctx context.Context, tx db.TenantTx, q *customer
 		channel        string
 		tState, sState string
 		sLevel         string
-	}{{"email", t.EmailMarketingState, src.EmailMarketingState, src.EmailOptInLevel}, {"sms", t.SmsMarketingState, src.SmsMarketingState, src.SmsOptInLevel}} {
+	}{{"email", t.EmailMarketingState, src.EmailMarketingState, src.EmailOptInLevel}, {"sms", t.SmsMarketingState, src.SmsMarketingState, src.SmsOptInLevel},
+		{"whatsapp", t.WhatsappMarketingState, src.WhatsappMarketingState, "single_opt_in"}} {
 		if ch.sState == "subscribed" && ch.tState != "subscribed" && ch.tState != "unsubscribed" {
 			c := &ConsentInput{State: "subscribed", OptInLevel: ch.sLevel}
 			ci := CustomerInput{Source: "merge"}
-			if ch.channel == "email" {
+			switch ch.channel {
+			case "email":
 				ci.EmailMarketing = c
-			} else {
+			case "sms":
 				ci.SMSMarketing = c
+			default:
+				ci.WhatsAppMarketing = c
 			}
 			if err := s.applyConsents(ctx, tx, q, t.ID, ci); err != nil {
 				return err

@@ -37,6 +37,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/mailer"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -111,11 +112,12 @@ func (s *Service) forStore(ctx context.Context, storeID uuid.UUID) (context.Cont
 	return tenancy.NewContext(ctx, sc), nil
 }
 
-func (s *Service) storefront(ctx context.Context) string {
+// links is the store's customer-facing links (storelinks).
+func (s *Service) links(ctx context.Context) storelinks.Links {
 	if s.cfg.StorefrontURL == nil {
-		return ""
+		return storelinks.Links{}
 	}
-	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/")
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 func (s *Service) set(ctx context.Context, tx db.TenantTx) features.Set {

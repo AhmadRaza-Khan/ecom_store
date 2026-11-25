@@ -296,6 +296,20 @@ const ordersAr: Record<keyof typeof ordersEn, string> = {
   "draft.remove_shipping": "إزالة الشحن",
   "draft.rate_name": "اسم السعر",
   "draft.rate_placeholder": "مثال: مندوب توصيل",
+  "draft.tab.invoice_sent": "تم إرسال الفاتورة",
+  "draft.invoice_sent": "تم إرسال الفاتورة",
+  "draft.copy_link": "نسخ رابط الدفع",
+  "draft.link_copied": "تم نسخ رابط الدفع",
+  "draft.send_invoice": "إرسال الفاتورة",
+  "draft.send": "إرسال",
+  "draft.invoice_sent_toast": "تم إرسال الفاتورة",
+  "draft.invoice_sent_banner": "أُرسلت الفاتورة {date}. يُنشأ الطلب عندما يدفع العميل.",
+  "draft.invoice_to": "إلى: {to}",
+  "draft.invoice_no_contact": "أضف البريد الإلكتروني أو رقم هاتف العميل أولًا.",
+  "draft.invoice_help": "يتلقى العميل رابطًا لدفع {total} إلكترونيًا. عند الدفع، تصبح هذه المسودة طلبًا مدفوعًا. يُستخدم واتساب أيضًا عند ربط رقمك.",
+  "draft.invoice_message": "رسالة (اختياري)",
+  "draft.invoice_message_placeholder": "مثال: شكرًا لطلبك! ادفع هنا وسنشحن اليوم.",
+  "ord.from_chat": "من محادثة واتساب",
 };
 
 export default ordersAr;

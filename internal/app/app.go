@@ -31,6 +31,7 @@ import (
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/localize"
@@ -58,6 +59,7 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
 // Config is shared by api and worker (env).
@@ -97,6 +99,8 @@ type Config struct {
 	AnthropicKey string `env:"ANTHROPIC_API_KEY"`
 	AIConfigFile string `env:"AI_CONFIG_FILE"`
 	Billing      BillingConfig
+	// Push to staff devices (specs-v2/44): VAPID keys, Expo token.
+	Push notify.PushConfig
 }
 
 // BillingConfig: how Sooquna collects its subscriptions (specs 29). Without
@@ -141,6 +145,8 @@ type Services struct {
 	Billing       *billing.Service
 	Authz         *authz.Service
 	Notify        *notify.Service
+	Inbox         *inbox.Service
+	WACommerce    *wacommerce.Service
 	Stores        *store.Service
 	Partner       *partner.Service
 	Media         *media.Service
@@ -200,6 +206,7 @@ func Build(c Config, d Deps) *Services {
 	bill.SetGatewaySource(d.Keyring, skipcashgw.Factory, billing.GatewayCreds{ClientID: b.SkipCashClientID, KeyID: b.SkipCashKeyID,
 		KeySecret: b.SkipCashKeySecret, WebhookKey: b.SkipCashWebhookKey}, b.SkipCashLive)
 	n.SetStores(st)
+	n.SetPush(c.Push)
 	st.SetOrgs(p)
 	ctl := controls.NewService(d.Platform, d.Log)
 	st.SetScreener(ctl)
@@ -253,6 +260,8 @@ func Build(c Config, d Deps) *Services {
 	sh.SetQuoter(cour)
 	invs := invoices.NewService(invoices.Config{GotenbergURL: c.GotenbergURL, StorefrontURL: st.StorefrontURL}, d.Tenant, ord, n, d.Resolver, d.Log)
 	co.SetInvoiceLinks(invs.CheckoutLinks)
+	co.SetDraftInvoices(ord)
+	pay.SetDrafts(draftPayer{ord})
 	feat := features.NewService(d.Tenant, d.Cache, d.Jobs, bill, d.Log)
 	themes.SetFeatures(func(ctx context.Context, tx db.TenantTx) (map[string]bool, error) {
 		set, err := feat.Enabled(ctx, tx)
@@ -273,10 +282,20 @@ func Build(c Config, d Deps) *Services {
 		}
 		return set.On(features.OrderNotifications)
 	}, st.StorefrontURL, c.APIURL)
+	// The shared WhatsApp inbox (specs-v2/58): notify hands it what arrives
+	// on the store's number.
+	inb := inbox.NewService(d.Tenant, d.Cache, d.Jobs, feat, n, az, d.Log)
+	inb.SetStores(d.Resolver)
+	inb.SetEvents(outbox.Emitter{Jobs: d.Jobs})
+	n.SetWhatsAppInbox(inb)
 	acct := account.NewService(account.Config{ClientIPSource: d.IPSource}, d.Tenant, cust, ord, co, feat, ratelimit.New(d.Cache), d.Log)
 	acct.SetInvoiceLinks(invs.CheckoutLinks)
 	eng := engage.NewService(engage.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, feat, n, ord, cust, acct,
 		d.Resolver, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	// COD confirmation buttons in WhatsApp (specs-v2/58 §2b): replies go
+	// through the inbox when it's on.
+	eng.SetReplier(inb)
+	n.AddWhatsAppHandler(eng)
 	co.SetGiftMessages(eng.GiftMessages)
 	an := analytics.NewService(analytics.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, d.Jobs, d.Keyring, d.Resolver, d.Log)
@@ -295,6 +314,20 @@ func Build(c Config, d Deps) *Services {
 		d.Tenant, appSvc, co, cust, srch, ms, d.Resolver, ratelimit.New(d.Cache), d.Log)
 	mkt := marketing.NewService(marketing.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, feat, n, disc, cust, co, ms, d.Resolver, bill, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	// The WhatsApp catalog (specs-v2/58 e): carts in chats become drafts.
+	wac := wacommerce.NewService(d.Tenant, d.Jobs, n, mkt, ord, feat, d.Resolver, d.Log)
+	wac.SetReplier(inb)
+	ord.SetConversations(inb) // orders from WhatsApp chats (specs-v2/58 f)
+	// WhatsApp broadcasts (specs-v2/58 g): checkout's phone marketing box
+	// covers WhatsApp while the feature is on.
+	wac.SetCustomers(cust)
+	waMarketing := func(ctx context.Context, tx db.TenantTx) bool {
+		set, err := feat.Enabled(ctx, tx)
+		return err == nil && set.On(features.WhatsAppBroadcasts)
+	}
+	co.SetWhatsAppMarketing(waMarketing)
+	ord.SetWhatsAppMarketing(waMarketing)
+	n.AddWhatsAppHandler(wac)
 	var mt localize.Translator
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
 		mt = dl
@@ -324,6 +357,14 @@ func Build(c Config, d Deps) *Services {
 	aiSvc := ai.NewService(ai.Deps{Tenant: d.Tenant, Cache: d.Cache, Jobs: d.Jobs, Model: model, Config: aiCfg, Themes: themes,
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
-	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+}
+
+// draftPayer: a draft paid from its payment link becomes an order (12 → 13).
+type draftPayer struct{ o *orders.Service }
+
+func (d draftPayer) PayDraft(ctx context.Context, tx db.TenantTx, id uuid.UUID, p payments.DraftPaid) (uuid.UUID, error) {
+	return d.o.PayDraftIn(ctx, tx, id, orders.DraftPayment{Provider: p.Provider, Method: p.Method, Status: p.Status, Amount: p.Amount,
+		AttemptID: p.AttemptID, Reference: p.Reference, Test: p.Test})
 }

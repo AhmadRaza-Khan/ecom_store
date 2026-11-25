@@ -68,6 +68,9 @@ type Config struct {
 	// AdminURL is the admin (https://admin.sooquna.com): the account page
 	// sends the user back there once two-step verification is on.
 	AdminURL string
+	// SignupPerMinute: sign-ups allowed per minute from one address (5 when
+	// 0). End-to-end runs raise it: every test signs up from the runner.
+	SignupPerMinute int
 }
 
 type Handler struct {

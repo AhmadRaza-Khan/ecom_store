@@ -30,6 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/shipping"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
@@ -60,9 +61,20 @@ type Service struct {
 	log       *slog.Logger
 	// codConfirm: cash on delivery orders wait for the customer's
 	// confirmation (store feature "cod_confirmation", 39).
-	codConfirm func(ctx context.Context, tx db.TenantTx) bool
-	giftCards  GiftCardRefunds
+	codConfirm  func(ctx context.Context, tx db.TenantTx) bool
+	waMarketing func(ctx context.Context, tx db.TenantTx) bool
+	giftCards   GiftCardRefunds
+	chats       Conversations
 }
+
+// Conversations finds the WhatsApp conversation an order is credited to
+// (the inbox, specs-v2/58 f).
+type Conversations interface {
+	ConversationFor(ctx context.Context, tx db.TenantTx, phone string, customerID *uuid.UUID) (*uuid.UUID, error)
+}
+
+// SetConversations connects order attribution to WhatsApp conversations.
+func (s *Service) SetConversations(c Conversations) { s.chats = c }
 
 // GiftCardRefunds (16 §4): refunds go back to the gift cards that paid,
 // and can be given as a new gift card.
@@ -73,6 +85,12 @@ type GiftCardRefunds interface {
 
 // SetGiftCards connects gift card refunds.
 func (s *Service) SetGiftCards(g GiftCardRefunds) { s.giftCards = g }
+
+// SetWhatsAppMarketing tells whether checkout's phone marketing box
+// covers WhatsApp broadcasts (its consent is recorded for both).
+func (s *Service) SetWhatsAppMarketing(fn func(ctx context.Context, tx db.TenantTx) bool) {
+	s.waMarketing = fn
+}
 
 // SetCODConfirmation connects the COD confirmation feature.
 func (s *Service) SetCODConfirmation(fn func(ctx context.Context, tx db.TenantTx) bool) {
@@ -129,7 +147,7 @@ func (s *Service) statusURL(ctx context.Context, token string) string {
 	if s.cfg.StorefrontURL == nil || token == "" {
 		return ""
 	}
-	return s.cfg.StorefrontURL(current(ctx).Handle) + "/orders/" + token
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle)).OrderStatus(token)
 }
 
 // event adds a timeline entry by the request's actor (or the system).

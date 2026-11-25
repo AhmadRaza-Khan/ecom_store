@@ -1,0 +1,5 @@
+{
+ "cart.link": "Thank you! Your order {draft} comes to {total}. Pay securely here: {link}",
+ "cart.received": "Thank you! We received your order {draft} ({total}). We'll confirm the delivery details with you and send a payment link shortly.",
+ "cart.unavailable": "Sorry, the items in your cart are no longer available. Reply here and we'll help you find something else."
+}

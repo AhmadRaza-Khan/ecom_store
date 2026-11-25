@@ -22,6 +22,7 @@ import invoicesAr from "./invoices.ar";
 import billingAr from "./billing.ar";
 import featuresAr from "./features.ar";
 import whatsappAr from "./whatsapp.ar";
+import inboxAr from "./inbox.ar";
 import engageAr from "./engage.ar";
 import analyticsAr from "./analytics.ar";
 import marketingAr from "./marketing.ar";
@@ -45,6 +46,7 @@ const ar: Record<Key, string> = {
   ...billingAr,
   ...featuresAr,
   ...whatsappAr,
+  ...inboxAr,
   ...appsAr,
   ...platformAr,
   ...sampleAr,
@@ -389,6 +391,46 @@ const ar: Record<Key, string> = {
   "nav.gift_cards": "بطاقات الهدايا",
   "nav.drafts": "الطلبات اليدوية",
   "nav.abandoned": "السلال المستردة",
+  "pwa.update": "إصدار جديد من سوقنا جاهز.",
+  "pwa.reload": "إعادة التحميل",
+  "pwa.install_title": "ثبّت سوقنا على هاتفك",
+  "pwa.install_body": "افتح متجرك من الشاشة الرئيسية واحصل على إشعار مع كل طلب جديد.",
+  "pwa.install": "تثبيت",
+  "pwa.install_ios_1": "اضغط",
+  "pwa.install_ios_2": "ثم «إضافة إلى الشاشة الرئيسية». افتح سوقنا من هناك لتصلك الإشعارات.",
+  "pwa.push_link": "إشعارات الهاتف",
+  "pwa.push_title": "إشعارات الهاتف",
+  "pwa.this_device": "الإشعارات على هذا الجهاز",
+  "pwa.this_device_hint": "تصل الطلبات والرسائل الجديدة حتى عندما يكون سوقنا مغلقاً.",
+  "pwa.push_denied": "الإشعارات محظورة لسوقنا في إعدادات هذا المتصفح.",
+  "pwa.push_unavailable": "لم تُفعَّل الإشعارات الفورية على هذا الخادم بعد.",
+  "pwa.push_unsupported": "لا يمكن لهذا المتصفح استقبال الإشعارات الفورية.",
+  "pwa.push_ios": "على iPhone، أضف سوقنا أولاً إلى الشاشة الرئيسية (مشاركة › إضافة إلى الشاشة الرئيسية)، وافتحه من هناك، ثم فعّل الإشعارات.",
+  "pwa.which": "أعلمني بـ",
+  "pwa.devices": "أجهزتك",
+  "pwa.remove": "إزالة",
+  "pwa.test": "إرسال تجربة",
+  "pwa.test_sent": "أُرسلت التجربة إلى أجهزتك",
+  "pwa.app_hint": "يستخدم تطبيق سوقنا لـ iPhone وAndroid الاختيارات نفسها.",
+  "pwa.type.new_order": "الطلبات الجديدة",
+  "pwa.type.whatsapp_order": "طلبات واتساب",
+  "pwa.type.inbox_message": "رسائل واتساب",
+  "pwa.type.return_requested": "طلبات الإرجاع",
+  "pwa.type.cod_declined": "رفض طلبات الدفع عند الاستلام",
+  "pwa.type.cod_address_change": "طلبات تغيير العنوان",
+  "pwa.type.contact_form": "رسائل نموذج التواصل",
+  "pwa.type.whatsapp_quality": "انخفاض جودة واتساب",
+  "pwa.type.whatsapp_limit": "تغيّر حد واتساب",
+  "pwa.type.whatsapp_account": "مشكلات حساب واتساب",
+  "pwa.type.cod_confirmed": "تأكيد طلبات الدفع عند الاستلام",
+  "pwa.type.review_submitted": "المراجعات الجديدة",
+  "pwa.type.comment_pending": "تعليقات المدونة بانتظار الموافقة",
+  "pwa.type.campaign_sent": "إرسال حملات البريد",
+  "pwa.type.broadcast_sent": "إرسال رسائل واتساب الجماعية",
+  "pwa.type.broadcast_approved": "الموافقة على الرسائل الجماعية",
+  "pwa.type.broadcast_rejected": "رفض الرسائل الجماعية",
+  "pwa.type.domain_connected": "ربط النطاق",
+  "pwa.type.domain_disconnected": "فصل النطاق",
 };
 
 export default ar;

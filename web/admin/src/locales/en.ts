@@ -21,6 +21,7 @@ import invoicesEn from "./invoices.en";
 import billingEn from "./billing.en";
 import featuresEn from "./features.en";
 import whatsappEn from "./whatsapp.en";
+import inboxEn from "./inbox.en";
 import engageEn from "./engage.en";
 import analyticsEn from "./analytics.en";
 import marketingEn from "./marketing.en";
@@ -44,6 +45,7 @@ const en = {
   ...billingEn,
   ...featuresEn,
   ...whatsappEn,
+  ...inboxEn,
   ...appsEn,
   ...platformEn,
   ...sampleEn,
@@ -388,6 +390,46 @@ const en = {
   "nav.gift_cards": "Gift cards",
   "nav.drafts": "Manual orders",
   "nav.abandoned": "Recovered carts",
+  "pwa.update": "A new version of Sooquna is ready.",
+  "pwa.reload": "Reload",
+  "pwa.install_title": "Install Sooquna on your phone",
+  "pwa.install_body": "Open your store from the home screen and get a notification for every new order.",
+  "pwa.install": "Install",
+  "pwa.install_ios_1": "Tap",
+  "pwa.install_ios_2": "then “Add to Home Screen”. Open Sooquna from there to get notifications.",
+  "pwa.push_link": "Phone notifications",
+  "pwa.push_title": "Phone notifications",
+  "pwa.this_device": "Notifications on this device",
+  "pwa.this_device_hint": "New orders and messages arrive even when Sooquna is closed.",
+  "pwa.push_denied": "Notifications are blocked for Sooquna in this browser's settings.",
+  "pwa.push_unavailable": "Push notifications aren't set up on this server yet.",
+  "pwa.push_unsupported": "This browser can't receive push notifications.",
+  "pwa.push_ios": "On iPhone, first add Sooquna to your home screen (Share › Add to Home Screen), open it from there, then turn notifications on.",
+  "pwa.which": "Notify me about",
+  "pwa.devices": "Your devices",
+  "pwa.remove": "Remove",
+  "pwa.test": "Send a test",
+  "pwa.test_sent": "Test sent to your devices",
+  "pwa.app_hint": "The Sooquna app for iPhone and Android uses the same choices.",
+  "pwa.type.new_order": "New orders",
+  "pwa.type.whatsapp_order": "WhatsApp orders",
+  "pwa.type.inbox_message": "WhatsApp messages",
+  "pwa.type.return_requested": "Return requests",
+  "pwa.type.cod_declined": "Cash on delivery orders declined",
+  "pwa.type.cod_address_change": "Address change requests",
+  "pwa.type.contact_form": "Contact form messages",
+  "pwa.type.whatsapp_quality": "WhatsApp quality drops",
+  "pwa.type.whatsapp_limit": "WhatsApp limit changes",
+  "pwa.type.whatsapp_account": "WhatsApp account problems",
+  "pwa.type.cod_confirmed": "Cash on delivery orders confirmed",
+  "pwa.type.review_submitted": "New reviews",
+  "pwa.type.comment_pending": "Blog comments to approve",
+  "pwa.type.campaign_sent": "Email campaigns sent",
+  "pwa.type.broadcast_sent": "WhatsApp broadcasts sent",
+  "pwa.type.broadcast_approved": "Broadcasts approved",
+  "pwa.type.broadcast_rejected": "Broadcasts rejected",
+  "pwa.type.domain_connected": "Domain connected",
+  "pwa.type.domain_disconnected": "Domain disconnected",
 } as const;
 
 export type Key = keyof typeof en;

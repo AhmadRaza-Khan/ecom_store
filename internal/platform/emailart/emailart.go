@@ -47,7 +47,7 @@ var pictures = map[string]string{
 	// buyers (package notify, in the store's name)
 	"customer_login_code": "lock", "customer_account_invite": "welcome", "customer_password_reset": "lock",
 	"customer_privacy_export": "document", "customer_privacy_erase": "document",
-	"order_confirmation": "bag", "cod_confirmation": "bag", "invoice_issued": "receipt",
+	"order_confirmation": "bag", "cod_confirmation": "bag", "invoice_issued": "receipt", "draft_invoice": "receipt",
 	"shipping_confirmation": "truck", "shipping_update": "truck", "out_for_delivery": "truck",
 	"delivered": "delivered", "ready_for_pickup": "pickup",
 	"order_cancelled": "return", "refund_notification": "return", "return_approved": "return", "return_declined": "return",

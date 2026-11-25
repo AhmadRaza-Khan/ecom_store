@@ -19,6 +19,7 @@ running stores. Prepared 2026-11-04, before launch.
 | Organizations own stores | V1 | 65 |
 | `model3d` media kind | V1 | 68 |
 | Admin usable on phones | V1 | 44 stage A |
+| One helper for every customer-facing store link: `storelinks` (shop vs hosted pages) | `internal/storelinks` | 69 headless kit |
 
 Nothing reads or writes the new columns yet: every one is nullable with no
 default, so they cost nothing on live stores until a module uses them.
@@ -41,10 +42,71 @@ default, so they cost nothing on live stores until a module uses them.
   after `discounts`. Register stages while wiring the app (`internal/app`),
   never per request. A stage must give the same result for the same input:
   the checkout signature (`Breakdown.Signature`) depends on it.
+- **Store links.** Every link to a store (emails, WhatsApp, feeds, the
+  Storefront API, checkout, payment returns, the theme's own URLs and
+  sitemaps, handle-change redirects) comes from `storelinks`. Shop pages
+  (products, collections, pages, blogs, cart) and hosted pages (checkout,
+  order status, invoices, payment returns, account, review and gift card
+  pages, tracked links, feeds) have separate bases, both the store's
+  storefront address today. `TestNoHandBuiltShopLinks` fails the build if a
+  shop path is built by hand anywhere else. For 69: give `tenancy.StoreContext`
+  the store's frontend address and use it as the shop base in
+  `storelinks.For`; nothing else changes. WhatsApp's approved templates have
+  one fixed base (the hosted one), so for a headless store the hosted address
+  must redirect shop paths (`/products/…`) to the frontend.
 - **Order sources.** Channel names are lower case, e.g. `marketplace_noon`,
   `marketplace_amazon_ae`, `social_meta`, `social_tiktok`; the database
   accepts any `marketplace_…` / `social_…` name, so a new channel needs no
   migration.
+
+## Progress
+
+### 58 WhatsApp commerce
+
+| Part | State |
+|---|---|
+| a) Order, shipping, COD, refund, back-in-stock and abandoned-checkout messages (templates, approval, email fallback) | V1 |
+| d) Shared inbox: inbound messages, conversations linked to customers by phone, replies inside the 24-hour window, the follow-up template outside it, notes, assignment, labels, open/waiting/closed, quick replies, away message with business hours, delivery ticks, live updates and typing presence, the customer sidebar (orders, left checkout) | Done 2026-11-14: `internal/inbox`, migration `202611140067_inbox`, admin People › Inbox. Store feature `whatsapp_inbox` (off by default); permissions `inbox.view`, `inbox.reply` (Support role has both) |
+| b) COD confirmation with tap buttons (Confirm / Cancel / Change address) | Done 2026-11-21: `cod_confirmation` template v2 with quick replies (v1 still sent until v2 is approved), `internal/engage/cod_whatsapp.go`, migration `202611210068_cod_whatsapp_buttons` |
+| a) Payment link for draft orders (also a V1 gap: specs 13 §4 "send invoice") | Done 2026-11-21: "Copy payment link" and "Send invoice" on a manual order; the hosted page `/invoices/<token>` (checkout); payment attempts can belong to a draft; paid → the draft becomes a paid order. Template `draft_invoice`. Migration `202611210069_draft_payment_links` |
+| a) Return approved / declined on WhatsApp | Done 2026-11-21: templates `return_approved`, `return_declined` |
+| a) Sign-in code on WhatsApp | Done 2026-11-21: AUTHENTICATION template `customer_login_code` (copy-code button); "Use your phone number" on the sign-in page when the store's number is connected and the template approved (passwordless stores). A new number gets an account. Migration `202611210070_phone_login` |
+| e) Catalog sync, WhatsApp carts to draft orders | Done 2026-11-21: `internal/wacommerce`. The merchant enters their Meta catalog ID (Settings › Notifications › WhatsApp catalog); we link it to the WhatsApp account and number (cart on), and sync products through Meta's batch API hourly and on "Sync now", sending only changes (hash per item) and deleting what's gone. A cart sent in a chat becomes a draft order tagged `whatsapp` (store prices, customer by phone, their default address), staff are notified, and the customer is answered: a thank-you, or the payment link at once when the store chose that. Store feature `whatsapp_catalog` (off by default). Migration `202611210071_whatsapp_catalog` |
+| f) Order attribution from conversations | Done 2026-11-21: an order placed by someone who wrote to the store on WhatsApp in the 7 days before (by phone, national or international form, or by customer) is credited to that conversation (`orders.conversation_id`, last touch, `inbox.ConversationFor`). Reports count it under the WhatsApp channel unless a campaign brought the visit; the order page links to the chat; the inbox sidebar marks the chat's orders. Migration `202611210072_order_conversations` |
+| g) Broadcasts with marketing templates | Done 2026-11-21: Marketing › WhatsApp (`internal/wacommerce/broadcasts.go`). Each broadcast is the store's own MARKETING template (message with `{name}`, optional button to a store page with UTM tags, "Reply STOP to unsubscribe" footer), submitted to Meta and checked until approved (on view and every 10 minutes); an edit after submitting needs approving again (new template version). Sent now or scheduled, in batches, to customers with WhatsApp marketing consent (optionally a segment, leaving out recent buyers); delivery/read/failed from the webhook; orders by recipients within 5 days. WhatsApp consent: `customers.whatsapp_marketing_state` with history, from checkout (the phone marketing box says "text message or WhatsApp" while the feature is on; that box now also records SMS consent, a V1 gap), the customer page, merges; a STOP reply unsubscribes. Store feature `whatsapp_broadcasts` (off by default). Migration `202611210073_whatsapp_broadcasts` |
+| Number health | Done 2026-11-22: quality rating and messaging limit stored on connect, from Meta's `phone_number_quality_update` / `account_update` webhooks, and checked every 6 hours (`notify.HealthJob`); staff are alerted when quality drops, the limit is lowered or the account is restricted; Settings › WhatsApp shows both. `message_template_status_update` updates template states at once. Migration `202611220074_whatsapp_quality` |
+| Inbox shortcuts | Done 2026-11-22: insert a product (name, price, link), a manual order's payment link, or an order's status link and tracking into a reply |
+| App webhooks | Done 2026-11-22: `whatsapp_messages/create` (received, or sent by the store) and `whatsapp_messages/update` (delivery status), scope `read_customers`, no phone number in the payload |
+| WhatsApp report (26) | Done 2026-11-22: Marketing › WhatsApp, last 30 days: chats started, orders and sales from chats, COD confirmation rate, refused deliveries for confirmed vs not-asked COD orders, broadcast messages (`GET /whatsapp/report`) |
+| Connection | Merchants bring their own Meta app, token and number (decided 2026-11-22): no Embedded Signup |
+
+Notes:
+- Meta's `messages` webhook field carries both customer messages and delivery updates; stores already
+  subscribed for delivery updates need nothing new.
+- `conversation_messages` is partitioned monthly; the daily partition job (`audit.partitions`) now creates
+  its months, and those of `inventory_adjustments`, which had none after the migration's first four.
+- Erasing a customer deletes their conversations.
+- Catalog items are the product feed's (27 §5, `marketing.CatalogItems`): variant ID as Meta's retailer ID, so a cart's
+  items map straight back to variants. Items without an image or price are left out (Meta refuses them).
+- The catalog needs the WhatsApp token's system user to have the catalog assigned (`catalog_management`); Embedded
+  Signup will request it.
+- Meta's account webhooks (quality, account, template status) only arrive if the merchant's app subscribes to those
+  fields in the Meta dashboard; without them, the 6-hourly check and template sync still cover it.
+- Template changes reach Meta when the merchant presses "Submit templates" again (Settings › WhatsApp);
+  until approved, those messages go by email only.
+- A payment link paid after staff already completed the draft by hand adds a "check payment" note to the
+  order (a possible duplicate to refund); a draft edited after its link was sent keeps the buyer's payment
+  and marks the order for a payment check when the amounts differ.
+
+### 44 Merchant mobile app
+
+| Part | State |
+|---|---|
+| Push to staff devices | Done 2026-11-22: `push_subscriptions` (per store and staff member), Web Push (VAPID, RFC 8291 encryption, stdlib only) and Expo push; every admin notification queues `notify.push`, plus new WhatsApp messages (`inbox_message`); per-type choices in `user_notification_prefs.push` (new orders, WhatsApp orders and messages, returns, COD answers on by default); dead devices are forgotten. `go run ./cmd/vapidkeys` makes the VAPID pair. Migration `202611220075_push` |
+| Installable admin (Stage A) | Done 2026-11-22: manifest with shortcuts (Orders, Products, Inbox via `/stores?go=`), service worker (`web/admin/public/sw.js`: offline page, cached hashed assets, never the API), "new version" prompt, install banner on phones (iOS instructions), Phone notifications under the bell (this device, per-type choices, devices, test) |
+| Forced updates | Done: `mobile_app_versions` (global), `GET /public/v1/app/version?platform=&version=` |
+| Native app (Stage B) | Built 2026-11-22 in `sooquna-merchant-app/` (gitignored, Expo SDK 58): sign-in via OAuth + PKCE (client `sooquna-mobile`, `sooquna://auth`, registered at api start), home, orders (fulfil with tracking, mark paid, call/WhatsApp), products (price, stock, camera photos, barcode scan), WhatsApp inbox, push with a new-order sound, app lock, en/ar RTL. Typechecks, expo-doctor clean, bundles for iOS and Android. Needs an Expo account (EAS project id for push), Apple and Google developer accounts to ship |
+| POS shared packages (39) | Not started: the app is a single project until POS exists |
 
 ## Rules for building V2 without affecting running stores
 

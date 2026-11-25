@@ -17,7 +17,9 @@ var ErrEncoding = errors.New("csvx: not UTF-8")
 
 // NormHeader lower-cases and collapses whitespace (and drops a BOM).
 func NormHeader(h string) string {
-	return strings.ToLower(strings.Join(strings.Fields(strings.TrimPrefix(h, "\ufeff")), " "))
+	// Every byte-order mark, wherever it sits (" \ufeff" once normalized
+	// starts with one: FuzzReader, 2026-11-25).
+	return strings.ToLower(strings.Join(strings.Fields(strings.ReplaceAll(h, "\ufeff", "")), " "))
 }
 
 // NewReader skips a UTF-8 BOM, detects ';' separators from the first line and

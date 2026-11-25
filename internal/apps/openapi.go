@@ -29,7 +29,7 @@ var actionSegments = map[string]bool{"activate": true, "deactivate": true, "bulk
 	"adjust": true, "disable": true, "enable": true, "receive": true, "ship": true, "move": true, "close": true, "edits": true,
 	"mark-paid": true, "reopen": true, "order": true, "delete": true, "check": true, "cancel": true, "cod-confirm": true,
 	"hold": true, "ready-for-pickup": true, "release-hold": true, "publish": true, "restore": true, "test": true,
-	"resend": true, "track": true, "remove": true, "default": true, "rename": true, "file": true, "quotes": true}
+	"resend": true, "track": true, "payment-link": true, "send-invoice": true, "remove": true, "default": true, "rename": true, "file": true, "quotes": true}
 
 // successExceptions are the routes whose success status the rules in
 // successStatuses don't give (checked against real responses by

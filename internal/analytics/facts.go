@@ -69,7 +69,8 @@ func (s *Service) SyncOrder(ctx context.Context, tx db.TenantTx, orderID uuid.UU
 		  (SELECT min(f.created_at) FROM fulfillments f WHERE f.order_id = o.id AND f.status = 'success'),
 		  (SELECT max(f.updated_at) FROM fulfillments f WHERE f.order_id = o.id AND f.status = 'success' AND f.shipment_status = 'delivered'),
 		  o.cancelled_at IS NOT NULL, coalesce(o.shipping_address->>'country_code', o.billing_address->>'country_code', ''),
-		  coalesce(o.shipping_address->>'city', ''), a.id, coalesce(a.channel, CASE WHEN o.source IN ('web', 'sample') THEN 'direct' ELSE o.source END),
+		  coalesce(o.shipping_address->>'city', ''), a.id, CASE WHEN o.conversation_id IS NOT NULL AND coalesce(a.channel, 'direct') = 'direct' THEN 'whatsapp'
+		    ELSE coalesce(a.channel, CASE WHEN o.source IN ('web', 'sample') THEN 'direct' ELSE o.source END) END,
 		  coalesce(a.utm_source, ''), coalesce(a.utm_medium, ''), coalesce(a.utm_campaign, ''), o.discount_codes,
 		  coalesce((SELECT e.author_name FROM order_events e WHERE e.order_id = o.id AND e.kind = 'placed' AND e.author_type = 'user' LIMIT 1), ''),
 		  coalesce((SELECT sh.carrier FROM shipments sh WHERE sh.order_id = o.id ORDER BY sh.created_at LIMIT 1), ''), now()

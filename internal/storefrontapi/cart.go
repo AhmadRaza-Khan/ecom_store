@@ -103,7 +103,7 @@ func (s *Service) cartView(ctx context.Context, c *checkout.Cart) (Cart, error) 
 		RejectedCodes: []string{}, Lines: []CartLine{}, Discounts: []CartDiscount{}, Problems: []CartProblem{},
 		ItemCount: b.ItemCount, OriginalSubtotal: m(b.OriginalSubtotal), Subtotal: m(b.Subtotal), DiscountTotal: m(b.DiscountTotal),
 		EstimatedTax: m(b.Tax), PricesIncludeTax: b.PricesIncludeTax, Total: m(b.Total), RequiresShipping: b.RequiresShipping,
-		CheckoutURL: s.shopURL(ctx) + "/cart/c/" + c.Token, UpdatedAt: c.UpdatedAt}
+		CheckoutURL: s.links(ctx).CartCheckout(c.Token), UpdatedAt: c.UpdatedAt}
 	if out.Attributes == nil {
 		out.Attributes = map[string]string{}
 	}

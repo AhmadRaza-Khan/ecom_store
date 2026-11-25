@@ -205,6 +205,39 @@ func (s *Service) ListStaff(ctx context.Context) ([]StaffMember, error) {
 	return out, nil
 }
 
+// Member is a staff member as other modules show them (the inbox's
+// assignees): no email or permissions.
+type Member struct {
+	UserID uuid.UUID `json:"user_id"`
+	Name   string    `json:"name"`
+}
+
+// NamedMembersWith lists the active members who hold p (the owner always
+// does), with their names. Open to callers who can already use the feature,
+// not only staff.view.
+func (s *Service) NamedMembersWith(ctx context.Context, p Permission) ([]Member, error) {
+	sc, err := s.store(ctx)
+	if err != nil {
+		return nil, err
+	}
+	userIDs, err := s.MembersWith(ctx, sc.ID, p)
+	if err != nil {
+		return nil, err
+	}
+	out := []Member{}
+	for _, id := range userIDs {
+		mb := Member{UserID: id}
+		if u, err := s.ids.UserByID(ctx, id); err == nil {
+			mb.Name = u.Name
+			if mb.Name == "" {
+				mb.Name = u.Email
+			}
+		}
+		out = append(out, mb)
+	}
+	return out, nil
+}
+
 type MemberUpdate struct {
 	Access
 	Status  string `json:"status"` // active | suspended

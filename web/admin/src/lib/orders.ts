@@ -53,6 +53,7 @@ export type Order = OrderSummary & {
   discount_applications: { title: string; code?: string; amount: number; class: string }[]; discount_codes: string[];
   tax_lines: { title: string; rate_percent: string; amount: number }[]; note: string; attributes: Record<string, string>;
   gift: boolean; gift_message: string; cod_status: "" | "pending" | "confirmed" | "declined";
+  conversation_id: string | null; // credited to a WhatsApp chat
   buyer_accepts_marketing: boolean; cancel_reason: string; closed_at: string | null; draft_order_id: string | null;
   lines: OrderLine[]; fulfillment_orders: FulfillmentOrder[]; fulfillments: Fulfillment[]; refunds: Refund[]; transactions: Transaction[];
   version: number; created_at: string; updated_at: string;
@@ -83,6 +84,7 @@ export type DraftOrder = {
   subtotal: string; order_discount: string; shipping_total: string; tax: string; taxes_included: boolean; total: string; item_count: number;
   tax_lines: { title: string; rate_percent: string; amount: number }[];
   order_id: string | null; order_name: string; completed_at: string | null; created_at: string; updated_at: string; version: number;
+  invoice_url?: string; invoice_sent_at: string | null;
 };
 
 export type DraftSummary = {

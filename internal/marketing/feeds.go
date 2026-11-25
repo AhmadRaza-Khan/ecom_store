@@ -85,7 +85,7 @@ func (in *FeedInput) validate() error {
 }
 
 func (s *Service) feedURL(ctx context.Context, token, ext string) string {
-	return s.storefront(ctx) + "/.sooquna/feeds/" + token + "." + ext
+	return s.links(ctx).Feed(token, ext)
 }
 
 func (s *Service) scanFeed(ctx context.Context) func(r pgx.CollectableRow) (Feed, error) {
@@ -271,7 +271,7 @@ var (
 // feedItems loads the published products as feed items.
 func (s *Service) feedItems(ctx context.Context, tx db.TenantTx, f Feed) ([]FeedItem, error) {
 	sc := current(ctx)
-	shop := s.storefront(ctx)
+	links := s.links(ctx)
 	translate := f.Locale != baseLang(sc.PrimaryLocale)
 	catName := "coalesce(nullif(t.full_names->>$2, ''), t.full_name_en)" // the feed's language, else English
 	rows, err := tx.Query(ctx, `SELECT p.id, p.title, p.handle, p.body_html, p.vendor, p.product_type, coalesce(`+catName+`, ''),
@@ -382,7 +382,7 @@ func (s *Service) feedItems(ctx context.Context, tx db.TenantTx, f Feed) ([]Feed
 		for _, v := range vs {
 			it := FeedItem{ID: v.id.String(), Title: title, Description: firstNonEmpty(desc, title), Brand: firstNonEmpty(p.vendor, brandFallback),
 				MPN: v.sku, Category: p.category, ProductType: firstNonEmpty(p.ptype, p.category),
-				Link: shop + "/products/" + p.handle + "?variant=" + v.id.String()}
+				Link: links.Variant(p.handle, v.id)}
 			if len(vs) > 1 {
 				it.GroupID = p.id.String()
 				if v.title != "" && v.title != "Default Title" {
@@ -585,7 +585,7 @@ func (s *Service) httpFeed(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if ext == "xml" {
-			if body, err = renderXML(sc.Name, s.storefront(ctx), items); err != nil {
+			if body, err = renderXML(sc.Name, s.links(ctx).Shop(), items); err != nil {
 				return err
 			}
 		} else {
@@ -666,4 +666,11 @@ func (s *Service) CheckFeed(ctx context.Context, id uuid.UUID) (FeedReport, erro
 		return nil
 	})
 	return rep, err
+}
+
+// CatalogItems are the store's products as catalog items in locale (the
+// WhatsApp catalog, specs-v2/58 e). Out-of-stock items are included, marked
+// as such, so a shared product never disappears from a chat.
+func (s *Service) CatalogItems(ctx context.Context, tx db.TenantTx, locale string) ([]FeedItem, error) {
+	return s.feedItems(ctx, tx, Feed{Channel: "meta", Locale: locale, Country: current(ctx).Country, Settings: FeedSettings{IncludeOutOfStock: true}})
 }

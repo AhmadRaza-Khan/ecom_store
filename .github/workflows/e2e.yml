@@ -41,18 +41,33 @@ jobs:
             web/admin/package-lock.json
             e2e/package-lock.json
 
+      # Every later step gets .env through GITHUB_ENV, which takes each
+      # KEY=value literally (values with spaces, e.g. the billing company
+      # name, would break sourcing the file with the shell).
       - name: Configure (.env with fresh local secrets; email to Mailpit)
-        run: make .env && echo "MAIL_PROVIDER=smtp" >> .env
+        run: |
+          make .env && echo "MAIL_PROVIDER=smtp" >> .env
+          # Every test signs up a merchant from this one runner.
+          echo "AUTH_SIGNUP_LIMIT_PER_MINUTE=1000" >> .env
+          grep -E '^[A-Za-z_][A-Za-z0-9_]*=' .env >> "$GITHUB_ENV"
+      # The browser maps *.sooquna.test itself (--host-resolver-rules); the
+      # tests' own API calls (sign-in, the BFF) need the fixed hosts here.
+      - name: Resolve the local hosts
+        run: echo "127.0.0.1 sooquna.test admin.sooquna.test accounts.sooquna.test api.sooquna.test cdn.sooquna.test s3.sooquna.test" | sudo tee -a /etc/hosts
       - name: Start dependencies
-        run: docker compose -f deploy/compose/docker-compose.yml up -d --wait postgres valkey meilisearch s3 mailpit caddy
+        run: |
+          docker compose -f deploy/compose/docker-compose.yml up -d --wait postgres valkey meilisearch s3 mailpit gotenberg caddy
+          # The storage buckets (one-off; the api isn't ready without them).
+          docker compose -f deploy/compose/docker-compose.yml run --rm s3-init
       - name: Migrate (and load the theme library)
         run: go run ./cmd/migrate up
       - name: Build and start the platform
         run: |
           mkdir -p tmp/logs bin
           for b in api storefront worker; do go build -o bin/$b ./cmd/$b; done
-          set -a; . ./.env; set +a
           for b in api storefront worker; do nohup bin/$b > tmp/logs/$b.log 2>&1 & done
+          # The admin's settings (where the API is) aren't in git: the example's local values.
+          cp web/admin/.env.example web/admin/.env
           (cd web/admin && npm ci && nohup npx vite --host 0.0.0.0 > ../../tmp/logs/admin.log 2>&1 &)
           for u in http://127.0.0.1:8081/readyz http://127.0.0.1:9080/readyz http://127.0.0.1:5173/; do
             for i in $(seq 60); do curl -fs -o /dev/null $u && break; sleep 2; done

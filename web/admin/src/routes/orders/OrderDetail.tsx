@@ -97,7 +97,8 @@ export function OrderDetail() {
         {o.state === "archived" && <Badge>{t("ord.state.archived")}</Badge>}
         {cancelled && <Badge tone="critical">{t("ord.cancelled")}</Badge>}
       </span>}>
-      <p className="-mt-3 text-sm text-stone-600">{date(o.processed_at, { dateStyle: "long", timeStyle: "short" })} · {t(`ord.source.${o.source}` as Key)}</p>
+      <p className="-mt-3 text-sm text-stone-600">{date(o.processed_at, { dateStyle: "long", timeStyle: "short" })} · {t(`ord.source.${o.source}` as Key)}
+        {o.conversation_id && <> · <Link to="/store/$handle/inbox" params={{ handle }} search={{ c: o.conversation_id } as never} className="inline-flex items-center gap-1 text-blue-700 hover:underline"><MessageSquare className="size-3.5" />{t("ord.from_chat")}</Link></>}</p>
       {cancelled && <Banner tone="warning">{t("ord.cancelled_banner", { reason: t(`ord.reason.${o.cancel_reason || "other"}` as Key) })}</Banner>}
       {o.sample && <Banner tone="info">{t("sample.order_banner")}</Banner>}
       <CODBanner o={o} />

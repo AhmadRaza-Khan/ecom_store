@@ -508,7 +508,9 @@ func Format(n *Node) string {
 
 func formatValue(v Value) string {
 	if v.Kind == "string" {
-		return "'" + strings.ReplaceAll(v.Raw, "'", "''") + "'"
+		// The lexer reads \ as an escape: a backslash in the text is written
+		// doubled, or the formatted query wouldn't parse (FuzzCompile, 2026-11-25).
+		return "'" + strings.ReplaceAll(strings.ReplaceAll(v.Raw, `\`, `\\`), "'", "''") + "'"
 	}
 	return v.Raw
 }

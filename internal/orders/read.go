@@ -185,7 +185,10 @@ type Order struct {
 	GiftMessage          string          `json:"gift_message"`
 	// CODStatus: pending | confirmed | declined while the store asks
 	// customers to confirm cash on delivery orders (39); "" otherwise.
-	CODStatus         string             `json:"cod_status"`
+	CODStatus string `json:"cod_status"`
+	// ConversationID: the WhatsApp conversation the order is credited to
+	// (the buyer wrote in the 7 days before ordering, specs-v2/58 f).
+	ConversationID    *uuid.UUID         `json:"conversation_id"`
 	Attributes        map[string]string  `json:"attributes"`
 	MarketingEmail    bool               `json:"buyer_accepts_marketing"`
 	CancelReason      string             `json:"cancel_reason"`
@@ -604,8 +607,8 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, id uuid.UUID, lock b
 	}
 	o.Summary, o.customerID = sm, cust
 	cur := o.Currency
-	if err := tx.QueryRow(ctx, `SELECT total, total_received, gift, gift_message, coalesce(cod_status, '') FROM orders WHERE id = $1`, id).
-		Scan(&o.total, &o.received, &o.Gift, &o.GiftMessage, &o.CODStatus); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT total, total_received, gift, gift_message, coalesce(cod_status, ''), conversation_id FROM orders WHERE id = $1`, id).
+		Scan(&o.total, &o.received, &o.Gift, &o.GiftMessage, &o.CODStatus, &o.ConversationID); err != nil {
 		return o, err
 	}
 	o.shippingAmt, o.subtotal, o.tax = ship, subtotal, taxAmt

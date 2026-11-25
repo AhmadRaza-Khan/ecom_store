@@ -526,6 +526,17 @@ PUT /draft-orders/{id}:
     discount: { type: percentage, value: "10", title: Loyal customer }
     version: $draft.version
   run: true
+POST /draft-orders/{id}/payment-link:
+  summary: Get a draft order's payment link
+  description: The buyer pays the draft online from this link (invoice_url) and it becomes a paid order. Made on first use; the same link after.
+  params: { id: $draft.id }
+  run: true
+POST /draft-orders/{id}/send-invoice:
+  summary: Send the buyer the payment link
+  description: Emails the payment link (and sends it on WhatsApp when the store's number is connected and the draft has a phone). The draft's status becomes invoice_sent.
+  params: { id: $draft.id }
+  body: { message: "Thank you for your order! Pay here and we'll deliver today." }
+  run: true
 POST /draft-orders/{id}/complete:
   idempotent: true
   summary: Turn a draft into an order

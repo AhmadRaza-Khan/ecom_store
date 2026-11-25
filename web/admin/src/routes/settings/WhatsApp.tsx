@@ -14,6 +14,13 @@ type Template = { type: string; name: string; category: string; status: Record<s
 export type WhatsApp = {
   enabled: boolean; status: "disconnected" | "connected" | "error"; last_error?: string; phone_number_id: string; waba_id: string;
   display_phone: string; verified_name: string; has_token: boolean; webhook_url: string; verify_token: string; templates: Template[]; version: number;
+  quality_rating: "" | "GREEN" | "YELLOW" | "RED" | "UNKNOWN"; messaging_limit: string;
+};
+
+// Meta's daily limit of business-started conversations ("TIER_1K").
+const limitText = (l: string, t: (k: Key, v?: Record<string, string | number>) => string) => {
+  const v = l.toUpperCase().replace("TIER_", "");
+  return v === "UNLIMITED" ? t("wa.limit_unlimited") : t("wa.limit_n", { n: v.replace("K", ",000") });
 };
 
 const statusTone = (s: string) => (s === "APPROVED" ? "success" : s === "REJECTED" || s === "ERROR" ? "critical" : s ? "warning" : "neutral") as "success";
@@ -64,7 +71,12 @@ export function WhatsAppCard() {
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div><dt className="text-ink-muted">{t("wa.number")}</dt><dd className="font-medium" dir="ltr">{w.display_phone}</dd></div>
             <div><dt className="text-ink-muted">{t("wa.verified_name")}</dt><dd className="font-medium">{w.verified_name || "—"}</dd></div>
+            {w.quality_rating && <div><dt className="text-ink-muted">{t("wa.quality")}</dt><dd>
+              <Badge tone={w.quality_rating === "GREEN" ? "success" : w.quality_rating === "YELLOW" ? "warning" : w.quality_rating === "RED" ? "critical" : "neutral"}>
+                {t(`wa.quality.${w.quality_rating.toLowerCase()}` as Key)}</Badge></dd></div>}
+            {w.messaging_limit && <div><dt className="text-ink-muted">{t("wa.limit")}</dt><dd className="font-medium">{limitText(w.messaging_limit, t)}</dd></div>}
           </dl>
+          {(w.quality_rating === "YELLOW" || w.quality_rating === "RED") && <Banner tone={w.quality_rating === "RED" ? "critical" : "warning"}>{t("wa.quality_low")}</Banner>}
           <div className="space-y-2 rounded-lg bg-subtle p-3">
             <p className="text-[13px] font-medium">{t("wa.webhook_title")}</p>
             <p className="text-[13px] text-ink-muted">{t("wa.webhook_hint")}</p>

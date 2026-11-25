@@ -458,3 +458,27 @@ func TestLibraryFixesReachInstalledThemes(t *testing.T) {
 	assert.Equal(t, "new", read("snippets/brand-new.liquid"))
 	assert.Equal(t, "mine", read("snippets/icon.liquid"), "the merchant's edit is kept")
 }
+
+// Publishing a theme shows on the live store at once, without waiting for the
+// worker to purge cached pages (and without a preview cookie).
+func TestPublishPurgesPageCacheAtOnce(t *testing.T) {
+	e := newEnv(t)
+	e.openStore()
+	e.drainEvents()
+	s := e.storefront()
+	_, before := s.get("/")
+	res, _ := s.get("/")
+	require.Equal(t, "HIT", res.Header.Get("X-Cache"))
+
+	owner := plain(e.ownerID)
+	status, th := e.do(owner, http.MethodPost, e.store("/themes"), map[string]any{"library_key": "sufra"})
+	require.Equal(t, http.StatusCreated, status, "%v", th)
+	status, out := e.do(owner, http.MethodPost, e.store("/themes/"+th["id"].(string)+"/publish"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+
+	// No drainEvents: the worker hasn't run yet.
+	res, after := s.get("/")
+	assert.Equal(t, "MISS", res.Header.Get("X-Cache"))
+	assert.NotEqual(t, before, after, "the new theme is live")
+	assert.Contains(t, after, th["id"].(string), "assets come from the published theme")
+}

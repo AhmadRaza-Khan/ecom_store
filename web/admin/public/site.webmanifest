@@ -1,13 +1,24 @@
 {
+  "id": "/",
   "name": "Sooquna admin",
   "short_name": "Sooquna",
-  "start_url": "/",
+  "description": "Run your Sooquna store: orders, products, customers and WhatsApp.",
+  "start_url": "/stores",
+  "scope": "/",
   "display": "standalone",
+  "dir": "auto",
+  "orientation": "any",
   "background_color": "#FFFFFF",
   "theme_color": "#8A1538",
+  "categories": ["business", "productivity", "shopping"],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Orders", "short_name": "Orders", "url": "/stores?go=orders", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Products", "short_name": "Products", "url": "/stores?go=products", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Inbox", "short_name": "Inbox", "url": "/stores?go=inbox", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }

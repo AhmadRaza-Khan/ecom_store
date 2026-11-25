@@ -3958,6 +3958,130 @@
         "x-sooquna-scope": "write_draft_orders"
       }
     },
+    "/draft-orders/{id}/payment-link": {
+      "post": {
+        "description": "Needs the write_draft_orders scope (write_ includes read_).",
+        "operationId": "post_draft_orders_by_id_payment_link",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /draft-orders/{id}/payment-link",
+        "tags": [
+          "draft_orders"
+        ],
+        "x-sooquna-scope": "write_draft_orders"
+      }
+    },
+    "/draft-orders/{id}/send-invoice": {
+      "post": {
+        "description": "Needs the write_draft_orders scope (write_ includes read_).",
+        "operationId": "post_draft_orders_by_id_send_invoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /draft-orders/{id}/send-invoice",
+        "tags": [
+          "draft_orders"
+        ],
+        "x-sooquna-scope": "write_draft_orders"
+      }
+    },
     "/files": {
       "get": {
         "description": "Needs the read_files scope (write_ includes read_).",
@@ -14967,6 +15091,8 @@
     "themes/publish",
     "themes/update",
     "themes/delete",
+    "whatsapp_messages/create",
+    "whatsapp_messages/update",
     "domains/create",
     "domains/update",
     "domains/destroy"

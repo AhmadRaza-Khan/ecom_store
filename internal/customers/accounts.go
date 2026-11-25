@@ -25,6 +25,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 // Storefront customer accounts (specs 01 §4, 10 §3). Everything here runs on
@@ -62,6 +63,9 @@ type AccountSettings struct {
 	Accounts    string `json:"accounts"`     // disabled | optional | required
 	LoginMethod string `json:"login_method"` // passwordless | classic
 	Version     int32  `json:"version"`
+	// PhoneLogin: a code on WhatsApp can sign in too (passwordless, the
+	// store's number connected and the code template approved).
+	PhoneLogin bool `json:"phone_login"`
 }
 
 func (s *Service) settings(ctx context.Context, tx db.TenantTx) (customersdb.CustomerSetting, error) {
@@ -82,6 +86,7 @@ func (s *Service) AccountSettings(ctx context.Context) (AccountSettings, error) 
 	err := s.inStore(ctx, func(tx db.TenantTx, _ *customersdb.Queries) error {
 		c, err := s.settings(ctx, tx)
 		out = settingsView(c)
+		out.PhoneLogin = err == nil && s.phoneLoginOn(ctx, tx, c)
 		return err
 	})
 	return out, err
@@ -279,13 +284,13 @@ func (s *Service) RequestCode(ctx context.Context, email string, c Client) error
 		if _, err := s.accountsOn(ctx, tx); err != nil {
 			return err
 		}
-		if n, err := q.RecentOTPCount(ctx, norm); err != nil {
+		if n, err := q.RecentOTPCount(ctx, &norm); err != nil {
 			return err
 		} else if n >= otpPerHour {
 			return errs.RateLimited("too_many_codes", "Too many codes requested. Try again later.", time.Hour)
 		}
 		code := sixDigits()
-		ch, err := q.InsertOTP(ctx, customersdb.InsertOTPParams{StoreID: tx.StoreID(), ID: ids.New(), Email: norm,
+		ch, err := q.InsertOTP(ctx, customersdb.InsertOTPParams{StoreID: tx.StoreID(), ID: ids.New(), Email: &norm,
 			CodeHash: otpHash(tx.StoreID(), norm, code), ExpiresAt: time.Now().Add(otpTTL)})
 		if err != nil {
 			return err
@@ -314,7 +319,7 @@ func (s *Service) VerifyCode(ctx context.Context, email, code string, c Client) 
 		if _, err := s.accountsOn(ctx, tx); err != nil {
 			return err
 		}
-		ch, err := q.LatestOTP(ctx, norm)
+		ch, err := q.LatestOTP(ctx, &norm)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrInvalidCode
 		}
@@ -346,7 +351,7 @@ func (s *Service) VerifyCode(ctx context.Context, email, code string, c Client) 
 		s.failed(ctx, norm, c)
 		// The attempt counter must survive the failed transaction.
 		_ = s.inStore(ctx, func(_ db.TenantTx, q *customersdb.Queries) error {
-			if ch, err := q.LatestOTP(ctx, norm); err == nil {
+			if ch, err := q.LatestOTP(ctx, &norm); err == nil {
 				_, err = q.BumpOTPAttempts(ctx, ch.ID)
 				return err
 			}
@@ -376,6 +381,12 @@ func (s *Service) customerForSignIn(ctx context.Context, tx db.TenantTx, q *cust
 	if err != nil {
 		return cust, err
 	}
+	return s.readyForSignIn(ctx, tx, q, cust)
+}
+
+// readyForSignIn makes a customer's account usable once they proved they own
+// its email or phone: an invited or declined account becomes enabled.
+func (s *Service) readyForSignIn(ctx context.Context, tx db.TenantTx, q *customersdb.Queries, cust customersdb.Customer) (customersdb.Customer, error) {
 	switch cust.State {
 	case customersdb.CustomerStateEnabled:
 	case customersdb.CustomerStateDisabled:
@@ -529,11 +540,12 @@ func (s *Service) Login(ctx context.Context, email, password string, c Client) (
 
 // ---------- invitations, activation and password reset ----------
 
-func (s *Service) storefrontURL(ctx context.Context) string {
+// links is the store's customer-facing links (storelinks).
+func (s *Service) links(ctx context.Context) storelinks.Links {
 	if s.cfg.StorefrontURL == nil {
-		return ""
+		return storelinks.Links{}
 	}
-	return s.cfg.StorefrontURL(current(ctx).Handle)
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle))
 }
 
 // sendActivation emails an account activation link (invite or sign-up of an
@@ -553,7 +565,7 @@ func (s *Service) sendActivation(ctx context.Context, tx db.TenantTx, q *custome
 	}
 	return s.notify.Send(ctx, tx, notify.Email{Type: "customer_account_invite", To: *cust.Email, Name: cust.FirstName, Locale: cust.Locale,
 		EventID: t.ID.String(), RelatedType: resourceCustomer, RelatedID: cust.ID.String(),
-		Link: s.storefrontURL(ctx) + "/account/activate?token=" + token})
+		Link: s.links(ctx).AccountActivate(token)})
 }
 
 // SendInvite emails the customer an account invitation (admin).
@@ -696,7 +708,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, email string, c Clie
 		}
 		return s.notify.Send(ctx, tx, notify.Email{Type: "customer_password_reset", To: norm, Name: cust.FirstName, Locale: cust.Locale,
 			EventID: t.ID.String(), RelatedType: resourceCustomer, RelatedID: cust.ID.String(),
-			Link: s.storefrontURL(ctx) + "/account/reset?token=" + token})
+			Link: s.links(ctx).AccountReset(token)})
 	})
 }
 

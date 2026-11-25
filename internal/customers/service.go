@@ -138,6 +138,7 @@ type Customer struct {
 	TaxExemptions         []string   `json:"tax_exemptions"`
 	EmailMarketing        Consent    `json:"email_marketing"`
 	SMSMarketing          Consent    `json:"sms_marketing"`
+	WhatsAppMarketing     Consent    `json:"whatsapp_marketing"`
 	AcceptsEmailMarketing bool       `json:"accepts_email_marketing"`
 	AcceptsSMSMarketing   bool       `json:"accepts_sms_marketing"`
 	OrdersCount           int        `json:"orders_count"`
@@ -192,6 +193,7 @@ func customerView(c customersdb.Customer, tags []string, def *customersdb.Custom
 		Tags: tags, TaxExempt: c.TaxExempt, TaxExemptions: c.TaxExemptions,
 		EmailMarketing:        Consent{State: c.EmailMarketingState, OptInLevel: c.EmailOptInLevel, UpdatedAt: c.EmailConsentUpdatedAt},
 		SMSMarketing:          Consent{State: c.SmsMarketingState, OptInLevel: c.SmsOptInLevel, UpdatedAt: c.SmsConsentUpdatedAt},
+		WhatsAppMarketing:     Consent{State: c.WhatsappMarketingState, OptInLevel: "single_opt_in", UpdatedAt: c.WhatsappConsentUpdatedAt},
 		AcceptsEmailMarketing: c.EmailMarketingState == "subscribed", AcceptsSMSMarketing: c.SmsMarketingState == "subscribed",
 		OrdersCount: int(c.OrdersCount), AmountSpent: decimal(c.TotalSpent, c.Currency), Currency: c.Currency,
 		FirstOrderAt: c.FirstOrderAt, LastOrderAt: c.LastOrderAt, ErasedAt: c.ErasedAt, CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt, Version: c.Version}

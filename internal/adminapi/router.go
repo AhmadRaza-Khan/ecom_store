@@ -27,6 +27,7 @@ import (
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/leads"
@@ -49,6 +50,7 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
 const (
@@ -98,6 +100,8 @@ type Deps struct {
 	AI           *ai.Service // AI Builder; nil: not mounted
 	Billing      *billing.Service
 	Notify       *notify.Service
+	Inbox        *inbox.Service      // WhatsApp inbox (specs-v2/58); nil: not mounted
+	WACommerce   *wacommerce.Service // WhatsApp catalog (specs-v2/58 e); nil: not mounted
 	Store        *store.Service
 	Partner      *partner.Service
 	Shell        *shell.Service
@@ -112,6 +116,7 @@ func NewRouter(d Deps) chi.Router {
 	r.Route(PublicPrefix, func(r chi.Router) {
 		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
 		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
+		public.Get("/app/version", authz.Decl{Public: true}, d.Notify.AppVersionHandler) // the merchant app's forced updates
 		if d.Leads != nil {
 			public.Post("/leads", authz.Decl{Public: true, NoAudit: true,
 				Why: "marketing contact form: emails sales, changes no account or store"}, d.Leads.Handler)
@@ -168,6 +173,12 @@ func storeRoutes(store *authz.Router, d Deps) {
 	d.Media.StoreRoutes(store)
 	d.Store.StoreRoutes(store)
 	d.Notify.StoreRoutes(store)
+	if d.Inbox != nil {
+		d.Inbox.StoreRoutes(store)
+	}
+	if d.WACommerce != nil {
+		d.WACommerce.StoreRoutes(store)
+	}
 	d.Partner.StoreRoutes(store)
 	d.Billing.StoreRoutes(store)
 	if d.Shell != nil {

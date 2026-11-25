@@ -18,6 +18,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -39,7 +40,7 @@ func (l *loader) pageObj(id uuid.UUID, title, handle, body, suffix, author, seoT
 		title, body, seoTitle, seoDesc = or(t, "title", title), or(t, "body_html", body), or(t, "seo_title", seoTitle), or(t, "seo_description", seoDesc)
 		handle = l.handleFor(t, handle)
 	}
-	o := newObj("page", title, map[string]any{"id": id.String(), "title": title, "handle": handle, "url": l.localURL("/pages/" + handle),
+	o := newObj("page", title, map[string]any{"id": id.String(), "title": title, "handle": handle, "url": l.localURL(storelinks.PagePath(handle)),
 		"content": html(body), "author": author, "published_at": published, "template_suffix": suffix, "seo_title": seoTitle,
 		"seo_description": seoDesc})
 	o.lazy = func(k string) (any, bool) {
@@ -136,7 +137,7 @@ func (l *loader) scanArticles(b *blogRow, rows pgx.Rows) ([]any, error) {
 			st, sd = or(t, "seo_title", st), or(t, "seo_description", sd)
 			handle = l.handleFor(t, handle)
 		}
-		url := l.localURL("/blogs/" + b.handle + "/" + handle)
+		url := l.localURL(storelinks.ArticlePath(b.handle, handle))
 		o := newObj("article", title, map[string]any{"id": id.String(), "title": title, "handle": handle, "url": url, "author": author,
 			"content": html(body), "excerpt": html(summary), "tags": tags, "published_at": pub, "created_at": created, "updated_at": updated,
 			"template_suffix": suffix, "comments_count": comments, "comments_enabled?": b.comments != "disabled",
@@ -199,7 +200,7 @@ func (l *loader) commentsPage(articleID uuid.UUID, offset, limit int) ([]any, in
 }
 
 func (l *loader) blogObj(b *blogRow, tag string) *Obj {
-	o := newObj("blog", b.title, map[string]any{"id": b.id.String(), "title": b.title, "handle": b.handle, "url": l.localURL("/blogs/" + b.handle),
+	o := newObj("blog", b.title, map[string]any{"id": b.id.String(), "title": b.title, "handle": b.handle, "url": l.localURL(storelinks.BlogPath(b.handle)),
 		"comments_enabled?": b.comments != "disabled", "moderated?": b.comments == "moderated", "template_suffix": b.suffix,
 		"current_tag": nilIfEmpty(tag), "seo_title": b.seoTitle, "seo_description": b.seoDsc})
 	where := ` AND a.blog_id = $1`
@@ -368,7 +369,7 @@ func (r *Renderer) prepBlog(st *state, w http.ResponseWriter) (int, error) {
 	st.templateSuffix = b.suffix
 	st.globals["page_title"] = firstNonEmpty(b.seoTitle, b.title)
 	st.globals["page_description"] = b.seoDsc
-	st.globals["canonical_url"] = st.origin() + "/blogs/" + b.handle
+	st.globals["canonical_url"] = st.origin() + storelinks.BlogPath(b.handle)
 	return 0, nil
 }
 
@@ -409,7 +410,7 @@ func (r *Renderer) httpComment(w http.ResponseWriter, req *http.Request) {
 		http.NotFound(w, req)
 		return
 	}
-	back := "/blogs/" + chi.URLParam(req, "blog") + "/" + chi.URLParam(req, "article")
+	back := storelinks.ArticlePath(chi.URLParam(req, "blog"), chi.URLParam(req, "article"))
 	if r.limiter != nil {
 		key := "sf_comment:" + sc.ID.String() + ":" + httpx.ClientIP(req, r.cfg.IPSource).String()
 		if res, err := r.limiter.Allow(req.Context(), key, ratelimit.PerMinute(3, 3)); err == nil && !res.Allowed {
@@ -486,9 +487,9 @@ func (r *Renderer) httpAtom(w http.ResponseWriter, req *http.Request, handle str
 			return nil, err
 		}
 		items, _ := st.l.blogObj(b, "").page("articles", 0, 50)
-		f := atomFeed{NS: "http://www.w3.org/2005/Atom", ID: st.origin() + "/blogs/" + b.handle, Title: st.sc.Name + " — " + b.title,
+		f := atomFeed{NS: "http://www.w3.org/2005/Atom", ID: st.origin() + storelinks.BlogPath(b.handle), Title: st.sc.Name + " — " + b.title,
 			Updated: time.Now().UTC().Format(time.RFC3339),
-			Link:    []atomLink{{Rel: "alternate", Type: "text/html", Href: st.origin() + "/blogs/" + b.handle}, {Rel: "self", Href: st.origin() + "/blogs/" + b.handle + ".atom"}}}
+			Link:    []atomLink{{Rel: "alternate", Type: "text/html", Href: st.origin() + storelinks.BlogPath(b.handle)}, {Rel: "self", Href: st.origin() + storelinks.BlogPath(b.handle) + ".atom"}}}
 		for _, it := range items {
 			a := it.(*Obj)
 			e := atomEntry{ID: st.origin() + a.Str("url"), Title: a.Str("title"), Link: atomLink{Rel: "alternate", Type: "text/html", Href: st.origin() + a.Str("url")}}

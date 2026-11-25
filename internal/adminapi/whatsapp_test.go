@@ -26,10 +26,18 @@ type fakeGraph struct {
 	mu        sync.Mutex
 	templates []map[string]any
 	sent      []map[string]any
+	calls     []graphCall // the catalog's calls (specs-v2/58 e)
+	quality   string      // the number's quality rating and limit
+	limit     string
+}
+
+type graphCall struct {
+	Method, Path, Query string
+	Body                map[string]any
 }
 
 func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
-	f := &fakeGraph{}
+	f := &fakeGraph{quality: "GREEN", limit: "TIER_1K"}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
@@ -43,7 +51,8 @@ func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/1100223344":
-			_, _ = w.Write([]byte(`{"display_phone_number":"+974 5000 0000","verified_name":"Sahil Store","id":"1100223344"}`))
+			_, _ = w.Write([]byte(`{"display_phone_number":"+974 5000 0000","verified_name":"Sahil Store","id":"1100223344","quality_rating":"` + f.quality +
+				`","messaging_limit_tier":"` + f.limit + `"}`))
 		case r.Method == http.MethodPost && r.URL.Path == "/9988776655/message_templates":
 			for _, t := range f.templates {
 				if t["name"] == body["name"] && t["language"] == body["language"] {
@@ -63,6 +72,14 @@ func newFakeGraph(t *testing.T) (*fakeGraph, *httptest.Server) {
 		case r.Method == http.MethodPost && r.URL.Path == "/1100223344/messages":
 			f.sent = append(f.sent, body)
 			_, _ = w.Write([]byte(`{"messaging_product":"whatsapp","messages":[{"id":"wamid.HBgM` + string(rune('A'+len(f.sent))) + `"}]}`))
+		case r.URL.Path == "/9988776655/product_catalogs" || r.URL.Path == "/1100223344/whatsapp_commerce_settings":
+			f.calls = append(f.calls, graphCall{r.Method, r.URL.Path, r.URL.RawQuery, body})
+			_, _ = w.Write([]byte(`{"success":true}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/555000111":
+			_, _ = w.Write([]byte(`{"id":"555000111","name":"Sahil catalog"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/555000111/items_batch":
+			f.calls = append(f.calls, graphCall{r.Method, r.URL.Path, r.URL.RawQuery, body})
+			_, _ = w.Write([]byte(`{"handles":["AcxH1"]}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -126,10 +143,10 @@ func TestWhatsAppNotifications(t *testing.T) {
 	// Templates go to Meta in English and Arabic, then sync as approved.
 	status, wa = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/submit"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", wa)
-	assert.Len(t, f.templates, 20)
+	assert.Len(t, f.templates, 30)
 	status, _ = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/submit"), nil)
 	require.Equal(t, http.StatusOK, status, "pending ones aren't sent again")
-	assert.Len(t, f.templates, 20)
+	assert.Len(t, f.templates, 30)
 	status, wa = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/sync"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", wa)
 	first := wa["templates"].([]any)[0].(map[string]any)
@@ -154,10 +171,12 @@ func TestWhatsAppNotifications(t *testing.T) {
 	assert.Equal(t, "97455123456", msg["to"])
 	tpl := msg["template"].(map[string]any)
 	// COD confirmation is on by default: the customer is asked to confirm instead.
-	assert.Equal(t, "sooquna_cod_confirmation_v1", tpl["name"])
+	assert.Equal(t, "sooquna_cod_confirmation_v2", tpl["name"], "the version with tap buttons, once approved")
 	comps := tpl["components"].([]any)
 	assert.Equal(t, "QAR 65.00", comps[0].(map[string]any)["parameters"].([]any)[2].(map[string]any)["text"], "the total")
-	assert.Contains(t, comps[1].(map[string]any)["parameters"].([]any)[0].(map[string]any)["text"], "orders/", "button opens the order page")
+	require.Len(t, comps, 4, "the body and three quick replies")
+	assert.Equal(t, "quick_reply", comps[1].(map[string]any)["sub_type"])
+	assert.Contains(t, comps[1].(map[string]any)["parameters"].([]any)[0].(map[string]any)["payload"], "cod_confirmation:confirm:")
 
 	// Delivery updates arrive signed.
 	var wamid string

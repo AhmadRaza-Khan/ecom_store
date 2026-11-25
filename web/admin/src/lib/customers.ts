@@ -12,7 +12,7 @@ export type Address = {
 export type Customer = {
   id: string; email: string | null; phone: string | null; first_name: string; last_name: string; display_name: string; locale: string;
   state: "enabled" | "disabled" | "invited" | "declined"; note: string; tags: string[]; tax_exempt: boolean; tax_exemptions: string[];
-  email_marketing: Consent; sms_marketing: Consent; accepts_email_marketing: boolean; accepts_sms_marketing: boolean;
+  email_marketing: Consent; sms_marketing: Consent; whatsapp_marketing: Consent; accepts_email_marketing: boolean; accepts_sms_marketing: boolean;
   orders_count: number; amount_spent: string; average_order_value: string; currency: string;
   first_order_at?: string | null; last_order_at?: string | null; default_address: Address | null; addresses?: Address[];
   pii_masked: boolean; erased_at?: string | null; created_at: string; updated_at: string; version: number;

@@ -24,6 +24,11 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       interim software keys (`deploy/ops/README.md` > "Switching to security keys").
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 
+- [ ] **Push notifications (44)**: `go run ./cmd/vapidkeys`, put `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in
+      `/etc/sooquna/sooquna.env` (api and worker), restart. Keep the pair forever (subscriptions depend on it).
+- [ ] **Merchant app (44, `sooquna-merchant-app/`, kept out of git)**: Apple Developer Program and Google Play
+      Console accounts, an Expo account (EAS builds), the app's store listings; then `mobile_app_versions` rows per
+      release (minimum supported version per platform).
 - [ ] **AI Builder: Anthropic account**: organisation, billing card, rate-limit tier, and two API keys
       (staging, production). Put the production key in `/etc/sooquna/sooquna.env` as `ANTHROPIC_API_KEY`.
 - [ ] **AI Builder: staged rollout**: copy `internal/ai/aiconfig/ai-models.yaml` to
@@ -41,9 +46,9 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       test store to a plan in the sandbox and check the next month's charge arrives (SkipCash's sandbox can
       shorten the interval). Put the webhook URL shown there in SkipCash's portal for both environments.
       Then add the production credentials and switch to production.
-- [ ] **Platform billing: confirm with SkipCash** how `startDate` works for recurring payments (we set it
-      to the next period's date and charge the first payment on the payment page) and whether
-      `firstPaymentAmount` may be lower than the recurring amount (proration and promo codes use it).
+- [ ] **Platform billing: the second charge.** On the first real (or long sandbox) subscription, check that
+      SkipCash's next charge lands one month after the first payment, matching the period end Sooquna
+      sets (ops console › Revenue › Payments). The rest of how recurring payments work is settled (Done).
 - [ ] **Platform billing: company details on invoices**: registered address and tax registration number
       (`BILLING_COMPANY_ADDRESS`, `BILLING_COMPANY_TAX_ID` in `/etc/sooquna/sooquna.env`), and
       `billing@sooquna.com` set up to receive replies.
@@ -63,6 +68,10 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 
 ## Done
 
+- [x] SkipCash recurring payments, tested in the sandbox, 2026-11-01: the first payment is charged on
+      `startDate`, so Sooquna sends today (a later date only saves the card, and the page shows 0.00);
+      `firstPaymentAmount` may be lower than the recurring amount (prorations and promos work); `endDate`
+      may be at most 3,650 days after `startDate` (Sooquna sends 9 years).
 - [x] Cloudflare Email Address Obfuscation off (sooquna.com, sooquna.qa), 2026-10-21
 - [x] Cloudflare minimum TLS 1.2, 2026-10-21
 - [x] Restore drill: all 233 tables in 15 s, 2026-10-21

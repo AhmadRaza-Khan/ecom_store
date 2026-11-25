@@ -10,6 +10,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/media"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
@@ -47,7 +48,7 @@ func (l *loader) imageObj(id uuid.UUID, alt string, position int) *Obj {
 // ---------- products ----------
 
 func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, options []productOption) *Obj {
-	url := l.localURL("/products/" + p.Handle)
+	url := l.localURL(storelinks.ProductPath(p.Handle))
 	o := newObj("product", p.Title, map[string]any{
 		"id": p.ID.String(), "title": p.Title, "handle": p.Handle, "url": url, "description": html(p.Body), "content": html(p.Body),
 		"vendor": p.Vendor, "type": p.Type, "tags": p.Tags, "template_suffix": p.Suffix, "gift_card?": p.GiftCard,
@@ -285,7 +286,7 @@ func (l *loader) collectionObj(c collRow) *Obj {
 		c.Handle = l.handleFor(t, c.Handle)
 	}
 	o := newObj("collection", c.Title, map[string]any{
-		"id": c.ID.String(), "title": c.Title, "handle": c.Handle, "url": l.localURL("/collections/" + c.Handle), "description": html(c.Body),
+		"id": c.ID.String(), "title": c.Title, "handle": c.Handle, "url": l.localURL(storelinks.CollectionPath(c.Handle)), "description": html(c.Body),
 		"products_count": c.Count, "all_products_count": c.Count, "template_suffix": c.Suffix, "published_at": c.PublishedAt,
 		"updated_at": c.UpdatedAt, "default_sort_by": dbSort(c.Sort), "seo_title": c.SEOTitle, "seo_description": c.SEODesc,
 	})

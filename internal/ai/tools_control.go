@@ -12,6 +12,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/ai/validate"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/theme/themepkg"
 )
 
@@ -284,14 +285,14 @@ func (s *Service) previewPath(tc *toolCtx, tpl string) string {
 		"blog": "/blogs/news", "404": "/this-page-does-not-exist"}[typ]
 	switch typ {
 	case "product":
-		p = "/products/" + handle
+		p = storelinks.ProductPath(handle)
 	case "collection":
-		p = "/collections/" + handle
+		p = storelinks.CollectionPath(handle)
 		if handle == "" {
 			p = "/collections/all"
 		}
 	case "page":
-		p = "/pages/" + handle
+		p = storelinks.PagePath(handle)
 	}
 	if p == "" {
 		p = "/"

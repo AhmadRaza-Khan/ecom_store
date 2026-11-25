@@ -28,6 +28,7 @@ dev: .env up migrate ## Start dependencies, migrate, and run api/storefront/work
 
 .PHONY: admin-dev admin-build admin-check
 admin-dev: ## Run the admin SPA dev server (served at https://admin.sooquna.test:8443 via Caddy)
+	@test -f web/admin/.env || cp web/admin/.env.example web/admin/.env
 	@mkdir -p tmp/logs && npm --prefix web/admin run dev 2>&1 | tee tmp/logs/admin.log
 
 admin-build: ## Type-check and build the admin SPA into web/admin/dist

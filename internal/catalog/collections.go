@@ -21,6 +21,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/store"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 var ErrCollectionNotFound = errs.NotFound("collection_not_found", "Collection not found.")
@@ -249,7 +250,7 @@ func (s *Service) UpdateCollection(ctx context.Context, id uuid.UUID, in Collect
 		if err != nil {
 			return err
 		}
-		if err := s.handleMoved(ctx, tx, "/collections/", cur.Handle, c.Handle); err != nil {
+		if err := s.handleMoved(ctx, tx, storelinks.CollectionPath(""), cur.Handle, c.Handle); err != nil {
 			return err
 		}
 		if c.Kind == catalogdb.CollectionKindSmart && (string(cur.Rules) != string(c.Rules) || cur.Disjunctive != c.Disjunctive) {

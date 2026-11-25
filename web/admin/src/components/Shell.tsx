@@ -12,6 +12,7 @@ import { Banner, Button, cx, ErrorState, Skeleton, useToast } from "./ui";
 import { PlatformBanners, SupportStrip } from "./PlatformBanners";
 import { CommandPalette } from "./CommandPalette";
 import { NAV_STROKE, navIcons } from "./nav-icons";
+import { InstallBanner, PushSettings, UpdatePrompt } from "./PWA";
 
 // Per-viewer UI memory (collapsed rail, closed module groups).
 function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
@@ -100,6 +101,7 @@ function Bell({ storeId }: { storeId: string }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [pushOpen, setPushOpen] = useState(false);
   const key = ["store", storeId, "/notifications", locale];
   const list = useQuery({ queryKey: key, queryFn: () => api<{ data: Notification[]; unread_count: number }>(storePath(storeId, "/notifications")) });
   const readAll = useMutation({
@@ -143,8 +145,12 @@ function Bell({ storeId }: { storeId: string }) {
               </li>
             ))}
           </ul>
+          <footer className="border-t border-line px-4 py-2">
+            <button type="button" className="text-sm text-brand hover:underline" onClick={() => { setOpen(false); setPushOpen(true); }}>{t("pwa.push_link")}</button>
+          </footer>
         </div>
       )}
+      {pushOpen && <PushSettings storeId={storeId} onClose={() => setPushOpen(false)} />}
     </div>
   );
 }
@@ -417,6 +423,8 @@ export function StoreLayout() {
           <UserMenu />
         </header>
         <main className="min-w-0 flex-1">
+          <InstallBanner />
+          <UpdatePrompt />
           <PlatformBanners />
           <TrialBanner />
           {summary.isPending ? <div className="p-6"><Skeleton lines={5} /></div> : summary.isError ? <div className="p-6"><ErrorState error={summary.error} retry={() => summary.refetch()} /></div> : <Outlet />}

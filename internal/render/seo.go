@@ -17,6 +17,7 @@ import (
 	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/platform/cache"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -226,7 +227,7 @@ func (r *Renderer) httpSitemap(w http.ResponseWriter, req *http.Request) {
 				return nil, err
 			}
 			for _, p := range list {
-				e := entry("/products/"+p.handle, &p.mod)
+				e := entry(storelinks.ProductPath(p.handle), &p.mod)
 				if p.asset != nil {
 					if a, ok := st.l.assets[*p.asset]; ok && a.URL != "" {
 						e.Image = &imgEntry{Loc: a.URL, Title: p.title}
@@ -247,7 +248,7 @@ func (r *Renderer) httpSitemap(w http.ResponseWriter, req *http.Request) {
 				if err := rows.Scan(&h, &mod); err != nil {
 					return nil, err
 				}
-				set.URLs = append(set.URLs, entry("/collections/"+h, &mod))
+				set.URLs = append(set.URLs, entry(storelinks.CollectionPath(h), &mod))
 			}
 		case "pages":
 			if n > 1 {

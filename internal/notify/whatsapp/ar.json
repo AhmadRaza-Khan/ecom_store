@@ -5,6 +5,10 @@
  "back_in_stock.button": "تسوّق الآن",
  "cod_confirmation.body": "مرحباً {{1}}، يرجى تأكيد طلبك {{2}} بالدفع عند الاستلام بقيمة {{3}} من {{4}} لنقوم بشحنه.",
  "cod_confirmation.button": "تأكيد الطلب",
+ "cod_confirmation.quick.address": "تغيير العنوان",
+ "cod_confirmation.quick.cancel": "إلغاء الطلب",
+ "cod_confirmation.quick.confirm": "تأكيد الطلب",
+ "conversation_followup.body": "مرحباً {{1}}، ردّ {{2}} على رسالتك. أرسل ردّك هنا لمتابعة المحادثة.",
  "delivered.body": "مرحباً {{1}}، تم توصيل طلبك {{2}}. شكراً لتسوقك من {{3}}!",
  "delivered.button": "عرض الطلب",
  "order_cancelled.body": "مرحباً {{1}}، أُلغي طلبك {{2}}. سيُرد أي مبلغ مدفوع إلى وسيلة الدفع الأصلية.",
@@ -18,5 +22,13 @@
  "refund_notification.body": "مرحباً {{1}}، استرددنا {{2}} من طلبك {{3}}. قد يستغرق وصوله إلى حسابك بضعة أيام.",
  "refund_notification.button": "عرض الطلب",
  "shipping_confirmation.body": "أخبار سارة يا {{1}}! طلبك {{2}} في الطريق مع {{3}}. رقم التتبع: {{4}}.",
- "shipping_confirmation.button": "تتبع الطلب"
+ "shipping_confirmation.button": "تتبع الطلب",
+ "customer_login_code.body": "{{1}} هو رمز التحقق الخاص بك.",
+ "customer_login_code.button": "نسخ الرمز",
+ "draft_invoice.body": "مرحباً {{1}}، أرسل إليك {{2}} الفاتورة {{3}} بمبلغ {{4}}. اضغط أدناه للدفع بأمان عبر الإنترنت.",
+ "draft_invoice.button": "ادفع الآن",
+ "return_approved.body": "مرحباً {{1}}، تمت الموافقة على طلب الإرجاع {{2}} للطلب {{3}}. اضغط أدناه لمعرفة الخطوات التالية.",
+ "return_approved.button": "عرض الإرجاع",
+ "return_declined.body": "مرحباً {{1}}، لم نتمكن من قبول طلب الإرجاع {{2}} للطلب {{3}}. اضغط أدناه لمعرفة السبب.",
+ "return_declined.button": "عرض الطلب"
 }

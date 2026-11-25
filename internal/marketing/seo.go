@@ -317,7 +317,7 @@ func (s *Service) CheckLinks(ctx context.Context) (LinkReport, error) {
 		return LinkReport{}, err
 	}
 	rep := LinkReport{Broken: []BrokenLink{}}
-	shop := s.storefront(ctx)
+	shop := s.links(ctx).Shop()
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		type found struct{ source, id, title, url string }
 		var links []found

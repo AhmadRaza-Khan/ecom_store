@@ -28,6 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -48,6 +49,7 @@ type Service struct {
 	gateways map[string]Gateway
 	events   *outbox.Emitter
 	allow    func(ctx context.Context, provider, country string) bool
+	drafts   DraftPayer // draft orders' payment links (13)
 	log      *slog.Logger
 }
 
@@ -235,7 +237,7 @@ func (s *Service) returnURL(ctx context.Context, provider string) string {
 	if s.cfg.StorefrontURL == nil {
 		return ""
 	}
-	return strings.TrimRight(s.cfg.StorefrontURL(current(ctx).Handle), "/") + "/payments/" + provider + "/return"
+	return storelinks.For(current(ctx), s.cfg.StorefrontURL(current(ctx).Handle)).PaymentReturn(provider)
 }
 
 func (s *Service) webhookURL(ctx context.Context, provider string) string {

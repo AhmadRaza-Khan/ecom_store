@@ -32,6 +32,7 @@ import (
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/idempotency"
 	"github.com/sooquna/sooquna/internal/identity"
+	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/leads"
@@ -61,6 +62,7 @@ import (
 	"github.com/sooquna/sooquna/internal/storeexport"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
 type cfg struct {
@@ -155,6 +157,14 @@ func run() error {
 		Identity: ids, Resolver: resolver, Storage: objects, Argon2: c.Argon2, Keyring: keyring, Log: b.Log})
 	river.AddWorker(workers, &notify.SendWorker{Notify: svc.Notify, Mailer: mail, Provider: provider})
 	river.AddWorker(workers, &notify.WhatsAppWorker{Notify: svc.Notify})
+	river.AddWorker(workers, &inbox.SendWorker{Inbox: svc.Inbox})
+	river.AddWorker(workers, &notify.HealthWorker{Notify: svc.Notify, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &notify.PushWorker{Notify: svc.Notify})
+	river.AddWorker(workers, &wacommerce.SyncWorker{WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.SweepWorker{Pool: b.Platform.Pool(), WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.BroadcastStartWorker{WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.BroadcastSendWorker{WACommerce: svc.WACommerce})
+	river.AddWorker(workers, &wacommerce.BroadcastSweepWorker{Pool: b.Platform.Pool(), WACommerce: svc.WACommerce})
 	river.AddWorker(workers, &store.ProvisionWorker{Store: svc.Stores})
 	river.AddWorker(workers, &billing.TrialRemindersWorker{Billing: svc.Billing})
 	river.AddWorker(workers, &billing.CycleWorker{Billing: svc.Billing})
@@ -259,6 +269,9 @@ func run() error {
 			shipping.ExpireSlotHoldsJob(),
 			checkout.SweepJob(),
 			payments.ReconcileJob(),
+			wacommerce.SweepJob(),
+			notify.HealthJob(),
+			wacommerce.BroadcastSweepJob(),
 			couriers.TrackJob(),
 			invoices.SubmitJob(),
 			content.PublishJob(),

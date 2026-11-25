@@ -29,6 +29,13 @@ type PartitionsWorker struct {
 }
 
 func (w *PartitionsWorker) Work(ctx context.Context, _ *river.Job[PartitionsArgs]) error {
+	// Kept for good (no retention here): only next months are created.
+	// inventory_adjustments had its months made only by its migration.
+	for _, table := range []string{"inventory_adjustments", "conversation_messages"} {
+		if _, err := w.Pool.Exec(ctx, `SELECT ensure_monthly_partitions($1, now()::date, 3)`, table); err != nil {
+			return err
+		}
+	}
 	for table, keep := range map[string]int{"audit_events": storeRetentionDays, "platform_audit_events": platformRetentionDays} {
 		if _, err := w.Pool.Exec(ctx, `SELECT ensure_monthly_partitions($1, now()::date, 3)`, table); err != nil {
 			return err

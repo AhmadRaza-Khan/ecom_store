@@ -32,19 +32,21 @@ type ConsentInput struct {
 
 // CustomerInput creates or updates a customer; nil fields stay unchanged.
 type CustomerInput struct {
-	Email          *string        `json:"email"`
-	Phone          *string        `json:"phone"`
-	FirstName      *string        `json:"first_name"`
-	LastName       *string        `json:"last_name"`
-	Locale         *string        `json:"locale"`
-	Note           *string        `json:"note"`
-	Tags           *[]string      `json:"tags"`
-	TaxExempt      *bool          `json:"tax_exempt"`
-	TaxExemptions  *[]string      `json:"tax_exemptions"`
-	State          *string        `json:"state"` // enabled | disabled (invited/declined come from invitations)
-	EmailMarketing *ConsentInput  `json:"email_marketing"`
-	SMSMarketing   *ConsentInput  `json:"sms_marketing"`
-	Addresses      []AddressInput `json:"addresses"` // create only
+	Email          *string       `json:"email"`
+	Phone          *string       `json:"phone"`
+	FirstName      *string       `json:"first_name"`
+	LastName       *string       `json:"last_name"`
+	Locale         *string       `json:"locale"`
+	Note           *string       `json:"note"`
+	Tags           *[]string     `json:"tags"`
+	TaxExempt      *bool         `json:"tax_exempt"`
+	TaxExemptions  *[]string     `json:"tax_exemptions"`
+	State          *string       `json:"state"` // enabled | disabled (invited/declined come from invitations)
+	EmailMarketing *ConsentInput `json:"email_marketing"`
+	SMSMarketing   *ConsentInput `json:"sms_marketing"`
+	// WhatsAppMarketing: broadcasts on WhatsApp (specs-v2/58 g).
+	WhatsAppMarketing *ConsentInput  `json:"whatsapp_marketing"`
+	Addresses         []AddressInput `json:"addresses"` // create only
 	// Metafields are set with the customer (null deletes one); others stay.
 	Metafields []catalog.MetafieldInput `json:"metafields,omitempty"`
 	Version    int32                    `json:"version"` // update: optimistic concurrency
@@ -144,7 +146,10 @@ func validate(in *CustomerInput) error {
 	if err := validConsent("email_marketing", in.EmailMarketing); err != nil {
 		return err
 	}
-	return validConsent("sms_marketing", in.SMSMarketing)
+	if err := validConsent("sms_marketing", in.SMSMarketing); err != nil {
+		return err
+	}
+	return validConsent("whatsapp_marketing", in.WhatsAppMarketing)
 }
 
 func duplicateErr(err error) error {
@@ -265,15 +270,19 @@ func (s *Service) applyConsents(ctx context.Context, tx db.TenantTx, q *customer
 	for _, ch := range []struct {
 		channel string
 		c       *ConsentInput
-	}{{"email", in.EmailMarketing}, {"sms", in.SMSMarketing}} {
+	}{{"email", in.EmailMarketing}, {"sms", in.SMSMarketing}, {"whatsapp", in.WhatsAppMarketing}} {
 		if ch.c == nil {
 			continue
 		}
 		var err error
-		if ch.channel == "email" {
+		switch ch.channel {
+		case "email":
 			err = q.SetEmailMarketing(ctx, customersdb.SetEmailMarketingParams{ID: id, State: ch.c.State, OptInLevel: ch.c.OptInLevel})
-		} else {
+		case "sms":
 			err = q.SetSMSMarketing(ctx, customersdb.SetSMSMarketingParams{ID: id, State: ch.c.State, OptInLevel: ch.c.OptInLevel})
+		default: // the level lives in the history row
+			_, err = tx.Exec(ctx, `UPDATE customers SET whatsapp_marketing_state = $2, whatsapp_consent_updated_at = now(), version = version + 1 WHERE id = $1`,
+				id, ch.c.State)
 		}
 		if err != nil {
 			return err
@@ -419,7 +428,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in CustomerInput) (C
 			}
 		}
 		if err := audit.Write(ctx, tx, audit.Entry{Action: "customer.updated", ResourceType: resourceCustomer, ResourceID: id.String(),
-			Metadata: map[string]any{"fields": changed, "marketing": in.EmailMarketing != nil || in.SMSMarketing != nil}}); err != nil {
+			Metadata: map[string]any{"fields": changed, "marketing": in.EmailMarketing != nil || in.SMSMarketing != nil || in.WhatsAppMarketing != nil}}); err != nil {
 			return err
 		}
 		return s.emit(ctx, tx, "customer.updated", id, nil)
@@ -465,8 +474,8 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 }
 
 // SetMarketing changes marketing consent from the admin (history recorded).
-func (s *Service) SetMarketing(ctx context.Context, id uuid.UUID, email, sms *ConsentInput) (Customer, error) {
-	return s.Update(ctx, id, CustomerInput{EmailMarketing: email, SMSMarketing: sms})
+func (s *Service) SetMarketing(ctx context.Context, id uuid.UUID, email, sms, whatsapp *ConsentInput) (Customer, error) {
+	return s.Update(ctx, id, CustomerInput{EmailMarketing: email, SMSMarketing: sms, WhatsAppMarketing: whatsapp})
 }
 
 type ConsentRecord struct {

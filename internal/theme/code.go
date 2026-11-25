@@ -235,6 +235,7 @@ func (s *Service) changed(ctx context.Context, tx db.TenantTx, id uuid.UUID, act
 // they reload the saved state).
 func (s *Service) announce(ctx context.Context, err error, id uuid.UUID, action string, meta map[string]any) {
 	if err == nil {
+		s.purgePages(ctx)
 		s.publish(ctx, current(ctx).ID, "theme.file_changed", map[string]any{"theme_id": id, "action": action, "meta": meta,
 			"by": audit.ActorFrom(ctx).Name, "by_id": audit.ActorFrom(ctx).ID})
 	}

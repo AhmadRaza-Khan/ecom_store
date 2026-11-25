@@ -324,7 +324,22 @@ func (s *Service) Publish(ctx context.Context, id uuid.UUID) (Theme, error) {
 		}
 		return s.events.Emit(ctx, tx, "theme.published", outbox.Resource{Type: "theme", ID: id.String()}, nil)
 	})
+	if err == nil {
+		s.purgePages(ctx)
+	}
 	return t, err
+}
+
+// purgePages drops the store's cached storefront pages as soon as a theme
+// change commits, so "View store" shows it at once. The theme event does
+// it again on the worker; this one doesn't wait for the worker.
+func (s *Service) purgePages(ctx context.Context) {
+	if s.rc == nil {
+		return
+	}
+	if err := cache.ForStore(current(ctx).ID).BumpEpoch(ctx, s.rc); err != nil && !errors.Is(err, redis.Nil) {
+		s.log.WarnContext(ctx, "page cache purge failed", "error", err)
+	}
 }
 
 // Duplicate copies a theme (file pointers only).
@@ -576,6 +591,9 @@ func (s *Service) WriteFile(ctx context.Context, id uuid.UUID, path string, cont
 		warnings = probs
 		return s.put(ctx, tx, id, path, content)
 	})
+	if err == nil {
+		s.purgePages(ctx)
+	}
 	return warnings, err
 }
 

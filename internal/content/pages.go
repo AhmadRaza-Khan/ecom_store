@@ -13,6 +13,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 var ErrPageNotFound = errs.NotFound("page_not_found", "Page not found.")
@@ -186,7 +187,7 @@ func (s *Service) SavePage(ctx context.Context, id *uuid.UUID, in PageInput) (Pa
 				published_at = $7, publish_at = $8, seo_title = $9, seo_description = $10, version = version + 1 WHERE id = $1 RETURNING `+pageCols,
 				*id, in.Title, h, in.BodyHTML, in.TemplateSuffix, in.CustomPage, published, publishAt, in.SEOTitle, in.SEODescription))
 			if err == nil && cur.Handle != h {
-				err = s.AutoRedirect(ctx, tx, "/pages/"+cur.Handle, "/pages/"+h)
+				err = s.AutoRedirect(ctx, tx, storelinks.PagePath(cur.Handle), storelinks.PagePath(h))
 			}
 		}
 		if err != nil {

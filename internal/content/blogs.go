@@ -16,6 +16,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/storelinks"
 )
 
 var (
@@ -135,7 +136,7 @@ func (s *Service) SaveBlog(ctx context.Context, id *uuid.UUID, in BlogInput) (Bl
 				version = version + 1 WHERE id = $1`, bid, in.Title, h, in.Comments, strings.TrimSpace(in.TemplateSuffix), clean(in.SEOTitle, 70),
 				clean(in.SEODescription, 320))
 			if err == nil && cur.Handle != h {
-				if err = s.AutoRedirect(ctx, tx, "/blogs/"+cur.Handle, "/blogs/"+h); err != nil {
+				if err = s.AutoRedirect(ctx, tx, storelinks.BlogPath(cur.Handle), storelinks.BlogPath(h)); err != nil {
 					return err
 				}
 				// Every post moves too.
@@ -148,7 +149,7 @@ func (s *Service) SaveBlog(ctx context.Context, id *uuid.UUID, in BlogInput) (Bl
 					return qerr
 				}
 				for _, ah := range handles {
-					if err = s.AutoRedirect(ctx, tx, "/blogs/"+cur.Handle+"/"+ah, "/blogs/"+h+"/"+ah); err != nil {
+					if err = s.AutoRedirect(ctx, tx, storelinks.ArticlePath(cur.Handle, ah), storelinks.ArticlePath(h, ah)); err != nil {
 						return err
 					}
 				}
@@ -439,7 +440,7 @@ func (s *Service) SaveArticle(ctx context.Context, id *uuid.UUID, in ArticleInpu
 				seo_description = $15, version = version + 1 WHERE id = $1`,
 				aid, in.BlogID, in.Title, h, in.Author, in.BodyHTML, in.SummaryHTML, in.ImageAssetID, clean(in.ImageAlt, 512), tags,
 				strings.TrimSpace(in.TemplateSuffix), published, publishAt, clean(in.SEOTitle, 70), clean(in.SEODescription, 320))
-			oldURL, newURL := "/blogs/"+cur.BlogHandle+"/"+cur.Handle, "/blogs/"+blog.Handle+"/"+h
+			oldURL, newURL := storelinks.ArticlePath(cur.BlogHandle, cur.Handle), storelinks.ArticlePath(blog.Handle, h)
 			if err == nil && oldURL != newURL {
 				err = s.AutoRedirect(ctx, tx, oldURL, newURL)
 			}
