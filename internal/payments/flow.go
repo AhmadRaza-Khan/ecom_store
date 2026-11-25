@@ -233,6 +233,7 @@ type attemptRow struct {
 
 func findAttempt(ctx context.Context, tx db.TenantTx, where string, args ...any) (attemptRow, error) {
 	var a attemptRow
+	// nosemgrep: sql-string-concat -- callers pass fixed conditions with $n values
 	err := tx.QueryRow(ctx, `SELECT id, draft_order_id, method, checkout_token, amount, currency, status, order_id, test, coalesce(gateway_ref, '')
 		FROM payment_attempts WHERE `+where, args...).
 		Scan(&a.ID, &a.Draft, &a.Method, &a.Token, &a.Amount, &a.Currency, &a.Status, &a.OrderID, &a.Test, &a.Ref)

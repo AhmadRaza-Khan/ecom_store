@@ -308,6 +308,7 @@ func (s *Service) List(ctx context.Context, f Filter) (Page, error) {
 	}
 	out := Page{Data: []Conversation{}, Counts: map[string]int{}}
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		// nosemgrep: sql-string-concat -- convCols/convFrom constants; the filter uses $n values; limit is an int
 		rows, err := tx.Query(ctx, `SELECT `+convCols+convFrom+` WHERE `+page+
 			fmt.Sprintf(` ORDER BY c.last_message_at DESC, c.id DESC LIMIT %d`, limit+1), args...)
 		if err != nil {
@@ -387,6 +388,7 @@ func (s *Service) Messages(ctx context.Context, id uuid.UUID, before *time.Time,
 			q += ` AND created_at < $2`
 			args = append(args, *before)
 		}
+		// nosemgrep: sql-string-concat -- fixed conditions with $n values; limit is an int
 		rows, err := tx.Query(ctx, q+fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT %d`, limit), args...)
 		if err != nil {
 			return err

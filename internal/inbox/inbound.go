@@ -64,6 +64,7 @@ func (s *Service) HandleWhatsApp(ctx context.Context, tx db.TenantTx, in []notif
 			continue
 		}
 		var m Message
+		// nosemgrep: sql-string-concat -- msgCols: a fixed column list
 		err := tx.QueryRow(ctx, `UPDATE conversation_messages SET status = $2, error = CASE WHEN $2 = 'failed' THEN left($3, 500) ELSE error END
 			WHERE provider_message_id = $1 AND direction = 'out' AND status <> 'note'
 			  AND (CASE status WHEN 'queued' THEN 0 WHEN 'sent' THEN 1 WHEN 'delivered' THEN 2 WHEN 'read' THEN 3 ELSE 4 END) < $4

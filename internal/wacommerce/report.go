@@ -54,6 +54,7 @@ func (s *Service) Report(ctx context.Context, from, to time.Time) (Report, error
 		r := func(col string) string { return col + " " + fmt.Sprintf(span, col) }
 		args := []any{out.From, out.To, sc.Timezone}
 		var sales int64
+		// nosemgrep: sql-string-concat -- r(): fixed column names and $1-$3 dates
 		if err := tx.QueryRow(ctx, `SELECT
 			(SELECT count(*) FROM conversations WHERE `+r("created_at")+`),
 			(SELECT count(*) FROM orders WHERE conversation_id IS NOT NULL AND cancelled_at IS NULL AND NOT is_sample AND `+r("created_at")+`),
@@ -62,12 +63,14 @@ func (s *Service) Report(ctx context.Context, from, to time.Time) (Report, error
 			return err
 		}
 		out.ChatSales = decimal(sales, sc.Currency)
+		// nosemgrep: sql-string-concat -- r(): fixed column names and $1-$3 dates
 		if err := tx.QueryRow(ctx, `SELECT count(*), count(cod_status), count(*) FILTER (WHERE cod_status = 'confirmed'),
 			count(*) FILTER (WHERE cod_status = 'declined'), count(*) FILTER (WHERE cod_status = 'pending')
 			FROM orders WHERE payment_method = 'cod' AND NOT is_sample AND `+r("created_at"), args...).
 			Scan(&out.CODOrders, &out.CODAsked, &out.Confirmed, &out.Declined, &out.NoAnswer); err != nil {
 			return err
 		}
+		// nosemgrep: sql-string-concat -- r(): fixed column names and $1-$3 dates
 		if err := tx.QueryRow(ctx, `WITH shipped AS (
 			SELECT o.cod_status, bool_or(f.shipment_status = 'failure') AS refused FROM orders o
 			JOIN fulfillments f ON f.store_id = o.store_id AND f.order_id = o.id AND f.status = 'success'
@@ -77,6 +80,7 @@ func (s *Service) Report(ctx context.Context, from, to time.Time) (Report, error
 			Scan(&out.ShippedConfirmed, &out.RefusedConfirmed, &out.ShippedNotAsked, &out.RefusedNotAsked); err != nil {
 			return err
 		}
+		// nosemgrep: sql-string-concat -- r(): fixed column names and $1-$3 dates
 		return tx.QueryRow(ctx, `SELECT count(DISTINCT b.id), count(m.id) FROM whatsapp_broadcasts b
 			LEFT JOIN whatsapp_broadcast_messages m ON m.store_id = b.store_id AND m.broadcast_id = b.id AND m.status IN ('sent', 'delivered', 'read')
 			WHERE b.sent_at IS NOT NULL AND `+r("b.sent_at"), args...).Scan(&out.BroadcastsSent, &out.BroadcastMessages)

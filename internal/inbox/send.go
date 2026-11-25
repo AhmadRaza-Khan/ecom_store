@@ -76,6 +76,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID, in SendInput) (Message
 		err = tx.QueryRow(ctx, `SELECT message_id FROM inbox_send_keys WHERE client_id = $1`, in.ClientID).Scan(&existing)
 		if err == nil {
 			// Already sent: the same message, recorded as a repeat.
+			// nosemgrep: sql-string-concat -- msgCols: a fixed column list
 			if msg, err = scanMsg(tx.QueryRow(ctx, `SELECT `+msgCols+` FROM conversation_messages WHERE id = $1`, existing)); err != nil {
 				return err
 			}
@@ -186,6 +187,7 @@ func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
 	var sessionOpen bool
 	err := s.tdb.WithStore(ctx, a.ID, func(tx db.TenantTx) error {
 		var err error
+		// nosemgrep: sql-string-concat -- msgCols: a fixed column list
 		m, err = scanMsg(tx.QueryRow(ctx, `SELECT `+msgCols+` FROM conversation_messages WHERE id = $1`, a.MessageID))
 		if err != nil {
 			return err
@@ -238,6 +240,7 @@ func (w *SendWorker) Work(ctx context.Context, job *river.Job[SendArgs]) error {
 
 func (s *Service) finish(ctx context.Context, storeID uuid.UUID, m Message, status, providerID, reason string) error {
 	err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		// nosemgrep: sql-string-concat -- msgCols: a fixed column list
 		if err := tx.QueryRow(ctx, `UPDATE conversation_messages SET status = $2, provider_message_id = nullif($3, ''), error = left($4, 500)
 			WHERE id = $1 AND status = 'queued' RETURNING `+msgCols, m.ID, status, providerID, reason).
 			Scan(&m.ID, &m.ConversationID, &m.Direction, &m.Type, &m.Text, &m.Body, &m.Status, &m.Error, &m.SentByUserID, &m.ClientID, &m.CreatedAt); err != nil {
@@ -262,6 +265,7 @@ func (s *Service) Retry(ctx context.Context, conversationID, messageID uuid.UUID
 	var m Message
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		var err error
+		// nosemgrep: sql-string-concat -- msgCols: a fixed column list
 		m, err = scanMsg(tx.QueryRow(ctx, `UPDATE conversation_messages SET status = 'queued', error = ''
 			WHERE id = $1 AND conversation_id = $2 AND direction = 'out' AND status = 'failed' RETURNING `+msgCols, messageID, conversationID))
 		if errors.Is(err, pgx.ErrNoRows) {

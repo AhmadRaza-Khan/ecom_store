@@ -352,6 +352,7 @@ func (s *Service) AudienceSize(ctx context.Context, segmentID *uuid.UUID, exclud
 			if err != nil {
 				return err
 			}
+			// nosemgrep: sql-string-concat -- audienceWhere: fixed conditions, $n values
 			if err := tx.QueryRow(ctx, `SELECT count(*) FROM customers c WHERE `+where, args...).Scan(x.into); err != nil {
 				return err
 			}
@@ -648,6 +649,7 @@ func (s *Service) ScheduleBroadcast(ctx context.Context, id uuid.UUID, at *time.
 			return err
 		}
 		var n int
+		// nosemgrep: sql-string-concat -- audienceWhere: fixed conditions, $n values
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM customers c WHERE `+where, args...).Scan(&n); err != nil {
 			return err
 		}
@@ -739,6 +741,7 @@ func (s *Service) startBroadcast(ctx context.Context, storeID, id uuid.UUID) err
 		}
 		args = append(args, tx.StoreID(), id)
 		n := len(args)
+		// nosemgrep: sql-string-concat -- audienceWhere: fixed conditions; $n placeholder numbers
 		t, err := tx.Exec(ctx, fmt.Sprintf(`INSERT INTO whatsapp_broadcast_messages (store_id, id, broadcast_id, customer_id, phone, first_name)
 			SELECT $%d, gen_random_uuid(), $%d, c.id, c.phone, c.first_name FROM customers c WHERE %s ON CONFLICT DO NOTHING`, n-1, n, where), args...)
 		if err != nil {
