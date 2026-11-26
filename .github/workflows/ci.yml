@@ -1,10 +1,13 @@
 name: ci
 
+# Runs on pull requests, by hand (Actions > ci > Run workflow), and as the
+# first step of every release (release.yml calls it), so a version is only
+# deployed after these checks pass. Pushes to master don't run it, to save
+# Actions minutes.
 on:
   pull_request:
-  push:
-    branches: [master]
-    tags: ["v*"]
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -152,7 +155,10 @@ jobs:
           go run ./cmd/migrate up
           go run ./cmd/migrate lint-rls
 
+  # Pull requests check that the images still build; releases build and
+  # push the real ones (release.yml), so this doesn't run there.
   images:
+    if: github.event_name == 'pull_request'
     needs: [lint, test, security, semgrep, migrations]
     runs-on: ubuntu-latest
     permissions:
@@ -189,7 +195,7 @@ jobs:
             CGO=${{ matrix.cgo }}
             VERSION=${{ github.ref_name }}
             COMMIT=${{ github.sha }}
-          push: ${{ github.event_name != 'pull_request' }}
+          push: false
           tags: ${{ steps.repo.outputs.value }}/${{ matrix.bin }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.bin }}
           cache-to: type=gha,mode=max,scope=${{ matrix.bin }}

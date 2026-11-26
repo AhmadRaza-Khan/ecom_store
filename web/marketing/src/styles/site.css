@@ -283,6 +283,7 @@ p { text-wrap: pretty; }
 .gulf-card h3 { margin: 4px 0 0; font: 600 19px/1.25 var(--font-display); color: var(--brand-deep); letter-spacing: -0.03em; }
 .gulf-card p { margin: 0; color: var(--ink-muted); font-size: 14px; line-height: 1.7; }
 .icon-chip { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--tint-1); color: var(--brand); }
+.icon-chip.country-code { font: 700 13px/1 var(--font-display); letter-spacing: 0.04em; }
 .on-dark .icon-chip { background: var(--line-on-dark); color: var(--brand-on-dark); }
 
 /* ---------- integrations ---------- */

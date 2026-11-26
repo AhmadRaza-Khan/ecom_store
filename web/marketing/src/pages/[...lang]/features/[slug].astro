@@ -20,7 +20,7 @@ const breadcrumbs = { "@context": "https://schema.org", "@type": "BreadcrumbList
   { "@type": "ListItem", position: 2, name: p.short, item: SITE_URL + href(locale, `/features/${slug}`) },
 ] };
 ---
-<Layout locale={locale} path={`/features/${slug}`} title={p.short} description={p.text} schema={[breadcrumbs]}>
+<Layout locale={locale} path={`/features/${slug}`} title={`${p.short}: ${d.seo.featureSuffix}`} description={p.text} schema={[breadcrumbs]}>
   <PageHero locale={locale} eyebrow={p.short} title={p.title} em={p.titleEm} text={p.text} picture={f.picture} accent={slug === "arabic" ? "arabicPage" : undefined} />
 
   <section class="section">

@@ -39,6 +39,7 @@ const image = SITE_URL + (og ?? ogPath(locale, path));
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
+    <meta name="keywords" content={d.seo.keywords} />
     <meta name="robots" content={robots} />
     <link rel="canonical" href={canonical} />
     {/* sooquna.com serves everyone, sooquna.qa the same pages for Qatar: the

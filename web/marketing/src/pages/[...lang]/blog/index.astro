@@ -15,7 +15,7 @@ const d = t(locale);
 const posts = (await getCollection("blog", (p) => !p.data.draft && p.data.lang === locale)).sort((a, b) => +b.data.date - +a.data.date);
 const slugOf = (id: string) => id.split("/").pop()!;
 ---
-<Layout locale={locale} path="/blog" title={d.blog.eyebrow} description={d.blog.text}>
+<Layout locale={locale} path="/blog" title={d.seo.titles.blog} description={d.blog.text}>
   <PageHero locale={locale} eyebrow={d.blog.eyebrow} title={d.blog.title} em={d.blog.titleEm} text={d.blog.text} cta="none" solo />
   <section class="section">
     <div class="wrap post-list">

@@ -1,13 +1,14 @@
 name: fuzz
 
-# Nightly fuzzing (specs 37 §1, Security): each target runs for a few
+# Fuzzing on every release tag and on demand (specs 37 §1, Security; no
+# nightly run, to save Actions minutes): each target runs for a few
 # minutes on top of its seed corpus. A failure uploads the crashing input
 # (testdata/fuzz/...): commit it next to the test, so it becomes a regular
 # test case, and fix the bug.
 
 on:
-  schedule:
-    - cron: "43 2 * * *"
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       fuzztime:

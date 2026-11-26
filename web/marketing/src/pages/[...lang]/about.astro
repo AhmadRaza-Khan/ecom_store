@@ -12,7 +12,7 @@ const { locale } = Astro.props as { locale: Locale };
 const d = t(locale);
 const a = d.about;
 ---
-<Layout locale={locale} path="/about" title={d.footer.about} description={a.text}>
+<Layout locale={locale} path="/about" title={d.seo.titles.about} description={a.text}>
   <PageHero locale={locale} eyebrow={a.eyebrow} title={a.title} em={a.titleEm} text={a.text} accent="origin" />
 
   <section class="section">

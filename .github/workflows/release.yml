@@ -33,7 +33,14 @@ env:
   VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
+  # The full ci checks (lint, tests, security, migrations) first: nothing is
+  # built or deployed unless they pass.
+  checks:
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
   images:
+    needs: [checks]
     runs-on: ubuntu-latest
     strategy:
       matrix:

@@ -2,12 +2,16 @@ name: dast
 
 # OWASP ZAP baseline (specs 34 §6): a passive scan of the live sites. It
 # crawls and reads responses (headers, cookies, CSP, leaks) and sends no
-# attacks. Weekly and on demand; results are the run's artifacts and fail
+# attacks. After each release, weekly (Mondays) and on demand; results are the run's artifacts and fail
 # the run on a FAIL-level rule. Rules tuned in .zap/rules.tsv.
 
 on:
   schedule:
     - cron: "41 3 * * 1"
+  # After the release workflow (which deploys), so the scan sees the new version.
+  workflow_run:
+    workflows: [release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -15,6 +19,8 @@ permissions:
 
 jobs:
   baseline:
+    # Weekly, manual, or after a release that deployed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

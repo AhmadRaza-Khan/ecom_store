@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Layers, Warehouse } from "lucide-react";
+import { SelectMenu } from "../../components/SelectMenu";
 import { Link, useSearch } from "@tanstack/react-router";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, download, newKey, storePath } from "../../lib/api";
@@ -75,23 +77,30 @@ export function InventoryPage() {
       <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={() => setEdits({})} />
       <Card className="overflow-hidden">
         <div className="-m-5">
-          <div className="space-y-2 border-b border-stone-200 p-3">
+          <div className="space-y-2.5 border-b border-line p-3">
             <div className="flex flex-wrap gap-2">
-              <Select className="w-auto" value={loc} onChange={(e) => setLoc(e.target.value)} aria-label={t("count.location")}>
-                {active.length > 1 && <option value="">{t("inv.all_locations")}</option>}
-                {active.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-              </Select>
+              <SelectMenu className="w-full sm:w-64" label={t("count.location")} value={loc} onChange={setLoc} icon={Warehouse}
+                options={[
+                  ...(active.length > 1 ? [{ value: "", label: t("inv.all_locations"), icon: Layers,
+                    hint: t("loc.stock_summary", { items: active.reduce((n, l) => n + l.stocked_items, 0), units: active.reduce((n, l) => n + l.on_hand, 0) }) }] : []),
+                  ...active.map((l) => ({ value: l.id, label: l.name,
+                    hint: [l.address?.city, t("loc.stock_summary", { items: l.stocked_items, units: l.on_hand })].filter(Boolean).join(" · "),
+                    badge: l.pickup_enabled ? <Badge>{t("loc.pickup_badge")}</Badge> : undefined })),
+                ]} />
               <Input type="search" className="min-w-48 flex-1" placeholder={t("inv.search")} value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
             <div className="flex gap-2">
               {(["low", "out"] as const).map((f) => (
                 <button key={f} type="button" onClick={() => setFilter(filter === f ? "" : f)}
-                  className={cx("rounded-full border px-3 py-1 text-sm", filter === f ? "border-stone-800 bg-stone-800 text-white" : "border-dashed border-stone-400 hover:bg-stone-50")}>
-                  {t(f === "low" ? "inv.filter.low" : "inv.filter.out")}{filter === f && " ×"}
+                  aria-pressed={filter === f}
+                  className={cx("inline-flex h-8 items-center gap-1 rounded-full border px-3.5 text-sm transition-colors",
+                    filter === f ? "border-brand/30 bg-brand-tint font-medium text-brand" : "border-line-strong bg-white text-ink-muted hover:bg-subtle hover:text-ink")}>
+                  {filter !== f && <span aria-hidden className="text-ink-subtle">+</span>}
+                  {t(f === "low" ? "inv.filter.low" : "inv.filter.out")}{filter === f && <span aria-hidden className="ms-0.5">×</span>}
                 </button>
               ))}
             </div>
-            {!loc && active.length > 1 && <p className="text-xs text-stone-500">{t("inv.edit_needs_location")}</p>}
+            {!loc && active.length > 1 && <p className="text-xs text-ink-muted">{t("inv.edit_needs_location")}</p>}
           </div>
           {list.isPending ? <div className="p-4"><Skeleton lines={6} /></div> : list.isError ? <div className="p-4"><ErrorState error={list.error} /></div> : rows.length === 0 ? (
             <p className="p-6 text-center text-sm text-stone-500">{t("products.none_match")}</p>

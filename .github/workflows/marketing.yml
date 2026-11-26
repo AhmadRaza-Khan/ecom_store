@@ -13,8 +13,6 @@ on:
     branches: [master]
     # The docs (specs 33) are generated from the theme spec and the API snapshot too.
     paths: ["web/marketing/**", ".github/workflows/marketing.yml", "deploy/marketing/**", "internal/theme/spec/**", "api/**"]
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:

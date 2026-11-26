@@ -50,8 +50,11 @@ const faqs = [d.faqs.cost, d.faqs.fees, d.faqs.methods, d.faqs.payouts, d.faqs.d
 
 const schema = [
   { "@context": "https://schema.org", "@type": "Organization", name: "Sooquna", alternateName: "سوقنا", url: SITE_URL, logo: `${SITE_URL}/icon-512.png`, foundingLocation: { "@type": "Place", name: "Qatar" } },
-  { "@context": "https://schema.org", "@type": "WebSite", name: "Sooquna", url: SITE_URL, inLanguage: locale },
-  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Sooquna", applicationCategory: "BusinessApplication", operatingSystem: "Web", description: d.meta.description,
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Sooquna", alternateName: ["سوقنا", d.seo.appName], url: SITE_URL, inLanguage: locale, description: d.meta.description },
+  { "@context": "https://schema.org", "@type": "SoftwareApplication", name: "Sooquna", alternateName: d.seo.appName, url: SITE_URL,
+    applicationCategory: "BusinessApplication", applicationSubCategory: "Ecommerce platform", operatingSystem: "Web", description: d.meta.description,
+    keywords: d.seo.keywords, featureList: d.seo.features, inLanguage: ["ar", "en"],
+    areaServed: ["QA", "SA", "AE", "KW", "BH", "OM"].map((c) => ({ "@type": "Country", name: d.common.countries[c as keyof typeof d.common.countries] })),
     offers: low ? { "@type": "Offer", price: (low.price_minor / 100).toFixed(2), priceCurrency: low.currency } : undefined },
 ];
 ---
@@ -123,6 +126,17 @@ const schema = [
       <div class="gulf-grid">
         {h.gulf.cards.map((c) => (
           <article class="gulf-card"><span class="icon-chip"><Icon name={c.icon as IconName} size={20} /></span><h3>{c.title}</h3><p>{c.text}</p></article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={h.countries.eyebrow} title={h.countries.title} em={h.countries.titleEm} text={h.countries.text} center />
+      <div class="gulf-grid">
+        {h.countries.items.map((c) => (
+          <article class="gulf-card"><span class="icon-chip country-code" aria-hidden="true">{c.code}</span><h3>{c.title}</h3><p>{c.text}</p></article>
         ))}
       </div>
     </div>

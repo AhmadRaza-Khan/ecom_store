@@ -6,7 +6,7 @@ import { Download, Share, Smartphone, X } from "lucide-react";
 import { api, storePath } from "../lib/api";
 import { useI18n } from "../lib/i18n";
 import { applyUpdate, canPromptInstall, currentSubscription, disablePush, enablePush, isIOS, isStandalone, onInstallable, onUpdate,
-  promptInstall, pushSupported, updateWaiting, type PushConfig } from "../lib/pwa";
+  promptInstall, pushSupported, isHandheld, updateWaiting, type PushConfig } from "../lib/pwa";
 import { Banner, Button, Modal, Skeleton, Switch, useToast } from "./ui";
 import type { Key } from "../locales/en";
 
@@ -33,8 +33,7 @@ export function InstallBanner() {
   useEffect(() => onInstallable(() => force((n) => n + 1)), []);
   let dismissed = false;
   try { dismissed = localStorage.getItem(DISMISS) === "1"; } catch { /* storage off */ }
-  const phone = typeof window !== "undefined" && window.matchMedia?.("(max-width: 768px)").matches;
-  if (dismissed || !phone || isStandalone()) return null;
+  if (dismissed || !isHandheld() || isStandalone()) return null;
   const ios = isIOS();
   if (!ios && !canPromptInstall()) return null;
   const close = () => { try { localStorage.setItem(DISMISS, "1"); } catch { /* storage off */ } force((n) => n + 1); };

@@ -14,6 +14,7 @@ import { PlatformBanners, SupportStrip } from "./PlatformBanners";
 import { CommandPalette } from "./CommandPalette";
 import { NAV_STROKE, navIcons } from "./nav-icons";
 import { InstallBanner, PushSettings, UpdatePrompt } from "./PWA";
+import { isHandheld } from "../lib/pwa";
 
 // Per-viewer UI memory (collapsed rail, closed module groups).
 function useStored<T>(key: string, initial: T): [T, (v: T) => void] {
@@ -146,9 +147,12 @@ function Bell({ storeId }: { storeId: string }) {
               </li>
             ))}
           </ul>
-          <footer className="border-t border-line px-4 py-2">
-            <button type="button" className="text-sm text-brand hover:underline" onClick={() => { setOpen(false); setPushOpen(true); }}>{t("pwa.push_link")}</button>
-          </footer>
+          {/* Phone notifications: offered on phones and tablets only. */}
+          {isHandheld() && (
+            <footer className="border-t border-line px-4 py-2">
+              <button type="button" className="text-sm text-brand hover:underline" onClick={() => { setOpen(false); setPushOpen(true); }}>{t("pwa.push_link")}</button>
+            </footer>
+          )}
         </div>
       )}
       {pushOpen && <PushSettings storeId={storeId} onClose={() => setPushOpen(false)} />}

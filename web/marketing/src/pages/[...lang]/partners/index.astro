@@ -14,7 +14,7 @@ const d = t(locale);
 const p = d.partners;
 const vars = { percent: partnerProgram.sharePercent, months: partnerProgram.shareMonths };
 ---
-<Layout locale={locale} path="/partners" title={d.footer.partners} description={p.text}>
+<Layout locale={locale} path="/partners" title={d.seo.titles.partners} description={p.text}>
   <PageHero locale={locale} eyebrow={p.eyebrow} title={p.title} em={p.titleEm} text={p.text} accent="partners" picture="retail"
     cta={{ label: p.join, href: href(locale, "/partners/join") }} secondary={{ label: d.common.talk, href: href(locale, "/contact") }} />
 

@@ -88,7 +88,7 @@ const inventoryEn = {
   "loc.id_hint": "Use it as location_id when you update inventory through the API.",
   "loc.inventory": "Inventory",
   "loc.stocked_items": "Variants in stock",
-  "loc.stock_summary": "{items} variants · {units} units",
+  "loc.stock_summary": "{items, plural, one {# variant} other {# variants}} · {units, plural, one {# unit} other {# units}}",
   "loc.view_inventory": "View inventory at this location",
   "loc.status": "Status",
   "loc.active_hint": "Active: stock here can be sold and adjusted.",

@@ -60,7 +60,7 @@ const schema = [{
   })),
 }];
 ---
-<Layout locale={locale} path="/pricing" title={d.nav.pricing} description={fill(pr.text, { days: site.trialDays })} schema={schema}>
+<Layout locale={locale} path="/pricing" title={d.seo.titles.pricing} description={fill(pr.text, { days: site.trialDays })} schema={schema}>
   <PageHero locale={locale} eyebrow={pr.eyebrow} title={pr.title} em={pr.titleEm} text={fill(pr.text, { days: site.trialDays })} cta="none" solo />
 
   <section class="section-compact flush-top band-tint">

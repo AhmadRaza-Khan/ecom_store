@@ -5,9 +5,30 @@
 
 const en = {
   meta: {
-    title: "Sooquna: online stores for Gulf merchants",
-    description: "Build an online store in Arabic and English with local payments (SkipCash, Sadad, cash on delivery) and couriers (Aramex, DHL, NBOX). Built in Qatar.",
+    title: "Sooquna: online store builder and ecommerce platform for Qatar and the Gulf",
+    description: "Create your online store in Arabic and English with Sooquna, the ecommerce website builder for Qatar, Saudi Arabia, the UAE, Kuwait, Bahrain and Oman: local payments, cash on delivery, couriers and WhatsApp. Free trial.",
     ogAlt: "Sooquna, the store builder built in Qatar",
+  },
+  /** Search: page titles, keywords and descriptions (Layout.astro). Titles say
+   *  what people search for ("online store builder", the country) in plain words. */
+  seo: {
+    keywords: "online store builder, ecommerce platform, ecommerce website builder, website builder, store builder, create an online store, build an online store, online shop builder, Shopify alternative, Salla alternative, Zid alternative, online store Qatar, ecommerce platform Qatar, website builder Qatar, Gulf ecommerce platform, GCC online store builder, Saudi Arabia online store, UAE ecommerce platform, Kuwait online store, Bahrain online store, Oman online store, Arabic online store, Arabic website builder, cash on delivery, WhatsApp store",
+    titles: {
+      features: "Ecommerce features: online store, checkout, delivery and marketing",
+      pricing: "Pricing: online store builder plans with a free trial",
+      themes: "Online store themes in Arabic and English",
+      partners: "Partner program for agencies and store developers",
+      about: "About Sooquna, the Gulf ecommerce platform built in Qatar",
+      contact: "Contact sales and support",
+      faq: "Online store builder FAQ: pricing, payments and setup",
+      blog: "Ecommerce blog for Gulf merchants",
+    },
+    /** After a feature page's name: "Checkout and payments: ecommerce platform for the Gulf". */
+    featureSuffix: "ecommerce platform for the Gulf",
+    /** After an audience page's name: "Fashion and abayas: online store builder". */
+    audienceSuffix: "online store builder",
+    appName: "Sooquna online store builder",
+    features: ["Online store builder with themes and a visual editor", "Arabic and English storefront and checkout", "Cash on delivery with WhatsApp confirmation", "Local payment gateways and pay later", "Couriers, local delivery and pickup", "Inventory, customers, marketing and analytics"],
   },
   common: {
     skip: "Skip to content",
@@ -84,9 +105,9 @@ const en = {
   },
   home: {
     hero: {
-      title: "Your store,",
+      title: "Your online store,",
       titleEm: "ready for the Gulf.",
-      text: "Launch an online store in Arabic and English, take payments through SkipCash, Sadad or cash on delivery, ship with Aramex, DHL and NBOX, and run it all from one place.",
+      text: "Sooquna is the online store builder for Qatar and the Gulf. Launch an online store in Arabic and English, take payments through SkipCash, Sadad or cash on delivery, ship with Aramex, DHL and NBOX, and run it all from one place.",
       partnersLabel: "Works with",
       note: "{days}-day free trial of Basic · No card needed to start",
       imageAlt: "A model in a burgundy coat and rose trousers in a boutique",
@@ -139,6 +160,20 @@ const en = {
         { icon: "truck", title: "Couriers and your own drivers", text: "Ship with Aramex, DHL Express or NBOX, or run your own delivery zones with time slots and store pickup." },
         { icon: "message", title: "WhatsApp order updates", text: "Order confirmations, shipping and delivery updates on WhatsApp from your own business number." },
         { icon: "globe", title: "Your own domain", text: "Start on yourname.sooquna.store, then connect your own domain with a free SSL certificate." },
+      ],
+    },
+    countries: {
+      eyebrow: "Across the GCC",
+      title: "An online store builder for",
+      titleEm: "every Gulf country.",
+      text: "Sooquna is an ecommerce platform made for the Gulf: build your online store once and sell in your country's currency, with the payment methods and couriers people there use.",
+      items: [
+        { code: "QA", title: "Online store in Qatar", text: "Prices in QAR, SkipCash, Sadad and PayLater, cash on delivery, NBOX, Aramex and your own drivers by zone number." },
+        { code: "SA", title: "Online store in Saudi Arabia", text: "Prices in SAR, mada through MyFatoorah or Tap, Tabby and Tamara, and bilingual VAT invoices." },
+        { code: "AE", title: "Online store in the UAE", text: "Prices in AED, cards and Apple Pay through Tap or MyFatoorah, Tabby and Tamara, Aramex and DHL Express." },
+        { code: "KW", title: "Online store in Kuwait", text: "Prices in KWD, KNET through MyFatoorah or Tap, cash on delivery and courier shipping." },
+        { code: "BH", title: "Online store in Bahrain", text: "Prices in BHD, Benefit through MyFatoorah or Tap, Tamara, and VAT on every order." },
+        { code: "OM", title: "Online store in Oman", text: "Prices in OMR, cards through MyFatoorah or Tap, Tamara, and Aramex or DHL Express delivery." },
       ],
     },
     local: {

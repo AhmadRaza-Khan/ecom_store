@@ -59,6 +59,11 @@ export async function promptInstall() {
 }
 export const isStandalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+// isHandheld: a phone or tablet (a touch screen with no mouse), where
+// installing the admin and phone notifications make sense. Desktops,
+// including ones with touch screens, report a mouse that can hover.
+export const isHandheld = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
 export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !/crios|fxios/i.test(navigator.userAgent);
 
 // ---------- push ----------

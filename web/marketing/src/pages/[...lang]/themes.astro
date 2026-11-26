@@ -22,7 +22,7 @@ const images: Record<Style, { hero: string; products: string[] }> = {
 const styles = ["sand", "night", "bloom"] as const;
 const shot = locale === "ar" ? "ar" : "en";
 ---
-<Layout locale={locale} path="/themes" title={d.footer.themes} description={th.text}>
+<Layout locale={locale} path="/themes" title={d.seo.titles.themes} description={th.text}>
   <PageHero locale={locale} eyebrow={th.eyebrow} title={th.title} em={th.titleEm} text={th.text} picture="fashion" caption="Sahil · Sufra · Anbar · Dukkan" />
 
   <section class="section">

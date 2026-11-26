@@ -4,13 +4,14 @@ name: e2e
 # dependencies, migrated, with the api, storefront and worker built from this
 # commit and the admin's dev server, behind Caddy at *.sooquna.test. Every
 # email goes to Mailpit (MAIL_PROVIDER=smtp), where the tests read it.
-# Pull requests run the @smoke suites; nightly runs everything (accessibility,
-# Arabic, staff, manual orders, visual) on desktop and mobile.
+# Pull requests run the @smoke suites; release tags (and manual runs) run
+# everything (accessibility, Arabic, staff, manual orders, visual) on desktop
+# and mobile. No nightly run, to save Actions minutes.
 
 on:
   pull_request:
-  schedule:
-    - cron: "17 1 * * *"
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       grep:
