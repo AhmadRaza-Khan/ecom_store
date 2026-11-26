@@ -24,6 +24,24 @@ const { readFileSync, existsSync } = await import("node:fs");
 const registry = JSON.parse(readFileSync(new URL("../../../internal/platform/i18n/languages.json", import.meta.url), "utf8"));
 
 const problems = [];
+
+// One key, one meaning: the module files are spread into one dictionary, so
+// a key two files define with different text silently shows one file's text
+// on the other's page (the Inventory page once read "Invoices").
+{
+  const { readdirSync } = await import("node:fs");
+  const dir = new URL("../src/locales/", import.meta.url);
+  for (const lang of ["en", "ar"]) {
+    const seen = new Map();
+    for (const file of readdirSync(dir).filter((x) => x.endsWith(`.${lang}.ts`) || x === `${lang}.ts`)) {
+      for (const m of readFileSync(new URL(file, dir), "utf8").matchAll(/^\s*"([a-z0-9_.]+)":\s*("(?:[^"\\]|\\.)*")/gm)) {
+        const prev = seen.get(m[1]);
+        if (prev && prev.value !== m[2]) problems.push(`${lang}: "${m[1]}" means different things in ${prev.file} and ${file}`);
+        else seen.set(m[1], { file, value: m[2] });
+      }
+    }
+  }
+}
 const placeholders = (s) => {
   // Plain {name} placeholders, plus the variable of each plural block.
   const out = new Set();

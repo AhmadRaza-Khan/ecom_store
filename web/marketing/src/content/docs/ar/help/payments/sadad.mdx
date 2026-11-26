@@ -1,0 +1,27 @@
+---
+title: سداد
+description: استقبل مدفوعات البطاقات في قطر عبر بوابة سداد.
+translated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+{/* NEEDS NATIVE REVIEW: translated from help/payments/sadad.mdx */}
+
+سداد بوابة دفع قطرية لمدفوعات البطاقات. تذهب المبالغ إلى حسابك لدى سداد.
+
+## احصل على حساب سداد
+
+نزّل تطبيق **SADAD Business QA**، وسجّل كتاجر وأكمل التحقق. ثم سجّل الدخول إلى **panel.sadad.qa**.
+
+## الربط
+
+1. في سوقنا، افتح **الإعدادات › طرق الدفع** واختر **سداد › تفعيل**.
+2. في لوحة سداد، اختر **Online Payments** ثم **Payment Gateway**. انسخ **Merchant ID** والمفتاح السري: **Test Secret Key** لوضع الاختبار، و**Live Secret Key** للمدفوعات الحقيقية.
+3. أدخل **الموقع** (النطاق) الذي سجّلته لدى سداد، مثل `mystore.com`.
+4. في لوحة سداد، تحت **Payment Gateway › Webhook**، الصق **رابط Webhook** الذي يعرضه سوقنا واحفظ.
+5. احفظ في سوقنا، ثم **اختبار الاتصال**.
+6. [أنشئ طلباً تجريبياً](/ar/help/payments/test-payments) — يرسل دعم سداد بطاقات اختبار عند الطلب. وعند نجاحه، انتقل إلى المفتاح الحقيقي وألغِ **وضع الاختبار**.
+
+:::note
+يجب أن يطابق الموقع المسجّل لدى سداد نطاق متجرك. إن [ربطت نطاقاً جديداً](/ar/help/domains/connect-a-domain)، فحدّثه لدى سداد أيضاً.
+:::

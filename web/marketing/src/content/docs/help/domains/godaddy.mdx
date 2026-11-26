@@ -1,0 +1,23 @@
+---
+title: Connect a GoDaddy domain
+description: Point a domain registered at GoDaddy to your Sooquna store.
+updated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+First add the domain in **Settings › Domains › Connect existing domain** and keep the records page open (see [Connect your domain](/help/domains/connect-a-domain)).
+
+1. Sign in to GoDaddy and open **My Products**.
+2. Next to your domain, choose **DNS** (or open the domain and choose **Manage DNS**).
+3. **The A record:** find the record of type **A** with name **@**. Choose **Edit**, and set its value to the IP address Sooquna shows. If there are other A records named **@**, delete them. (A record pointing to "Parked" is GoDaddy's parking page — replace it.)
+4. **The www record:** find the **CNAME** named **www** (it usually points to `@`). Choose **Edit** and set its value to `shops.sooquna.store`. If there's none, choose **Add New Record**, type **CNAME**, name `www`, value `shops.sooquna.store`.
+5. If Sooquna shows a **TXT** record, add it: **Add New Record**, type **TXT**, name `_sooquna-challenge`, and the value Sooquna gives.
+6. Save.
+
+Check **Forwarding** at the bottom of the DNS page: if the domain or `www` forwards anywhere, delete the forwarding, or it overrides your records.
+
+Back in Sooquna, choose **Verify now**. Most GoDaddy domains connect within an hour.
+
+:::note
+If your domain uses nameservers outside GoDaddy (the DNS page says so), make these changes wherever those nameservers are — for example Cloudflare.
+:::

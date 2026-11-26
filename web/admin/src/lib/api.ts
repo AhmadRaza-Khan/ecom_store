@@ -1,4 +1,5 @@
 import { accessToken, redirectToLogin, SignedOut, withRetry } from "./auth";
+import { noteError } from "./help";
 
 export const API_URL = import.meta.env.VITE_API_URL as string;
 export const ACCOUNTS_URL = import.meta.env.VITE_ACCOUNTS_URL as string;
@@ -79,6 +80,10 @@ export async function api<T = unknown>(path: string, opts: Options = {}): Promis
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     const err = new ApiError(res.status, body);
+    // Kept for "Contact support" in the help panel (lib/help): what went
+    // wrong just before, with the request id support can look up.
+    if (!isAuthPrompt(err)) noteError({ status: res.status, code: err.code, message: err.message,
+      request_id: typeof body.request_id === "string" ? body.request_id : "", path: path.split("?")[0], at: new Date().toISOString() });
     // Sensitive actions: the app shows a dialog to re-authenticate (or turn
     // on two-step verification) and come back here.
     if (isAuthPrompt(err) && opts.authPrompt !== false) authPromptListeners.forEach((fn) => fn(err.code as AuthPromptCode));

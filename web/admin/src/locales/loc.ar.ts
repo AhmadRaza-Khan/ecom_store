@@ -44,7 +44,7 @@ const locAr: Record<keyof typeof locEn, string> = {
   "lang.money_label": "تنسيق السعر بـ{name}",
   "lang.money_code_label": "السعر مع رمز العملة بـ{name}",
   "lang.arabic_tip": "يتوقع أغلب المتسوقين في الخليج واجهة متجر بالعربية. أضف العربية للوصول إليهم.",
-  "tr.title": "الترجمة",
+  "translate.title": "الترجمة",
   "tr.description": "ترجم محتوى متجرك إلى كل لغة. تُعلَّم الترجمات كقديمة عندما يتغيّر النص الأصلي.",
   "tr.import": "استيراد CSV",
   "tr.export": "تصدير CSV",

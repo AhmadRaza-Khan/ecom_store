@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ComponentProps, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useHelp } from "./HelpDrawer";
 import { useBlocker } from "@tanstack/react-router";
 import { CircleAlert, CircleCheck, Inbox, Info, ShieldCheck, TriangleAlert, X } from "lucide-react";
 import { onAuthPrompt } from "../lib/api";
@@ -159,10 +160,16 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
   );
 }
 
+// ErrorState links to the troubleshooting article (the help panel,
+// specs-v2/59 §4); "Contact support" is one tap from there.
 export function ErrorState({ error, retry }: { error: unknown; retry?: () => void }) {
   const { t } = useI18n();
+  const help = useHelp();
   return (
-    <Banner tone="critical" action={retry && <Button onClick={retry}>{t("common.retry")}</Button>}>
+    <Banner tone="critical" action={<span className="flex gap-2">
+      <Button variant="plain" onClick={() => help.open("troubleshooting/errors")}>{t("help.troubleshoot")}</Button>
+      {retry && <Button onClick={retry}>{t("common.retry")}</Button>}
+    </span>}>
       {error instanceof Error ? error.message : t("common.error")}
     </Banner>
   );

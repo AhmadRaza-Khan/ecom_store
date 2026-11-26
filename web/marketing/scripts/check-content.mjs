@@ -59,6 +59,39 @@ for await (const f of walk(join(root, "src/content/docs/ar"))) {
   if (!/^translated: \d{4}-\d{2}-\d{2}$/m.test(text)) fail(`${rel}: missing "translated: <date>" in the front matter`);
 }
 
+// The help center (specs-v2/59): every article in src/help-nav.mjs exists in
+// English with an `updated` date, the top ones in Arabic too (§6: the top 50
+// at launch); every help page is in the nav; `related` points at articles;
+// screenshots an article shows exist in its language.
+{
+  const { helpArticles } = await import(join(root, "src/help-nav.mjs"));
+  const slugs = new Set(helpArticles.map((a) => a.slug));
+  const exists = async (p) => readFile(p, "utf8").then((t) => t, () => null);
+  for (const a of helpArticles) {
+    const en = await exists(join(root, `src/content/docs/help/${a.slug}.mdx`));
+    if (en === null) fail(`help: ${a.slug} is in the nav but src/content/docs/help/${a.slug}.mdx is missing`);
+    else if (!/^updated: \d{4}-\d{2}-\d{2}$/m.test(en)) fail(`help/${a.slug}.mdx: missing "updated: <date>"`);
+    if (a.top && (await exists(join(root, `src/content/docs/ar/help/${a.slug}.mdx`))) === null) fail(`help: ${a.slug} is a top article but has no Arabic copy`);
+  }
+  for (const lang of ["", "ar/"]) {
+    for await (const f of walk(join(root, `src/content/docs/${lang}help`))) {
+      const slug = relative(join(root, `src/content/docs/${lang}help`), f).replace(/\.mdx?$/, "");
+      const text = await readFile(f, "utf8");
+      if (slug !== "index" && !slugs.has(slug)) fail(`${relative(root, f)}: not in src/help-nav.mjs`);
+      for (const m of text.matchAll(/^related:\s*\[(.*)\]$/gm)) {
+        for (const r of m[1].split(",").map((x) => x.trim().replace(/^["']|["']$/g, "")).filter(Boolean)) {
+          if (!slugs.has(r)) fail(`${relative(root, f)}: related article "${r}" doesn't exist`);
+        }
+      }
+      if (lang && /\]\(\/help\//.test(text)) fail(`${relative(root, f)}: links to an English help page (use /ar/help/…)`);
+      for (const m of text.matchAll(/assets\/help\/(en|ar)\/([\w-]+\.png)/g)) {
+        if (m[1] !== (lang ? "ar" : "en")) fail(`${relative(root, f)}: shows a ${m[1]} screenshot (${m[2]})`);
+        if ((await exists(join(root, "src/assets/help", m[1], m[2]))) === null) fail(`${relative(root, f)}: screenshot ${m[1]}/${m[2]} missing (make help-screenshots)`);
+      }
+    }
+  }
+}
+
 // 4. Facts the copy states, against the code that makes them true.
 const go = (p) => readFile(join(repo, p), "utf8");
 const site = await readFile(join(root, "src/content/site.ts"), "utf8");

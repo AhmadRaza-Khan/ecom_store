@@ -1,0 +1,29 @@
+---
+title: Apps and API access
+description: Connect your ERP, accounting, mobile app or website with a custom app and the Admin and Storefront APIs, and manage connected apps.
+updated: 2026-11-26
+related: [account/team, account/partners]
+---
+
+**Settings › Apps and API** connects other software to your store: an ERP, accounting software, a delivery system, a mobile app or a headless storefront.
+
+![Apps and API](../../../../assets/help/en/apps.png)
+
+## Create a custom app
+
+1. Choose **Create custom app** and give it an **App name** and the **Developer email** (we email it when the app's webhooks fail and get turned off).
+2. Under **API access**, give only what the app needs for each area — **No access**, **Read** or **Read and write**.
+3. Save, and copy the **Access tokens**.
+
+- The **Admin API** token can read and change your store: keep it on a server, never in a website or app people download.
+- The **Storefront API** token only reads published products and similar public data, and is safe in a website or mobile app.
+
+Your developer will find everything in the [API reference](/docs/api) — **Endpoints** links to it and the **OpenAPI document**.
+
+## Webhooks
+
+An app can receive **webhooks**: a message to its server when something happens — an order is created, stock changes, a customer is updated.
+
+## Connected apps
+
+Apps from partners appear as **Connected app**. Their access is set by the developer; reinstall the app to approve new access. **Uninstall** an app to cut off its access at once.

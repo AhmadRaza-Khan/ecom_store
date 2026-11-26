@@ -1,0 +1,21 @@
+---
+title: ربط نطاق من Namecheap
+description: وجّه نطاقاً مسجلاً لدى Namecheap إلى متجرك على سوقنا.
+translated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+{/* NEEDS NATIVE REVIEW: translated from help/domains/namecheap.mdx */}
+
+أضف النطاق أولاً من **الإعدادات › النطاقات › ربط نطاق موجود** وأبقِ صفحة السجلات مفتوحة (راجع [اربط نطاقك](/ar/help/domains/connect-a-domain)).
+
+1. سجّل الدخول إلى Namecheap وافتح **Domain List**. اختر **Manage** بجانب نطاقك.
+2. في تبويب **Domain**، تأكد من أن **Nameservers** مضبوطة على **Namecheap BasicDNS**. (إن كانت خوادم مخصصة، فغيّر السجلات حيث توجد.)
+3. افتح تبويب **Advanced DNS**. تحت **Host Records**، احذف **URL Redirect Record** الافتراضي وسجل **CNAME** الذي يشير إلى `parkingpage.namecheap.com` إن وُجدا.
+4. اختر **Add New Record**:
+   - **A Record** — Host ‏`@`، وValue: عنوان IP الذي يعرضه سوقنا.
+   - **CNAME Record** — Host ‏`www`، وValue ‏`shops.sooquna.store`.
+   - إن عرض سوقنا سجل **TXT**: **TXT Record** — Host ‏`_sooquna-challenge`، وValue: ما يعطيه سوقنا.
+5. احفظ كل سجل بعلامة الصح.
+
+عُد إلى سوقنا واختر **تحقق الآن**. تستغرق Namecheap عادة حتى 30 دقيقة.

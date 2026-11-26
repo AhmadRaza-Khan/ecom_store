@@ -30,6 +30,7 @@ import appsEn from "./apps.en";
 import platformEn from "./platform.en";
 import sampleEn from "./sample.en";
 import overviewEn from "./overview.en";
+import helpEn from "./help.en";
 
 const en = {
   ...catalogEn,
@@ -50,6 +51,7 @@ const en = {
   ...platformEn,
   ...sampleEn,
   ...overviewEn,
+  ...helpEn,
   ...engageEn,
   ...analyticsEn,
   ...marketingEn,
@@ -325,6 +327,7 @@ const en = {
   "notif.type.shipping_update": "Shipping updates to customers",
   "notif.type.out_for_delivery": "Out for delivery (customers)",
   "notif.type.delivered": "Delivered (customers)",
+  "notif.type.inventory_low_stock": "Daily low-stock summary",
   "notif.status.queued": "Queued",
   "notif.status.sent": "Sent",
   "notif.status.delivered": "Delivered",

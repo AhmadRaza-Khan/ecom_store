@@ -42,7 +42,7 @@ const locEn = {
   "lang.money_label": "Price format in {name}",
   "lang.money_code_label": "Price with currency code in {name}",
   "lang.arabic_tip": "Most shoppers in the Gulf expect an Arabic storefront. Add Arabic to reach them.",
-  "tr.title": "Translate",
+  "translate.title": "Translate",
   "tr.description": "Translate your store's content into each language. Changed originals are marked outdated.",
   "tr.import": "Import CSV",
   "tr.export": "Export CSV",

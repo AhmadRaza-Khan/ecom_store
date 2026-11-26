@@ -1,0 +1,19 @@
+---
+title: Connect a Porkbun domain
+description: Point a domain registered at Porkbun to your Sooquna store.
+updated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+First add the domain in **Settings › Domains › Connect existing domain** and keep the records page open (see [Connect your domain](/help/domains/connect-a-domain)).
+
+1. Sign in to Porkbun and open **Domain Management**.
+2. Next to your domain, choose **DNS** (under **Details**).
+3. Delete the default records Porkbun adds for parking — an **ALIAS** and a **CNAME** pointing to `pixie.porkbun.com`.
+4. Add records:
+   - Type **A**, Host blank (the root), Answer: the IP Sooquna shows.
+   - Type **CNAME**, Host `www`, Answer `shops.sooquna.store`.
+   - If Sooquna shows a **TXT** record: Type **TXT**, Host `_sooquna-challenge`, Answer: what Sooquna gives.
+5. Choose **Add** for each.
+
+Check **URL Forwarding** for the domain is off. Then in Sooquna choose **Verify now**.

@@ -1,0 +1,41 @@
+---
+title: Automations
+description: Emails that send themselves — welcome, thank-you, win-back and birthday emails, discount codes and staff alerts.
+updated: 2026-11-26
+related: [marketing/email-campaigns, orders/recovered-carts, marketing/discounts]
+---
+
+An automation sends emails (and does other steps) by itself when something happens — a customer subscribes, places their first order, or hasn't ordered in a while.
+
+![Automations](../../../../assets/help/en/automations.png)
+
+## Start from a template
+
+Go to **Growth › Campaigns › Automations**. Under **Start from a template** you'll find ready-made automations with emails written for you — a welcome series, a first-order thank-you, a win-back. Open one, review the emails, and choose **Turn on**.
+
+## Build your own
+
+1. Choose **Create automation** and name it.
+2. Choose when it **Starts when**:
+   - **A customer subscribes to email marketing**
+   - **A customer places their first order**
+   - **A customer places an order**
+   - **An order is fulfilled**
+   - **A customer hasn't ordered in … days**
+   - **It's a customer's birthday** (from the customer's birth date custom field)
+3. Add **Steps**:
+   - **Wait** — hours or days.
+   - **Check a condition** — continue only for some customers.
+   - **Send email** — designed like a [campaign](/help/marketing/email-campaigns).
+   - **Create discount code** — a single-use code just for this customer; show it in a later email with `{{discount_code}}`.
+   - **Add customer tag** — like `VIP`.
+   - **Notify staff** — tell your team, for example `{{first_name}} became a VIP`.
+4. **Turn on**.
+
+Each automation shows how many **Customers entered**, emails sent, and who's still **in progress**. Pausing stops new customers entering.
+
+Marketing emails go only to customers who agreed to marketing.
+
+## Abandoned checkout reminders
+
+**Abandoned checkout reminders** is here too — up to 3 reminders with an optional discount code. Its main settings are in **Storefront › Features**: see [Win back abandoned carts](/help/orders/recovered-carts).

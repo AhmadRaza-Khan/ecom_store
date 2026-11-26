@@ -1,0 +1,25 @@
+---
+title: Connect a Cloudflare domain
+description: Point a domain that uses Cloudflare DNS to your Sooquna store.
+updated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+First add the domain in **Settings › Domains › Connect existing domain** and keep the records page open (see [Connect your domain](/help/domains/connect-a-domain)).
+
+1. Sign in to the Cloudflare dashboard and choose your domain.
+2. Open **DNS › Records**.
+3. Delete any existing **A**, **AAAA** or **CNAME** records for the root (`@` / your domain name) and for `www`.
+4. Choose **Add record**:
+   - Type **A**, Name `@`, IPv4 address: the IP Sooquna shows. **Proxy status: DNS only** (grey cloud).
+   - Type **CNAME**, Name `www`, Target `shops.sooquna.store`. **Proxy status: DNS only** (grey cloud).
+   - If Sooquna shows a **TXT** record: Type **TXT**, Name `_sooquna-challenge`, Content: what Sooquna gives.
+5. Save.
+
+:::caution
+Set the records to **DNS only** (grey cloud), not **Proxied** (orange). Sooquna serves your store and its SSL certificate itself; the proxy gets in the way of the certificate.
+:::
+
+Back in Sooquna, choose **Verify now**. Cloudflare changes usually show within minutes.
+
+**Bought your domain somewhere without good DNS?** You can add the domain to a free Cloudflare account, change its nameservers at your registrar to the two Cloudflare gives you, then follow the steps above.

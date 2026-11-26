@@ -1,0 +1,34 @@
+---
+title: Customer segments
+description: Group customers by what they do — orders, spend, location, subscriptions — for discounts, emails, broadcasts and exports.
+updated: 2026-11-26
+related: [customers/customers, marketing/email-campaigns, whatsapp/broadcasts, marketing/discounts]
+---
+
+A segment is a saved group of customers that updates itself: *spent over QAR 2,000*, *ordered in the last 30 days*, *lives in Al Rayyan*. Use segments for [discounts](/help/marketing/discounts), [email campaigns](/help/marketing/email-campaigns), [WhatsApp broadcasts](/help/whatsapp/broadcasts) and exports.
+
+![Segments](../../../../assets/help/en/segments.png)
+
+## Ready-made segments
+
+Every store has: **New customers**, **Returning customers**, **VIP (top 10% spend)**, **At risk**, **Email subscribers** and **Recovered carts (30 days)**.
+
+## Create a segment
+
+1. Go to **People › Customers › Segments** and choose **Create segment**.
+2. **Name** it (for example *Doha VIPs*).
+3. Build the **Conditions**: pick a **Field** (amount spent, number of orders, last order date, city, country, tags, email subscription…), a **Condition** and a value. **Add condition** to add more, and choose **AND (all must match)** or **OR (any can match)**.
+4. The **Preview** shows who matches — *132 of 1,840 customers (7%)*.
+5. Save.
+
+You can also type conditions directly, for example:
+
+```
+amount_spent > 2000 AND last_order_date > -90d
+```
+
+Combine with `AND`, `OR`, `NOT` and parentheses. Dates can be exact (`2026-01-31`) or relative (`-30d`, `-6m`). Text goes in quotes. Choose a field under **Fields** to insert an example.
+
+**View customers** opens the customer list filtered by the segment, where you can export it.
+
+Deleting a segment doesn't affect customers, but discounts or campaigns that used it stop matching anyone.

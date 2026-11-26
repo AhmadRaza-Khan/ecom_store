@@ -1,0 +1,20 @@
+---
+title: Tap Payments
+description: استقبل البطاقات وApple Pay ومدى وكي نت وبنفت في الخليج عبر Tap.
+translated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+{/* NEEDS NATIVE REVIEW: translated from help/payments/tap.mdx */}
+
+تعمل Tap Payments في الخليج: البطاقات وApple Pay ومدى وكي نت وبنفت.
+
+## الربط
+
+1. في سوقنا، افتح **الإعدادات › طرق الدفع** واختر **Tap Payments › تفعيل**.
+2. سجّل الدخول إلى **لوحة Tap** وافتح صفحة مفاتيح API ‏(**goSell › API Credentials**).
+3. انسخ **المفتاح السري**: الذي يبدأ بـ `sk_test_` لوضع الاختبار، أو `sk_live_` للمدفوعات الحقيقية.
+4. الصقه في سوقنا، واحفظ، ثم **اختبار الاتصال**.
+5. [أنشئ طلباً تجريبياً](/ar/help/payments/test-payments)، ثم انتقل إلى مفتاح `sk_live_` وألغِ **وضع الاختبار**.
+
+تُضبط إشعارات الدفع تلقائياً مع كل عملية — لا شيء تلصقه في Tap.

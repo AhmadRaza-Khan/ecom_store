@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, lazyRouteComponent, Outlet, redirect } from "@tanstack/react-router";
+import { HelpProvider } from "./components/HelpDrawer";
 import { Chooser } from "./routes/Chooser";
 import { Onboarding } from "./routes/Onboarding";
 import { CreateStore } from "./routes/CreateStore";
@@ -104,7 +105,8 @@ const MenuList = lazyRouteComponent(() => import("./routes/content/Menus"), "Men
 const MenuEditor = lazyRouteComponent(() => import("./routes/content/Menus"), "MenuEditor");
 const RedirectList = lazyRouteComponent(() => import("./routes/content/Redirects"), "RedirectList");
 const FormSubmissions = lazyRouteComponent(() => import("./routes/content/FormSubmissions"), "FormSubmissions");
-const root = createRootRoute({ component: Outlet });
+// The help panel (specs-v2/59) is reachable from every page.
+const root = createRootRoute({ component: () => <HelpProvider><Outlet /></HelpProvider> });
 const r = (path: string, component: Parameters<typeof createRoute>[0]["component"], parent: typeof root | typeof store | typeof settings = root) =>
   createRoute({ getParentRoute: () => parent, path, component });
 

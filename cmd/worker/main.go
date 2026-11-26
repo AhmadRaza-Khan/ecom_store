@@ -60,6 +60,7 @@ import (
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
 	"github.com/sooquna/sooquna/internal/storeexport"
+	"github.com/sooquna/sooquna/internal/support"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
 	"github.com/sooquna/sooquna/internal/wacommerce"
@@ -124,6 +125,7 @@ func run() error {
 	river.AddWorker(workers, &jobs.HeartbeatWorker{})
 	river.AddWorker(workers, &identity.SendEmailWorker{Mailer: mail, ArtBase: c.App.APIURL})
 	river.AddWorker(workers, &leads.NotifyWorker{Mailer: mail})
+	river.AddWorker(workers, &support.NotifyWorker{Mailer: mail})
 	river.AddWorker(workers, &identity.LoginAttemptPartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})
 	river.AddWorker(workers, &oauth.CleanupWorker{Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &audit.PartitionsWorker{Pool: b.Platform.Pool(), Log: b.Log})

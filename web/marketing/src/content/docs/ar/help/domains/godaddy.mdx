@@ -1,0 +1,25 @@
+---
+title: ربط نطاق من GoDaddy
+description: وجّه نطاقاً مسجلاً لدى GoDaddy إلى متجرك على سوقنا.
+translated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+{/* NEEDS NATIVE REVIEW: translated from help/domains/godaddy.mdx */}
+
+أضف النطاق أولاً من **الإعدادات › النطاقات › ربط نطاق موجود** وأبقِ صفحة السجلات مفتوحة (راجع [اربط نطاقك](/ar/help/domains/connect-a-domain)).
+
+1. سجّل الدخول إلى GoDaddy وافتح **My Products**.
+2. بجانب نطاقك، اختر **DNS** (أو افتح النطاق واختر **Manage DNS**).
+3. **سجل A:** ابحث عن السجل من نوع **A** باسم **@**. اختر **Edit** واجعل قيمته عنوان IP الذي يعرضه سوقنا. إن وُجدت سجلات A أخرى باسم **@** فاحذفها. (السجل الذي يشير إلى "Parked" هو صفحة الانتظار لدى GoDaddy — استبدله.)
+4. **سجل www:** ابحث عن **CNAME** باسم **www** (يشير غالباً إلى `@`). اختر **Edit** واجعل قيمته `shops.sooquna.store`. إن لم يوجد، اختر **Add New Record** بنوع **CNAME** والاسم `www` والقيمة `shops.sooquna.store`.
+5. إن عرض سوقنا سجل **TXT**، فأضفه: **Add New Record** بنوع **TXT** والاسم `_sooquna-challenge` والقيمة التي يعطيها سوقنا.
+6. احفظ.
+
+راجع **Forwarding** أسفل صفحة DNS: إن كان النطاق أو `www` يُوجَّه إلى مكان ما، فاحذف التوجيه وإلا تجاوز سجلاتك.
+
+عُد إلى سوقنا واختر **تحقق الآن**. تُربط معظم نطاقات GoDaddy خلال ساعة.
+
+:::note
+إن كان نطاقك يستخدم خوادم أسماء خارج GoDaddy (تذكر صفحة DNS ذلك)، فأجرِ هذه التغييرات حيث توجد تلك الخوادم — مثل Cloudflare.
+:::

@@ -17,15 +17,19 @@ const blog = defineCollection({
   }),
 });
 
-// The theme docs (specs 33): Starlight pages in src/content/docs/docs/ (English)
-// and src/content/docs/ar/docs/ (Arabic). `updated` on an English page and
+// The theme docs (specs 33) and the merchant help center (specs-v2/59):
+// Starlight pages in src/content/docs/{docs,help}/ (English) and
+// src/content/docs/ar/{docs,help}/ (Arabic). `updated` on an English page and
 // `translated` on its Arabic copy drive the "translation pending" banner.
+// Help articles list `related` articles (slugs under /help) and show
+// `updated` as "Last updated".
 const docs = defineCollection({
   loader: docsLoader(),
   schema: docsSchema({
     extend: z.object({
       updated: z.coerce.date().optional(),
       translated: z.coerce.date().optional(),
+      related: z.array(z.string()).optional(),
     }),
   }),
 });

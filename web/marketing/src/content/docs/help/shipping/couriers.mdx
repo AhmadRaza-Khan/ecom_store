@@ -1,0 +1,49 @@
+---
+title: "Couriers: Aramex, DHL and Nbox"
+description: Connect your courier account to buy shipping labels from orders, track parcels automatically and collect cash on delivery.
+updated: 2026-11-26
+related: [orders/fulfil-and-ship, shipping/zones-and-rates, orders/cash-on-delivery]
+---
+
+Connect your own courier account to buy shipping labels from an order, track parcels automatically and show live courier rates at checkout. You pay the courier under your own agreement with them.
+
+| Courier | Good for | Labels | Tracking | Live rates | Collects COD |
+|---|---|---|---|---|---|
+| **Nbox** | Same-day delivery in Qatar, live GPS tracking | ✓ | ✓ (instant) | | ✓ |
+| **Aramex** | Gulf and international express | ✓ | ✓ (every 2 hours) | ✓ | ✓ |
+| **DHL Express** | International express | ✓ | ✓ (every 2 hours) | ✓ | — |
+
+Connect them in **Settings › Shipping & delivery › Couriers**. Keep **Test mode** on to try it — no real parcels are booked.
+
+## Nbox
+
+1. Create an NBOX seller account (nbox.qa) and set up your shop in **NBOX NOW**.
+2. Choose **Connect** on Nbox and enter the **Email** and **Password** you sign in to NBOX NOW with, and your **Shop domain** (the shop identifier NBOX uses).
+3. Save — we register tracking with NBOX for you, so delivery updates arrive by themselves.
+4. **Test connection**.
+
+## Aramex
+
+1. Open an Aramex business account and ask your Aramex account manager for API access (Shipping Services API).
+2. Aramex sends an **API username** and **Password**, plus your **Account number**, **Account PIN**, **Account entity** (for example `DOH`) and **Account country code** (for example `QA`).
+3. Choose **Connect** on Aramex and enter them. In test mode, use the test account Aramex gives you.
+4. Save, then **Test connection**.
+
+Aramex can't cancel a booked shipment through its system: contact Aramex if you need to.
+
+## DHL Express
+
+1. You need a DHL Express account. Register at **developer.dhl.com**, create an app with the **MyDHL API**, and ask your DHL Express contact to approve it.
+2. DHL issues an **API key** and **API secret** (test ones first). Choose **Connect** on DHL Express and enter them with your 9-digit DHL Express **Account number**.
+3. Save, then **Test connection**.
+
+DHL doesn't collect cash on delivery. An unused waybill isn't billed, so cancelling a DHL label just voids it.
+
+## Buy a label
+
+1. On an order, choose **Create shipping label** (or start from **Fulfill items**).
+2. Choose the **Courier**, **Service** and **Package**, and check the **Total weight** (products and packaging together). **Get rates** shows the price and delivery days.
+3. For a COD order, **Collect … on delivery** is ticked: the courier collects the amount and pays it to you.
+4. Choose **Buy label**. Print it, stick it on the parcel — the order is fulfilled with the tracking number, and the customer gets the tracking link.
+
+Give products a weight and HS code (for international parcels) so labels and customs forms are right.

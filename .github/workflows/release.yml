@@ -83,6 +83,7 @@ jobs:
       VITE_API_URL: https://api.${{ vars.PLATFORM_DOMAIN || 'sooquna.com' }}
       VITE_ACCOUNTS_URL: https://accounts.${{ vars.PLATFORM_DOMAIN || 'sooquna.com' }}
       VITE_STOREFRONT_DOMAIN: ${{ vars.STORE_DOMAIN || 'sooquna.store' }}
+      VITE_HELP_URL: https://${{ vars.PLATFORM_DOMAIN || 'sooquna.com' }}
     steps:
       - uses: actions/checkout@v5
         with: { ref: "${{ env.VERSION }}" }

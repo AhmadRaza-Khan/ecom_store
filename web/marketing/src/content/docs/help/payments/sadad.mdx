@@ -1,0 +1,25 @@
+---
+title: Sadad
+description: Take card payments in Qatar with the Sadad payment gateway.
+updated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+Sadad is a Qatari payment gateway for card payments. Payouts go to your Sadad account.
+
+## Get a Sadad account
+
+Download the **SADAD Business QA** app, register as a merchant and complete verification. Then sign in to **panel.sadad.qa**.
+
+## Connect it
+
+1. In Sooquna, go to **Settings › Payment methods** and choose **Sadad › Activate**.
+2. In the Sadad panel, choose **Online Payments**, then **Payment Gateway**. Copy your **Merchant ID** and secret key: the **Test Secret Key** for test mode, the **Live Secret Key** for real payments.
+3. Enter the **Website** (domain) you registered with Sadad, for example `mystore.com`.
+4. In the Sadad panel, under **Payment Gateway › Webhook**, paste the **Webhook URL** Sooquna shows, and save.
+5. Save in Sooquna, then **Test connection**.
+6. [Place a test order](/help/payments/test-payments) — Sadad support sends test cards on request. When it works, switch to your live key and turn off **Test mode**.
+
+:::note
+The website you registered with Sadad must match your store's domain. If you [connect a new domain](/help/domains/connect-a-domain), update it with Sadad too.
+:::

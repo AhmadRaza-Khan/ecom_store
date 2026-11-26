@@ -1,6 +1,6 @@
 // The site builds with build.format "file" (pricing.html served at /pricing),
-// and Starlight then writes docs links as /docs/x.html. This integration
-// rewrites them to /docs/x after the build (Pagefind has already indexed the
+// and Starlight then writes docs and help links as /docs/x.html and
+// /help/x.html. This integration rewrites them to /docs/x and /help/x after the build (Pagefind has already indexed the
 // files by then), so canonical URLs, hreflang, the sidebar and pagination
 // all use the same clean URLs as the rest of sooquna.com. Search results
 // still say .html; Caddy redirects those (deploy/caddy/marketing.caddy).
@@ -8,7 +8,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const attr = /(\s(?:href|content|value)=")((?:https?:\/\/[^/"]+)?\/(?:ar\/)?docs(?:\/[^"#?]*)?)\.html([#?][^"]*)?"/g;
+const attr = /(\s(?:href|content|value)=")((?:https?:\/\/[^/"]+)?\/(?:ar\/)?(?:docs|help)(?:\/[^"#?]*)?)\.html([#?][^"]*)?"/g;
 
 async function list(dir, out = []) {
   let entries;
@@ -31,8 +31,9 @@ export default function docsCleanURLs() {
     hooks: {
       "astro:build:done": async ({ dir, logger }) => {
         const root = fileURLToPath(dir);
-        // The docs home pages are docs.html and ar/docs.html, beside their folders.
-        const pages = [...(await list(join(root, "docs"))), ...(await list(join(root, "ar/docs"))), join(root, "docs.html"), join(root, "ar/docs.html")];
+        // Each area's home page (docs.html, ar/help.html…) sits beside its folder.
+        const pages = [];
+        for (const area of ["docs", "ar/docs", "help", "ar/help"]) pages.push(...(await list(join(root, area))), join(root, `${area}.html`));
         let files = 0;
         for (const f of pages) {
           let src;
@@ -47,7 +48,7 @@ export default function docsCleanURLs() {
             files++;
           }
         }
-        logger.info(`clean docs URLs in ${files} pages`);
+        logger.info(`clean docs and help URLs in ${files} pages`);
       },
     },
   };

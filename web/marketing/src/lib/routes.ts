@@ -15,7 +15,7 @@ export const routes: Route[] = [
   { path: "/pricing", title: (d) => join(d.pricing.title, d.pricing.titleEm) },
   { path: "/partners", title: (d) => join(d.partners.title, d.partners.titleEm) },
   { path: "/themes", title: (d) => join(d.themes.title, d.themes.titleEm) },
-  { path: "/help", title: (d) => join(d.help.title, d.help.titleEm) },
+  { path: "/faq", title: (d) => join(d.help.title, d.help.titleEm) },
   { path: "/contact", title: (d) => join(d.contact.title, d.contact.titleEm) },
   { path: "/about", title: (d) => join(d.about.title, d.about.titleEm) },
   ...legalSlugs.map((s) => ({ path: `/legal/${s}`, title: (d: Dict) => d.legal.pages[s].title })),

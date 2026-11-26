@@ -1,0 +1,30 @@
+---
+title: Qatar .qa domains
+description: Connect a .qa or .com.qa domain to your Sooquna store.
+updated: 2026-11-26
+related: [domains/connect-a-domain, domains/cloudflare, troubleshooting/domain-not-connecting]
+---
+
+`.qa` and `.com.qa` domains are sold by registrars accredited by the Qatar Domains Registry. Some types need documents (such as a commercial registration); your registrar tells you which when you buy.
+
+Connecting one works like any other domain. First add it in **Settings › Domains › Connect existing domain** (see [Connect your domain](/help/domains/connect-a-domain)), then:
+
+## If your registrar has a DNS page
+
+Sign in to your registrar's control panel, open the domain's DNS (sometimes called **DNS management** or **Zone editor**) and add:
+
+| Type | Name | Value |
+|---|---|---|
+| **A** | `@` (or blank) | the IP address Sooquna shows |
+| **CNAME** | `www` | `shops.sooquna.store` |
+
+Add the **TXT** record too if Sooquna shows one. Remove other A records for the root and any web forwarding.
+
+## If it doesn't
+
+Some `.qa` registrars only let you change the **nameservers**, or make DNS changes by email. Two options:
+
+- **Ask the registrar** to add the two records above for you — send them the table.
+- **Use Cloudflare's free DNS**: add the domain to a Cloudflare account, ask the registrar to set the domain's nameservers to the two Cloudflare gives you, then follow [Connect a Cloudflare domain](/help/domains/cloudflare).
+
+`.qa` changes can take longer than other domains — allow up to 48 hours. Sooquna keeps checking and connects it as soon as the records appear.

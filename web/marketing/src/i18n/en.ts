@@ -585,7 +585,7 @@ const en = {
     },
   },
   help: {
-    eyebrow: "Help",
+    eyebrow: "Questions",
     title: "How can we",
     titleEm: "help?",
     text: "Answers to the questions merchants ask most. Can't find yours? Write to us.",

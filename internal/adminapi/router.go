@@ -47,6 +47,7 @@ import (
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/store"
 	"github.com/sooquna/sooquna/internal/storeexport"
+	"github.com/sooquna/sooquna/internal/support"
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
@@ -63,7 +64,10 @@ const (
 
 type Deps struct {
 	Leads *leads.Service // the marketing site's contact form (04); nil: not mounted
-	// DocsFeedback counts "Was this page helpful?" on sooquna.com/docs (33); nil: not mounted
+	// Support is "Contact support" in the admin's help panel (V2 59); nil: not mounted
+	Support *support.Service
+	// DocsFeedback counts "Was this page helpful?" on sooquna.com/docs (33)
+	// and /help, and help searches with no result (V2 59); nil: not mounted
 	DocsFeedback *docsfeedback.Service
 	// Authenticate validates the bearer token and puts the oauth.Principal in
 	// the context (oauth.Verifier.Authenticate in production).
@@ -124,6 +128,8 @@ func NewRouter(d Deps) chi.Router {
 		if d.DocsFeedback != nil {
 			public.Post("/docs-feedback", authz.Decl{Public: true, NoAudit: true,
 				Why: "docs page votes: anonymous counters, changes no account or store"}, d.DocsFeedback.Handler)
+			public.Post("/help-searches", authz.Decl{Public: true, NoAudit: true,
+				Why: "help searches with no result: anonymous counters, changes no account or store"}, d.DocsFeedback.MissHandler)
 		}
 	})
 	if d.Apps != nil {
@@ -173,6 +179,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	d.Media.StoreRoutes(store)
 	d.Store.StoreRoutes(store)
 	d.Notify.StoreRoutes(store)
+	if d.Support != nil {
+		d.Support.StoreRoutes(store)
+	}
 	if d.Inbox != nil {
 		d.Inbox.StoreRoutes(store)
 	}

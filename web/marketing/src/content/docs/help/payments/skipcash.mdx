@@ -1,0 +1,23 @@
+---
+title: SkipCash
+description: Take card payments in Qatar with SkipCash.
+updated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+SkipCash is a Qatari payment gateway. Customers pay by card on SkipCash's page; payouts go to your SkipCash account.
+
+**You need:** a SkipCash merchant account (and a sandbox account for testing). Apply on SkipCash's website.
+
+## Connect it
+
+1. In Sooquna, go to **Settings › Payment methods** and choose **SkipCash › Activate**.
+2. Sign in to your SkipCash merchant portal and open **Settings › API keys**. In test mode, use the keys from your SkipCash **sandbox** account.
+3. Copy the **Client ID**, **Key ID**, **Key secret** and **Webhook key** into Sooquna.
+4. In the same page of the SkipCash portal, set the **Return URL** and **Webhook URL** Sooquna shows.
+5. Save, then **Test connection**.
+6. [Place a test order](/help/payments/test-payments). When it works, turn off **Test mode** to take real payments.
+
+:::tip
+The **Key secret** is the long value shown with the Key ID — not the webhook key. Mixing them up is the most common reason the connection test fails.
+:::

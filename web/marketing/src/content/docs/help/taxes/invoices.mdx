@@ -1,0 +1,43 @@
+---
+title: Tax invoices and credit notes
+description: Issue numbered tax invoices automatically, print them in Arabic and English, and export them for your accountant.
+updated: 2026-11-26
+related: [taxes/vat, orders/refunds, getting-started/setup-guide]
+---
+
+Sooquna issues tax invoices for orders automatically, numbered without gaps. Once issued an invoice never changes: a refund gets a **credit note**.
+
+Set it up in **Settings › Invoices**.
+
+![Invoices](../../../../assets/help/en/invoices.png)
+
+## Before you start
+
+Add your legal business name in **Settings › Store profile** and your tax registration number in **Settings › Taxes & duties** — they print on every invoice.
+
+## Issuing
+
+**Issue an invoice**:
+- **When the order is paid** — card payments at checkout; cash on delivery and bank transfer once you mark them paid.
+- **When the order is fulfilled** — when the first items are shipped or handed over.
+- **Only when I issue it** — issue invoices yourself from the order page.
+
+Tick **Email the invoice to the customer** to send them a link to the PDF. They can also download it from their order page.
+
+Tick **Print headings in English and Arabic** — required in Saudi Arabia and recommended across the Gulf.
+
+## Numbering
+
+Set the **Invoice prefix** and **Credit note prefix** — `{year}` becomes the year, like `INV-2026-00042`. Numbers run in order without gaps; changing a prefix only affects new invoices.
+
+Add **Notes on every invoice**, such as payment terms or a thank-you.
+
+## Layout
+
+The invoice layout is a template you can change (HTML with Liquid tags). **Preview** shows it. The amounts, numbers and tax details always come from the issued invoice.
+
+## Find and export invoices
+
+**Issued invoices** lists every invoice and credit note. Choose dates (**From**, **To**) and **Export CSV** for your accountant. On an order, the **Invoices** card has its invoice and credit notes to download.
+
+In countries with e-invoicing, each invoice shows its status: **E-invoice pending**, **submitted**, **accepted** or **rejected**.

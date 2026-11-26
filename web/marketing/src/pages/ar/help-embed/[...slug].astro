@@ -1,0 +1,19 @@
+---
+// Arabic help articles for the admin's help panel (components/HelpEmbed.astro).
+// Every English article has an Arabic page here: its Arabic copy, or the
+// English text with a note until it's translated (as Starlight does).
+import { getCollection } from "astro:content";
+import HelpEmbed from "../../../components/HelpEmbed.astro";
+
+export async function getStaticPaths() {
+  const all = await getCollection("docs", (e) => /^(ar\/)?help\//.test(e.id));
+  const ar = new Map(all.filter((e) => e.id.startsWith("ar/help/")).map((e) => [e.id.slice("ar/help/".length), e]));
+  return all.filter((e) => e.id.startsWith("help/")).map((en) => {
+    const slug = en.id.slice("help/".length);
+    return { params: { slug }, props: { entry: ar.get(slug) ?? en, fallback: !ar.has(slug) } };
+  });
+}
+const { entry, fallback } = Astro.props;
+---
+
+<HelpEmbed entry={entry} fallback={fallback} />

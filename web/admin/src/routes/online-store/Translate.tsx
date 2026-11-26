@@ -56,17 +56,17 @@ export function TranslatePage() {
     } catch (e) { toast((e as Error).message, true); }
   };
 
-  if (locales.isError) return <Page title={t("tr.title")}><ErrorState error={locales.error} retry={() => locales.refetch()} /></Page>;
+  if (locales.isError) return <Page title={t("translate.title")}><ErrorState error={locales.error} retry={() => locales.refetch()} /></Page>;
   if (locales.data && targets.length === 0) {
     return (
-      <Page title={t("tr.title")}>
+      <Page title={t("translate.title")}>
         <Card><EmptyState title={t("tr.no_languages")} body={t("tr.no_languages_body")}
           action={<Link to="/store/$handle/settings/languages" params={{ handle }}><Button variant="primary">{t("tr.add_language")}</Button></Link>} /></Card>
       </Page>
     );
   }
   return (
-    <Page title={t("tr.title")} description={t("tr.description")}
+    <Page title={t("translate.title")} description={t("tr.description")}
       actions={<>
         <input ref={importRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void doImport(f); }} />
         <Button onClick={() => importRef.current?.click()}><Upload className="size-4" />{t("tr.import")}</Button>

@@ -1,0 +1,40 @@
+---
+title: Payments are failing
+description: When customers can't pay by card, payments stay pending, or the connection test fails.
+updated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, payments/skipcash]
+---
+
+## The connection test fails
+
+In **Settings › Payment methods**, open your provider and choose **Test connection**. If it fails:
+
+- **Test mode vs live keys.** Test mode needs test (sandbox) keys; live payments need live keys. Mixing them is the most common cause.
+- **Copy the keys again** without spaces before or after. For SkipCash, the **Key secret** is not the webhook key.
+- **MyFatoorah:** the **Country** must be where your account is registered.
+- **Sadad:** the **Website** must be the domain you registered with Sadad.
+
+## Customers' cards are declined
+
+The decline comes from the customer's bank or the provider, not from Sooquna. Common reasons:
+
+- Your provider account isn't activated for live payments yet, or not for that card type (for example international cards or Apple Pay). Ask your provider.
+- The bank blocked an online or foreign payment — the customer should try another card or call their bank.
+- 3-D Secure (the bank's code) wasn't completed.
+
+The order's **Show transactions** shows the provider's message for each attempt.
+
+## Payment taken but the order says pending
+
+The provider tells us a payment succeeded through its **webhook**. If orders stay **Payment pending** after a successful card payment:
+
+- Check the **Webhook URL** from Sooquna is pasted in the provider's dashboard (SkipCash, Sadad, MyFatoorah, Tamara, PayLater), and any webhook key or secret is entered in Sooquna.
+- Check in the provider's dashboard that the payment really succeeded. If it did, you can **Mark as paid** on the order.
+
+## No card option at checkout
+
+- The provider must be turned on (and only one card provider can be active).
+- Pay-later providers only show for their currencies and order amounts (for example PayLater from QAR 300).
+- Cash on delivery can be limited by **Minimum order** and **Maximum order**.
+
+Still stuck? Open **?** › **Contact support**: recent payment errors are attached to your message.

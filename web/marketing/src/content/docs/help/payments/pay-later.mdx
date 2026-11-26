@@ -1,0 +1,44 @@
+---
+title: "Pay later: Tabby, Tamara and PayLater"
+description: Let customers split payments with Tabby, Tamara or PayLater, alongside your card provider.
+updated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments]
+---
+
+With pay later, customers split the purchase into interest-free payments. The provider pays you and collects from the customer — you carry no risk. Customers see *Pay later with …* at checkout and apply on the provider's page. You can turn on pay-later providers alongside your card provider.
+
+| Provider | Where |
+|---|---|
+| **PayLater** | Qatar, orders from QAR 300 to 25,000 |
+| **Tabby** | Stores selling in AED or SAR (pay in 4) |
+| **Tamara** | Stores selling in SAR, AED, KWD, BHD or OMR |
+
+Start in **Settings › Payment methods**, choose the provider and **Activate**.
+
+## PayLater (Qatar)
+
+1. Become a PayLater merchant: contact PayLater (tech@paylaterapp.com or your account manager). They send a **client ID**, **client secret** and **outlet ID** — sandbox ones for testing, production ones after go-live.
+2. Enter them in Sooquna. In test mode, use the sandbox credentials.
+3. Ask your account manager for a **webhook secret**, enter it, and send them the **Webhook URL** Sooquna shows.
+4. Save, then **Test connection**.
+
+## Tabby
+
+1. Apply for a Tabby merchant account. Your Tabby integration manager sends your **merchant code** and API keys.
+2. Enter the **secret key** (it starts `sk_test_` in test mode) and your **merchant code**.
+3. Save, then **Test connection**.
+
+Approved payments are captured automatically when the order is placed, and Tabby pays you.
+
+## Tamara
+
+1. Apply for a Tamara merchant account and sign in to the **Tamara partners portal**.
+2. Copy your **API token** (the sandbox token for test mode) and your **notification token** into Sooquna.
+3. In the partners portal, add the **Webhook URL** Sooquna shows as an order webhook, with the **Approved** event selected.
+4. Save, then **Test connection**.
+
+Approved orders are authorised when the order is placed; Tamara captures them within 21 days.
+
+:::note
+Each provider decides which customers and orders it approves. If a customer is declined, they can choose another payment method.
+:::

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { HelpButton, useHelp } from "./HelpDrawer";
 import { Bell as BellIcon, ChevronDown, ChevronRight, ChevronsUpDown, ExternalLink, Eye, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -180,6 +181,7 @@ export function TopBar({ children }: { children?: ReactNode }) {
       </Link>
       <div className="flex flex-1 items-center gap-1">{children}</div>
       <LanguageSwitch />
+      <HelpButton />
       <UserMenu />
     </header>
   );
@@ -257,6 +259,7 @@ export function StoreLayout() {
   const { handle, id, summary, lookup, can } = useStore();
   const qc = useQueryClient();
   const toast = useToast();
+  const help = useHelp();
   const [menu, setMenu] = useState(false);
   const [collapsed, setCollapsed] = useStored("sooquna.nav.collapsed", false);
   const [closed, setClosed] = useStored<string[]>("sooquna.nav.closed", []);
@@ -389,9 +392,9 @@ export function StoreLayout() {
           aria-current={inSettings ? "page" : undefined} className={itemCls(inSettings)}>
           <navIcons.settings className="size-[18px] shrink-0" strokeWidth={NAV_STROKE} aria-hidden />{!rail && <span>{t("nav.settings")}</span>}
         </Link>
-        <a href="https://sooquna.com/help" target="_blank" rel="noreferrer" title={rail ? t("nav.help") : undefined} className={itemCls(false)}>
+        <button type="button" onClick={() => { setMenu(false); help.open(); }} title={rail ? t("nav.help") : undefined} className={cx(itemCls(false), "w-full")}>
           <navIcons.help className="size-[18px] shrink-0" strokeWidth={NAV_STROKE} aria-hidden />{!rail && <span>{t("nav.help")}</span>}
-        </a>
+        </button>
         <div className="pt-2"><UserMenu inline collapsed={rail} /></div>
         <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={t(collapsed ? "nav.expand" : "nav.collapse")}
           className={cx("mt-1 hidden h-8 w-full items-center gap-2 rounded-md px-2.5 text-xs text-ink-subtle hover:bg-muted hover:text-ink md:flex", rail && "justify-center px-0")}>
@@ -419,6 +422,7 @@ export function StoreLayout() {
           <CommandPalette />
           <LanguageSwitch className="hidden sm:block" />
           {s && <a href={s.storefront_url} target="_blank" rel="noreferrer" className="hidden h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm text-ink hover:bg-subtle lg:flex">{t("nav.view_store")}<ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden /></a>}
+          <HelpButton />
           {id && <Bell storeId={id} />}
           <UserMenu />
         </header>

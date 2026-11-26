@@ -1,0 +1,39 @@
+---
+title: Import products from a spreadsheet
+description: Import or update many products at once with a CSV file, and export your catalogue.
+updated: 2026-11-26
+related: [products/move-from-another-platform, products/add-a-product, products/variants]
+---
+
+Use a CSV file to add hundreds of products at once, or to change many products' prices, tags or stock.
+
+## Import
+
+1. Go to **Catalog › Products** and choose **Import**.
+2. If you're starting from scratch, choose **Download a sample CSV** and fill it in (one row per variant, see below).
+3. Choose **Choose CSV file** and pick your file.
+4. Check the **Preview**: it shows how many rows and products were found, and any **Ignored columns** we don't recognise.
+5. Tick **Overwrite products with the same handle** if you're updating products that already exist.
+6. Choose **Import products**. It runs in the background; you can keep working.
+
+When it's done you'll see how many were **created**, **updated**, **skipped** and **failed**. If something failed, choose **Download error report**: it lists each row and what was wrong.
+
+## The file
+
+The file uses the standard product CSV format most e-commerce platforms export. The main columns:
+
+| Column | What it holds |
+|---|---|
+| `Handle` | The product's URL name. Rows with the same handle are one product (one row per variant). |
+| `Title`, `Body (HTML)` | Name and description (first row of the product only). |
+| `Vendor`, `Type`, `Tags`, `Status` | Organisation. `Status` is `active`, `draft` or `archived`. |
+| `Option1 Name`, `Option1 Value` … `Option3` | Variant options, like `Size` / `M`. |
+| `Variant SKU`, `Variant Price`, `Variant Compare At Price`, `Variant Barcode`, `Variant Grams` | Each variant's details. |
+| `Variant Inventory Qty` | Stock at your default warehouse. |
+| `Image Src`, `Image Position`, `Image Alt Text` | Image links. We download the images from these URLs. |
+
+Save the file as UTF-8 CSV so Arabic text comes through correctly.
+
+## Export
+
+Choose **Export**, then **All products**, **Products matching your search and filters**, or the products you selected. Choose **CSV for Excel (keeps Arabic text readable)** to open it in Excel, or **Plain CSV** for other apps. We prepare the file and show **Download** when it's ready.

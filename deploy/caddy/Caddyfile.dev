@@ -61,6 +61,8 @@ admin.sooquna.test {
 # (`make marketing-dev`). Production serves the static build with
 # deploy/caddy/marketing.caddy.
 sooquna.test {
+	# The admin's help panel reads the help index (specs-v2/59).
+	header /help-index.json Access-Control-Allow-Origin "https://admin.sooquna.test:8443"
 	reverse_proxy host.docker.internal:4321
 }
 

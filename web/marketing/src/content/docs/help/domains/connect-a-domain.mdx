@@ -1,0 +1,50 @@
+---
+title: Connect your domain
+description: Use your own domain (like mystore.com) for your store, with a free SSL certificate — the records to add and what happens next.
+updated: 2026-11-26
+related: [domains/godaddy, domains/namecheap, domains/cloudflare, troubleshooting/domain-not-connecting]
+---
+
+Every store has an address on Sooquna, like `doha-threads.sooquna.store`. Connect a domain you own — `dohathreads.com` — and customers see that instead. SSL (the padlock) is set up for you, free.
+
+Don't have a domain yet? Buy one from a registrar such as GoDaddy, Namecheap, Cloudflare or Porkbun, or a `.qa` registrar, then come back here.
+
+## 1. Add the domain in Sooquna
+
+1. Go to **Settings › Domains** and choose **Connect existing domain**.
+2. Enter your domain, like `example.com` (without `www`). We connect `www.example.com` too.
+3. Choose **Next**. Sooquna shows the DNS records to add.
+
+![Domains](../../../../assets/help/en/domains.png)
+
+## 2. Add the records at your registrar
+
+Sign in where you bought the domain, open its **DNS** settings and add the records Sooquna shows:
+
+| Type | Name | Value |
+|---|---|---|
+| **A** | `@` | the IP address shown in Sooquna |
+| **CNAME** | `www` | `shops.sooquna.store` |
+
+- **Remove other A records for `@`** and any **forwarding** or **parking** the registrar set up — they send visitors elsewhere.
+- If Sooquna also shows a **TXT** record named `_sooquna-challenge`, add it: the domain was connected to another store, and this proves you own it.
+
+Step-by-step for your registrar: [GoDaddy](/help/domains/godaddy), [Namecheap](/help/domains/namecheap), [Cloudflare](/help/domains/cloudflare), [Porkbun](/help/domains/porkbun), [Qatar .qa domains](/help/domains/qatar-domains).
+
+## 3. Wait for it to connect
+
+Choose **Verify now**, or close the window: we check automatically every few minutes. Changes can take up to 48 hours, though most connect within an hour.
+
+The domain's status moves from **Pending verification** to **SSL pending** (we're getting the certificate) to **Connected**. **Needs attention** means a record is wrong — the table shows what we found (**Current**) next to what's needed. See [My domain isn't connecting](/help/troubleshooting/domain-not-connecting).
+
+## 4. Make it your primary domain
+
+Choose **Set as primary** on your domain. Visitors and search engines are sent there; your other addresses (including the `.sooquna.store` one) redirect to it, keeping the page they asked for.
+
+## Change your Sooquna address
+
+**Change store address** changes the `.sooquna.store` address itself — once every 30 days. The old address keeps redirecting for 90 days.
+
+## Remove a domain
+
+**Remove** disconnects it: your store is no longer reachable there. Remember to update its DNS at your registrar.

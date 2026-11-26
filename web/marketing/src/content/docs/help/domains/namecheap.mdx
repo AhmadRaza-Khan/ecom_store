@@ -1,0 +1,19 @@
+---
+title: Connect a Namecheap domain
+description: Point a domain registered at Namecheap to your Sooquna store.
+updated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+First add the domain in **Settings › Domains › Connect existing domain** and keep the records page open (see [Connect your domain](/help/domains/connect-a-domain)).
+
+1. Sign in to Namecheap and open **Domain List**. Choose **Manage** next to your domain.
+2. On the **Domain** tab, check **Nameservers** is set to **Namecheap BasicDNS**. (If it's set to custom nameservers, change the records wherever those are.)
+3. Open the **Advanced DNS** tab. Under **Host Records**, delete the default **URL Redirect Record** and the **CNAME** pointing to `parkingpage.namecheap.com`, if they're there.
+4. Choose **Add New Record**:
+   - **A Record** — Host `@`, Value: the IP address Sooquna shows.
+   - **CNAME Record** — Host `www`, Value `shops.sooquna.store`.
+   - If Sooquna shows a **TXT** record: **TXT Record** — Host `_sooquna-challenge`, Value: what Sooquna gives.
+5. Save each record with the tick.
+
+Back in Sooquna, choose **Verify now**. Namecheap usually takes up to 30 minutes.

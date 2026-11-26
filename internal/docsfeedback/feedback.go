@@ -1,6 +1,7 @@
 // Package docsfeedback counts "Was this page helpful?" votes on
-// sooquna.com/docs (specs 33 §1). Only totals per page and language are
-// kept: no voter, IP or comment is stored.
+// sooquna.com/docs (specs 33 §1) and sooquna.com/help (specs-v2/59), and
+// help searches that found nothing. Only totals per page (or query) and
+// language are kept: no voter, IP or comment is stored.
 package docsfeedback
 
 import (
@@ -16,8 +17,8 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 )
 
-// pathRe matches docs pages (the table's CHECK is the same).
-var pathRe = regexp.MustCompile(`^/(ar/)?docs(/[a-z0-9._-]+)*$`)
+// pathRe matches docs and help pages (the table's CHECK is the same).
+var pathRe = regexp.MustCompile(`^/(ar/)?(docs|help)(/[a-z0-9._-]+)*$`)
 
 // perIP: a reader can vote on many pages, not flood one.
 var perIP = ratelimit.Limit{Rate: 30.0 / 3600, Burst: 30}

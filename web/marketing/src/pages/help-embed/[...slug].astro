@@ -1,0 +1,13 @@
+---
+// English help articles for the admin's help panel (components/HelpEmbed.astro).
+import { getCollection } from "astro:content";
+import HelpEmbed from "../../components/HelpEmbed.astro";
+
+export async function getStaticPaths() {
+  const entries = await getCollection("docs", (e) => e.id.startsWith("help/"));
+  return entries.map((entry) => ({ params: { slug: entry.id.slice("help/".length) }, props: { entry } }));
+}
+const { entry } = Astro.props;
+---
+
+<HelpEmbed entry={entry} />

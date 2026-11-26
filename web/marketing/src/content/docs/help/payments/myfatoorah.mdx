@@ -1,0 +1,19 @@
+---
+title: MyFatoorah
+description: Take cards, Apple Pay, KNET, mada and Benefit across the Gulf and Egypt with MyFatoorah.
+updated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+MyFatoorah works across the Gulf and Egypt. Customers see every payment method enabled on your MyFatoorah account — cards, Apple Pay, KNET, mada, Benefit and more.
+
+## Connect it
+
+1. In Sooquna, go to **Settings › Payment methods** and choose **MyFatoorah › Activate**.
+2. Sign in to the **MyFatoorah portal**, open **Integration Settings › API Key**, and create your API key (token). For test mode, register a demo account at **registertest.myfatoorah.com** and use its token.
+3. Paste the **API key** and choose the **Country** your MyFatoorah account is registered in (it decides which MyFatoorah server we use).
+4. Recommended: in the portal, under **Integration Settings › Webhook Settings**, enable webhooks, choose **version 2**, paste the **Webhook URL** Sooquna shows, select the payment status event, and copy the **webhook secret key** into Sooquna. This confirms payments even if a customer closes the page too early.
+5. Save, then **Test connection**.
+6. [Place a test order](/help/payments/test-payments), then turn off **Test mode**.
+
+Which methods customers see (KNET, mada, Apple Pay…) is set in your MyFatoorah account, not in Sooquna.

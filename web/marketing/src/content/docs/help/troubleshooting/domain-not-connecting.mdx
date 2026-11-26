@@ -1,0 +1,35 @@
+---
+title: My domain isn't connecting
+description: What "Pending verification", "Needs attention" and "SSL pending" mean, and how to fix the usual causes.
+updated: 2026-11-26
+related: [domains/connect-a-domain, domains/cloudflare, domains/godaddy]
+---
+
+Open **Settings › Domains**, choose the domain and **DNS settings**. The table shows each record Sooquna needs, the value it needs, and what we found (**Current**). A record that's wrong is marked.
+
+## Pending verification
+
+We haven't seen your records yet.
+
+- **Just added them?** DNS changes take time — usually under an hour, up to 48 hours. We check automatically every few minutes; **Verify now** checks at once.
+- **Check the domain's nameservers.** If your domain's DNS is managed somewhere else (Cloudflare, your old host), records added at the registrar do nothing. Add them where the nameservers point.
+
+## Needs attention
+
+We found records, but not the right ones.
+
+- **The root (`@`) has another A record** — delete every A record for `@` except the one with Sooquna's IP. Delete AAAA records for `@` too, unless Sooquna shows one.
+- **`www` points elsewhere** — the CNAME for `www` must be `shops.sooquna.store`. Some registrars add the domain itself to the end automatically (`shops.sooquna.store.example.com`): if so, enter `shops.sooquna.store.` with a dot at the end.
+- **Forwarding or parking is on** — turn off the registrar's URL forwarding, redirect or parking page.
+- **A TXT record is requested** — the domain was connected to another store. Add the `_sooquna-challenge` TXT record to prove you own it.
+
+## SSL pending
+
+Your records are right and we're getting the free SSL certificate. This usually takes a few minutes. If it stays like this for more than an hour:
+
+- **Cloudflare:** set the records to **DNS only** (grey cloud). The orange-cloud proxy stops the certificate being issued.
+- Check there's no **CAA** record that blocks the certificate. If your domain has CAA records, add ones allowing `letsencrypt.org` and `zerossl.com`.
+
+## Still stuck?
+
+Open **?** in the admin and choose **Contact support**: we see the domain and its records with your message.

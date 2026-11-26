@@ -40,6 +40,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/storage"
 	"github.com/sooquna/sooquna/internal/shell"
 	"github.com/sooquna/sooquna/internal/storefrontapi"
+	"github.com/sooquna/sooquna/internal/support"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -62,6 +63,9 @@ type cfg struct {
 	// CONTACT_INBOX: where the website's contact form is emailed; empty
 	// turns the form off (503).
 	ContactInbox string `env:"CONTACT_INBOX"`
+	// SUPPORT_INBOX: where "Contact support" in the admin's help panel is
+	// emailed (a helpdesk address, specs-v2/59); empty: CONTACT_INBOX.
+	SupportInbox string `env:"SUPPORT_INBOX"`
 
 	EncryptionKeys string `env:"ENCRYPTION_KEYS,required"` // kid:base64,... (first encrypts)
 	// OAUTH_HMAC_SECRETS: base64 secrets, comma separated; the first signs.
@@ -209,6 +213,11 @@ func run() error {
 	}
 	contact := leads.NewService(leads.Config{Inbox: c.ContactInbox, IPSource: c.ClientIPSource},
 		jobClient, ratelimit.New(b.Cache), captcha, b.Log)
+	supportInbox := c.SupportInbox
+	if supportInbox == "" {
+		supportInbox = c.ContactInbox
+	}
+	help := support.NewService(support.Config{Inbox: supportInbox, AdminURL: c.AdminURL}, b.Tenant, platformPool, jobClient, ratelimit.New(b.Cache), b.Log)
 	api := chi.NewRouter()
 	api.Use(httpx.CORS(c.AdminURL))
 	(&notify.WebhookHandler{Notify: svc.Notify, Token: c.SMTP2GOWebhookToken, Log: b.Log}).Routes(api)
@@ -220,7 +229,7 @@ func run() error {
 	api.Mount("/", adminapi.NewRouter(adminapi.Deps{
 		Authenticate: verifier.Authenticate, Stores: resolver,
 		Authz: svc.Authz, Identity: ids, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI, Billing: svc.Billing, Notify: svc.Notify, Inbox: svc.Inbox, WACommerce: svc.WACommerce, Store: svc.Stores,
-		Partner: svc.Partner, Sample: svc.Sample, StoreExport: svc.StoreExport, Leads: contact,
+		Partner: svc.Partner, Sample: svc.Sample, StoreExport: svc.StoreExport, Leads: contact, Support: help,
 		DocsFeedback: docsfeedback.NewService(platformPool, ratelimit.New(b.Cache), c.ClientIPSource), Shell: shell.NewService(b.Tenant, b.Cache, svc.Authz, b.Log),
 		Registry: authz.NewRegistry(), IPSource: c.ClientIPSource, Log: b.Log,
 	}))

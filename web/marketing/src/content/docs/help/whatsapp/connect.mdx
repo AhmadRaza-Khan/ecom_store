@@ -1,0 +1,47 @@
+---
+title: Connect WhatsApp
+description: Connect your own WhatsApp Business number through Meta, submit the message templates, and send order updates on WhatsApp.
+updated: 2026-11-26
+related: [whatsapp/inbox, orders/cash-on-delivery, whatsapp/broadcasts, account/notifications]
+---
+
+Once your WhatsApp Business number is connected, Sooquna sends customers who give a phone number their order confirmations, cash-on-delivery confirmations, shipping and delivery updates, payment links and more — from **your** number, as well as by email. It also lets you answer chats in the [inbox](/help/whatsapp/inbox).
+
+You use your own number and your own Meta account: WhatsApp charges for messages go to your Meta account, and your number stays yours.
+
+## What you need
+
+- A **Meta Business** account (business.facebook.com).
+- A phone number for WhatsApp Business that isn't used in the WhatsApp app on a phone. (You can move a number off the app; WhatsApp Manager explains how.)
+- About 30 minutes.
+
+## 1. Set up WhatsApp in Meta
+
+1. In **Meta Business Suite**, open **WhatsApp Manager** and add your business phone number (or use the one you already have).
+2. At **developers.facebook.com**, create an app of type **Business** and add the **WhatsApp** product, linked to that WhatsApp Business account.
+3. In **Business settings › System users**, add a system user with admin access, assign it the app and the WhatsApp account, and generate a token that never expires with the permissions `whatsapp_business_messaging` and `whatsapp_business_management`.
+4. In the app's **WhatsApp › API setup**, copy the **Phone number ID** and the **WhatsApp Business Account ID**.
+5. In the app's **Settings › Basic**, copy the **App secret**.
+
+## 2. Connect it to Sooquna
+
+1. Go to **Settings › Notifications** and choose **Connect WhatsApp** in the WhatsApp section.
+2. Paste the **Phone number ID**, **WhatsApp Business Account ID**, **Access token** (the system user's token) and **App secret**. We store the token and secret encrypted.
+3. Choose **Connect**. You'll see your **Number** and **Display name**.
+4. **Send a test** to a WhatsApp number to check it works.
+
+## 3. Delivery updates
+
+Under **Delivery updates**, copy the **Callback URL** and **Verify token**. In your Meta app, open **WhatsApp › Configuration**, paste them into **Webhook**, and subscribe to the **messages** field. This shows you when messages are delivered and read, and brings customers' replies into your inbox.
+
+## 4. Message templates
+
+WhatsApp only delivers messages a business starts using templates Meta has approved. Under **Message templates**, choose **Submit to Meta**. Approval usually takes minutes, sometimes up to 24 hours; **Refresh status** to see it. Until a template is **Approved**, that message goes by email only.
+
+## Quality and limits
+
+Your number shows a **Quality rating** (**High**, **Medium**, **Low**) and a **Messaging limit** (new conversations a day) from Meta. If quality drops, we notify you — usually it means customers are blocking or reporting messages. Send only messages customers expect.
+
+## Pause or disconnect
+
+Turn off **Send WhatsApp messages** to pause (customers get emails only), or choose **Disconnect**. Your number stays in your Meta account.

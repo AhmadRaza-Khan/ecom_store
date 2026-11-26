@@ -1,13 +1,17 @@
 ---
-// The Sooquna lockup and "Docs", linking to the docs home of the page's
-// language; the lockup switches with the colour theme.
+// The Sooquna lockup and "Docs" (or "Help" in the help center), linking to
+// that area's home in the page's language; the lockup switches with the
+// colour theme.
 import Default from "@astrojs/starlight/components/SiteTitle.astro";
+import { isHelp } from "../../docs-route";
 const ar = Astro.locals.starlightRoute.locale === "ar";
+const help = isHelp(Astro.url.pathname);
+const badge = help ? (ar ? "المساعدة" : "Help") : ar ? "الوثائق" : "Docs";
 ---
 
 <div class="sq-title">
   <Default />
-  <span class="sq-docs" aria-hidden="true">{ar ? "الوثائق" : "Docs"}</span>
+  <span class="sq-docs" aria-hidden="true">{badge}</span>
 </div>
 
 <style>

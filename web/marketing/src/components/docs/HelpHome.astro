@@ -1,0 +1,72 @@
+---
+// The help center's home (specs-v2/59 §3): every section with its articles,
+// then where to go next (the sales FAQ, the theme docs, support).
+import { helpSections } from "../../help-nav.mjs";
+
+interface Props { locale: "en" | "ar" }
+const { locale } = Astro.props;
+const ar = locale === "ar";
+const base = ar ? "/ar" : "";
+const t = ar
+  ? { more: "روابط أخرى", faq: "أسئلة ما قبل الاشتراك (الأسعار والتجربة المجانية)", docs: "وثائق المطورين: تطوير الثيمات والواجهة البرمجية", contact: "تواصل معنا" }
+  : { more: "More", faq: "Questions before you sign up (pricing, free trial)", docs: "Developer docs: theme development and the API", contact: "Contact us" };
+---
+
+<div class="sq-help-home not-content">
+  {helpSections.map((s) => (
+    <section class="sq-help-card" aria-labelledby={`sq-sec-${s.id}`}>
+      <h2 id={`sq-sec-${s.id}`}>{ar ? s.ar : s.label}</h2>
+      <p>{ar ? s.blurbAr : s.blurb}</p>
+      <ul>
+        {s.articles.map((a) => <li><a href={`${base}/help/${a.slug}`}>{ar ? a.ar : a.label}</a></li>)}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<h2>{t.more}</h2>
+<ul>
+  <li><a href={`${base}/faq`}>{t.faq}</a></li>
+  <li><a href={`${base}/docs`}>{t.docs}</a></li>
+  <li><a href={`${base}/contact?topic=support`}>{t.contact}</a></li>
+</ul>
+
+<style>
+  .sq-help-home {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: 1rem;
+    margin-block: 1.5rem 2.5rem;
+  }
+  .sq-help-card {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--sl-color-hairline-light);
+    border-radius: 14px;
+    background: var(--sl-color-bg-nav);
+  }
+  .sq-help-card h2 {
+    margin: 0 0 0.25rem;
+    font-size: var(--sl-text-lg);
+    color: var(--sl-color-white);
+  }
+  .sq-help-card p {
+    margin: 0 0 0.6rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .sq-help-card ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.3rem;
+    font-size: var(--sl-text-sm);
+  }
+  .sq-help-card a {
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+  .sq-help-card a:hover {
+    text-decoration: underline;
+  }
+</style>

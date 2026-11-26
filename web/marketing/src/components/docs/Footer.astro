@@ -1,18 +1,65 @@
 ---
 // Starlight's footer, plus "Was this page helpful?" (specs 33 §1): one
 // anonymous yes/no per page and browser, counted by the API
-// (POST /public/v1/docs-feedback, internal/docsfeedback).
+// (POST /public/v1/docs-feedback, internal/docsfeedback). Help articles
+// (specs-v2/59 §3) also show when they were last updated, related articles
+// and where to get more help.
 import Default from "@astrojs/starlight/components/Footer.astro";
-import { API_URL } from "../../lib/env";
+import { isHelp } from "../../docs-route";
+import { helpArticles } from "../../help-nav.mjs";
+import { ADMIN_URL, API_URL } from "../../lib/env";
 
 const route = Astro.locals.starlightRoute;
 const ar = route.locale === "ar";
 const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/docs";
+const help = isHelp(path);
+const data = route.entry.data as { updated?: Date; translated?: Date; related?: string[] };
+const updated = help ? (ar && !route.isFallback ? (data.translated ?? data.updated) : data.updated) : undefined;
+const related = help
+  ? (data.related ?? []).map((slug) => helpArticles.find((a) => a.slug === slug)).filter((a) => !!a)
+  : [];
+const fmt = new Intl.DateTimeFormat(ar ? "ar-QA" : "en-GB", { day: "numeric", month: "long", year: "numeric", calendar: "gregory", numberingSystem: "latn" });
+const h = ar
+  ? { updated: "آخر تحديث", related: "مقالات ذات صلة", still: "ما زلت تحتاج إلى مساعدة؟",
+      stillText: "من لوحة التحكم، افتح «المساعدة» (؟) في الأعلى واختر «تواصل مع الدعم»: نرى متجرك والصفحة التي كنت فيها، فلا داعي للشرح من البداية.",
+      admin: "افتح لوحة التحكم", contact: "نموذج التواصل" }
+  : { updated: "Last updated", related: "Related articles", still: "Still need help?",
+      stillText: "In your admin, open Help (?) at the top and choose Contact support: we see your store and the page you were on, so you don't have to explain it all.",
+      admin: "Open your admin", contact: "Contact form" };
 const t = ar
   ? { q: "هل كانت هذه الصفحة مفيدة؟", yes: "نعم", no: "لا", thanks: "شكراً على ملاحظتك.", failed: "تعذّر الإرسال. حاول لاحقاً." }
   : { q: "Was this page helpful?", yes: "Yes", no: "No", thanks: "Thanks for the feedback.", failed: "Couldn't send. Try again later." };
 ---
 
+{
+  help && (
+    <aside class="sq-help-meta" data-pagefind-ignore>
+      {updated && (
+        <p class="sq-updated">
+          {h.updated}: <time datetime={updated.toISOString().slice(0, 10)}>{fmt.format(updated)}</time>
+        </p>
+      )}
+      {related.length > 0 && (
+        <nav aria-labelledby="sq-related-h">
+          <h2 id="sq-related-h">{h.related}</h2>
+          <ul>
+            {related.map((a) => (
+              <li><a href={`${ar ? "/ar" : ""}/help/${a.slug}`}>{ar ? a.ar : a.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div class="sq-still">
+        <h2>{h.still}</h2>
+        <p>{h.stillText}</p>
+        <p class="sq-still-links">
+          <a href={`${ADMIN_URL}/stores`}>{h.admin}</a>
+          <a href={`${ar ? "/ar" : ""}/contact?topic=support`}>{h.contact}</a>
+        </p>
+      </div>
+    </aside>
+  )
+}
 <section class="sq-feedback" data-pagefind-ignore data-api={API_URL} data-path={path} data-locale={ar ? "ar" : "en"} data-thanks={t.thanks} data-failed={t.failed}>
   <p class="sq-q" id="sq-feedback-q">{t.q}</p>
   <div class="sq-actions" role="group" aria-labelledby="sq-feedback-q">
@@ -64,6 +111,42 @@ const t = ar
 </script>
 
 <style>
+  .sq-help-meta {
+    margin-block-start: 2.5rem;
+    display: grid;
+    gap: 1.5rem;
+  }
+  .sq-updated {
+    margin: 0;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+  .sq-help-meta h2 {
+    margin: 0 0 0.5rem;
+    font-size: var(--sl-text-lg);
+    color: var(--sl-color-white);
+  }
+  .sq-help-meta ul {
+    margin: 0;
+    padding-inline-start: 1.1rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .sq-still {
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    background: var(--sl-color-accent-low);
+  }
+  .sq-still p {
+    margin: 0;
+  }
+  .sq-still-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-block-start: 0.6rem !important;
+    font-weight: 600;
+  }
   .sq-feedback {
     display: flex;
     flex-wrap: wrap;

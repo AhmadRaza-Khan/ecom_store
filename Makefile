@@ -51,6 +51,9 @@ marketing-build: ## Build the website into web/marketing/dist (+ build/headers.c
 marketing-check: ## Type-check the website, its copy and claims, then build and check links
 	@npm --prefix web/marketing run typecheck && $(MARKETING_ENV_LOCAL) npm --prefix web/marketing run build && npm --prefix web/marketing run check:dist
 
+help-screenshots: ## Capture the help center's screenshots (en + ar) from a sample-data store; needs `make dev` and `make admin-dev` running (HELP_SHOTS=orders,order for some)
+	cd e2e && npx playwright test -c help.config.ts
+
 docs-examples: ## Re-record the outputs of the Liquid reference's examples (internal/theme/spec)
 	go test ./internal/render -run 'TestSpecExamples|TestLiquidSpec' -update
 

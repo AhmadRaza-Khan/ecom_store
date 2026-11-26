@@ -31,6 +31,7 @@ import appsAr from "./apps.ar";
 import platformAr from "./platform.ar";
 import sampleAr from "./sample.ar";
 import overviewAr from "./overview.ar";
+import helpAr from "./help.ar";
 
 const ar: Record<Key, string> = {
   ...catalogAr,
@@ -51,6 +52,7 @@ const ar: Record<Key, string> = {
   ...platformAr,
   ...sampleAr,
   ...overviewAr,
+  ...helpAr,
   ...engageAr,
   ...analyticsAr,
   ...marketingAr,
@@ -326,6 +328,7 @@ const ar: Record<Key, string> = {
   "notif.type.shipping_update": "تحديثات الشحن للعملاء",
   "notif.type.out_for_delivery": "خرج للتوصيل (العملاء)",
   "notif.type.delivered": "تم التوصيل (العملاء)",
+  "notif.type.inventory_low_stock": "ملخص يومي للمخزون المنخفض",
   "notif.status.queued": "في الانتظار",
   "notif.status.sent": "أُرسلت",
   "notif.status.delivered": "وصلت",

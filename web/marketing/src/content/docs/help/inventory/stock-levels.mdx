@@ -1,0 +1,49 @@
+---
+title: Track stock levels
+description: See and change how many of each product you have, get low-stock alerts, and import quantities from a spreadsheet.
+updated: 2026-11-26
+related: [inventory/warehouses, inventory/counts-and-transfers, products/variants]
+---
+
+When a product's quantity is tracked, Sooquna lowers it with each order, raises it when you restock a return, and stops selling at zero (unless **Continue selling when out of stock** is on for that product).
+
+![Stock levels](../../../../assets/help/en/inventory.png)
+
+## See your stock
+
+Go to **Inventory › Stock levels**. Each row is a variant, with how many are **Available** to sell. Choose a location at the top to see one warehouse, or **All locations**. Search by product, SKU or barcode.
+
+Open **Stock breakdown** on a row to see where units are:
+
+| State | Meaning |
+|---|---|
+| **Available** | Can be sold now. |
+| **Committed** | In orders that aren't fulfilled yet. |
+| **Reserved** | Held for customers at checkout (see below). |
+| **Incoming** | On a transfer or purchase order on its way. |
+| **Damaged**, **Quality control**, **Safety stock** | Set aside; not sold. |
+
+## Change quantities
+
+1. Choose one location (quantities are per location).
+2. Type the new numbers in the **Available** column.
+3. Choose **Save changes**. Each change asks for a reason — **Received**, **Correction**, **Damaged**, **Theft or loss**… — so **Adjustment history** shows why stock moved.
+
+To stop tracking a product (services, made-to-order items), open the product and turn off **Track quantity**.
+
+## Low-stock alerts
+
+- Set a default in **Settings › Inventory › Low stock threshold (default)**, and a different one per product with **Low stock alert at**.
+- Items under their threshold show on **Overview** under **Needs your attention › Items running low**.
+- Tick **Email me a daily low-stock summary** to get a list each morning.
+
+## Holding stock at checkout
+
+**Settings › Inventory › Hold stock for customers** decides when a customer's items are set aside:
+
+- **When they reach the payment step (recommended)** — held for **Hold for (minutes)**, so two people can't pay for the last unit.
+- **Only when the order is placed.**
+
+## Import and export quantities
+
+Choose **Export** for a ready-made file, change the numbers, then **Import** it. The file needs **SKU** (or **Barcode**), **Location** and **Available** columns. Choose **Replace quantities** to set the numbers, or **Adjust quantities** to add them (for a delivery you received).

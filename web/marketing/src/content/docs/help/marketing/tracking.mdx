@@ -1,0 +1,38 @@
+---
+title: Google Analytics, Meta pixel and other tracking
+description: Connect Google Analytics 4, Google Ads, Meta, TikTok and Snapchat by ID, send purchases server-side, and set up the cookie banner.
+updated: 2026-11-26
+related: [marketing/product-feeds, analytics/dashboard, policies/store-policies]
+---
+
+Measure your ads without pasting scripts: add your pixel IDs in **Settings › Customer events**. Purchases are also sent server-side, so ad blockers don't hide them.
+
+![Customer events](../../../../assets/help/en/customer-events.png)
+
+## Connect a pixel
+
+Under **Pixels**, choose **Connect** on a provider and follow **Where to find these**:
+
+| Provider | What you enter |
+|---|---|
+| **Google Analytics 4** | **Measurement ID** (`G-…`) from **Admin › Data streams**; optionally a **Measurement Protocol API secret** for server-side purchases. |
+| **Google Ads** | **Conversion ID** (`AW-…`) and **Conversion label** of a website purchase conversion. |
+| **Meta (Facebook and Instagram)** | **Pixel ID** from Events Manager; optionally a Conversions API **Access token**. |
+| **TikTok** | **Pixel ID** from **Assets › Events › Web events**; optionally an Events API **Access token**. |
+| **Snapchat** | **Snap Pixel ID**; optionally a Conversions API token. |
+
+**Server-side purchases** sends each purchase from our servers too, matched with the browser pixel so it isn't counted twice. The page shows how many were sent in the last 30 days.
+
+## Cookie banner
+
+Choose when visitors are asked before analytics and marketing cookies are set:
+
+- **Where required by law** — shown to visitors in the EU, UK and Switzerland.
+- **Always** — every visitor chooses first.
+- **Never** — no banner. Make sure your [privacy policy](/help/policies/store-policies) covers this.
+
+Pixels load after consent wherever the banner applies.
+
+## Custom pixels
+
+For another service, **Add custom pixel** and paste its code. It runs in a sandbox: it receives standard events (`page_viewed`, `product_viewed`, `product_added_to_cart`, `checkout_completed`…) but can't read or change your store's pages.

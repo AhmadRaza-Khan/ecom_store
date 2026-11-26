@@ -1,0 +1,27 @@
+---
+title: ربط نطاق من Cloudflare
+description: وجّه نطاقاً يستخدم DNS لدى Cloudflare إلى متجرك على سوقنا.
+translated: 2026-11-26
+related: [domains/connect-a-domain, troubleshooting/domain-not-connecting]
+---
+
+{/* NEEDS NATIVE REVIEW: translated from help/domains/cloudflare.mdx */}
+
+أضف النطاق أولاً من **الإعدادات › النطاقات › ربط نطاق موجود** وأبقِ صفحة السجلات مفتوحة (راجع [اربط نطاقك](/ar/help/domains/connect-a-domain)).
+
+1. سجّل الدخول إلى لوحة Cloudflare واختر نطاقك.
+2. افتح **DNS › Records**.
+3. احذف أي سجلات **A** أو **AAAA** أو **CNAME** موجودة للجذر (`@` / اسم نطاقك) ولـ `www`.
+4. اختر **Add record**:
+   - النوع **A**، الاسم `@`، وعنوان IPv4: الظاهر في سوقنا. **Proxy status: DNS only** (السحابة الرمادية).
+   - النوع **CNAME**، الاسم `www`، والهدف `shops.sooquna.store`. **Proxy status: DNS only** (السحابة الرمادية).
+   - إن عرض سوقنا سجل **TXT**: النوع **TXT**، الاسم `_sooquna-challenge`، والمحتوى: ما يعطيه سوقنا.
+5. احفظ.
+
+:::caution
+اجعل السجلات **DNS only** (السحابة الرمادية)، لا **Proxied** (البرتقالية). يقدّم سوقنا متجرك وشهادة SSL بنفسه؛ والوكيل يعيق إصدار الشهادة.
+:::
+
+عُد إلى سوقنا واختر **تحقق الآن**. تظهر تغييرات Cloudflare عادة خلال دقائق.
+
+**اشتريت نطاقك من مكان لا يوفّر DNS جيداً؟** يمكنك إضافة النطاق إلى حساب Cloudflare مجاني، وتغيير خوادم الأسماء لدى المسجّل إلى الخادمين اللذين يعطيهما Cloudflare، ثم اتباع الخطوات أعلاه.

@@ -6,6 +6,7 @@ import starlight from "@astrojs/starlight";
 import { loadEnv } from "vite";
 import { generate } from "./scripts/docs-reference.mjs";
 import docsCleanURLs from "./scripts/docs-clean-urls.mjs";
+import { helpSidebar } from "./src/help-nav.mjs";
 
 const env = loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), "");
 const site = env.PUBLIC_SITE_URL || "https://sooquna.com";
@@ -110,8 +111,11 @@ export default defineConfig({
   build: { format: "file", inlineStylesheets: "auto" },
   i18n: { locales: ["en", "ar"], defaultLocale: "en", routing: { prefixDefaultLocale: false } },
   integrations: [
-    // The theme docs (specs 33) at /docs and /ar/docs; languages come from
-    // the i18n block above. Starlight's own 404 is off: the site has one.
+    // The theme docs (specs 33) at /docs and /ar/docs, and the merchant help
+    // center (specs-v2/59) at /help and /ar/help: one Starlight site, two
+    // areas (src/docs-route.ts shows each area its own sidebar and title).
+    // Languages come from the i18n block above. Starlight's own 404 is off:
+    // the site has one.
     starlight({
       title: { en: "Sooquna Docs", ar: "وثائق سوقنا" },
       description: "Build and customise Sooquna themes: Liquid reference, sections, blocks, settings and storefront APIs.",
@@ -144,7 +148,7 @@ export default defineConfig({
         { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
       ],
       expressiveCode: { themes: ["github-light", "github-dark"], styleOverrides: { borderRadius: "10px" } },
-      sidebar,
+      sidebar: [...sidebar, ...helpSidebar()],
     }),
     docsCleanURLs(), // after Starlight: Pagefind indexes first
     preact(),

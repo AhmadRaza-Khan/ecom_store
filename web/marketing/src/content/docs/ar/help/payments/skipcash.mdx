@@ -1,0 +1,25 @@
+---
+title: SkipCash
+description: استقبل مدفوعات البطاقات في قطر عبر SkipCash.
+translated: 2026-11-26
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+{/* NEEDS NATIVE REVIEW: translated from help/payments/skipcash.mdx */}
+
+SkipCash بوابة دفع قطرية. يدفع العملاء بالبطاقة على صفحة SkipCash، وتذهب المبالغ إلى حسابك لدى SkipCash.
+
+**تحتاج إلى:** حساب تاجر لدى SkipCash (وحساب تجريبي sandbox للاختبار). قدّم عبر موقع SkipCash.
+
+## الربط
+
+1. في سوقنا، افتح **الإعدادات › طرق الدفع** واختر **SkipCash › تفعيل**.
+2. سجّل الدخول إلى بوابة التاجر في SkipCash وافتح **Settings › API keys**. في وضع الاختبار استخدم مفاتيح حساب **sandbox**.
+3. انسخ **Client ID** و**Key ID** و**Key secret** و**Webhook key** إلى سوقنا.
+4. في الصفحة نفسها من بوابة SkipCash، اضبط **Return URL** و**Webhook URL** اللذين يعرضهما سوقنا.
+5. احفظ، ثم **اختبار الاتصال**.
+6. [أنشئ طلباً تجريبياً](/ar/help/payments/test-payments). وعند نجاحه، ألغِ **وضع الاختبار** لاستقبال مدفوعات حقيقية.
+
+:::tip
+**Key secret** هي القيمة الطويلة الظاهرة مع Key ID — وليست مفتاح الـWebhook. الخلط بينهما هو أكثر أسباب فشل اختبار الاتصال.
+:::

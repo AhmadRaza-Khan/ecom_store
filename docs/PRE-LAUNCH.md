@@ -23,6 +23,10 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Hardware security keys (FIDO2, e.g. YubiKey; two, one spare) for the ops console, then switch off the
       interim software keys (`deploy/ops/README.md` > "Switching to security keys").
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
+- [ ] **Help center support inbox**: set up a helpdesk (Help Scout, Freshdesk or Crisp) and put its address
+      in `SUPPORT_INBOX` (`/etc/sooquna/sooquna.env`); until then "Contact support" goes to `CONTACT_INBOX`.
+- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 55 articles,
+      each marked `NEEDS NATIVE REVIEW`), with the rest of the Arabic site.
 
 - [ ] **Push notifications (44)**: `go run ./cmd/vapidkeys`, put `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in
       `/etc/sooquna/sooquna.env` (api and worker), restart. Keep the pair forever (subscriptions depend on it).
