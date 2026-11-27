@@ -138,6 +138,10 @@ const featuresAr: Record<keyof typeof featuresEn, string> = {
   "feat.whatsapp_inbox.description": "الرد على رسائل العملاء في واتساب من لوحة التحكم، مع طلباتهم بجانب المحادثة. يتطلب ربط رقم واتساب الخاص بمتجرك.",
   "feat.whatsapp_catalog.name": "كتالوج واتساب",
   "feat.whatsapp_catalog.description": "اعرض منتجاتك في محادثات واتساب من كتالوج Meta الخاص بك. تتحول السلال التي يرسلها العملاء إلى طلبات يدوية مع رابط دفع. يتطلب ربط رقم واتساب الخاص بمتجرك.",
+  "feat.post_purchase_offers.name": "عروض ما بعد الشراء",
+  "feat.post_purchase_offers.description": "بعد الدفع، يرى العميل عرضاً واحداً يضيفه إلى الطلب نفسه بنقرة واحدة.",
+  "feat.post_purchase_offers.offer_minutes": "مدة عرض العرض (بالدقائق)",
+  "feat.post_purchase_offers.offer_minutes_hint": "بين 5 و15. ينتظر تأكيد الطلب العرض هذه المدة على الأكثر.",
 };
 
 export default featuresAr;

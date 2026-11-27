@@ -677,7 +677,9 @@ func (s *Service) Sync(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) e
 	}
 	inv, err := findInvoice(ctx, tx, `i.kind = 'invoice' AND i.order_id = $1`, o.ID)
 	if errors.Is(err, ErrNotFound) {
-		if !due(st, o) {
+		// A post-purchase offer may still add to the order (specs-v2/61):
+		// issued invoices never change, so wait for order.receipt_released.
+		if !due(st, o) || s.orders.ReceiptHeld(ctx, tx, o.ID) {
 			return nil
 		}
 		var created bool

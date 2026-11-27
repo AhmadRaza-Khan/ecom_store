@@ -339,6 +339,12 @@ const analyticsAr: Record<keyof typeof analyticsEn, string> = {
   "an.v.reason.wrong_items": "اختار منتجات خاطئة",
   "an.v.reason.payment_issue": "مشكلة في الدفع",
   "an.v.reason.other": "أخرى",
+  "an.report.post_purchase_offers": "عروض ما بعد الشراء",
+  "an.col.offer": "العرض",
+  "an.col.accepted": "المقبولة",
+  "an.col.acceptance_rate": "نسبة القبول",
+  "an.col.added_revenue": "الإيرادات المضافة",
+  "an.col.added_per_order": "المضاف لكل طلب",
 };
 
 export default analyticsAr;

@@ -231,7 +231,10 @@ type ProviderView struct {
 	ReturnURL   string            `json:"return_url,omitempty"`  // to paste into the provider's portal
 	WebhookURL  string            `json:"webhook_url,omitempty"` // likewise
 	Currencies  []string          `json:"currencies"`
-	Version     int32             `json:"version"`
+	// PostPurchaseCharge: the card can be charged again for an offer
+	// accepted after paying (specs-v2/61).
+	PostPurchaseCharge bool  `json:"post_purchase_charge"`
+	Version            int32 `json:"version"`
 }
 
 func (s *Service) returnURL(ctx context.Context, provider string) string {
@@ -255,6 +258,7 @@ func (s *Service) view(ctx context.Context, name string, p provider) ProviderVie
 		v.Gateway = &info
 		v.Configured = len(p.credsEnc) > 0
 		v.Currencies = info.Currencies
+		v.PostPurchaseCharge = s.CanChargeAgain(name)
 		v.Available = slices.Contains(info.Currencies, current(ctx).Currency)
 		if !v.Available {
 			v.Unavailable = "currency"

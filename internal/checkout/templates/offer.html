@@ -1,0 +1,47 @@
+{{define "offer.html"}}{{template "head" .}}<title>{{.T "offer.page_title"}} · {{.Store.Name}}</title></head>
+<body>
+<div class="layout">
+  <header class="topbar">{{template "brand" .}}</header>
+  <main class="main">
+    <div class="form-col">
+      <div class="confirmed">
+        <span class="check-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div>
+          {{if .OrderName}}<p class="muted small">{{.T "thanks.order" "name" .OrderName}}</p>{{end}}
+          <h1>{{.T "offer.placed"}}</h1>
+        </div>
+      </div>
+      {{with .Offer}}
+      <section class="block card offer" aria-labelledby="offer-title">
+        <p class="offer-eyebrow">{{if .Downsell}}{{$.T "offer.eyebrow_downsell"}}{{else}}{{$.T "offer.eyebrow"}}{{end}}</p>
+        <h2 id="offer-title">{{if gt .Percent 0}}{{$.T "offer.headline_percent" "product" .ProductTitle "percent" .Percent}}{{else if lt .UnitFinal .UnitPrice}}{{$.T "offer.headline_amount" "product" .ProductTitle "amount" ($.Money (sub .UnitPrice .UnitFinal))}}{{else}}{{$.T "offer.headline" "product" .ProductTitle}}{{end}}</h2>
+        <div class="offer-item">
+          {{if .Image}}<span class="offer-image"><img src="{{.Image}}" alt="{{.ImageAlt}}"></span>{{end}}
+          <div class="offer-info">
+            <p class="offer-name">{{.ProductTitle}}{{if gt .Quantity 1}} × {{.Quantity}}{{end}}</p>
+            <p class="offer-price">{{if lt .UnitFinal .UnitPrice}}<s class="muted">{{$.Money .UnitPrice}}</s> {{end}}<strong>{{$.Money .UnitFinal}}</strong></p>
+            {{if .Message}}<p class="muted preline">{{.Message}}</p>{{end}}
+          </div>
+        </div>
+        <form method="post" action="/checkouts/{{$.Token}}/offer">
+          <input type="hidden" name="view" value="{{.ViewID}}">
+          {{if gt (len .Variants) 1}}
+          <div class="field select">
+            <select name="variant" id="offer-variant">
+              {{range .Variants}}<option value="{{.ID}}"{{if not .Available}} disabled{{end}}>{{.Title}}{{if not .Available}} — {{$.T "offer.sold_out"}}{{end}}</option>{{end}}
+            </select>
+            <label for="offer-variant">{{$.T "offer.option"}}</label>
+          </div>
+          {{else if eq (len .Variants) 1}}<input type="hidden" name="variant" value="{{(index .Variants 0).ID}}">{{end}}
+          <p class="muted small">{{if eq .Payment "card"}}{{$.T "offer.pay_card" "amount" ($.Money .Added)}}{{else if eq .Payment "cod"}}{{$.T "offer.pay_cod" "amount" ($.Money .Added)}}{{else}}{{$.T "offer.pay_manual" "amount" ($.Money .Added)}}{{end}}</p>
+          <button type="submit" name="answer" value="accept" class="primary">{{$.T "offer.accept" "amount" ($.Money .Added)}}</button>
+          <button type="submit" name="answer" value="decline" class="secondary offer-decline">{{$.T "offer.decline"}}</button>
+        </form>
+      </section>
+      {{end}}
+      <p class="muted small center">{{.T "offer.confirmed_note"}}</p>
+    </div>
+  </main>
+  <aside class="summary-col">{{template "summary" .}}</aside>
+</div>
+</body></html>{{end}}

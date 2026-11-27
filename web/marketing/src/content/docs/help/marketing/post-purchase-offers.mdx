@@ -1,0 +1,44 @@
+---
+title: Post-purchase offers
+description: Offer one more item after the customer pays, added to the same order in one click, with no second checkout.
+updated: 2026-11-27
+related: [marketing/discounts, payments/payment-methods, online-store/features]
+---
+
+A post-purchase offer shows once the order is placed, before the thank-you page: "Add a matching belt for 20% off". If the customer accepts, the item is added to the **same order**. They don't go through checkout again.
+
+## Turn it on
+
+1. Go to **Storefront › Features** and turn on **Post-purchase offers**. **Show the offer for** sets how long the offer stays up (5 to 15 minutes).
+2. Go to **Growth › Marketing › Post-purchase offers** and choose **Create offer**.
+
+## Create an offer
+
+- **Product to offer**: one product. Under **Options to offer**, pick which sizes or colours to offer (all of them if none are ticked). The customer chooses one if there's more than one.
+- **Discount**: a percentage, an amount off each item, or no discount. The discount shows on the order as "Post-purchase offer".
+- **Quantity**: how many are added (usually 1).
+- **Message**: an optional line under the product.
+- **Who sees it**: the order has certain products, or products from certain collections; the order subtotal is within a range; the customer is in a segment; the order ships to certain countries. Leave everything empty to show it on every order. Orders that already have the product never see it.
+- **If they say no, show**: a second offer (often cheaper). It's shown once, in the same time window.
+- **Priority**: when several offers fit an order, the highest priority shows.
+- **Test group**: offers with the same group name split orders between them, so you can compare which one works better.
+- **Starts** and **Ends**: run an offer for a set time.
+
+Offers only show while the product is in stock.
+
+## How the customer pays for it
+
+- **Cash on delivery**: the item is added to what they pay at the door.
+- **Bank transfer and other manual methods**: the order total goes up.
+- **Card**: the same card is charged for the item, but only with payment providers that can charge a card again without sending the customer back to their page. **Settings › Payments** shows which ones can. If a charge fails, nothing is added and the order stays as it was.
+- Offers aren't shown to orders paid with pay later (Tabby, Tamara), with gift cards only, or with a card provider that can't charge again.
+
+## The order confirmation waits
+
+While the offer is on screen, the order confirmation email, the cash on delivery confirmation on WhatsApp and the invoice wait. They go out as soon as the customer accepts or says no, with the final total. If the customer closes the page, they go out when the offer ends (15 minutes at most). Saying no or letting the offer end never affects the order.
+
+The added item shows on the order's timeline as "Added via post-purchase offer". Apps get the `orders/edited` webhook.
+
+## Results
+
+Each offer shows its views, how many customers accepted, and the revenue it added. **Analytics › Reports › Post-purchase offers** compares offers over any dates, including what they added per order.

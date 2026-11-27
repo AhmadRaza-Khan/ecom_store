@@ -51,6 +51,7 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/upsell"
 	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
@@ -88,6 +89,7 @@ type Deps struct {
 	Invoices     *invoices.Service
 	Features     *features.Service
 	Engage       *engage.Service
+	Upsell       *upsell.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -218,6 +220,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Engage != nil {
 		d.Engage.StoreRoutes(store)
+	}
+	if d.Upsell != nil {
+		d.Upsell.StoreRoutes(store)
 	}
 	if d.Marketing != nil {
 		d.Marketing.StoreRoutes(store)

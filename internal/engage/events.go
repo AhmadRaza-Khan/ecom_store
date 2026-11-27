@@ -17,7 +17,7 @@ import (
 
 // Subscribe connects the features to what happens in the store (worker).
 func (s *Service) Subscribe(bus *outbox.Bus) {
-	bus.Subscribe("engage.cod", "order.created", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
+	cod := func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {
 			return nil //nolint:nilerr // not a resource id we handle
@@ -25,12 +25,19 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
 			return err // sample data has no outside effects (specs 32)
 		}
+		// A post-purchase offer is on screen (specs-v2/61): ask once it's
+		// settled, with the final total (order.receipt_released).
+		if s.orders.ReceiptHeld(ctx, tx, id) {
+			return nil
+		}
 		ctx, err = s.forStore(ctx, e.StoreID)
 		if err != nil {
 			return err
 		}
 		return s.startCOD(system(ctx, "Sooquna"), tx, id)
-	})
+	}
+	bus.Subscribe("engage.cod", "order.created", cod)
+	bus.Subscribe("engage.cod_after_offer", "order.receipt_released", cod)
 	bus.Subscribe("engage.review_requests", "order.fulfilled", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {

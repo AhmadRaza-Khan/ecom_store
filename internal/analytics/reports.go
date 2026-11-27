@@ -445,6 +445,20 @@ var reportDefs = []ReportDef{
 				FROM analytics_sessions s LEFT JOIN fact_orders f ON f.store_id = s.store_id AND f.order_id = s.order_id AND NOT f.cancelled
 				WHERE s.day BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 5 DESC, 2 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
 		}},
+	// Post-purchase offers (specs-v2/61): how often each was taken and what
+	// it added; added_per_order is the lift on the average order it showed to.
+	{Key: "post_purchase_offers", Category: "marketing", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("offer", "text"), col("views", "int"), col("accepted", "int"), col("acceptance_rate", "percent"),
+			col("added_revenue", "money"), col("added_per_order", "money")},
+		query: func(p Params) (string, []any) {
+			return `SELECT coalesce(o.name, '—'), count(*), count(*) FILTER (WHERE v.result = 'accepted'),
+				round(100.0 * count(*) FILTER (WHERE v.result = 'accepted') / greatest(count(*), 1), 2),
+				coalesce(sum(v.amount_added) FILTER (WHERE v.result = 'accepted'), 0),
+				round(coalesce(sum(v.amount_added) FILTER (WHERE v.result = 'accepted'), 0)::numeric / greatest(count(DISTINCT v.order_id), 1))::bigint
+				FROM post_purchase_offer_views v LEFT JOIN post_purchase_offers o ON o.store_id = v.store_id AND o.id = v.offer_id
+				WHERE (v.shown_at AT TIME ZONE $3)::date BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 5 DESC, 2 DESC LIMIT $4`,
+				[]any{p.Range.From, p.Range.To, p.TZ, p.Limit}
+		}},
 }
 
 // Reports lists what the caller may run.

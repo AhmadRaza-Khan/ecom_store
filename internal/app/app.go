@@ -60,6 +60,7 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/upsell"
 	"github.com/sooquna/sooquna/internal/wacommerce"
 )
 
@@ -166,6 +167,7 @@ type Services struct {
 	Account       *account.Service
 	Engage        *engage.Service
 	OrderChanges  *orderchanges.Service // customers change or cancel their orders (specs-v2/60)
+	Upsell        *upsell.Service       // post-purchase offers (specs-v2/61)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -305,6 +307,10 @@ func Build(c Config, d Deps) *Services {
 	co.SetTracker(an)
 	// The order page's "Change or cancel" card (specs-v2/60).
 	och := orderchanges.NewService(orderchanges.Config{ClientIPSource: d.IPSource}, d.Tenant, ord, cust, pay, n, ratelimit.New(d.Cache), acct, d.Log)
+	// Post-purchase offers (specs-v2/61): one offer between payment and
+	// the thank-you page, added to the same order.
+	ups := upsell.NewService(d.Tenant, ord, pay, cust, cat, feat, d.Resolver, d.Log)
+	co.SetPostPurchase(ups)
 	gc := giftcards.NewService(giftcards.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, feat, n, ord, acct,
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	co.SetGiftCards(gc)
@@ -363,7 +369,7 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

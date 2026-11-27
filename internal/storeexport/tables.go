@@ -44,6 +44,7 @@ var tables = map[string]policy{
 	// Orders, checkout and payments
 	"orders": {redact: []string{"token"}}, "order_lines": {}, "order_tags": {}, "order_events": {},
 	"order_change_settings": {}, "order_customer_requests": {}, "order_action_challenges": {skip: credentials},
+	"post_purchase_offers": {}, "post_purchase_offer_views": {},
 	"fulfillment_orders": {}, "fulfillment_order_lines": {}, "fulfillments": {}, "fulfillment_lines": {},
 	"refunds": {}, "refund_lines": {}, "return_requests": {}, "draft_orders": {}, "shipments": {},
 	"checkouts":              {redact: []string{"token"}},

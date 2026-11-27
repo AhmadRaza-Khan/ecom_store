@@ -104,6 +104,7 @@ const (
 	WhatsAppInbox       = "whatsapp_inbox"
 	WhatsAppCatalog     = "whatsapp_catalog"
 	WhatsAppBroadcasts  = "whatsapp_broadcasts"
+	PostPurchaseOffers  = "post_purchase_offers"
 )
 
 // Registry is every capability, in the admin's order. Defaults follow what
@@ -184,6 +185,12 @@ var Registry = []Capability{
 	// WhatsApp broadcasts (specs-v2/58 g): marketing messages to customers
 	// who agreed, as the store's own approved templates.
 	{Key: WhatsAppBroadcasts, Category: Engagement, Tier: 2, Admin: "/marketing/whatsapp"},
+	// Post-purchase offers (specs-v2/61): one offer after the order is
+	// placed, added to the same order in one click. offer_minutes is how
+	// long it shows, and so how long the order confirmation waits at most.
+	{Key: PostPurchaseOffers, Category: Conversion, Tier: 2, Admin: "/marketing/offers", Fields: []Field{
+		{Key: "offer_minutes", Type: Int, Default: int64(15), Min: 5, Max: 15},
+	}},
 }
 
 // Lookup finds a capability by key.

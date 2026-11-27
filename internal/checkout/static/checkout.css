@@ -196,3 +196,18 @@ body.simple { background: var(--panel); }
 .cart-actions { display: flex; gap: 10px; justify-content: flex-end; margin-block-start: 16px; }
 .cart-actions .primary { inline-size: auto; padding: 0 28px; }
 .notice.error-notice { background: var(--danger-bg); border-color: #f5c2c4; color: var(--danger); }
+
+/* ---- post-purchase offer (specs-v2/61) ---- */
+.offer { border-color: var(--accent); }
+.offer-eyebrow { margin: 0 0 4px; color: var(--muted); font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+:root[lang="ar"] .offer-eyebrow { text-transform: none; letter-spacing: 0; }
+.offer-item { display: flex; gap: 16px; align-items: flex-start; margin-block: 8px 16px; }
+.offer-image { flex: none; inline-size: 112px; block-size: 112px; border: 1px solid var(--border); border-radius: 8px; background: #fff; overflow: hidden; }
+.offer-image img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.offer-info { flex: 1; min-inline-size: 0; }
+.offer-name { margin: 0 0 4px; font-weight: 500; }
+.offer-price { margin: 0 0 8px; font-size: 16px; }
+.offer form .primary { margin-block-start: 8px; }
+.offer-decline { inline-size: 100%; margin-block-start: 10px; border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.offer-decline:hover { background: none; color: var(--text); }
+@media (max-width: 520px) { .offer-image { inline-size: 84px; block-size: 84px; } }

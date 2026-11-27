@@ -40,6 +40,7 @@ export const modules: NavModule[] = [
       { to: "/marketing/campaigns", label: "nav.campaigns", icon: "emailCampaigns", perm: "marketing.view" },
       { to: "/marketing/automations", label: "nav.automations", icon: "automations", perm: "marketing.view" },
       { to: "/marketing/whatsapp", label: "nav.whatsapp_broadcasts", icon: "inbox", perm: "marketing.view" },
+      { to: "/marketing/offers", label: "nav.post_purchase_offers", icon: "giftCards", perm: "marketing.view" },
       { to: "/marketing/feeds", label: "nav.feeds", icon: "feeds", perm: "marketing.view" },
     ] },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },

@@ -13,11 +13,13 @@ import (
 	"io/fs"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"golang.org/x/text/language"
 	"golang.org/x/text/language/display"
 
@@ -84,6 +86,8 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 		r.Get("/cart/c/{cart_token}", s.httpCartHandoff)
 		r.Get("/checkouts/{token}", s.httpCheckoutPage)
 		r.Get("/checkouts/{token}/thank-you", s.httpThankYou)
+		r.Get("/checkouts/{token}/offer", s.httpOffer)
+		r.Post("/checkouts/{token}/offer", s.httpOfferRespond)
 		r.Get("/checkouts/{token}/brand.css", s.httpBrandCSS)
 		r.Get("/invoices/{token}", s.httpInvoice)
 		r.Post("/invoices/{token}/pay", s.httpInvoicePay)
@@ -162,6 +166,11 @@ type page struct {
 	Invoices     []InvoiceLink
 	// PaymentNotice: back from a gateway whose payment failed or is still pending.
 	PaymentNotice string
+	// Post-purchase offers (specs-v2/61): the offer on its page; on the
+	// thank-you page, what was added and how the offer ended.
+	Offer       *OfferPage
+	Added       *OfferAdded
+	OfferNotice string
 }
 
 type addressForm struct {
@@ -272,6 +281,7 @@ var funcs = template.FuncMap{
 	"add":     func(a, b int) int { return a + b },
 	"neg":     func(n int64) int64 { return -n },
 	"nonzero": func(n int64) bool { return n != 0 },
+	"sub":     func(a, b int64) int64 { return a - b },
 	"deref": func(f *float64) float64 {
 		if f == nil {
 			return 0
@@ -510,6 +520,25 @@ func (s *Service) httpThankYou(w http.ResponseWriter, r *http.Request) {
 	}
 	// The pricing the buyer paid (the order's own page arrives with 13).
 	ctx := r.Context()
+	if s.offers != nil && p.View.OrderID != nil {
+		var open bool
+		_ = s.inStore(ctx, func(tx db.TenantTx) error {
+			o, err := s.offers.Offer(ctx, tx, *p.View.OrderID)
+			open = err == nil && o != nil
+			if p.Added, err = s.offers.Added(ctx, tx, *p.View.OrderID); err != nil {
+				p.Added = nil
+			}
+			return nil
+		})
+		if open {
+			http.Redirect(w, r, "/checkouts/"+p.Token+"/offer", http.StatusSeeOther) //nolint:gosec // p.Token was loaded from the database
+			return
+		}
+		switch n := r.URL.Query().Get("offer"); n {
+		case "payment_failed", "unavailable", "expired":
+			p.OfferNotice = n
+		}
+	}
 	_ = s.inStore(ctx, func(tx db.TenantTx) error {
 		var raw []byte
 		if err := tx.QueryRow(ctx, `SELECT pricing FROM checkouts WHERE token = $1`, token).Scan(&raw); err == nil && len(raw) > 0 {
@@ -689,3 +718,120 @@ func (s *Service) httpAPIAddress(w http.ResponseWriter, r *http.Request) {
 }
 
 var _ = shipping.KindPickup
+
+// ---------- post-purchase offer (specs-v2/61) ----------
+
+// httpOffer shows the order's open offer; without one (none, answered,
+// expired) the buyer goes on to the thank-you page.
+func (s *Service) httpOffer(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	thanks := "/checkouts/" + token + "/thank-you"
+	if s.offers == nil {
+		http.Redirect(w, r, thanks, http.StatusSeeOther) //nolint:gosec // our own path
+		return
+	}
+	p, err := s.checkoutPage(r, token)
+	if errors.Is(err, ErrNotFound) {
+		w.WriteHeader(http.StatusNotFound)
+		render(w, "gone.html", s.basePage(r, ""))
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	if p.View.Status != "completed" || p.View.OrderID == nil {
+		http.Redirect(w, r, "/checkouts/"+p.Token, http.StatusSeeOther) //nolint:gosec // p.Token was loaded from the database
+		return
+	}
+	ctx := r.Context()
+	_ = s.inStore(ctx, func(tx db.TenantTx) error {
+		o, err := s.offers.Offer(ctx, tx, *p.View.OrderID)
+		if err == nil {
+			p.Offer = o
+		}
+		if n, ok := s.orders.(OrderNamer); ok {
+			p.OrderName = n.OrderName(ctx, tx, *p.View.OrderID)
+		}
+		var raw []byte
+		if err := tx.QueryRow(ctx, `SELECT pricing FROM checkouts WHERE token = $1`, token).Scan(&raw); err == nil && len(raw) > 0 {
+			_ = json.Unmarshal(raw, &p.View.Pricing)
+		}
+		return nil
+	})
+	if p.Offer == nil {
+		http.Redirect(w, r, "/checkouts/"+p.Token+"/thank-you", http.StatusSeeOther) //nolint:gosec // p.Token was loaded from the database
+		return
+	}
+	render(w, "offer.html", p)
+}
+
+// httpOfferRespond takes the buyer's answer (a plain form: works without
+// script). Answering twice (a reload, a double click) changes nothing.
+func (s *Service) httpOfferRespond(w http.ResponseWriter, r *http.Request) {
+	token := chi.URLParam(r, "token")
+	if o := r.Header.Get("Origin"); o != "" {
+		if u, err := url.Parse(o); err != nil || !strings.EqualFold(u.Hostname(), hostname(r.Host)) {
+			httpx.WriteError(w, r, errs.Forbidden("csrf", "Reload the page and try again."))
+			return
+		}
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+	if err := r.ParseForm(); err != nil {
+		httpx.WriteError(w, r, errs.Invalid("invalid_form", "Reload the page and try again."))
+		return
+	}
+	thanks := "/checkouts/" + token + "/thank-you"
+	if s.offers == nil {
+		http.Redirect(w, r, thanks, http.StatusSeeOther) //nolint:gosec // our own path
+		return
+	}
+	var orderID *uuid.UUID
+	ctx := r.Context()
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		c, err := loadCheckout(ctx, tx, token, false)
+		if err != nil {
+			return err
+		}
+		orderID = c.CompletedOrderID
+		return nil
+	})
+	if errors.Is(err, ErrNotFound) || (err == nil && orderID == nil) {
+		w.WriteHeader(http.StatusNotFound)
+		render(w, "gone.html", s.basePage(r, ""))
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	in := OfferResponse{Accept: r.PostFormValue("answer") == "accept"}
+	if in.ViewID, err = uuid.Parse(r.PostFormValue("view")); err != nil {
+		http.Redirect(w, r, thanks, http.StatusSeeOther) //nolint:gosec // our own path
+		return
+	}
+	if v, err := uuid.Parse(r.PostFormValue("variant")); err == nil {
+		in.VariantID = &v
+	}
+	out, err := s.offers.Respond(ctx, *orderID, in)
+	if err != nil {
+		s.log.WarnContext(ctx, "post-purchase offer answer", "order_id", *orderID, "error", err)
+		out = OfferOutcome{Result: "unavailable"}
+	}
+	if out.Next {
+		http.Redirect(w, r, "/checkouts/"+token+"/offer", http.StatusSeeOther) //nolint:gosec // our own path
+		return
+	}
+	switch out.Result {
+	case "payment_failed", "unavailable", "expired":
+		thanks += "?offer=" + out.Result
+	}
+	http.Redirect(w, r, thanks, http.StatusSeeOther) //nolint:gosec // our own path
+}
+
+func hostname(h string) string {
+	if i := strings.LastIndex(h, ":"); i > 0 && !strings.Contains(h[i:], "]") {
+		return h[:i]
+	}
+	return h
+}

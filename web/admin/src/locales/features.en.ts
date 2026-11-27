@@ -136,6 +136,10 @@ const featuresEn = {
   "feat.whatsapp_inbox.description": "Answer customers’ WhatsApp messages from the admin, with their orders beside the chat. Needs your WhatsApp number connected.",
   "feat.whatsapp_catalog.name": "WhatsApp catalog",
   "feat.whatsapp_catalog.description": "Show your products in WhatsApp chats from your Meta catalog. Carts customers send become manual orders with a payment link. Needs your WhatsApp number connected.",
+  "feat.post_purchase_offers.name": "Post-purchase offers",
+  "feat.post_purchase_offers.description": "After paying, customers see one offer they can add to the same order in one click.",
+  "feat.post_purchase_offers.offer_minutes": "Show the offer for (minutes)",
+  "feat.post_purchase_offers.offer_minutes_hint": "Between 5 and 15. The order confirmation waits for the offer until then at most.",
 } as const;
 
 export default featuresEn;

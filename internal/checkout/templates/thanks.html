@@ -11,10 +11,21 @@
           <h1>{{if .View.ShippingAddress}}{{if .View.ShippingAddress.FirstName}}{{.T "thanks.title_name" "name" .View.ShippingAddress.FirstName}}{{else}}{{.T "thanks.title"}}{{end}}{{else}}{{.T "thanks.title"}}{{end}}</h1>
         </div>
       </div>
+      {{if eq .OfferNotice "payment_failed"}}<div class="notice error-notice" role="alert">{{.T "offer.payment_failed"}}</div>{{end}}
+      {{if eq .OfferNotice "unavailable"}}<div class="notice warning" role="status">{{.T "offer.unavailable"}}</div>{{end}}
+      {{if eq .OfferNotice "expired"}}<div class="notice warning" role="status">{{.T "offer.expired"}}</div>{{end}}
       <section class="block card">
         <h2>{{.T "thanks.confirmed"}}</h2>
         <p class="muted">{{if .View.Email}}{{.T "thanks.email" "email" .View.Email}}{{else}}{{.T "thanks.sms"}}{{end}}</p>
       </section>
+      {{with .Added}}<section class="block card">
+        <h2>{{$.T "offer.added_title"}}</h2>
+        <ul class="lines">
+          {{range .Lines}}<li class="line"><span class="info"><span class="name">{{.Title}}{{if gt .Quantity 1}} × {{.Quantity}}{{end}}</span>{{if .Variant}}<span class="meta">{{.Variant}}</span>{{end}}</span><span class="price">{{$.Money .Amount}}</span></li>{{end}}
+        </ul>
+        <p><strong>{{$.T "offer.new_total" "amount" ($.Money .Total)}}</strong></p>
+        <p class="muted small">{{if .Paid}}{{$.T "offer.added_paid"}}{{else}}{{$.T "offer.added_later"}}{{end}}</p>
+      </section>{{end}}
       {{with .ManualPayment}}<section class="block card">
         <h2>{{$.T "thanks.pay_instructions" "method" .Title}}</h2>
         <p class="preline">{{.Description}}</p>

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -62,6 +63,9 @@ type newOrder struct {
 	PaymentEvent   string     // timeline line for the payment
 	Sample         bool       // sample data (specs 32)
 	NoReceipt      bool       // no confirmation to the buyer (API imports)
+	// HoldReceiptUntil: a post-purchase offer shows first; the confirmation
+	// waits for it (ReleaseReceipt), until then at most.
+	HoldReceiptUntil *time.Time
 }
 
 type newLine struct {
@@ -96,7 +100,7 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 		PaymentMethod: co.PaymentMethod, Subtotal: b.Subtotal, OrderDiscount: b.OrderDiscount, TotalDiscounts: b.DiscountTotal,
 		Shipping: b.ShippingTotal, Tax: b.Tax, TaxesIncluded: b.PricesIncludeTax, Tip: b.Tip, Fee: b.PaymentFee, Total: b.Total,
 		ShippingAddr: co.ShippingAddress, DiscountApps: b.Discounts, Codes: co.DiscountCodes, TaxLines: b.Taxes, Note: co.Note, Gift: co.Gift, GiftMessage: co.GiftMessage,
-		MarketingEmail: co.MarketingEmail, DeliveryMethod: "none"}
+		MarketingEmail: co.MarketingEmail, DeliveryMethod: "none", HoldReceiptUntil: c.HoldReceiptUntil}
 	o.BillingAddr = co.BillingAddress
 	if co.BillingSame && co.DeliveryMethod == "shipping" {
 		o.BillingAddr = co.ShippingAddress
@@ -460,7 +464,11 @@ func (s *Service) notifyPlaced(ctx context.Context, tx db.TenantTx, id uuid.UUID
 	if o.PaymentMethod == "cod" && s.codConfirm != nil && s.codConfirm(ctx, tx) {
 		phone = ""
 	}
-	if !o.NoReceipt {
+	if !o.NoReceipt && o.HoldReceiptUntil != nil {
+		if err := holdReceipt(ctx, tx, id, *o.HoldReceiptUntil); err != nil {
+			return err
+		}
+	} else if !o.NoReceipt {
 		if err := s.notify.Send(ctx, tx, notify.Email{Type: "order_confirmation", To: o.Email, Phone: phone, Name: o.Buyer.FirstName, Locale: o.Locale,
 			EventID: "order_confirmation:" + id.String(), RelatedType: "order", RelatedID: id.String(), Link: s.statusURL(ctx, o.Token),
 			ButtonPath: "orders/" + o.Token, Vars: map[string]string{"order": name, "total": display(o.Total, o.Currency)}, Summary: summaryOf(o)}); err != nil {

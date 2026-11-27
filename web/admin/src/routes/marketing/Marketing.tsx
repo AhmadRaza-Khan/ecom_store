@@ -26,6 +26,7 @@ const TABS = [
   { to: "/marketing/campaigns", label: "mkt.campaigns" },
   { to: "/marketing/automations", label: "mkt.automations" },
   { to: "/marketing/whatsapp", label: "mkt.whatsapp" },
+  { to: "/marketing/offers", label: "mkt.offers" },
   { to: "/marketing/feeds", label: "mkt.feeds" },
 ] as const;
 

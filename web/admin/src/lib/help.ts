@@ -42,6 +42,7 @@ export const storeHelp: Record<string, string> = {
   "/marketing": "marketing/email-campaigns",
   "/marketing/automations": "marketing/automations",
   "/marketing/whatsapp": "whatsapp/broadcasts",
+  "/marketing/offers": "marketing/post-purchase-offers",
   "/marketing/feeds": "marketing/product-feeds",
   "/discounts": "marketing/discounts",
   "/reviews": "marketing/reviews",

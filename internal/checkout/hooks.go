@@ -2,6 +2,7 @@ package checkout
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -98,6 +99,9 @@ type Completed struct {
 	Checkout Checkout
 	Pricing  Breakdown
 	Payment  *PaymentResult
+	// HoldReceiptUntil: a post-purchase offer shows first (specs-v2/61);
+	// the confirmation waits for it until then at most.
+	HoldReceiptUntil *time.Time
 }
 
 // OrderNamer is optional: the thank-you page shows the order's name (#1001).
@@ -137,4 +141,77 @@ type GiftCardPayment struct {
 	Last4   string    `json:"last4"`
 	Amount  int64     `json:"amount"`
 	Balance int64     `json:"balance"` // left on the card after this checkout
+}
+
+// PostPurchase shows one offer between payment and the thank-you page
+// (specs-v2/61). Pick runs before the order is made (its confirmation then
+// waits), Show once it exists. The offer page is ours (branded, RTL); the
+// offer's rules and what accepting does live behind this interface.
+type PostPurchase interface {
+	// Pick chooses the offer for a checkout becoming an order (nil: none).
+	Pick(ctx context.Context, tx db.TenantTx, c *Checkout, b Breakdown, payment *PaymentResult) (*OfferPick, error)
+	// Show records the picked offer as shown to the new order.
+	Show(ctx context.Context, tx db.TenantTx, pick OfferPick, orderID uuid.UUID) error
+	// Offer is the order's open offer (nil: none, or it expired).
+	Offer(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) (*OfferPage, error)
+	// Respond accepts or declines the open offer, in its own transaction.
+	Respond(ctx context.Context, orderID uuid.UUID, in OfferResponse) (OfferOutcome, error)
+	// Added is what accepted offers added to the order (nil: nothing).
+	Added(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) (*OfferAdded, error)
+}
+
+type OfferPick struct {
+	OfferID uuid.UUID
+	Until   time.Time // the offer shows until then; so long the confirmation waits
+}
+
+// OfferPage is what the offer page shows. Amounts are minor units.
+type OfferPage struct {
+	ViewID       uuid.UUID
+	Downsell     bool // a second offer, after the buyer said no to the first
+	ExpiresAt    time.Time
+	ProductTitle string
+	Message      string
+	Image        string
+	ImageAlt     string
+	Quantity     int64
+	UnitPrice    int64 // before the offer's discount
+	UnitFinal    int64 // after it
+	Percent      int64 // the discount as a percentage (0: a fixed amount or none)
+	Added        int64 // what accepting adds to the order total (taxes included)
+	Variants     []OfferVariant
+	Payment      string // cod | manual | card: how the buyer pays for it
+}
+
+type OfferVariant struct {
+	ID        uuid.UUID
+	Title     string
+	Available bool
+}
+
+type OfferResponse struct {
+	ViewID    uuid.UUID
+	Accept    bool
+	VariantID *uuid.UUID
+}
+
+// OfferOutcome: accepted | declined | payment_failed | expired | unavailable,
+// and Next when a second offer follows.
+type OfferOutcome struct {
+	Result string
+	Next   bool
+}
+
+// OfferAdded is what the buyer added after checkout, for the thank-you page.
+type OfferAdded struct {
+	Lines []OfferAddedLine
+	Total int64 // the order's new total
+	Paid  bool  // charged to the card (otherwise paid with the rest: on delivery, by transfer)
+}
+
+type OfferAddedLine struct {
+	Title    string
+	Variant  string
+	Quantity int64
+	Amount   int64
 }

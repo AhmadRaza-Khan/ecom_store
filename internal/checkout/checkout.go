@@ -1008,7 +1008,21 @@ func (s *Service) finish(ctx context.Context, tx db.TenantTx, c *Checkout, b Bre
 	if s.orders == nil {
 		return uuid.Nil, errs.Unavailable("orders_unavailable", "This store can't take orders yet.", nil)
 	}
-	order, err := s.orders.CreateFromCheckout(ctx, tx, Completed{Checkout: *c, Pricing: b, Payment: payment})
+	done := Completed{Checkout: *c, Pricing: b, Payment: payment}
+	// An offer before the thank-you page (specs-v2/61): the confirmation
+	// waits for the buyer's answer. Choosing one never blocks the order.
+	var pick *OfferPick
+	if s.offers != nil {
+		var err error
+		if pick, err = s.offers.Pick(ctx, tx, c, b, payment); err != nil {
+			s.log.WarnContext(ctx, "post-purchase offer", "checkout_id", c.ID, "error", err)
+			pick = nil
+		}
+		if pick != nil {
+			done.HoldReceiptUntil = &pick.Until
+		}
+	}
+	order, err := s.orders.CreateFromCheckout(ctx, tx, done)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -1016,7 +1030,7 @@ func (s *Service) finish(ctx context.Context, tx db.TenantTx, c *Checkout, b Bre
 		return uuid.Nil, err
 	}
 	if rec, ok := s.payments.(PaymentRecorder); ok {
-		if err := rec.RecordOrderPayment(ctx, tx, order, Completed{Checkout: *c, Pricing: b, Payment: payment}); err != nil {
+		if err := rec.RecordOrderPayment(ctx, tx, order, done); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -1033,6 +1047,11 @@ func (s *Service) finish(ctx context.Context, tx db.TenantTx, c *Checkout, b Bre
 	if _, err := tx.Exec(ctx, `UPDATE checkouts SET status = 'completed', completed_at = now(), completed_order_id = $2,
 		recovered_at = CASE WHEN abandoned_at IS NOT NULL THEN now() END WHERE id = $1`, c.ID, order); err != nil {
 		return uuid.Nil, err
+	}
+	if pick != nil {
+		if err := s.offers.Show(ctx, tx, *pick, order); err != nil {
+			return uuid.Nil, err
+		}
 	}
 	if c.CartID != nil { // the cart is done: the next visit starts empty
 		if _, err := tx.Exec(ctx, `DELETE FROM carts WHERE id = $1`, *c.CartID); err != nil {

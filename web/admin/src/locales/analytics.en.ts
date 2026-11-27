@@ -337,6 +337,12 @@ const analyticsEn = {
   "an.v.reason.wrong_items": "Chose the wrong items",
   "an.v.reason.payment_issue": "Payment problem",
   "an.v.reason.other": "Other",
+  "an.report.post_purchase_offers": "Post-purchase offers",
+  "an.col.offer": "Offer",
+  "an.col.accepted": "Accepted",
+  "an.col.acceptance_rate": "Acceptance rate",
+  "an.col.added_revenue": "Added revenue",
+  "an.col.added_per_order": "Added per order",
 } as const;
 
 export default analyticsEn;
