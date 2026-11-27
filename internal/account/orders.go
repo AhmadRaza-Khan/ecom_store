@@ -376,6 +376,7 @@ func (s *Service) renderOrder(w http.ResponseWriter, r *http.Request, load func(
 		}
 		v.Lang = p.Lang
 		v.Token = o.Token
+		v.Request = r
 		var set features.Set
 		if s.features != nil {
 			if set, err = s.features.Enabled(ctx, tx); err != nil {

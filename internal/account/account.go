@@ -70,9 +70,12 @@ type Panel struct {
 // Viewer is who's looking at an order: its signed-in owner, or anyone with
 // the order's private link.
 type Viewer struct {
-	CustomerID *uuid.UUID
+	CustomerID *uuid.UUID // set only for the order's owner
 	Lang       string
 	Token      string // the order token (status links)
+	// Request is the page's request (a feature reads its own cookies, e.g.
+	// a guest's verification for order changes).
+	Request *http.Request
 }
 
 type Config struct {

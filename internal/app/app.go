@@ -38,6 +38,7 @@ import (
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
+	"github.com/sooquna/sooquna/internal/orderchanges"
 	"github.com/sooquna/sooquna/internal/orders"
 	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/partner"
@@ -164,6 +165,7 @@ type Services struct {
 	Features      *features.Service
 	Account       *account.Service
 	Engage        *engage.Service
+	OrderChanges  *orderchanges.Service // customers change or cancel their orders (specs-v2/60)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -262,6 +264,7 @@ func Build(c Config, d Deps) *Services {
 	co.SetInvoiceLinks(invs.CheckoutLinks)
 	co.SetDraftInvoices(ord)
 	pay.SetDrafts(draftPayer{ord})
+	pay.SetChanges(changePayer{ord}) // customers' paid order edits (specs-v2/60)
 	feat := features.NewService(d.Tenant, d.Cache, d.Jobs, bill, d.Log)
 	themes.SetFeatures(func(ctx context.Context, tx db.TenantTx) (map[string]bool, error) {
 		set, err := feat.Enabled(ctx, tx)
@@ -300,6 +303,8 @@ func Build(c Config, d Deps) *Services {
 	an := analytics.NewService(analytics.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, d.Jobs, d.Keyring, d.Resolver, d.Log)
 	co.SetTracker(an)
+	// The order page's "Change or cancel" card (specs-v2/60).
+	och := orderchanges.NewService(orderchanges.Config{ClientIPSource: d.IPSource}, d.Tenant, ord, cust, pay, n, ratelimit.New(d.Cache), acct, d.Log)
 	gc := giftcards.NewService(giftcards.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, feat, n, ord, acct,
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	co.SetGiftCards(gc)
@@ -358,7 +363,19 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+}
+
+// changePayer applies customers' paid order edits (specs-v2/60).
+type changePayer struct{ o *orders.Service }
+
+func (c changePayer) PayChange(ctx context.Context, tx db.TenantTx, id uuid.UUID, p payments.DraftPaid) (uuid.UUID, error) {
+	return c.o.PayChangeIn(ctx, tx, id, orders.ChangePayment{Provider: p.Provider, Method: p.Method, Reference: p.Reference, Amount: p.Amount,
+		AttemptID: p.AttemptID, Test: p.Test})
+}
+
+func (c changePayer) ChangePaymentFailed(ctx context.Context, tx db.TenantTx, id uuid.UUID) error {
+	return c.o.ChangePaymentFailed(ctx, tx, id)
 }
 
 // draftPayer: a draft paid from its payment link becomes an order (12 → 13).

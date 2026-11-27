@@ -177,9 +177,12 @@ func (s *Service) httpReturn(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// backTo is the page a buyer returns to: the checkout, or the draft's
-// payment link (tokens "inv_…").
+// backTo is the page a buyer returns to: the checkout, the draft's
+// payment link (tokens "inv_…"), or the order they changed ("chg_…").
 func backTo(token, state string) string {
+	if t, ok := strings.CutPrefix(token, "chg_"); ok {
+		return "/orders/" + url.PathEscape(t) + "?payment=" + state
+	}
 	if strings.HasPrefix(token, "inv_") {
 		return "/invoices/" + url.PathEscape(token) + "?payment=" + state
 	}

@@ -142,6 +142,7 @@ func run() error {
 		svc.Invoices.StorefrontRoutes(r)
 		svc.Account.Routes(r)
 		svc.Engage.StorefrontRoutes(r)
+		svc.OrderChanges.StorefrontRoutes(r)
 		svc.Analytics.StorefrontRoutes(r)
 		svc.Marketing.StorefrontRoutes(r)
 		svc.GiftCards.StorefrontRoutes(r)

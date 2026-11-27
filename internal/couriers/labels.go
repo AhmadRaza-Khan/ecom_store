@@ -344,6 +344,11 @@ func (s *Service) BuyLabel(ctx context.Context, orderID uuid.UUID, in LabelInput
 	if err != nil {
 		return ShipmentView{}, err
 	}
+	// The buyer can't cancel or change the order from here on (specs-v2/60):
+	// closed before the courier is called, so the two never race.
+	if err := s.orders.CloseCustomerChanges(ctx, orderID); err != nil {
+		return ShipmentView{}, err
+	}
 	if in.Service != "" && !slices.ContainsFunc(s.servicesFor(in.Carrier, j.from.Country, j.to.Country), func(sv Product) bool { return sv.Code == in.Service }) {
 		return ShipmentView{}, fieldErr("service", "invalid", "Choose one of "+info.Name+"'s services for this route.")
 	}

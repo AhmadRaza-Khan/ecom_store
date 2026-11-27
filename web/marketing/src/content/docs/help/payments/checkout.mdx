@@ -1,7 +1,7 @@
 ---
 title: Checkout settings
 description: How customers check out — email or phone, which address fields to ask for, marketing consent, tips, notes, terms and your checkout's style.
-updated: 2026-11-26
+updated: 2026-11-27
 related: [payments/payment-methods, customers/accounts, whatsapp/broadcasts, shipping/zones-and-rates]
 ---
 
@@ -47,3 +47,27 @@ Leave the boxes unticked where the law requires customers to opt in themselves.
 - **Use the shipping address as the billing address by default.**
 - **Add a note field** — customers leave a note with their order (shown on the order).
 - **Require customers to agree to the terms of service** — a checkbox linking to your [terms](/help/policies/store-policies).
+
+## Order changes by customers
+
+Let customers cancel or change their own orders from the order page (and their account), for a short time after
+ordering. It's off until you turn it on in **Settings › Checkout › Order changes by customers**.
+
+- **Cancel within** and **Change within** — how long after ordering customers can cancel or change it (60 minutes
+  by default). Both close as soon as you buy a shipping label, fulfil any item, or put the order on hold.
+- **Customers can** — quantities (up only while you have stock), remove items, another size or colour
+  of the same product, the delivery address (same country), and their email or phone.
+- **For orders paid by** — which orders allow it. Cash on delivery, manual payments and free orders by default. If you
+  allow card or pay later orders, cancelling records the refund and alerts you: **issue it in your payment
+  provider's dashboard**.
+- **Not for orders tagged** — for example `custom-made`.
+- **Ask customers why they cancel**, **Tell staff about every change** and **Offer store credit instead of a
+  refund** (customers can take a gift card for what they paid).
+
+Guests confirm it's them with a 6-digit code sent to the order's email or phone. If a change costs more on an order
+paid by card, the customer pays the difference first; until then the order stays as it was. Discounts are checked
+again: if an order no longer qualifies, the customer sees the new total before confirming. Once an invoice is
+issued, customers can still cancel (a credit note is issued) but not change items.
+
+Every change shows on the order's timeline. **Analytics › Reports › Order changes by customers** counts them by
+reason.

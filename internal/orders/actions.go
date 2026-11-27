@@ -182,6 +182,14 @@ type CancelInput struct {
 	Restock        bool   `json:"restock"`
 	NotifyCustomer bool   `json:"notify_customer"`
 	StaffNote      string `json:"staff_note"`
+	// ToGiftCard refunds as store credit (a gift card) instead of the
+	// original payment.
+	ToGiftCard bool `json:"to_gift_card"`
+
+	// byCustomer: the buyer cancelled from the order page (specs-v2/60);
+	// customerReason is what they picked, for the timeline.
+	byCustomer     bool
+	customerReason string
 }
 
 var cancelReasons = []string{"customer", "inventory", "fraud", "declined", "staff", "other"}
@@ -193,13 +201,22 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, in CancelInput) (Ord
 		return Order{}, fieldErr("reason", "invalid", "Choose a reason.")
 	}
 	return s.mutate(ctx, authz.OrdersCancel, id, nil, func(tx db.TenantTx, o *Order) error {
-		if o.State == "cancelled" {
-			return ErrCancelled
-		}
 		if in.Refund && o.received > o.refunded {
 			if err := authz.Require(ctx, authz.OrdersRefund); err != nil {
 				return err
 			}
+		}
+		return s.cancelOrder(ctx, tx, o, in)
+	})
+}
+
+// cancelOrder cancels a locked order: staff (Cancel) or the buyer
+// (CustomerCancel, which checks its own rules first).
+func (s *Service) cancelOrder(ctx context.Context, tx db.TenantTx, o *Order, in CancelInput) error {
+	id := o.ID
+	{
+		if o.State == "cancelled" {
+			return ErrCancelled
 		}
 		for _, f := range o.Fulfillments {
 			if f.Status == "success" {
@@ -209,7 +226,7 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, in CancelInput) (Ord
 		// Refund what's left, with every remaining unit, before closing.
 		if in.Refund && o.received > o.refunded {
 			ri := RefundInput{Amount: decimal(o.received-o.refunded, o.Currency), Shipping: decimal(o.shippingAmt-refundedShipping(o), o.Currency),
-				Restock: in.Restock, Note: "Order cancelled", NotifyCustomer: false, IdempotencyKey: "cancel:" + id.String()}
+				Restock: in.Restock, Note: "Order cancelled", NotifyCustomer: false, IdempotencyKey: "cancel:" + id.String(), ToGiftCard: in.ToGiftCard}
 			for _, l := range o.Lines {
 				if q := l.Quantity - l.RefundedQuantity; q > 0 {
 					ri.Lines = append(ri.Lines, RefundLineInput{LineID: l.ID, Quantity: q})
@@ -240,6 +257,13 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, in CancelInput) (Ord
 			}
 		}
 		msg := "Order was cancelled (" + in.Reason + ")."
+		if in.byCustomer {
+			msg = "The customer cancelled the order"
+			if in.customerReason != "" {
+				msg += " (" + in.customerReason + ")"
+			}
+			msg += "."
+		}
 		if strings.TrimSpace(in.StaffNote) != "" {
 			msg += " " + clean(in.StaffNote, 500)
 		}
@@ -247,7 +271,7 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, in CancelInput) (Ord
 			return err
 		}
 		if err := audit.Write(ctx, tx, audit.Entry{Action: "order.cancelled", ResourceType: "order", ResourceID: id.String(),
-			Metadata: map[string]any{"reason": in.Reason, "refund": in.Refund, "restock": in.Restock}}); err != nil {
+			Metadata: map[string]any{"reason": in.Reason, "refund": in.Refund, "restock": in.Restock, "by_customer": in.byCustomer, "customer_reason": in.customerReason}}); err != nil {
 			return err
 		}
 		if in.NotifyCustomer {
@@ -257,8 +281,8 @@ func (s *Service) Cancel(ctx context.Context, id uuid.UUID, in CancelInput) (Ord
 				return err
 			}
 		}
-		return s.emit(ctx, tx, "order.cancelled", id)
-	})
+		return s.emitData(ctx, tx, "order.cancelled", id, map[string]any{"by_customer": in.byCustomer})
+	}
 }
 
 // releaseUnfulfilled frees the stock of every unit still waiting to ship:

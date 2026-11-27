@@ -98,11 +98,16 @@ func (s *Service) Start(ctx context.Context, tx db.TenantTx, req checkout.Paymen
 		return checkout.PaymentStart{}, err
 	}
 	var n int
-	if err := tx.QueryRow(ctx, `SELECT count(*) FROM payment_attempts WHERE checkout_id = $1 OR draft_order_id = $2`, req.CheckoutID, req.DraftOrderID).Scan(&n); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM payment_attempts WHERE checkout_id = $1 OR draft_order_id = $2 OR change_request_id = $3`,
+		req.CheckoutID, req.DraftOrderID, req.ChangeRequestID).Scan(&n); err != nil {
 		return checkout.PaymentStart{}, err
 	}
 	var checkoutID *uuid.UUID
-	if req.DraftOrderID == nil {
+	if req.ChangeRequestID != nil {
+		if slices.Contains(manualProviders, req.Method) {
+			return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
+		}
+	} else if req.DraftOrderID == nil {
 		checkoutID = &req.CheckoutID
 	} else if slices.Contains(manualProviders, req.Method) {
 		return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
@@ -135,9 +140,9 @@ func (s *Service) Start(ctx context.Context, tx db.TenantTx, req checkout.Paymen
 	if info.Kind == "pay_later" {
 		method = "pay_later"
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO payment_attempts (store_id, id, checkout_id, draft_order_id, checkout_token, provider, method, amount, currency, test,
-		idempotency_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, tx.StoreID(), attempt, checkoutID, req.DraftOrderID, req.Token, req.Method, method,
-		req.Amount, req.Currency, test, key); err != nil {
+	if _, err := tx.Exec(ctx, `INSERT INTO payment_attempts (store_id, id, checkout_id, draft_order_id, change_request_id, checkout_token, provider, method,
+		amount, currency, test, idempotency_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, tx.StoreID(), attempt, checkoutID, req.DraftOrderID,
+		req.ChangeRequestID, req.Token, req.Method, method, req.Amount, req.Currency, test, key); err != nil {
 		return checkout.PaymentStart{}, err
 	}
 	ret := s.returnURL(ctx, req.Method) + "?attempt=" + attempt.String()
@@ -221,6 +226,7 @@ func (s *Service) RecordOrderPayment(ctx context.Context, tx db.TenantTx, orderI
 type attemptRow struct {
 	ID       uuid.UUID
 	Draft    *uuid.UUID // a draft's payment link, not a checkout
+	Change   *uuid.UUID // a customer's order edit (specs-v2/60)
 	Method   string
 	Token    string
 	Amount   int64
@@ -234,9 +240,9 @@ type attemptRow struct {
 func findAttempt(ctx context.Context, tx db.TenantTx, where string, args ...any) (attemptRow, error) {
 	var a attemptRow
 	// nosemgrep: sql-string-concat -- callers pass fixed conditions with $n values
-	err := tx.QueryRow(ctx, `SELECT id, draft_order_id, method, checkout_token, amount, currency, status, order_id, test, coalesce(gateway_ref, '')
-		FROM payment_attempts WHERE `+where, args...).
-		Scan(&a.ID, &a.Draft, &a.Method, &a.Token, &a.Amount, &a.Currency, &a.Status, &a.OrderID, &a.Test, &a.Ref)
+	err := tx.QueryRow(ctx, `SELECT id, draft_order_id, change_request_id, method, checkout_token, amount, currency, status, order_id, test,
+		coalesce(gateway_ref, '') FROM payment_attempts WHERE `+where, args...).
+		Scan(&a.ID, &a.Draft, &a.Change, &a.Method, &a.Token, &a.Amount, &a.Currency, &a.Status, &a.OrderID, &a.Test, &a.Ref)
 	return a, err
 }
 
@@ -358,6 +364,12 @@ func (s *Service) Confirm(ctx context.Context, storeID uuid.UUID, name, ref stri
 			}
 			return a.Token, "paid", nil
 		}
+		if a.Change != nil {
+			if err := s.payChange(ctx, storeID, a, result); err != nil {
+				return a.Token, "", err
+			}
+			return a.Token, "paid", nil
+		}
 		if _, err := s.checkout.Paid(ctx, a.Token, result); err != nil {
 			return a.Token, "", err
 		}
@@ -368,6 +380,9 @@ func (s *Service) Confirm(ctx context.Context, storeID uuid.UUID, name, ref stri
 		}
 		if a.Draft != nil { // a payment link: nothing to reopen
 			return a.Token, "failed", nil
+		}
+		if a.Change != nil { // the order stays as it was
+			return a.Token, "failed", s.changeFailed(ctx, storeID, *a.Change)
 		}
 		return a.Token, "failed", s.checkout.PaymentFailed(ctx, a.Token)
 	}
@@ -399,6 +414,9 @@ func (s *Service) Cancelled(ctx context.Context, storeID uuid.UUID, name string,
 	}
 	if a.Draft != nil {
 		return a.Token, nil
+	}
+	if a.Change != nil {
+		return a.Token, s.changeFailed(ctx, storeID, *a.Change)
 	}
 	return a.Token, s.checkout.PaymentFailed(ctx, a.Token)
 }
@@ -434,9 +452,10 @@ func (s *Service) Reconcile(ctx context.Context, storeID uuid.UUID, name, ref st
 	}
 	if state == "pending" && time.Since(createdAt) > time.Hour {
 		var id uuid.UUID
-		var draft *uuid.UUID
+		var draft, change *uuid.UUID
 		if err := s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
-			return tx.QueryRow(ctx, `SELECT id, draft_order_id FROM payment_attempts WHERE provider = $1 AND gateway_ref = $2`, name, ref).Scan(&id, &draft)
+			return tx.QueryRow(ctx, `SELECT id, draft_order_id, change_request_id FROM payment_attempts WHERE provider = $1 AND gateway_ref = $2`, name, ref).
+				Scan(&id, &draft, &change)
 		}); err != nil {
 			return err
 		}
@@ -445,6 +464,9 @@ func (s *Service) Reconcile(ctx context.Context, storeID uuid.UUID, name, ref st
 		}
 		if draft != nil {
 			return nil
+		}
+		if change != nil {
+			return s.changeFailed(ctx, storeID, *change)
 		}
 		return s.checkout.PaymentFailed(ctx, token)
 	}
@@ -485,4 +507,42 @@ func (s *Service) payDraft(ctx context.Context, storeID uuid.UUID, a attemptRow,
 		_, err = tx.Exec(ctx, `UPDATE payment_attempts SET order_id = $2 WHERE id = $1`, a.ID, orderID)
 		return err
 	})
+}
+
+// ---------- customer order edits (specs-v2/60) ----------
+
+// ChangePayer applies a customer's paid order edit (orders, 13), in tx.
+type ChangePayer interface {
+	PayChange(ctx context.Context, tx db.TenantTx, requestID uuid.UUID, p DraftPaid) (uuid.UUID, error)
+	ChangePaymentFailed(ctx context.Context, tx db.TenantTx, requestID uuid.UUID) error
+}
+
+// SetChanges wires customers' order edits.
+func (s *Service) SetChanges(c ChangePayer) { s.changes = c }
+
+// payChange: the edit applies with this payment, once.
+func (s *Service) payChange(ctx context.Context, storeID uuid.UUID, a attemptRow, r checkout.PaymentResult) error {
+	if s.changes == nil {
+		return errs.Internal(errors.New("payments: order edit payments not wired"))
+	}
+	return s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		var done *uuid.UUID
+		if err := tx.QueryRow(ctx, `SELECT order_id FROM payment_attempts WHERE id = $1 FOR UPDATE`, a.ID).Scan(&done); err != nil || done != nil {
+			return err
+		}
+		orderID, err := s.changes.PayChange(ctx, tx, *a.Change, DraftPaid{Provider: r.Method, Method: a.Method, Status: r.Status, Reference: r.Reference,
+			Amount: a.Amount, AttemptID: a.ID, Test: a.Test})
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `UPDATE payment_attempts SET order_id = $2 WHERE id = $1`, a.ID, orderID)
+		return err
+	})
+}
+
+func (s *Service) changeFailed(ctx context.Context, storeID, requestID uuid.UUID) error {
+	if s.changes == nil {
+		return nil
+	}
+	return s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error { return s.changes.ChangePaymentFailed(ctx, tx, requestID) })
 }

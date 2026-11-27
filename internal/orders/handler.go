@@ -26,6 +26,9 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	idem := func(h http.HandlerFunc) http.HandlerFunc { return idempotency.Wrap(s.tdb, false, h) }
 
 	rt.Get("/orders", view, s.httpList)
+	// Customers' own changes (specs-v2/60): Settings > Checkout > Order changes.
+	rt.Get("/settings/order-changes", authz.Decl{Permission: authz.SettingsCheckout}, s.httpChangeSettings)
+	rt.Put("/settings/order-changes", authz.Decl{Permission: authz.SettingsCheckout}, s.httpUpdateChangeSettings)
 	rt.Get("/orders/count", view, s.httpCount)
 	rt.Post("/orders", create, idem(s.httpCreate))
 	rt.Get("/orders/counts", view, s.httpCounts)
@@ -170,6 +173,20 @@ func (s *Service) httpUpdate(w http.ResponseWriter, r *http.Request) {
 		o, err := s.Update(r.Context(), ids[0], in)
 		respond(w, r, http.StatusOK, o, err)
 	})(w, r)
+}
+
+func (s *Service) httpChangeSettings(w http.ResponseWriter, r *http.Request) {
+	out, err := s.GetChangeSettings(r.Context())
+	respond(w, r, http.StatusOK, out, err)
+}
+
+func (s *Service) httpUpdateChangeSettings(w http.ResponseWriter, r *http.Request) {
+	in, ok := decode[ChangeSettings](w, r)
+	if !ok {
+		return
+	}
+	out, err := s.UpdateChangeSettings(r.Context(), in)
+	respond(w, r, http.StatusOK, out, err)
 }
 
 func (s *Service) httpTimeline(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,119 @@
+{{define "panel.html"}}{{$d := .Data}}
+{{if eq $d.Payment "paid"}}<p class="notice">{{.T "changes.payment_paid"}}</p>{{end}}
+{{if eq $d.Payment "failed"}}<p class="notice notice--warning">{{.T "changes.payment_failed"}}</p>{{end}}
+{{if eq $d.Payment "pending"}}<p class="notice">{{.T "changes.payment_pending"}}</p>{{end}}
+{{if not $d.Changes.Closed}}
+{{if $d.Changes.CanCancel}}<p class="muted small">{{.T "changes.cancel_until" "time" $d.CancelUntil}}</p>{{end}}
+{{if $d.Changes.CanEdit}}<p class="muted small">{{.T "changes.edit_until" "time" $d.EditUntil}}</p>{{end}}
+
+{{if not $d.Verified}}
+  <p>{{.T "changes.verify_intro"}}</p>
+  {{if $d.CodeSent}}
+  <form method="post" action="/apps/order-changes/{{$d.Token}}/verify" data-panel-form class="inline-form">
+    <div class="error banner" data-error hidden role="alert"></div>
+    <p class="muted small">{{.T "changes.code_sent" "to" $d.SentTo}}</p>
+    <div class="row">
+      <div class="field"><input name="code" id="oc-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder=" " required dir="ltr"><label for="oc-code">{{.T "changes.code"}}</label></div>
+      <button type="submit" class="primary">{{.T "changes.verify"}}</button>
+    </div>
+  </form>
+  {{end}}
+  <form method="post" action="/apps/order-changes/{{$d.Token}}/code" data-panel-form>
+    <div class="error banner" data-error hidden role="alert"></div>
+    <button type="submit" class="{{if $d.CodeSent}}link{{else}}secondary{{end}}">{{if $d.CodeSent}}{{.T "changes.resend"}}{{else}}{{.T "changes.send_code" "to" $d.SentTo}}{{end}}</button>
+  </form>
+{{else}}
+
+{{if $d.Lines}}
+<details class="change-form">
+  <summary class="link">{{.T "changes.edit_items"}}</summary>
+  <form method="post" action="/apps/order-changes/{{$d.Token}}/edit" data-change-form data-numbers="quantity"
+    data-confirm-label="{{.T "changes.confirm_edit"}}" data-pay-label="{{.T "changes.pay_and_confirm"}}"
+    data-t-total="{{.T "changes.new_total"}}" data-t-due="{{.T "changes.amount_due"}}" data-t-refund="{{.T "changes.refund_due"}}">
+    <div class="error banner" data-error hidden role="alert"></div>
+    {{range $i, $l := $d.Lines}}
+    <fieldset class="return-line">
+      <legend>{{$l.Title}}{{if $l.Variant}} · {{$l.Variant}}{{end}}</legend>
+      <div class="row">
+        {{if or ($d.Can.quantity) ($d.Can.remove)}}
+        <input type="hidden" name="set_quantity.{{$i}}.line_id" value="{{$l.ID}}">
+        <div class="field select"><select name="set_quantity.{{$i}}.quantity" id="ocq{{$i}}">
+          {{if $d.Can.remove}}<option value="0">{{$.T "changes.remove"}}</option>{{end}}
+          {{if $d.Can.quantity}}{{range seq 1 $l.Max}}<option value="{{.}}"{{if eq . $l.Quantity}} selected{{end}}>{{.}}</option>{{end}}{{else}}<option value="{{$l.Quantity}}" selected>{{$l.Quantity}}</option>{{end}}
+        </select><label for="ocq{{$i}}">{{$.T "changes.quantity"}}</label></div>
+        {{end}}
+        {{if $l.Options}}
+        <input type="hidden" name="variants.{{$i}}.line_id" value="{{$l.ID}}">
+        <div class="field select"><select name="variants.{{$i}}.variant_id" id="ocv{{$i}}">
+          {{range $l.Options}}<option value="{{.VariantID}}"{{if .Current}} selected{{end}}{{if not .Available}} disabled{{end}}>{{.Title}}{{if not .Available}} — {{$.T "changes.sold_out"}}{{end}}</option>{{end}}
+        </select><label for="ocv{{$i}}">{{$.T "changes.option"}}</label></div>
+        {{end}}
+      </div>
+    </fieldset>
+    {{end}}
+    <div class="change-summary" data-summary hidden aria-live="polite"></div>
+    <button type="submit" class="primary" data-submit>{{.T "changes.review"}}</button>
+  </form>
+</details>
+{{end}}
+
+{{if $d.Can.address}}
+<details class="change-form">
+  <summary class="link">{{.T "changes.edit_address"}}</summary>
+  <form method="post" action="/apps/order-changes/{{$d.Token}}/address" data-panel-form>
+    <div class="error banner" data-error hidden role="alert"></div>
+    <input type="hidden" name="address.country_code" value="{{$d.Address.CountryCode}}">
+    <div class="row">
+      <div class="field"><input name="address.first_name" id="oca-fn" value="{{$d.Address.FirstName}}" placeholder=" " autocomplete="given-name"><label for="oca-fn">{{.T "changes.first_name"}}</label></div>
+      <div class="field"><input name="address.last_name" id="oca-ln" value="{{$d.Address.LastName}}" placeholder=" " autocomplete="family-name"><label for="oca-ln">{{.T "changes.last_name"}}</label></div>
+    </div>
+    <div class="field"><input name="address.address1" id="oca-a1" value="{{$d.Address.Address1}}" placeholder=" " required autocomplete="address-line1"><label for="oca-a1">{{.T "changes.address1"}}</label></div>
+    <div class="field"><input name="address.address2" id="oca-a2" value="{{$d.Address.Address2}}" placeholder=" " autocomplete="address-line2"><label for="oca-a2">{{.T "changes.address2"}}</label></div>
+    <div class="row">
+      <div class="field"><input name="address.city" id="oca-city" value="{{$d.Address.City}}" placeholder=" " autocomplete="address-level2"><label for="oca-city">{{.T "changes.city"}}</label></div>
+      <div class="field"><input name="address.zip" id="oca-zip" value="{{$d.Address.Zip}}" placeholder=" " autocomplete="postal-code"><label for="oca-zip">{{.T "changes.zip"}}</label></div>
+    </div>
+    <div class="field"><input name="address.phone" id="oca-ph" value="{{$d.Address.Phone}}" placeholder=" " type="tel" dir="ltr" autocomplete="tel"><label for="oca-ph">{{.T "changes.phone"}}</label></div>
+    <p class="muted small">{{.T "changes.address_hint"}}</p>
+    <button type="submit" class="primary">{{.T "changes.save_address"}}</button>
+  </form>
+</details>
+{{end}}
+
+{{if $d.Can.contact}}
+<details class="change-form">
+  <summary class="link">{{.T "changes.edit_contact"}}</summary>
+  <form method="post" action="/apps/order-changes/{{$d.Token}}/contact" data-panel-form>
+    <div class="error banner" data-error hidden role="alert"></div>
+    <div class="field"><input name="email" id="occ-email" type="email" value="{{$d.Email}}" placeholder=" " dir="ltr" autocomplete="email"><label for="occ-email">{{.T "changes.email"}}</label></div>
+    <div class="field"><input name="phone" id="occ-phone" type="tel" value="{{$d.Phone}}" placeholder=" " dir="ltr" autocomplete="tel"><label for="occ-phone">{{.T "changes.phone"}}</label></div>
+    <button type="submit" class="primary">{{.T "changes.save_contact"}}</button>
+  </form>
+</details>
+{{end}}
+
+{{if $d.Changes.CanCancel}}
+<details class="change-form">
+  <summary class="link danger-link">{{.T "changes.cancel"}}</summary>
+  <form method="post" action="/apps/order-changes/{{$d.Token}}/cancel" data-panel-form data-booleans="store_credit" data-confirm="{{.T "changes.cancel_confirm"}}">
+    <div class="error banner" data-error hidden role="alert"></div>
+    <div class="field select"><select name="reason" id="oc-reason"{{if $d.Changes.RequireReason}} required{{end}}>
+      <option value="">{{.T "changes.reason_pick"}}</option>
+      {{range $d.Reasons}}<option value="{{.}}">{{$.T (printf "changes.reason.%s" .)}}</option>{{end}}
+    </select><label for="oc-reason">{{.T "changes.reason"}}</label></div>
+    <div class="field"><textarea name="note" id="oc-note" rows="2" maxlength="500" placeholder=" "></textarea><label for="oc-note">{{.T "changes.note"}}</label></div>
+    {{if $d.Paid}}
+      {{if $d.Changes.StoreCredit}}
+      <div class="choices">
+        <label class="choice"><input type="radio" name="store_credit" value="false" checked> <span class="body"><span class="title">{{.T "changes.refund_original"}}</span></span></label>
+        <label class="choice"><input type="radio" name="store_credit" value="true"> <span class="body"><span class="title">{{.T "changes.refund_credit"}}</span><span class="muted small">{{.T "changes.refund_credit_hint"}}</span></span></label>
+      </div>
+      {{else}}<p class="muted small">{{if $d.OnlinePaid}}{{.T "changes.refund_card"}}{{else}}{{.T "changes.refund_store"}}{{end}}</p>{{end}}
+    {{end}}
+    <button type="submit" class="danger">{{.T "changes.cancel_submit"}}</button>
+  </form>
+</details>
+{{end}}
+{{end}}
+{{end}}
+{{end}}

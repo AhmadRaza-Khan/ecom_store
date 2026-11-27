@@ -8,6 +8,7 @@ import { uploadFile } from "../../lib/upload";
 import { Banner, Button, Card, Choice, ErrorState, Field, fieldError, Input, Page, SaveBar, SettingCheck, SettingRow, SettingRows, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 import { countryName, type AddressSchema } from "../../lib/customers";
+import { TagsInput } from "../../components/TagsInput";
 import type { Key } from "../../locales/en";
 
 type Visibility = "hidden" | "optional" | "required";
@@ -170,6 +171,8 @@ export function CheckoutSettingsPage() {
           {check("terms_checkbox", "co.terms", "co.terms_hint")}
         </SettingRows>
       </Card>
+
+      <OrderChangesCard edit={edit} />
     </Page>
   );
 }
@@ -239,6 +242,82 @@ function RegionalFields({ value, onChange, disabled, storeCountry }: {
           );
         })}
       </div>
+    </Card>
+  );
+}
+
+type OrderChangeSettings = {
+  enabled: boolean; cancel_window_minutes: number; edit_window_minutes: number; allowed_edits: string[]; payment_methods: string[];
+  exclude_tags: string[]; require_reason: boolean; notify_staff: boolean; allow_store_credit: boolean; version: number;
+};
+const changeEdits = ["quantity", "remove", "variant", "address", "contact"] as const;
+const changeMethods = ["cod", "manual", "free", "card", "pay_later"] as const;
+const windows = [0, 15, 30, 60, 120, 360, 720, 1440, 2880] as const;
+
+// Order changes by customers (specs-v2/60): buyers cancel or change their
+// own orders from the order page, within these windows. Its own card and
+// Save, as it's stored apart from the checkout settings.
+function OrderChangesCard({ edit }: { edit: boolean }) {
+  const { t } = useI18n();
+  const { id } = useStore();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const key = ["store", id, "order-change-settings"];
+  const q = useQuery({ queryKey: key, enabled: !!id, queryFn: () => api<OrderChangeSettings>(storePath(id!, "/settings/order-changes")) });
+  const [f, setF] = useState<OrderChangeSettings | null>(null);
+  useEffect(() => { if (q.data) setF(q.data); }, [q.data]);
+  const save = useMutation({
+    mutationFn: () => api<OrderChangeSettings>(storePath(id!, "/settings/order-changes"), { method: "PUT", body: f }),
+    onSuccess: (s) => { qc.setQueryData(key, s); setF(s); toast(t("common.saved")); },
+    onError: (e) => toast(e.message, true),
+  });
+  if (q.isError) return <Card title={t("och.title")}><ErrorState error={q.error} retry={() => q.refetch()} /></Card>;
+  if (!f) return <Card title={t("och.title")}><Skeleton lines={4} /></Card>;
+  const set = <K extends keyof OrderChangeSettings>(k: K, v: OrderChangeSettings[K]) => setF({ ...f, [k]: v });
+  const toggle = (k: "allowed_edits" | "payment_methods", v: string, on: boolean) =>
+    set(k, on ? [...f[k].filter((x) => x !== v), v] : f[k].filter((x) => x !== v));
+  const dirty = JSON.stringify(f) !== JSON.stringify(q.data);
+  const windowSelect = (k: "cancel_window_minutes" | "edit_window_minutes") => (
+    <select className="field w-auto" value={f[k]} disabled={!edit || !f.enabled} onChange={(e) => set(k, Number(e.target.value))}>
+      {[...new Set([...windows, f[k]])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{t(m === 0 ? "och.window_off" : "och.window_minutes", { n: m })}</option>)}
+    </select>
+  );
+  return (
+    <Card title={t("och.title")} description={t("och.hint")}
+      actions={edit && dirty && <Button variant="primary" size="sm" loading={save.isPending} onClick={() => save.mutate()}>{t("common.save")}</Button>}>
+      <SettingRows>
+        <SettingCheck label={t("och.enabled")} description={t("och.enabled_hint")} checked={f.enabled} disabled={!edit} onChange={(v) => set("enabled", v)} />
+        <SettingRow label={t("och.cancel_window")} description={t("och.cancel_window_hint")}>{windowSelect("cancel_window_minutes")}</SettingRow>
+        <SettingRow label={t("och.edit_window")} description={t("och.edit_window_hint")}>{windowSelect("edit_window_minutes")}</SettingRow>
+        <SettingRow group label={t("och.edits")}>
+          <div className="space-y-2">
+            {changeEdits.map((e) => (
+              <label key={e} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={f.allowed_edits.includes(e)} disabled={!edit || !f.enabled} onChange={(ev) => toggle("allowed_edits", e, ev.target.checked)} />
+                {t(`och.edit.${e}` as Key)}
+              </label>
+            ))}
+          </div>
+        </SettingRow>
+        <SettingRow group label={t("och.methods")} description={t("och.methods_hint")}>
+          <div className="space-y-2">
+            {changeMethods.map((m) => (
+              <label key={m} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={f.payment_methods.includes(m)} disabled={!edit || !f.enabled} onChange={(ev) => toggle("payment_methods", m, ev.target.checked)} />
+                {t(`och.method.${m}` as Key)}
+              </label>
+            ))}
+          </div>
+        </SettingRow>
+        <SettingRow label={t("och.exclude_tags")} description={t("och.exclude_tags_hint")}>
+          <TagsInput value={f.exclude_tags} onChange={(v) => set("exclude_tags", v)} placeholder={t("och.exclude_tags_placeholder")} />
+        </SettingRow>
+        <SettingCheck label={t("och.require_reason")} checked={f.require_reason} disabled={!edit || !f.enabled} onChange={(v) => set("require_reason", v)} />
+        <SettingCheck label={t("och.store_credit")} description={t("och.store_credit_hint")} checked={f.allow_store_credit} disabled={!edit || !f.enabled}
+          onChange={(v) => set("allow_store_credit", v)} />
+        <SettingCheck label={t("och.notify_staff")} description={t("och.notify_staff_hint")} checked={f.notify_staff} disabled={!edit || !f.enabled}
+          onChange={(v) => set("notify_staff", v)} />
+      </SettingRows>
     </Card>
   );
 }

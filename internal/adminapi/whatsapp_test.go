@@ -143,10 +143,10 @@ func TestWhatsAppNotifications(t *testing.T) {
 	// Templates go to Meta in English and Arabic, then sync as approved.
 	status, wa = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/submit"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", wa)
-	assert.Len(t, f.templates, 30)
+	assert.Len(t, f.templates, 34)
 	status, _ = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/submit"), nil)
 	require.Equal(t, http.StatusOK, status, "pending ones aren't sent again")
-	assert.Len(t, f.templates, 30)
+	assert.Len(t, f.templates, 34)
 	status, wa = e.do(owner, http.MethodPost, e.store("/whatsapp/templates/sync"), nil)
 	require.Equal(t, http.StatusOK, status, "%v", wa)
 	first := wa["templates"].([]any)[0].(map[string]any)

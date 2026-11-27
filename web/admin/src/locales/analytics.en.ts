@@ -322,6 +322,21 @@ const analyticsEn = {
   "an.col.staff": "Staff",
   "an.col.utm": "Campaign (UTM)",
   "an.col.vendor": "Vendor",
+  // Customer order changes (specs-v2/60)
+  "an.report.customer_order_changes": "Order changes by customers",
+  "an.col.change": "Change",
+  "an.col.applied": "Applied",
+  "an.v.change.cancel": "Cancelled",
+  "an.v.change.edit": "Items changed",
+  "an.v.change.address": "Address changed",
+  "an.v.change.contact": "Contact changed",
+  "an.v.reason.changed_mind": "Changed their mind",
+  "an.v.reason.ordered_by_mistake": "Ordered by mistake",
+  "an.v.reason.found_cheaper": "Found it cheaper",
+  "an.v.reason.delivery_too_slow": "Delivery too slow",
+  "an.v.reason.wrong_items": "Chose the wrong items",
+  "an.v.reason.payment_issue": "Payment problem",
+  "an.v.reason.other": "Other",
 } as const;
 
 export default analyticsEn;

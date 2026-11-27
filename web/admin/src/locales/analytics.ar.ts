@@ -324,6 +324,21 @@ const analyticsAr: Record<keyof typeof analyticsEn, string> = {
   "an.col.staff": "الموظف",
   "an.col.utm": "الحملة (UTM)",
   "an.col.vendor": "المورّد",
+  // تعديلات العملاء على الطلبات (specs-v2/60)
+  "an.report.customer_order_changes": "تعديلات العملاء على الطلبات",
+  "an.col.change": "التعديل",
+  "an.col.applied": "المطبّقة",
+  "an.v.change.cancel": "إلغاء",
+  "an.v.change.edit": "تعديل المنتجات",
+  "an.v.change.address": "تغيير العنوان",
+  "an.v.change.contact": "تغيير بيانات التواصل",
+  "an.v.reason.changed_mind": "غيّر رأيه",
+  "an.v.reason.ordered_by_mistake": "طلب بالخطأ",
+  "an.v.reason.found_cheaper": "وجده بسعر أقل",
+  "an.v.reason.delivery_too_slow": "التوصيل بطيء",
+  "an.v.reason.wrong_items": "اختار منتجات خاطئة",
+  "an.v.reason.payment_issue": "مشكلة في الدفع",
+  "an.v.reason.other": "أخرى",
 };
 
 export default analyticsAr;

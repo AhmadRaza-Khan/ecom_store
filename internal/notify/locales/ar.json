@@ -201,5 +201,15 @@
   "whatsapp_quality.title": "انخفضت جودة رقم واتساب الخاص بك إلى {quality}. يحظر العملاء رسائلك أو يبلّغون عنها: قلّل الرسائل التسويقية وأرسلها فقط لمن طلبها.",
   "whatsapp_limit.title": "خفّضت Meta حد رسائل واتساب الخاص بك إلى {limit} محادثة جديدة يومياً.",
   "whatsapp_account.title": "قيّدت Meta حساب واتساب للأعمال الخاص بك. قد لا تُرسل الرسائل: راجع WhatsApp Manager.",
-  "push.test_body": "تعمل الإشعارات الفورية على هذا الجهاز."
+  "push.test_body": "تعمل الإشعارات الفورية على هذا الجهاز.",
+  "order_edited.subject": "تم تعديل طلبك {order}",
+  "order_edited.body": "حُفظت تعديلاتك على الطلب {order}. الإجمالي الجديد {total}. إن كنت دفعت أكثر من الإجمالي الجديد، يُعاد الفرق إلى وسيلة الدفع الأصلية.",
+  "order_edited.action": "عرض طلبك",
+  "order_edited.footer": "وصلتك هذه الرسالة من {store}.",
+  "order_action_code.subject": "رمزك للطلب {order}: {code}",
+  "order_action_code.body": "استخدم هذا الرمز لتعديل الطلب {order} أو إلغائه في {store}: {code}. ينتهي خلال 10 دقائق. إن لم تطلبه، يمكنك تجاهل هذه الرسالة.",
+  "order_action_code.footer": "وصلتك هذه الرسالة من {store}.",
+  "order_cancelled_by_customer.title": "ألغى العميل الطلب {order}",
+  "order_changed_by_customer.title": "عدّل العميل الطلب {order}",
+  "order_customer_refund.title": "الطلب {order}: أعد {amount} إلى العميل عبر {provider}"
 }

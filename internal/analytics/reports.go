@@ -243,6 +243,13 @@ var reportDefs = []ReportDef{
 				WHERE (r.created_at AT TIME ZONE $3)::date BETWEEN $1 AND $2 AND r.status <> 'cancelled' GROUP BY 1 ORDER BY 3 DESC`,
 				[]any{p.Range.From, p.Range.To, p.TZ}
 		}},
+	// Customers' own cancellations and changes (specs-v2/60), with their reasons.
+	{Key: "customer_order_changes", Category: "orders", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("change", "text"), col("reason", "text"), col("requests", "int"), col("applied", "int"), col("refunded", "money")},
+		query: func(p Params) (string, []any) {
+			return `SELECT kind, nullif(reason, ''), count(*), count(*) FILTER (WHERE status = 'applied'), sum(amount_refund) FROM order_customer_requests
+				WHERE (created_at AT TIME ZONE $3)::date BETWEEN $1 AND $2 GROUP BY 1, 2 ORDER BY 3 DESC`, []any{p.Range.From, p.Range.To, p.TZ}
+		}},
 	{Key: "cod_refusals", Category: "orders", Chart: "line", GroupBy: periods, Permission: authz.AnalyticsView,
 		Columns: []Column{col("period", "date"), col("cod_orders", "int"), col("declined", "int"), col("cancelled", "int"), col("refusal_rate", "percent")},
 		query: func(p Params) (string, []any) {

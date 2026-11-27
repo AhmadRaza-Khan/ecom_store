@@ -138,3 +138,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 .stars label { font-size: 28px; line-height: 1; color: var(--border); cursor: pointer; }
 .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #f5a623; }
 .stars input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* order changes by the customer (internal/orderchanges, specs-v2/60) */
+.change-form summary { cursor: pointer; margin-block: 12px; }
+.change-form .danger-link { color: var(--danger); }
+.change-summary { background: var(--panel); border-radius: 8px; padding: 12px 14px; margin: 0 0 12px; }
+.change-summary p { margin: 0; }
+.change-summary ul { margin: 0 0 6px; padding-inline-start: 18px; }
+.notice { background: var(--ok-bg); border: 1px solid var(--ok-line); color: var(--ok); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px; }
+.notice--warning { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn); }
+button.danger { background: var(--danger); color: #fff; border: 0; border-radius: 8px; min-block-size: 44px; padding: 0 20px; font: inherit; font-weight: 600; cursor: pointer; }
+.inline-form .row { align-items: end; }

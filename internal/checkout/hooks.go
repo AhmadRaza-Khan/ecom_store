@@ -41,12 +41,15 @@ type PaymentRequest struct {
 	// DraftOrderID: a draft paid from its payment link (no checkout); Token
 	// is then the link's token.
 	DraftOrderID *uuid.UUID
-	Token        string
-	Method       string
-	Amount       int64
-	Currency     string
-	Email        string
-	Phone        string
+	// ChangeRequestID: the difference a customer's order edit costs
+	// (specs-v2/60); Token is then "chg_" + the order's token.
+	ChangeRequestID *uuid.UUID
+	Token           string
+	Method          string
+	Amount          int64
+	Currency        string
+	Email           string
+	Phone           string
 	// The billing name and address (gateways send them for risk checks).
 	FirstName, LastName string
 	Street, City, State string

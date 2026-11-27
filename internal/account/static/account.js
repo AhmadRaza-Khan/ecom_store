@@ -217,11 +217,13 @@
       // Field names nest with dots ("lines.0.quantity"); names listed in
       // data-numbers (by last segment) are sent as numbers.
       const numbers = (form.dataset.numbers || '').split(',').filter(Boolean);
+      // data-booleans: radio or checkbox values "true"/"on" sent as true.
+      const booleans = (form.dataset.booleans || '').split(',').filter(Boolean);
       const body = {};
       new FormData(form).forEach((v, k) => {
         const path = k.split('.');
         const last = path[path.length - 1];
-        let value = numbers.includes(last) ? Number(v) : v;
+        let value = numbers.includes(last) ? Number(v) : booleans.includes(last) ? (v === 'true' || v === 'on') : v;
         let o = body;
         path.forEach((seg, i) => {
           const key = /^\d+$/.test(seg) ? Number(seg) : seg;
@@ -240,4 +242,52 @@
       window.location.reload();
     } catch (err) { showError(form, err); busy(form, false); }
   }));
+
+  // ---------- order changes: review the new total, then confirm (or pay) ----------
+  // (internal/orderchanges). The first submit asks for a preview; the
+  // second applies it, or goes to pay the difference first.
+  document.querySelectorAll('form[data-change-form]').forEach((form) => {
+    const summary = form.querySelector('[data-summary]');
+    const submit = form.querySelector('[data-submit]');
+    const fill = (tpl, k, v) => tpl.replace('{' + k + '}', v);
+    let reviewed = false;
+    form.addEventListener('change', () => { reviewed = false; summary.hidden = true; submit.textContent = submit.dataset.label || submit.textContent; });
+    submit.dataset.label = submit.textContent;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      busy(form, true);
+      showError(form, null);
+      try {
+        const body = { set_quantity: [], variants: [], preview: !reviewed };
+        const data = new FormData(form);
+        for (const [k, v] of data) {
+          const m = k.match(/^(set_quantity|variants)\.(\d+)\.(\w+)$/);
+          if (!m) continue;
+          const list = body[m[1]];
+          list[m[2]] = list[m[2]] || {};
+          list[m[2]][m[3]] = m[3] === 'quantity' ? Number(v) : v;
+        }
+        body.set_quantity = body.set_quantity.filter(Boolean);
+        body.variants = body.variants.filter(Boolean);
+        const res = await fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: HEADERS, body: JSON.stringify(body) });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.errors?.[0]?.message || out.detail || 'Something went wrong.');
+        if (!reviewed) {
+          summary.replaceChildren();
+          const ul = document.createElement('ul');
+          (out.changes || []).forEach((c) => ul.append(Object.assign(document.createElement('li'), { textContent: c })));
+          summary.append(ul, Object.assign(document.createElement('p'), { textContent: fill(form.dataset.tTotal, 'total', out.total) }));
+          if (out.amount_due) summary.append(Object.assign(document.createElement('p'), { className: 'strong', textContent: fill(form.dataset.tDue, 'amount', out.amount_due) }));
+          if (out.refund) summary.append(Object.assign(document.createElement('p'), { textContent: fill(form.dataset.tRefund, 'amount', out.refund) }));
+          summary.hidden = false;
+          reviewed = true;
+          busy(form, false);
+          submit.textContent = out.amount_due ? form.dataset.payLabel : form.dataset.confirmLabel;
+          return;
+        }
+        if (out.redirect_url) { window.location.assign(out.redirect_url); return; }
+        window.location.reload();
+      } catch (err) { showError(form, err); busy(form, false); }
+    });
+  });
 })();

@@ -124,20 +124,22 @@ var Before = map[string]Prereq{
 		return append(blogPrereq(s, n), Row{"articles", map[string]any{"store_id": s, "id": fixedID(s, n, "article"),
 			"blog_id": fixedID(s, n, "blog"), "title": "A", "handle": fmt.Sprintf("pa-%d", n)}})
 	},
-	"theme_files":         themePrereq,
-	"theme_file_versions": themePrereq,
-	"theme_snapshots":     themePrereq,
-	"theme_editor_drafts": themePrereq,
-	"ai_messages":         aiSessionPrereq,
-	"ai_jobs":             aiSessionPrereq,
-	"ai_calls":            aiJobPrereq,
-	"ai_tool_calls":       aiJobPrereq,
-	"ai_changesets":       aiJobPrereq,
-	"ai_changeset_items":  aiChangesetPrereq,
-	"order_lines":         orderPrereq,
-	"order_tags":          orderPrereq,
-	"order_events":        orderPrereq,
-	"fulfillment_orders":  orderPrereq,
+	"theme_files":             themePrereq,
+	"theme_file_versions":     themePrereq,
+	"theme_snapshots":         themePrereq,
+	"theme_editor_drafts":     themePrereq,
+	"ai_messages":             aiSessionPrereq,
+	"ai_jobs":                 aiSessionPrereq,
+	"ai_calls":                aiJobPrereq,
+	"ai_tool_calls":           aiJobPrereq,
+	"ai_changesets":           aiJobPrereq,
+	"ai_changeset_items":      aiChangesetPrereq,
+	"order_lines":             orderPrereq,
+	"order_tags":              orderPrereq,
+	"order_events":            orderPrereq,
+	"order_customer_requests": orderPrereq,
+	"order_action_challenges": orderPrereq,
+	"fulfillment_orders":      orderPrereq,
 	"fulfillment_order_lines": func(s uuid.UUID, n int) []Row {
 		return append(orderPrereq(s, n), Row{"fulfillment_orders", map[string]any{"store_id": s, "id": fixedID(s, n, "fo"), "order_id": fixedID(s, n, "order")}})
 	},
@@ -485,6 +487,16 @@ var Rows = map[string]RowFunc{
 	},
 	"order_tags": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "order_id": fixedID(s, n, "order"), "tag": uuid.NewString()}
+	},
+	"order_change_settings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s}
+	},
+	"order_customer_requests": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "kind": "cancel", "status": "applied", "currency": "QAR"}
+	},
+	"order_action_challenges": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "code_hash": "\\x00",
+			"expires_at": "2030-01-01T00:00:00Z"}
 	},
 	"order_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "kind": "placed"}

@@ -49,7 +49,8 @@ type Service struct {
 	gateways map[string]Gateway
 	events   *outbox.Emitter
 	allow    func(ctx context.Context, provider, country string) bool
-	drafts   DraftPayer // draft orders' payment links (13)
+	drafts   DraftPayer  // draft orders' payment links (13)
+	changes  ChangePayer // customers' order edits (specs-v2/60)
 	log      *slog.Logger
 }
 

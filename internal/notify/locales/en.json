@@ -201,5 +201,15 @@
   "whatsapp_quality.title": "Your WhatsApp number's quality dropped to {quality}. Customers are blocking or reporting your messages: send fewer marketing messages, and only to people who asked.",
   "whatsapp_limit.title": "Meta lowered your WhatsApp messaging limit to {limit} new conversations a day.",
   "whatsapp_account.title": "Meta restricted your WhatsApp Business account. Messages may not go out: check WhatsApp Manager.",
-  "push.test_body": "Push notifications work on this device."
+  "push.test_body": "Push notifications work on this device.",
+  "order_edited.subject": "Your order {order} was changed",
+  "order_edited.body": "Your changes to order {order} are saved. The new total is {total}. If you paid more than the new total, the difference is refunded to your original payment method.",
+  "order_edited.action": "View your order",
+  "order_edited.footer": "You received this email from {store}.",
+  "order_action_code.subject": "Your code for order {order}: {code}",
+  "order_action_code.body": "Use this code to change or cancel order {order} at {store}: {code}. It expires in 10 minutes. If you didn't ask for it, you can ignore this email.",
+  "order_action_code.footer": "You received this email from {store}.",
+  "order_cancelled_by_customer.title": "Order {order} was cancelled by the customer",
+  "order_changed_by_customer.title": "Order {order} was changed by the customer",
+  "order_customer_refund.title": "Order {order}: refund {amount} to the customer in {provider}"
 }

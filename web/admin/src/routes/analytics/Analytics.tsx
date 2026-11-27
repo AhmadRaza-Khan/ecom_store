@@ -76,6 +76,15 @@ export function useRange(initial: Preset = "last_30_days") {
   return [range, setRange] as const;
 }
 
+// textValue: a text cell holding a code (a customer's cancel reason) shows
+// its label when the admin has one ("an.v.<column>.<value>").
+function textValue(v: unknown, c: Column, t: (key: Key) => string): string | undefined {
+  if (c.type !== "text" || typeof v !== "string" || !/^[a-z_]+$/.test(v)) return undefined;
+  const key = `an.v.${c.key}.${v}` as Key;
+  const label = t(key);
+  return label === key ? undefined : label;
+}
+
 export function formatValue(v: unknown, type: Column["type"], currency: string, t: ReturnType<typeof useI18n>) {
   if (v === null || v === undefined || v === "") return "—";
   const n = Number(v);
@@ -272,7 +281,7 @@ export function ReportView() {
                 {res.rows.length === 0 && <tr><td colSpan={res.report.columns.length} className="p-6 text-center text-ink-muted">{t("an.no_data")}</td></tr>}
                 {res.rows.map((r, k) => (
                   <tr key={k}>{r.map((v, j) => <td key={j} className={cx("whitespace-nowrap px-3 py-2", j === 0 ? "text-start" : "text-end tabular-nums")}>
-                    {formatValue(v, res.report.columns[j].type, res.currency, i)}</td>)}</tr>
+                    {textValue(v, res.report.columns[j], t) ?? formatValue(v, res.report.columns[j].type, res.currency, i)}</td>)}</tr>
                 ))}
               </tbody>
               {res.rows.length > 1 && res.totals.some((v) => v !== null) && (

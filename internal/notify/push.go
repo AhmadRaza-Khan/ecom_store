@@ -57,6 +57,7 @@ var PushTypes = []struct {
 }{
 	{"new_order", true}, {"whatsapp_order", true}, {"inbox_message", true}, {"return_requested", true},
 	{"cod_declined", true}, {"cod_address_change", true}, {"contact_form", true},
+	{"order_cancelled_by_customer", true}, {"order_changed_by_customer", true}, {"order_customer_refund", true},
 	{"whatsapp_quality", true}, {"whatsapp_limit", true}, {"whatsapp_account", true},
 	{"cod_confirmed", false}, {"review_submitted", false}, {"comment_pending", false},
 	{"campaign_sent", false}, {"broadcast_sent", false}, {"broadcast_approved", false}, {"broadcast_rejected", false},

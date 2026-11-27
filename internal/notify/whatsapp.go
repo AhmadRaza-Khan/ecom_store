@@ -186,6 +186,11 @@ var waTemplates = []waTemplate{
 		Button: true, Example: []string{"Linen Shirt", "Sahil Store"}},
 	{Type: "abandoned_checkout", Category: "MARKETING", Params: []string{"name", "store"},
 		Button: true, Example: []string{"Noor", "Sahil Store"}},
+	// A customer's change to their order (specs-v2/60), and the code a guest
+	// confirms it's them with.
+	{Type: "order_edited", Category: "UTILITY", Params: []string{"name", "order", "total"},
+		Button: true, Example: []string{"Noor", "#1001", "QAR 320.00"}},
+	{Type: "order_action_code", Category: "AUTHENTICATION", Params: []string{"code"}, Example: []string{"123456"}},
 	// A customer sign-in code (specs 10 §4, specs-v2/58).
 	{Type: "customer_login_code", Category: "AUTHENTICATION", Params: []string{"code"}, Example: []string{"123456"}},
 	// The inbox's reply outside WhatsApp's 24-hour window (whatsapp_inbox.go).
