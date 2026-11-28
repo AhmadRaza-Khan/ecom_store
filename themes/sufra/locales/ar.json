@@ -380,5 +380,16 @@
       "label": "طلب خاص",
       "optional": "(اختياري)"
     }
+  },
+  "bundles": {
+    "inside": "ما في الداخل",
+    "build_title": "كوّن صندوقك",
+    "choose_size": "حجم الصندوق",
+    "size": "{{ count }} قطع",
+    "add": "أضف {{ item }}",
+    "remove": "أزل {{ item }}",
+    "add_box": "أضف الصندوق إلى السلة",
+    "left": "اختر {{ count }} أخرى",
+    "full": "صندوقك ممتلئ"
   }
 }

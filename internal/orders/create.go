@@ -19,6 +19,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/ids"
 	"github.com/sooquna/sooquna/internal/platform/phone"
+	"github.com/sooquna/sooquna/internal/pricing"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/tax"
 )
@@ -90,6 +91,9 @@ type newLine struct {
 	Taxable          bool
 	GiftCard         bool
 	WeightGrams      int64
+	// Parent: 1 + the index of the bundle line this component belongs to
+	// (specs-v2/51), 0 for a line of its own.
+	Parent int
 }
 
 // CreateFromCheckout implements checkout.Orders: the order is made in the
@@ -165,6 +169,9 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 	vids := make([]uuid.UUID, 0, len(b.Lines))
 	for _, l := range b.Lines {
 		vids = append(vids, l.VariantID)
+		for _, c := range l.Components {
+			vids = append(vids, c.VariantID)
+		}
 	}
 	items := map[uuid.UUID]uuid.UUID{}
 	rows, err := tx.Query(ctx, `SELECT id, inventory_item_id FROM variants WHERE id = ANY($1) AND inventory_item_id IS NOT NULL`, vids)
@@ -181,6 +188,10 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 	}
 	rows.Close()
 	for _, l := range b.Lines {
+		if len(l.Components) > 0 {
+			o.Lines = append(o.Lines, bundleLines(l, co.Currency, items, locs, len(o.Lines))...)
+			continue
+		}
 		nl := newLine{Title: l.ProductTitle, VariantTitle: l.VariantTitle, SKU: l.SKU, Vendor: l.Vendor, Image: l.Image, Quantity: l.Quantity,
 			Price: l.UnitPrice, OriginalPrice: max(l.CompareAtPrice, l.UnitPrice), Discount: l.LineDiscount + l.OrderDiscount,
 			Allocations: l.Discounts, Tax: l.Tax, TaxLines: l.TaxLines, Properties: l.Properties, RequiresShipping: l.RequiresShipping,
@@ -290,6 +301,7 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	}
 	byLoc := map[uuid.UUID][]foLine{}
 	var noLoc []foLine
+	var lineIDs []uuid.UUID
 	for i, l := range o.Lines {
 		lid := ids.New()
 		loc := l.LocationID
@@ -315,13 +327,18 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 		if tl == nil {
 			tl = []byte("[]")
 		}
+		lineIDs = append(lineIDs, lid)
+		var parent *uuid.UUID
+		if l.Parent > 0 && l.Parent <= len(lineIDs)-1 {
+			parent = &lineIDs[l.Parent-1]
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO order_lines (store_id, id, order_id, position, variant_id, product_id, inventory_item_id, location_id,
 			title, variant_title, sku, vendor, image, quantity, price, original_price, total_discount, discount_allocations, tax, tax_lines,
-			properties, requires_shipping, taxable, gift_card, weight_grams, fulfilled_quantity)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)`,
+			properties, requires_shipping, taxable, gift_card, weight_grams, fulfilled_quantity, parent_line_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)`,
 			tx.StoreID(), lid, id, i, l.VariantID, l.ProductID, l.InventoryItemID, loc, l.Title, l.VariantTitle, l.SKU, l.Vendor, l.Image,
 			l.Quantity, l.Price, l.OriginalPrice, l.Discount, alloc, l.Tax, tl, props, l.RequiresShipping, l.Taxable, l.GiftCard,
-			l.WeightGrams, fulfilled); err != nil {
+			l.WeightGrams, fulfilled, parent); err != nil {
 			return uuid.Nil, err
 		}
 		if l.RequiresShipping {
@@ -432,10 +449,26 @@ func (s *Service) defaultLocation(ctx context.Context, tx db.TenantTx) (*uuid.UU
 // summary is the order table for buyer emails.
 func summaryOf(o newOrder) *notify.Summary {
 	sum := &notify.Summary{}
-	for _, l := range o.Lines {
+	for i, l := range o.Lines {
+		if l.Parent > 0 {
+			continue // shown inside its bundle
+		}
 		detail := l.VariantTitle
+		amount := l.Price*l.Quantity - l.Discount
+		// A bundle: its items as the detail, their total as the amount.
+		var parts []string
+		for _, c := range o.Lines {
+			if c.Parent == i+1 {
+				amount += c.Price*c.Quantity - c.Discount
+				parts = append(parts, fmt.Sprintf("%d × %s", c.Quantity, c.Title))
+			}
+		}
+		if len(parts) > 0 {
+			detail = strings.TrimSpace(strings.Join(append([]string{detail}, parts...), " · "))
+			detail = strings.TrimPrefix(detail, "· ")
+		}
 		sum.Lines = append(sum.Lines, notify.SummaryLine{Title: l.Title, Detail: detail, Quantity: int(l.Quantity),
-			Amount: display(l.Price*l.Quantity-l.Discount, o.Currency), Image: l.Image})
+			Amount: display(amount, o.Currency), Image: l.Image})
 	}
 	sum.Totals = append(sum.Totals, notify.SummaryTotal{Label: "Subtotal", Amount: display(o.Subtotal-o.OrderDiscount, o.Currency)})
 	if o.DeliveryMethod != "none" {
@@ -499,4 +532,48 @@ func (s *Service) attribute(ctx context.Context, tx db.TenantTx, id uuid.UUID, r
 	}
 	_, err = tx.Exec(ctx, `UPDATE orders SET conversation_id = $2 WHERE id = $1`, id, *conv)
 	return err
+}
+
+// bundleLines turns a bundle line into the order's lines (specs-v2/51): the
+// bundle itself, a grouping line at no price that ships nothing, and a line
+// per component carrying its share of the bundle's price, discounts and
+// tax, and the stock. Each component line's price is its share per unit
+// rounded up; the rounding goes back as a "bundle" allocation, so the lines
+// add up to the bundle's price exactly.
+func bundleLines(l checkout.PricedLine, currency string, items map[uuid.UUID]uuid.UUID, locs map[uuid.UUID]uuid.UUID, at int) []newLine {
+	props := map[string]string{}
+	for k, v := range l.Properties {
+		props[k] = v
+	}
+	props["_bundle_price"] = display(l.UnitPrice, currency)
+	vid, pid := l.VariantID, l.ProductID
+	out := []newLine{{VariantID: &vid, ProductID: &pid, Title: l.ProductTitle, VariantTitle: l.VariantTitle, SKU: l.SKU, Vendor: l.Vendor,
+		Image: l.Image, Quantity: l.Quantity, Properties: props, Allocations: []checkout.DiscountAllocation{}, TaxLines: []tax.TaxLine{}}}
+	gross := checkout.ComponentGross(l, currency)
+	shares := checkout.ComponentDiscounts(l, currency)
+	for i, c := range l.Components {
+		q := max(c.Quantity, 1)
+		price := (gross[i] + q - 1) / q
+		alloc := append([]checkout.DiscountAllocation{}, shares[i]...)
+		disc := int64(0)
+		for _, a := range alloc {
+			disc += a.Amount
+		}
+		if round := price*q - gross[i]; round > 0 {
+			alloc = append(alloc, checkout.DiscountAllocation{Title: "Bundle", Class: pricing.ClassBundle, Amount: round})
+			disc += round
+		}
+		cvid, cpid := c.VariantID, c.ProductID
+		nl := newLine{VariantID: &cvid, ProductID: &cpid, Title: c.ProductTitle, VariantTitle: c.VariantTitle, SKU: c.SKU, Image: c.Image,
+			Quantity: q, Price: price, OriginalPrice: max(c.UnitPrice, price), Discount: disc, Allocations: alloc, Tax: c.Tax, TaxLines: c.TaxLines,
+			RequiresShipping: c.RequiresShipping, Taxable: c.Taxable, WeightGrams: c.WeightGrams, Parent: at + 1, Properties: map[string]string{}}
+		if it, ok := items[c.VariantID]; ok {
+			nl.InventoryItemID = &it
+			if loc, ok := locs[it]; ok {
+				nl.LocationID = &loc
+			}
+		}
+		out = append(out, nl)
+	}
+	return out
 }

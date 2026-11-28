@@ -445,6 +445,22 @@ var reportDefs = []ReportDef{
 				FROM analytics_sessions s LEFT JOIN fact_orders f ON f.store_id = s.store_id AND f.order_id = s.order_id AND NOT f.cancelled
 				WHERE s.day BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 5 DESC, 2 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
 		}},
+	// Bundles (specs-v2/51): bundles sold, what they brought in (their
+	// items' allocated prices) and the items they took.
+	{Key: "bundle_sales", Category: "sales", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("product", "text"), col("units", "int"), col("total_sales", "money"), col("components", "text")},
+		query: func(p Params) (string, []any) {
+			return `SELECT b.title, sum(b.quantity),
+				coalesce(sum((SELECT sum(c.price * c.quantity - c.total_discount) FROM order_lines c WHERE c.store_id = b.store_id AND c.parent_line_id = b.id)), 0),
+				(SELECT string_agg(x.q || ' × ' || x.t, ', ' ORDER BY x.q DESC) FROM (
+				   SELECT sum(c.quantity) AS q, c.title AS t FROM order_lines c JOIN order_lines pb ON pb.store_id = c.store_id AND pb.id = c.parent_line_id
+				   JOIN fact_orders f2 ON f2.store_id = pb.store_id AND f2.order_id = pb.order_id
+				   WHERE pb.title = b.title AND f2.day BETWEEN $1 AND $2 AND NOT f2.cancelled GROUP BY c.title) x)
+				FROM order_lines b JOIN fact_orders f ON f.store_id = b.store_id AND f.order_id = b.order_id
+				WHERE EXISTS (SELECT 1 FROM order_lines c WHERE c.store_id = b.store_id AND c.parent_line_id = b.id)
+				  AND f.day BETWEEN $1 AND $2 AND NOT f.cancelled
+				GROUP BY b.title ORDER BY 3 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
+		}},
 	// Reviews (specs-v2/48): how many came in, the average rating, how many
 	// the store answered; and what reviewed products sell.
 	{Key: "review_volume", Category: "marketing", Chart: "line", GroupBy: periods, Permission: authz.AnalyticsView,

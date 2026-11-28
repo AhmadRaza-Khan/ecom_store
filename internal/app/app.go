@@ -19,6 +19,7 @@ import (
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/billing/skipcashgw"
+	"github.com/sooquna/sooquna/internal/bundles"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
@@ -168,6 +169,7 @@ type Services struct {
 	Engage        *engage.Service
 	OrderChanges  *orderchanges.Service // customers change or cancel their orders (specs-v2/60)
 	Upsell        *upsell.Service       // post-purchase offers (specs-v2/61)
+	Bundles       *bundles.Service      // bundles and mix-and-match boxes (specs-v2/51)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -230,6 +232,12 @@ func Build(c Config, d Deps) *Services {
 	disc := discounts.NewService(d.Tenant, d.Jobs, cat, cust, d.Log)
 	co := checkout.NewService(checkout.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Cache, cat, inv, cust, tx, disc, sh, d.Log)
+	// Bundles and mix-and-match boxes (specs-v2/51): expanded into their
+	// components right after the base prices, before discounts.
+	bnd := bundles.NewService(d.Tenant, cat, outbox.Emitter{Jobs: d.Jobs}, d.Log)
+	if err := co.InsertPricingStage("lines", bnd.Stage(inv)); err != nil {
+		panic(err)
+	}
 	pay := payments.NewService(payments.Config{StorefrontURL: st.StorefrontURL, APIURL: c.APIURL}, d.Tenant, d.Platform, d.Keyring, co, d.Resolver, d.Log)
 	pay.SetEvents(outbox.Emitter{Jobs: d.Jobs})
 	co.SetEvents(outbox.Emitter{Jobs: d.Jobs})
@@ -371,7 +379,7 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

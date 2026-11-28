@@ -156,9 +156,11 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 	}
 	rows, err := l.tx.Query(l.ctx, `SELECT v.id, v.product_id, v.title, v.option1, v.option2, v.option3, v.sku, v.barcode, v.price, v.compare_at_price,
 		v.taxable, v.requires_shipping, v.weight_grams, v.weight_unit, v.inventory_item_id, v.inventory_policy::text, v.image_media_id,
-		coalesce(i.tracked, false), coalesce((SELECT sum(lv.available) FROM inventory_levels lv WHERE lv.store_id = v.store_id
+		coalesce(i.tracked, false) OR b.n IS NOT NULL, coalesce(b.n, (SELECT sum(lv.available) FROM inventory_levels lv WHERE lv.store_id = v.store_id
 		  AND lv.inventory_item_id = v.inventory_item_id), 0)
 		FROM variants v LEFT JOIN inventory_items i ON i.store_id = v.store_id AND i.id = v.inventory_item_id
+		-- Bundles (specs-v2/51): sold out when any component is.
+		LEFT JOIN LATERAL (SELECT bundle_available(v.id) AS n WHERE EXISTS (SELECT 1 FROM bundle_components c WHERE c.bundle_variant_id = v.id)) b ON true
 		WHERE v.product_id = ANY($1) ORDER BY v.position`, ids)
 	if err != nil {
 		return nil, err

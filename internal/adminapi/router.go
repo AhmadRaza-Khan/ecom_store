@@ -14,6 +14,7 @@ import (
 	"github.com/sooquna/sooquna/internal/apps"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/bundles"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
 	"github.com/sooquna/sooquna/internal/content"
@@ -90,6 +91,7 @@ type Deps struct {
 	Features     *features.Service
 	Engage       *engage.Service
 	Upsell       *upsell.Service
+	Bundles      *bundles.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -223,6 +225,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Upsell != nil {
 		d.Upsell.StoreRoutes(store)
+	}
+	if d.Bundles != nil {
+		d.Bundles.StoreRoutes(store)
 	}
 	if d.Marketing != nil {
 		d.Marketing.StoreRoutes(store)

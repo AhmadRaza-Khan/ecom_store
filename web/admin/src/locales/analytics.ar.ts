@@ -347,6 +347,8 @@ const analyticsAr: Record<keyof typeof analyticsEn, string> = {
   "an.col.added_per_order": "المضاف لكل طلب",
   "an.report.back_in_stock_alerts": "تنبيهات توفر المنتجات",
   "an.report.review_volume": "عدد التقييمات ومتوسطها",
+  "an.report.bundle_sales": "مبيعات الباقات",
+  "an.col.components": "المنتجات",
   "an.report.reviewed_products": "مبيعات المنتجات المقيّمة",
   "an.col.reviews": "التقييمات",
   "an.col.published": "المنشورة",

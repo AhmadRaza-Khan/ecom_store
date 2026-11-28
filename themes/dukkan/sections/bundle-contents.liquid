@@ -1,0 +1,59 @@
+{%- comment -%} Bundles (specs-v2/51): what's inside a bundle, or "build your box" for a mix-and-match product. {%- endcomment -%}
+{%- assign bundle = product.bundle -%}
+{%- if bundle -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width bundle-box">
+    <div class="section__head"><h2 class="h2">{% if bundle.kind == 'mix_match' %}{{ 'bundles.build_title' | t }}{% else %}{{ 'bundles.inside' | t }}{% endif %}</h2></div>
+    {%- if bundle.kind == 'bundle' -%}
+      {%- assign current = product.selected_or_first_available_variant -%}
+      <ul class="bundle-box__inside" role="list">
+        {%- for c in current.components -%}
+          <li><span class="bundle-box__qty">{{ c.quantity }} ×</span> <a href="{{ routes.root_url | append: 'products/' | append: c.product_handle | replace: '//', '/' }}">{{ c.title }}</a>{% if c.variant_title != blank %} <span class="bundle-box__variant">{{ c.variant_title }}</span>{% endif %}</li>
+        {%- endfor -%}
+      </ul>
+    {%- else -%}
+      <mix-match-box data-variant-id="{{ product.selected_or_first_available_variant.id }}" data-property="{{ bundle.items_property }}"
+        data-duplicates="{{ bundle.allow_duplicates }}" data-sizes='[{%- for z in bundle.sizes -%}{"count":{{ z.count }},"price":"{{ z.price | money | escape }}"}{% unless forloop.last %},{% endunless %}{%- endfor -%}]'>
+        <fieldset class="bundle-box__sizes">
+          <legend>{{ 'bundles.choose_size' | t }}</legend>
+          {%- for z in bundle.sizes -%}
+            <label class="bundle-box__size"><input type="radio" name="box-size-{{ section.id }}" value="{{ z.count }}"{% if forloop.first %} checked{% endif %}>
+              {{ 'bundles.size' | t: count: z.count }} · {{ z.price | money }}</label>
+          {%- endfor -%}
+        </fieldset>
+        <ul class="bundle-box__items" role="list">
+          {%- for item in bundle.items -%}
+            {%- for v in item.variants -%}
+              {%- if bundle.variant_ids.size == 0 or bundle.variant_ids contains v.id -%}
+              <li class="bundle-box__item{% unless v.available %} is-sold-out{% endunless %}">
+                {%- if item.featured_image -%}{{ item.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: item.title }}{%- endif -%}
+                <span class="bundle-box__name">{{ item.title }}{% if v.title != 'Default Title' %} <span class="bundle-box__variant">{{ v.title }}</span>{% endif %}</span>
+                <span class="bundle-box__stepper">
+                  <button type="button" class="icon-button" data-box-minus="{{ v.id }}" aria-label="{{ 'bundles.remove' | t: item: item.title }}"{% unless v.available %} disabled{% endunless %}>−</button>
+                  <output data-box-count="{{ v.id }}">0</output>
+                  <button type="button" class="icon-button" data-box-plus="{{ v.id }}" aria-label="{{ 'bundles.add' | t: item: item.title }}"{% unless v.available %} disabled{% endunless %}>+</button>
+                </span>
+              </li>
+              {%- endif -%}
+            {%- endfor -%}
+          {%- endfor -%}
+        </ul>
+        <p class="bundle-box__status" role="status" data-box-status></p>
+        <button type="button" class="button" data-box-add disabled>{{ 'bundles.add_box' | t }}</button>
+      </mix-match-box>
+      <script src="{{ 'bundle-box.js' | asset_url }}" defer></script>
+    {%- endif -%}
+  </div>
+</div>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Bundle contents",
+  "tag": "section",
+  "settings": [
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Bundle contents" }],
+  "enabled_on": { "templates": ["product"] }
+}
+{% endschema %}

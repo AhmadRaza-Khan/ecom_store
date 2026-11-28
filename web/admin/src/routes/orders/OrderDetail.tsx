@@ -142,8 +142,10 @@ export function OrderDetail() {
 }
 
 function LineList({ o, rows }: { o: Order; rows: { line: OrderLine; qty: number }[] }) {
-  const { money } = useI18n();
+  const { money, t } = useI18n();
   const { handle } = useStore();
+  // A bundle line's items (its own price is in them).
+  const bundleOf = (l: OrderLine) => { const cs = o.lines.filter((c) => c.parent_line_id === l.id); return cs.length ? cs : null; };
   return (
     <ul className="-mx-5 divide-y divide-stone-100 border-t border-stone-100">
       {rows.map(({ line: l, qty }) => (
@@ -158,12 +160,20 @@ function LineList({ o, rows }: { o: Order; rows: { line: OrderLine; qty: number 
               : <div className="truncate font-medium">{l.title}</div>}
             {(l.variant_title || l.sku) && <div className="truncate text-xs text-stone-500">{[l.variant_title, l.sku && `SKU: ${l.sku}`].filter(Boolean).join(" · ")}</div>}
             {Object.entries(l.properties).filter(([k]) => !k.startsWith("_")).map(([k, v]) => <div key={k} className="text-xs text-stone-500">{k}: {v}</div>)}
+            {l.parent_line_id && <div className="text-xs text-stone-500">{t("ord.in_bundle", { name: o.lines.find((x) => x.id === l.parent_line_id)?.title ?? "" })}</div>}
+            {bundleOf(l) && <div className="text-xs text-stone-500">{t("ord.bundle_of", { items: bundleOf(l)!.map((c) => `${c.quantity} × ${c.title}`).join(", ") })}</div>}
           </div>
-          <div className="whitespace-nowrap text-stone-600">
-            {l.original_price !== l.price && <s className="me-1 text-stone-400">{money(Number(l.original_price), o.currency)}</s>}
-            {money(Number(l.price), o.currency)} × {qty}
-          </div>
-          <div className="w-24 text-end font-medium">{money((Number(l.total) * qty) / l.quantity, o.currency)}</div>
+          {bundleOf(l) ? (
+            <div className="w-24 text-end font-medium">{money(bundleOf(l)!.reduce((n, c) => n + Number(c.total), 0) * qty / l.quantity, o.currency)}</div>
+          ) : (
+            <>
+              <div className="whitespace-nowrap text-stone-600">
+                {l.original_price !== l.price && <s className="me-1 text-stone-400">{money(Number(l.original_price), o.currency)}</s>}
+                {money(Number(l.price), o.currency)} × {qty}
+              </div>
+              <div className="w-24 text-end font-medium">{money((Number(l.total) * qty) / l.quantity, o.currency)}</div>
+            </>
+          )}
         </li>
       ))}
     </ul>

@@ -72,6 +72,8 @@ const ordersEn = {
   "ord.refund": "Refund",
   "ord.removed": "Removed",
   "ord.items_title": "Items",
+  "ord.in_bundle": "In {name}",
+  "ord.bundle_of": "Bundle of {items}",
   "ord.notes": "Notes",
   "ord.no_notes": "No notes from customer",
   "ord.attributes": "Additional details",

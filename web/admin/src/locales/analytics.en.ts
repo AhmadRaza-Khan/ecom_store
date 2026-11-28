@@ -345,6 +345,8 @@ const analyticsEn = {
   "an.col.added_per_order": "Added per order",
   "an.report.back_in_stock_alerts": "Back-in-stock alerts",
   "an.report.review_volume": "Review volume and rating",
+  "an.report.bundle_sales": "Bundle sales",
+  "an.col.components": "Items",
   "an.report.reviewed_products": "Sales of reviewed products",
   "an.col.reviews": "Reviews",
   "an.col.published": "Published",

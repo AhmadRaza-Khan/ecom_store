@@ -668,3 +668,17 @@ body:has(.sticky-cart:not([hidden])) .whatsapp-float { inset-block-end: 5.5rem; 
 .gift-recipient__fields { display: grid; gap: .75rem; margin-block-start: .75rem; }
 .gift-recipient__fields input, .gift-recipient__fields textarea { width: 100%; }
 .gift-recipient__hint { font-size: .85em; color: var(--muted); margin: 0; }
+
+/* Bundles (specs-v2/51) */
+.bundle-box__inside { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.bundle-box__qty { font-weight: 600; }
+.bundle-box__variant { opacity: .7; font-size: .9em; }
+.bundle-box__sizes { display: flex; flex-wrap: wrap; gap: .75rem; border: 0; padding: 0; margin: 0 0 1rem; }
+.bundle-box__size { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid rgb(var(--color-foreground) / .2); border-radius: 999px; padding: .4rem .9rem; cursor: pointer; }
+.bundle-box__items { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+.bundle-box__item { display: grid; gap: .5rem; justify-items: center; text-align: center; }
+.bundle-box__item img { inline-size: 100%; block-size: auto; border-radius: .5rem; }
+.bundle-box__item.is-sold-out { opacity: .5; }
+.bundle-box__stepper { display: inline-flex; align-items: center; gap: .5rem; }
+.bundle-box__stepper output { min-inline-size: 1.5rem; text-align: center; font-weight: 600; }
+.bundle-box__status { min-block-size: 1.5em; }

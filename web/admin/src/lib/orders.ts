@@ -19,6 +19,7 @@ export type OrderLine = {
   properties: Record<string, string>; requires_shipping: boolean; taxable: boolean; gift_card: boolean; weight_grams: number;
   fulfilled_quantity: number; refunded_quantity: number;
   discount_allocations: { title: string; code?: string; amount: number }[];
+  parent_line_id?: string | null; // an item of a bundle line (specs-v2/51)
 };
 
 export type FulfillmentOrder = {

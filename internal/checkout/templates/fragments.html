@@ -26,6 +26,7 @@
         <span class="name">{{.ProductTitle}}</span>
         {{if .VariantTitle}}<span class="meta">{{.VariantTitle}}</span>{{end}}
         {{range $k, $v := .Properties}}{{if not (eq (printf "%.1s" $k) "_")}}<span class="meta">{{$k}}: {{$v}}</span>{{end}}{{end}}
+        {{range .Components}}<span class="meta">{{.Quantity}} × {{.ProductTitle}}{{if .VariantTitle}} · {{.VariantTitle}}{{end}}</span>{{end}}
         {{range .Discounts}}{{if eq .Class "product"}}<span class="tag">{{.Title}} (−{{$.Money .Amount}})</span>{{end}}{{end}}
       </span>
       <span class="price">

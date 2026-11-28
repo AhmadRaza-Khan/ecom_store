@@ -12,6 +12,7 @@
   access: Every template.
   properties:
     - { name: name, type: string, summary: Store name. }
+    - { name: reviews, type: reviews, summary: "Reviews of the store itself, and .featured (reviews feature)." }
     - { name: id, type: string, summary: Store ID. }
     - { name: email, type: string, summary: Contact email. }
     - { name: phone, type: string, summary: Support phone. }
@@ -353,6 +354,8 @@
     - { name: rating_count, type: number, summary: Published reviews. }
     - { name: reviews, type: reviews, summary: "Reviews (reviews feature)." }
     - { name: bestseller, type: boolean, summary: "One of the store's top sellers (product_badges feature)." }
+    - { name: kind, type: string, summary: "standard, bundle or mix_match (bundles)." }
+    - { name: bundle, type: bundle, summary: "The bundle or mix-and-match box; nil for a standard product." }
   examples:
     - liquid: "{{ product.title }} – {{ product.price | money }}{% if product.compare_at_price > product.price %} (was {{ product.compare_at_price | money }}){% endif %}"
     - title: Arabic page
@@ -556,6 +559,7 @@
   properties:
     - { name: id, type: string, summary: ID (send as id to /cart/add). }
     - { name: title, type: string, summary: "Title (S / Black)." }
+    - { name: components, type: array, summary: "A bundle variant's contents: variant_id, product_id, title, variant_title, product_handle, quantity." }
     - { name: sku, type: string, summary: SKU. }
     - { name: barcode, type: string, summary: Barcode. }
     - { name: price, type: number, summary: Price. }
@@ -800,7 +804,12 @@
     - { name: pages, type: number, summary: Number of pages. }
     - { name: per_page, type: number, summary: Reviews per page. }
     - { name: sort, type: string, summary: "newest, highest, lowest or helpful." }
-    - { name: form_url, type: string, summary: Where the review form posts. }
+    - { name: rating, type: number, summary: "The ?reviews_rating= filter (1–5, 0 for all)." }
+    - { name: photos, type: boolean, summary: "The ?reviews_photos=1 filter: only reviews with photos." }
+    - { name: photos_enabled, type: boolean, summary: Customers can add photos and videos. }
+    - { name: featured, type: array of review, summary: "On shop.reviews: up to 12 reviews the store featured (product and store reviews)." }
+    - { name: enabled, type: boolean, summary: "On shop.reviews: the store takes reviews of itself." }
+    - { name: form_url, type: string, summary: "Where the review form posts (JSON, or multipart with photos; kind=store for a store review)." }
   related: [review]
   since: "1.0"
   compat: { status: sooquna, note: "Sooquna's built-in reviews." }
@@ -821,8 +830,27 @@
     - { name: replied_at, type: date, summary: Replied. }
     - { name: helpful_count, type: number, summary: Helpful votes. }
     - { name: vote_url, type: string, summary: "POST here to vote helpful." }
+    - { name: photos, type: array, summary: "Approved photos and videos: kind (image or video), url, thumb, alt." }
+    - { name: featured, type: boolean, summary: The store featured it. }
+    - { name: kind, type: string, summary: "product or store." }
+    - { name: product_title, type: string, summary: "Its product's title (featured reviews)." }
+    - { name: product_url, type: string, summary: "Its product's URL (featured reviews)." }
   since: "1.0"
   compat: { status: sooquna, note: "Sooquna's built-in reviews." }
+
+- name: bundle
+  category: resource
+  summary: "A bundle (variants made of other products) or a mix-and-match box the customer fills."
+  access: product.bundle.
+  properties:
+    - { name: kind, type: string, summary: "bundle or mix_match." }
+    - { name: sizes, type: array, summary: "mix_match: box sizes, each count and price (minor units)." }
+    - { name: items, type: array of product, summary: "mix_match: the products customers pick from." }
+    - { name: variant_ids, type: array, summary: "mix_match: when not empty, only these variants can go in." }
+    - { name: allow_duplicates, type: boolean, summary: "mix_match: the same item more than once." }
+    - { name: items_property, type: string, summary: "The cart line property listing the chosen variant ids, comma-separated (_items)." }
+  since: "1.1"
+  compat: { status: sooquna, note: "Sooquna's built-in bundles (specs-v2/51)." }
 
 # ---------- theme ----------
 - name: section

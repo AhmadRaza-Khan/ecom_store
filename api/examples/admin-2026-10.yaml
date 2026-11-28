@@ -87,6 +87,18 @@ GET /products:
   run: true
 GET /products/{id}: { summary: Get a product, params: { id: $product.id }, run: true }
 GET /products/{id}/variants: { summary: List a product's variants, params: { id: $product.id }, run: true }
+GET /products/{id}/bundle: { summary: "Get a product's bundle (kind, components, mix-and-match box)", params: { id: $product.id }, run: true }
+PUT /products/{id}/bundle:
+  summary: Make a product a bundle or a mix-and-match box
+  description: "kind is standard, bundle (each variant made of other products' variants: components with quantities) or mix_match (customers fill a box from a collection or a variant list, priced by size). A bundle keeps no stock of its own: it's available as its scarcest component allows."
+  params: { id: $product.id }
+  body:
+    kind: mix_match
+    mix_match:
+      collection_id: null
+      variant_ids: []
+      sizes: [{ count: 3, price: "100.00" }, { count: 6, price: "180.00" }]
+      allow_duplicates: true
 PUT /products/{id}:
   summary: Update a product
   description: "Send the whole product with the version you read: variants left out are deleted, and a stale version gets 409. To change images, send media: the full list in order (existing ones by id, new ones by url, asset_id or external_url); media left out are removed. Without media, images stay as they are."

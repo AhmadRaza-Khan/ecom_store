@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -79,11 +80,22 @@ func (s *Service) orderSummary(ctx context.Context, tx db.TenantTx, o *Order) (*
 	}
 	sum := &notify.Summary{}
 	for _, l := range o.Lines {
-		if l.Quantity <= 0 {
+		if l.Quantity <= 0 || l.ParentLineID != nil {
 			continue
 		}
-		sum.Lines = append(sum.Lines, notify.SummaryLine{Title: l.Title, Detail: l.VariantTitle, Quantity: int(l.Quantity),
-			Amount: display(l.price*l.Quantity-l.discount, o.Currency), Image: l.Image})
+		detail, amount := l.VariantTitle, l.price*l.Quantity-l.discount
+		var parts []string
+		for _, c := range o.Lines {
+			if c.ParentLineID != nil && *c.ParentLineID == l.ID {
+				amount += c.price*c.Quantity - c.discount
+				parts = append(parts, fmt.Sprintf("%d × %s", c.Quantity, c.Title))
+			}
+		}
+		if len(parts) > 0 {
+			detail = strings.TrimPrefix(strings.TrimSpace(strings.Join(append([]string{detail}, parts...), " · ")), "· ")
+		}
+		sum.Lines = append(sum.Lines, notify.SummaryLine{Title: l.Title, Detail: detail, Quantity: int(l.Quantity),
+			Amount: display(amount, o.Currency), Image: l.Image})
 	}
 	sum.Totals = append(sum.Totals, notify.SummaryTotal{Label: "Subtotal", Amount: display(subtotal-orderDisc, o.Currency)})
 	if o.DeliveryMethod != "none" {

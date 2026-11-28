@@ -74,6 +74,8 @@ const ordersAr: Record<keyof typeof ordersEn, string> = {
   "ord.refund": "استرداد",
   "ord.removed": "محذوفة",
   "ord.items_title": "المنتجات",
+  "ord.in_bundle": "ضمن {name}",
+  "ord.bundle_of": "باقة من {items}",
   "ord.notes": "ملاحظات",
   "ord.no_notes": "لا توجد ملاحظات من العميل",
   "ord.attributes": "تفاصيل إضافية",

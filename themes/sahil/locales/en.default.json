@@ -325,5 +325,16 @@
     "phone_placeholder": "WhatsApp number with country code",
     "marketing": "Also send me news and offers",
     "done": "Done! We'll let you know as soon as it's back."
+  },
+  "bundles": {
+    "inside": "What's inside",
+    "build_title": "Build your box",
+    "choose_size": "Box size",
+    "size": "{{ count }} items",
+    "add": "Add {{ item }}",
+    "remove": "Remove {{ item }}",
+    "add_box": "Add box to cart",
+    "left": "Choose {{ count }} more",
+    "full": "Your box is full"
   }
 }

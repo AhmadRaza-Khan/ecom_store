@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/pricing"
 	"github.com/sooquna/sooquna/internal/shipping"
 	"github.com/sooquna/sooquna/internal/tax"
@@ -87,6 +89,33 @@ type PricedLine struct {
 	WeightGrams       int64                `json:"weight_grams"`
 	TaxCode           string               `json:"-"`
 	InventoryItemID   *uuid.UUID           `json:"-"`
+	// Components: a bundle line is made of these (specs-v2/51); they hold
+	// the stock and are taxed and shipped, the bundle is what's priced.
+	Components []BundleComponent `json:"components,omitempty"`
+}
+
+// BundleComponent is one item inside a bundle line. Weight is what its
+// share of the bundle's price is split by (its own price × quantity);
+// Gross, Discount, Tax and TaxLines are its share, filled by the tax stage.
+type BundleComponent struct {
+	VariantID        uuid.UUID     `json:"variant_id"`
+	ProductID        uuid.UUID     `json:"product_id"`
+	ProductTitle     string        `json:"product_title"`
+	VariantTitle     string        `json:"variant_title"`
+	SKU              string        `json:"sku"`
+	Image            string        `json:"image,omitempty"`
+	Quantity         int64         `json:"quantity"` // in the whole line (per bundle × the line's quantity)
+	UnitPrice        int64         `json:"unit_price"`
+	Weight           int64         `json:"weight"`
+	Gross            int64         `json:"gross"`
+	Discount         int64         `json:"discount"`
+	Tax              int64         `json:"tax"`
+	TaxLines         []tax.TaxLine `json:"tax_lines"`
+	Taxable          bool          `json:"taxable"`
+	TaxCode          string        `json:"-"`
+	RequiresShipping bool          `json:"requires_shipping"`
+	WeightGrams      int64         `json:"weight_grams"`
+	InventoryItemID  *uuid.UUID    `json:"inventory_item_id,omitempty"`
 }
 
 type AppliedDiscount struct {
@@ -348,9 +377,23 @@ func (s *Service) stageShipping(_ context.Context, r *PricingRun) error {
 func (s *Service) stageTax(ctx context.Context, r *PricingRun) error {
 	in, out := r.In, &r.Out
 	tin := tax.Input{Currency: r.Currency, Country: in.Country, Region: in.Region, CustomerExempt: in.TaxExempt}
-	for _, l := range out.Lines {
-		tin.Lines = append(tin.Lines, tax.Line{Key: l.Key, ProductID: l.ProductID, Quantity: l.Quantity, UnitPrice: l.UnitPrice,
-			Discount: l.LineDiscount + l.OrderDiscount, Taxable: l.Taxable && !l.GiftCard, TaxCode: taxCodeOf(l)})
+	// A bundle is taxed as its components (their own tax codes), each on its
+	// share of the bundle's price and discounts (specs-v2/51 §3, 15).
+	type slot struct{ line, comp int }
+	var slots []slot
+	for i, l := range out.Lines {
+		if len(l.Components) == 0 {
+			tin.Lines = append(tin.Lines, tax.Line{Key: l.Key, ProductID: l.ProductID, Quantity: l.Quantity, UnitPrice: l.UnitPrice,
+				Discount: l.LineDiscount + l.OrderDiscount, Taxable: l.Taxable && !l.GiftCard, TaxCode: taxCodeOf(l)})
+			slots = append(slots, slot{i, -1})
+			continue
+		}
+		splitBundle(&out.Lines[i], r.Currency)
+		for j, c := range out.Lines[i].Components {
+			tin.Lines = append(tin.Lines, tax.Line{Key: l.Key + "#" + strconv.Itoa(j), ProductID: c.ProductID, Quantity: 1, UnitPrice: c.Gross,
+				Discount: c.Discount, Taxable: c.Taxable, TaxCode: c.TaxCode})
+			slots = append(slots, slot{i, j})
+		}
 	}
 	if out.Shipping != nil {
 		tin.Shipping = []tax.ShippingLine{{Key: "shipping", Title: out.Shipping.Title, Amount: out.Shipping.Price, Discount: r.shipDiscount}}
@@ -364,13 +407,26 @@ func (s *Service) stageTax(ctx context.Context, r *PricingRun) error {
 	if tr.Summary != nil {
 		out.Taxes = tr.Summary
 	}
-	for i := range out.Lines {
-		if i < len(tr.Lines) {
-			out.Lines[i].Tax = tr.Lines[i].Tax
-			if tr.Lines[i].TaxLines != nil {
-				out.Lines[i].TaxLines = tr.Lines[i].TaxLines
-			}
+	for k, sl := range slots {
+		if k >= len(tr.Lines) {
+			break
 		}
+		t := tr.Lines[k]
+		l := &out.Lines[sl.line]
+		if sl.comp < 0 {
+			l.Tax = t.Tax
+			if t.TaxLines != nil {
+				l.TaxLines = t.TaxLines
+			}
+			continue
+		}
+		c := &l.Components[sl.comp]
+		c.Tax, c.TaxLines = t.Tax, t.TaxLines
+		if c.TaxLines == nil {
+			c.TaxLines = []tax.TaxLine{}
+		}
+		l.Tax += t.Tax
+		l.TaxLines = mergeTaxLines(l.TaxLines, t.TaxLines)
 	}
 	if out.Shipping != nil && len(tr.Shipping) > 0 {
 		out.Shipping.Tax = tr.Shipping[0].Tax
@@ -425,4 +481,105 @@ func (b Breakdown) Signature() string {
 		sb.WriteString("|gc:" + g.ID.String() + ":" + itoa(g.Amount))
 	}
 	return hashString(sb.String())
+}
+
+// splitBundle shares a bundle line's price and discounts among its
+// components by their own prices (money.Allocate: the shares add up exactly).
+func splitBundle(l *PricedLine, currency string) {
+	weights := bundleWeights(l.Components)
+	gross := allocate(l.UnitPrice*l.Quantity, weights, currency)
+	shares := ComponentDiscounts(*l, currency)
+	l.Tax, l.TaxLines = 0, []tax.TaxLine{}
+	for i := range l.Components {
+		var d int64
+		for _, a := range shares[i] {
+			d += a.Amount
+		}
+		l.Components[i].Gross, l.Components[i].Discount = gross[i], d
+	}
+}
+
+func bundleWeights(cs []BundleComponent) []int64 {
+	weights := make([]int64, len(cs))
+	var sum int64
+	for i, c := range cs {
+		weights[i] = max(c.Weight, 0)
+		sum += weights[i]
+	}
+	if sum == 0 {
+		for i := range weights {
+			weights[i] = 1
+		}
+	}
+	return weights
+}
+
+// ComponentGross is each component's share of a bundle line's price.
+func ComponentGross(l PricedLine, currency string) []int64 {
+	return allocate(l.UnitPrice*l.Quantity, bundleWeights(l.Components), currency)
+}
+
+// ComponentDiscounts splits each of a bundle line's discounts among its
+// components the same way (the order's component lines carry them).
+func ComponentDiscounts(l PricedLine, currency string) [][]DiscountAllocation {
+	weights := bundleWeights(l.Components)
+	out := make([][]DiscountAllocation, len(l.Components))
+	var listed int64
+	for _, a := range l.Discounts {
+		listed += a.Amount
+		for i, part := range allocate(a.Amount, weights, currency) {
+			if part > 0 {
+				b := a
+				b.Amount = part
+				out[i] = append(out[i], b)
+			}
+		}
+	}
+	// An order discount share not listed per line (older breakdowns).
+	if rest := l.LineDiscount + l.OrderDiscount - listed; rest > 0 {
+		for i, part := range allocate(rest, weights, currency) {
+			if part > 0 {
+				out[i] = append(out[i], DiscountAllocation{Title: "Order discount", Class: pricing.ClassOrder, Amount: part})
+			}
+		}
+	}
+	return out
+}
+
+func allocate(total int64, weights []int64, currency string) []int64 {
+	out := make([]int64, len(weights))
+	if total == 0 {
+		return out
+	}
+	m, err := money.New(total, currency)
+	if err != nil {
+		return out
+	}
+	parts, err := m.Allocate(weights...)
+	if err != nil {
+		out[0] = total
+		return out
+	}
+	for i, p := range parts {
+		out[i] = p.Amount
+	}
+	return out
+}
+
+// mergeTaxLines adds b's taxes into a (same title and rate).
+func mergeTaxLines(a, b []tax.TaxLine) []tax.TaxLine {
+	for _, t := range b {
+		found := false
+		for i := range a {
+			if a[i].Title == t.Title && a[i].Rate == t.Rate {
+				a[i].Amount += t.Amount
+				found = true
+				break
+			}
+		}
+		if !found {
+			a = append(a, t)
+		}
+	}
+	return a
 }

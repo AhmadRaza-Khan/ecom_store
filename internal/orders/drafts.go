@@ -191,6 +191,9 @@ func (s *Service) priceDraft(ctx context.Context, tx db.TenantTx, currency strin
 	if err != nil {
 		return p, err
 	}
+	if err := refuseBundles(ctx, tx, vids, "lines"); err != nil {
+		return p, err
+	}
 	for i, l := range in.Lines {
 		field := fmt.Sprintf("lines[%d]", i)
 		if l.Quantity <= 0 || l.Quantity > 100000 {

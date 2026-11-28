@@ -158,11 +158,14 @@ type editLine struct {
 	price                 int64
 	allocations           []checkout.DiscountAllocation
 	taxable, ships, gcard bool
+	bundle                bool // part of a bundle (specs-v2/51): not edited line by line
 }
 
 func loadEditLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, lineID *uuid.UUID) ([]editLine, error) {
 	q := `SELECT id, variant_id, product_id, inventory_item_id, location_id, title, quantity, fulfilled_quantity, refunded_quantity, price,
-		discount_allocations, taxable, requires_shipping, gift_card FROM order_lines WHERE order_id = $1 AND ($2::uuid IS NULL OR id = $2)
+		discount_allocations, taxable, requires_shipping, gift_card,
+		parent_line_id IS NOT NULL OR EXISTS (SELECT 1 FROM order_lines c WHERE c.store_id = order_lines.store_id AND c.parent_line_id = order_lines.id)
+		FROM order_lines WHERE order_id = $1 AND ($2::uuid IS NULL OR id = $2)
 		ORDER BY position FOR UPDATE`
 	rows, err := tx.Query(ctx, q, orderID, lineID)
 	if err != nil {
@@ -174,7 +177,7 @@ func loadEditLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, lineI
 		var l editLine
 		var alloc []byte
 		if err := rows.Scan(&l.id, &l.variantID, &l.productID, &l.itemID, &l.locationID, &l.title, &l.quantity, &l.fulfilled, &l.refunded,
-			&l.price, &alloc, &l.taxable, &l.ships, &l.gcard); err != nil {
+			&l.price, &alloc, &l.taxable, &l.ships, &l.gcard, &l.bundle); err != nil {
 			return nil, err
 		}
 		_ = json.Unmarshal(alloc, &l.allocations)
@@ -194,6 +197,9 @@ func (s *Service) setLineQuantity(ctx context.Context, tx db.TenantTx, orderID u
 		return "", fieldErr(field+".line_id", "unknown", "That line isn't on this order.")
 	}
 	l := lines[0]
+	if l.bundle {
+		return "", ErrBundleEdit
+	}
 	if l.gcard {
 		return "", fieldErr(field+".line_id", "invalid", "Gift cards on an order can't be changed: refund them instead.")
 	}
@@ -311,6 +317,9 @@ func (s *Service) addLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUI
 	}
 	variants, err := s.catalog.CartVariants(ctx, tx, vids)
 	if err != nil {
+		return nil, err
+	}
+	if err := refuseBundles(ctx, tx, vids, "add"); err != nil {
 		return nil, err
 	}
 	var pos int
@@ -450,7 +459,7 @@ func (s *Service) retax(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) 
 		pd := productAllocation(l.allocations)
 		productOf[i] = pd
 		newSubtotal += l.price*l.quantity - pd
-		productDisc += pd
+		productDisc += pd - bundleRounding(l.allocations)
 		tl := tax.Line{Key: strconv.Itoa(i), Quantity: l.quantity, UnitPrice: l.price, Discount: pd, Taxable: l.taxable}
 		if l.productID != nil {
 			tl.ProductID = *l.productID
@@ -519,6 +528,21 @@ func (s *Service) retax(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) 
 	return err
 }
 
+// bundleRounding is a bundle component's rounding (not a discount).
+func bundleRounding(alloc []checkout.DiscountAllocation) int64 {
+	var n int64
+	for _, a := range alloc {
+		if a.Class == pricing.ClassBundle {
+			n += a.Amount
+		}
+	}
+	return n
+}
+
+// ErrBundleEdit: bundle lines change as a whole (refund or cancel instead).
+var ErrBundleEdit = errs.Invalid("invalid_bundle_edit", "Items in a bundle can't be changed one by one. Refund or cancel the bundle instead.",
+	errs.FieldError{Field: "set_quantity", Code: "bundle", Message: "Items in a bundle can't be changed one by one."})
+
 func productAllocation(alloc []checkout.DiscountAllocation) int64 {
 	var n int64
 	for _, a := range alloc {
@@ -555,4 +579,22 @@ func absInt(v int64) int64 {
 		return -v
 	}
 	return v
+}
+
+// refuseBundles: bundles and boxes are sold through checkout, where they
+// become their items (specs-v2/51); a draft or an edit would sell them
+// without taking their items' stock.
+func refuseBundles(ctx context.Context, tx db.TenantTx, variantIDs []uuid.UUID, field string) error {
+	if len(variantIDs) == 0 {
+		return nil
+	}
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM variants v JOIN products p ON p.store_id = v.store_id AND p.id = v.product_id
+		WHERE v.id = ANY($1) AND p.kind <> 'standard'`, variantIDs).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return fieldErr(field, "bundle", "Bundles are sold through checkout. Add their items instead.")
+	}
+	return nil
 }

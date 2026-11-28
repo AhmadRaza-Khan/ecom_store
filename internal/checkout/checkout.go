@@ -827,11 +827,31 @@ func (s *Service) Complete(ctx context.Context, token string, in CompleteInput) 
 		}
 
 		// Hold the stock and the delivery slot while the payment runs.
-		var lines []inventory.Line
-		for _, l := range v.Pricing.Lines {
-			if l.InventoryItemID != nil {
-				lines = append(lines, inventory.Line{ItemID: *l.InventoryItemID, Qty: int(l.Quantity)})
+		// A bundle holds its components' stock, not its own (specs-v2/51);
+		// a component also sold on its own adds up, so the two never oversell.
+		held := map[uuid.UUID]int{}
+		var order []uuid.UUID
+		hold := func(item *uuid.UUID, qty int64) {
+			if item == nil {
+				return
 			}
+			if _, ok := held[*item]; !ok {
+				order = append(order, *item)
+			}
+			held[*item] += int(qty)
+		}
+		for _, l := range v.Pricing.Lines {
+			if len(l.Components) > 0 {
+				for _, c := range l.Components {
+					hold(c.InventoryItemID, c.Quantity)
+				}
+				continue
+			}
+			hold(l.InventoryItemID, l.Quantity)
+		}
+		var lines []inventory.Line
+		for _, it := range order {
+			lines = append(lines, inventory.Line{ItemID: it, Qty: held[it]})
 		}
 		if len(lines) > 0 {
 			if _, err := s.inventory.Reserve(ctx, tx, c.ID, lines, reservationTTL); err != nil {

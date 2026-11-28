@@ -32,6 +32,7 @@ export const helpSections = [
       { slug: "products/import-csv", label: "Import products from a spreadsheet", ar: "استورد المنتجات من جدول بيانات", top: true },
       { slug: "products/move-from-another-platform", label: "Move from Shopify, Salla or Zid", ar: "الانتقال من شوبيفاي أو سلة أو زد", top: true },
       { slug: "products/gift-cards", label: "Sell gift cards", ar: "بِع بطاقات الهدايا" },
+      { slug: "products/bundles", label: "Bundles and build-your-own boxes", ar: "الباقات وصناديق الاختيار الحر" },
     ] },
   { id: "inventory", label: "Inventory", ar: "المخزون", icon: "warehouse",
     blurb: "Track stock across warehouses, count it, move it and reorder it.", blurbAr: "تابع المخزون في مستودعاتك، واجرده وانقله وأعد طلبه.",

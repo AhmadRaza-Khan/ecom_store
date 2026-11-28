@@ -220,6 +220,15 @@ func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, option
 			return p.SalesRank != nil && l.st.featureOn(features.ProductBadges), true
 		case "reviews":
 			return l.st.reviewsObj(p.ID, p.RatingCount), true
+		case "kind", "bundle":
+			b := l.bundleObj(p.ID)
+			if k == "kind" {
+				if b == nil {
+					return "standard", true
+				}
+				return b.Str("kind"), true
+			}
+			return b, true
 		}
 		return nil, false
 	}
@@ -274,6 +283,13 @@ func (l *loader) variantObj(product *Obj, v variantRow, options []productOption)
 		owv = append(owv, map[string]any{"name": name, "value": o, "position": i + 1})
 	}
 	vo.Set("options_with_values", nonNil(owv))
+	vid := v.ID
+	vo.lazy = func(k string) (any, bool) {
+		if k == "components" {
+			return l.variantComponents(vid), true
+		}
+		return nil, false
+	}
 	return vo
 }
 

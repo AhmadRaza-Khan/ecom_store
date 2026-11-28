@@ -32,7 +32,7 @@ var tables = map[string]policy{
 	"inventory_transfers": {}, "inventory_transfer_lines": {}, "stock_counts": {}, "stock_count_lines": {},
 	"purchase_orders": {}, "purchase_order_lines": {}, "suppliers": {}, "locations": {},
 	"inventory_reservations": {skip: transient},
-	"stock_notifications":    {redact: []string{"token_hash"}}, "review_media": {},
+	"stock_notifications":    {redact: []string{"token_hash"}}, "review_media": {}, "bundle_components": {}, "mix_match_bundles": {},
 	// Customers
 	"customers": {}, "customer_addresses": {}, "customer_tags": {}, "customer_events": {}, "customer_marketing_consents": {},
 	"customer_identities": {}, "customer_settings": {}, "segments": {}, "privacy_requests": {}, "wishlist_items": {},

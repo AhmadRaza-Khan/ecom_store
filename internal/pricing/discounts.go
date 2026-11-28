@@ -20,6 +20,9 @@ const (
 	ClassProduct  Class = "product"
 	ClassOrder    Class = "order"
 	ClassShipping Class = "shipping"
+	// ClassBundle is the rounding that makes a bundle's component lines add
+	// up to the bundle's price exactly (specs-v2/51); not a discount.
+	ClassBundle Class = "bundle"
 )
 
 // Code validation reasons (specs 16 §3); translated by the storefront.
