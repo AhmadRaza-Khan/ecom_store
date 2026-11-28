@@ -1,0 +1,12 @@
+{
+ "pre.title": "Pre-order",
+ "pre.ships": "ships around {date}",
+ "pre.waiting": "waiting for stock",
+ "pre.in_stock": "in stock, on its way soon",
+ "pre.balance_later": "{amount} is left to pay when your pre-order is ready.",
+ "pre.balance_due": "Your pre-order is ready: {amount} is left to pay.",
+ "pre.balance_paid": "The balance of {amount} is paid.",
+ "pre.pay": "Pay {amount}",
+ "pre.paid_now": "Thank you, the balance is paid.",
+ "pre.failed": "The payment didn't go through. Try again."
+}

@@ -164,5 +164,9 @@
  "offer.payment_failed": "We couldn't charge your card for the extra item, so it wasn't added. Your order is confirmed as it was.",
  "offer.placed": "Your order is placed",
  "offer.sold_out": "sold out",
- "offer.unavailable": "That offer isn't available any more, so nothing was added. Your order is confirmed as it was."
+ "offer.unavailable": "That offer isn't available any more, so nothing was added. Your order is confirmed as it was.",
+ "preorder.tag": "Pre-order",
+ "preorder.ships": "Pre-order · ships around {date}",
+ "preorder.due_today": "Due today",
+ "preorder.due_later": "Due when it ships"
 }

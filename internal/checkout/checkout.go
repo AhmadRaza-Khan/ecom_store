@@ -493,7 +493,7 @@ func (s *Service) giftCardBalances(ctx context.Context, tx db.TenantTx, c *Check
 // applyGiftCards pays the total with the cards in the order they were added.
 func applyGiftCards(b *Breakdown, cards []AppliedGiftCard, balances map[uuid.UUID]int64) {
 	b.GiftCards, b.GiftCardTotal = []GiftCardPayment{}, 0
-	left := b.Total
+	left := b.Total - b.BalanceLater // gift cards pay what's due now
 	for _, g := range cards {
 		if left <= 0 {
 			break
@@ -506,7 +506,7 @@ func applyGiftCards(b *Breakdown, cards []AppliedGiftCard, balances map[uuid.UUI
 		b.GiftCardTotal += amt
 		left -= amt
 	}
-	b.TotalDue = b.Total - b.GiftCardTotal
+	b.TotalDue = max(b.Total-b.BalanceLater-b.GiftCardTotal, 0)
 }
 
 // blockers lists what must be fixed before paying (field errors are
@@ -841,6 +841,9 @@ func (s *Service) Complete(ctx context.Context, token string, in CompleteInput) 
 			held[*item] += int(qty)
 		}
 		for _, l := range v.Pricing.Lines {
+			if l.PreOrder != nil {
+				continue // nothing in stock to hold: the pre-order quantity is held below
+			}
 			if len(l.Components) > 0 {
 				for _, c := range l.Components {
 					hold(c.InventoryItemID, c.Quantity)
@@ -861,6 +864,9 @@ func (s *Service) Complete(ctx context.Context, token string, in CompleteInput) 
 				}
 				return err
 			}
+		}
+		if err := holdPreorders(ctx, tx, c.ID, v.Pricing.Lines, time.Now().Add(reservationTTL)); err != nil {
+			return err
 		}
 		if c.DeliverySlot != nil && c.ShippingLine != nil && c.ShippingLine.LocationID != nil {
 			if err := s.shipping.BookSlot(ctx, tx, *c.ShippingLine.LocationID, c.DeliverySlot.Date, c.DeliverySlot.Key, c.Token,
@@ -1049,6 +1055,9 @@ func (s *Service) finish(ctx context.Context, tx db.TenantTx, c *Checkout, b Bre
 	if err := s.inventory.Commit(ctx, tx, c.ID, order); err != nil {
 		return uuid.Nil, err
 	}
+	if err := sellPreorders(ctx, tx, c.ID); err != nil {
+		return uuid.Nil, err
+	}
 	if rec, ok := s.payments.(PaymentRecorder); ok {
 		if err := rec.RecordOrderPayment(ctx, tx, order, done); err != nil {
 			return uuid.Nil, err
@@ -1122,6 +1131,9 @@ func (s *Service) PaymentFailed(ctx context.Context, token string) error {
 		}
 		if c.Status != "processing" {
 			return nil
+		}
+		if err := releasePreorders(ctx, tx, c.ID); err != nil {
+			return err
 		}
 		if err := s.inventory.Release(ctx, tx, c.ID); err != nil {
 			return err

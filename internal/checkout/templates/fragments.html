@@ -1,6 +1,6 @@
 {{/* Fragments: rendered into the page and again after every change. */}}
 
-{{define "summary_total"}}<span class="cur">{{.View.Currency}}</span> {{if .View.Pricing.GiftCards}}{{.Amount .View.Pricing.TotalDue}}{{else}}{{.Amount .View.Pricing.Total}}{{end}}{{end}}
+{{define "summary_total"}}<span class="cur">{{.View.Currency}}</span> {{if or .View.Pricing.GiftCards (nonzero .View.Pricing.BalanceLater)}}{{.Amount .View.Pricing.TotalDue}}{{else}}{{.Amount .View.Pricing.Total}}{{end}}{{end}}
 
 {{define "problems"}}
 {{if .View.Pricing.Problems}}
@@ -27,6 +27,7 @@
         {{if .VariantTitle}}<span class="meta">{{.VariantTitle}}</span>{{end}}
         {{range $k, $v := .Properties}}{{if not (eq (printf "%.1s" $k) "_")}}<span class="meta">{{$k}}: {{$v}}</span>{{end}}{{end}}
         {{range .Components}}<span class="meta">{{.Quantity}} × {{.ProductTitle}}{{if .VariantTitle}} · {{.VariantTitle}}{{end}}</span>{{end}}
+        {{with .PreOrder}}<span class="tag">{{if .ExpectedShipDate}}{{$.T "preorder.ships" "date" .ExpectedShipDate}}{{else}}{{$.T "preorder.tag"}}{{end}}</span>{{end}}
         {{range .Discounts}}{{if eq .Class "product"}}<span class="tag">{{.Title}} (−{{$.Money .Amount}})</span>{{end}}{{end}}
       </span>
       <span class="price">
@@ -73,6 +74,10 @@
     <div class="total"><dt>{{.T "summary.total_due"}}</dt><dd><span class="cur">{{.View.Currency}}</span> <strong>{{.Amount .View.Pricing.TotalDue}}</strong></dd></div>
     {{else}}
     <div class="total"><dt>{{.T "summary.total"}}</dt><dd><span class="cur">{{.View.Currency}}</span> <strong>{{.Amount .View.Pricing.Total}}</strong></dd></div>
+    {{end}}
+    {{if nonzero .View.Pricing.BalanceLater}}
+    <div><dt>{{.T "preorder.due_today"}}</dt><dd>{{.Money .View.Pricing.TotalDue}}</dd></div>
+    <div><dt>{{.T "preorder.due_later"}}</dt><dd>{{.Money .View.Pricing.BalanceLater}}</dd></div>
     {{end}}
     {{if and .View.Pricing.TaxCollected .View.Pricing.PricesIncludeTax (nonzero .View.Pricing.Tax)}}
     <p class="muted small incl">{{.T "summary.including_tax" "amount" (.Money .View.Pricing.Tax)}}</p>

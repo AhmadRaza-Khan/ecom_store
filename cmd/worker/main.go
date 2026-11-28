@@ -53,6 +53,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/mailer"
 	"github.com/sooquna/sooquna/internal/platform/netsafe"
 	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/preorders"
 	"github.com/sooquna/sooquna/internal/render"
 	"github.com/sooquna/sooquna/internal/retention"
 	"github.com/sooquna/sooquna/internal/search"
@@ -182,6 +183,7 @@ func run() error {
 	render.Subscribe(bus, b.Cache) // storefront page cache purge
 	svc.Search.Indexer().Subscribe(bus)
 	svc.Invoices.Subscribe(bus)             // tax invoices and credit notes
+	svc.Preorders.Subscribe(bus)            // pre-orders: release on restock, cancellations (specs-v2/52)
 	svc.Engage.Subscribe(bus)               // store features: COD confirmation, review requests, back in stock
 	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
@@ -219,6 +221,7 @@ func run() error {
 	river.AddWorker(workers, &theme.SnapshotWorker{Themes: svc.Themes, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &engage.SweepWorker{Engage: svc.Engage, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &upsell.SweepWorker{Upsell: svc.Upsell, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &preorders.SweepWorker{Preorders: svc.Preorders, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RollupWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RetentionWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.ScheduleWorker{Analytics: svc.Analytics, Notify: svc.Notify, Pool: b.Platform.Pool()})
@@ -284,6 +287,7 @@ func run() error {
 			theme.SnapshotJob(),
 			engage.SweepJob(),
 			upsell.SweepJob(),
+			preorders.SweepJob(),
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),

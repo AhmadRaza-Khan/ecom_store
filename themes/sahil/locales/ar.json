@@ -144,7 +144,9 @@
       },
       "unavailable": "غير متوفر",
       "view_full_details": "عرض كل التفاصيل",
-      "zoom": "فتح الصورة بالحجم الكامل"
+      "zoom": "فتح الصورة بالحجم الكامل",
+      "preorder": "اطلب مسبقاً",
+      "preorder_ships": "يُشحن نحو {{ date }}"
     },
     "facets": {
       "filter": "تصفية",

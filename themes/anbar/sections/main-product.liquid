@@ -48,7 +48,7 @@
   <div class="page-width sticky-cart__inner">
     {%- if product.featured_image -%}{{ product.featured_image | image_url: width: 120 | image_tag: loading: 'lazy', alt: '', class: 'sticky-cart__img' }}{%- endif -%}
     <div class="sticky-cart__info"><p class="sticky-cart__title">{{ product.title }}</p>{% render 'price', product: product, variant: v %}</div>
-    <button type="submit" form="product-form-{{ section.id }}" class="button button--primary" data-add-button {% unless v.available %}disabled{% endunless %}>{{ 'products.product.add_to_cart' | t }}</button>
+    <button type="submit" form="product-form-{{ section.id }}" class="button button--primary" data-add-button {% unless v.available %}disabled{% endunless %}>{% if v.preorder.active %}{{ 'products.product.preorder' | t }}{% else %}{{ 'products.product.add_to_cart' | t }}{% endif %}</button>
   </div>
 </sticky-cart>
 {%- endif -%}

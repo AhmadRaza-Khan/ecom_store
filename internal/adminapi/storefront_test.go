@@ -54,6 +54,7 @@ func (e *env) storefront() *shopper {
 		e.svc.Account.Routes(r)
 		e.svc.Engage.StorefrontRoutes(r)
 		e.svc.OrderChanges.StorefrontRoutes(r)
+		e.svc.Preorders.StorefrontRoutes(r)
 		e.svc.Analytics.StorefrontRoutes(r)
 		e.svc.Marketing.StorefrontRoutes(r)
 		e.svc.GiftCards.StorefrontRoutes(r)

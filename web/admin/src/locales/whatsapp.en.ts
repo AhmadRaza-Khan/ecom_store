@@ -59,6 +59,8 @@ const whatsappEn = {
   "wa.type.order_cancelled": "Order cancelled",
   "wa.type.refund_notification": "Refund",
   "wa.type.back_in_stock": "Back in stock",
+  "wa.type.preorder_date_changed": "Pre-order date changed",
+  "wa.type.balance_due": "Pre-order balance due",
   "wa.type.review_request": "Review request",
   "wa.type.order_edited": "Order changed",
   "wa.type.order_action_code": "Order change code",

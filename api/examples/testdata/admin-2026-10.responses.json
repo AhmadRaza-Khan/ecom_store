@@ -894,7 +894,7 @@
           "expires_on": null,
           "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
           "initial_value": 25000,
-          "last4": "MV88",
+          "last4": "UFFH",
           "message": "Eid Mubarak!",
           "note": "",
           "order_id": null,
@@ -925,7 +925,7 @@
       "expires_on": null,
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "MV88",
+      "last4": "UFFH",
       "message": "Eid Mubarak!",
       "note": "",
       "order_id": null,
@@ -1104,7 +1104,7 @@
   "GET /inventory/levels": {
     "body": {
       "data": {
-        "01a221b7-b977-7542-a07a-74e1e88bfe28": [
+        "01a222aa-893a-7e05-ab14-47c24bfdcd3e": [
           {
             "available": 0,
             "committed": 0,
@@ -1477,6 +1477,7 @@
   "GET /orders/{id}": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -1549,6 +1550,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -1583,13 +1585,13 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "450.00",
       "tags": [],
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -2378,8 +2380,8 @@
         {
           "modified": false,
           "path": "assets/base.css",
-          "sha": "d066ccd11b9898602fbf48e38d9838697f0b24b5b2b473f9fb0e7da25164dbaf",
-          "size": 52641,
+          "sha": "0ed579233a8cbd38e321fb7c57e2d1f2eefeb1b7dbf9aac9c4a187f9bd64dedf",
+          "size": 52746,
           "updated_at": "2026-10-18T09:30:00Z"
         }
       ]
@@ -2493,6 +2495,25 @@
           "value": "6281000000017"
         }
       ]
+    },
+    "status": 200
+  },
+  "GET /variants/{id}/preorder": {
+    "body": {
+      "active": false,
+      "auto_switch": true,
+      "balance_due": "fulfillment",
+      "balance_due_at": null,
+      "deposit_type": "full",
+      "deposit_value": "",
+      "enabled": false,
+      "ends_at": null,
+      "expected_ship_date": "",
+      "max_qty": null,
+      "sold_qty": 0,
+      "starts_at": null,
+      "variant_id": "0193a1b2-c3d4-7e5f-8a6b-000000000057",
+      "waiting": 0
     },
     "status": 200
   },
@@ -2704,6 +2725,7 @@
   "PATCH /orders/{id}": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -2776,6 +2798,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -2810,7 +2833,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "450.00",
       "tags": [
         "phone",
@@ -2819,7 +2842,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -2836,6 +2859,7 @@
   "PATCH /orders/{id}/fulfillments/{fulfillment_id}": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -2930,6 +2954,7 @@
           "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -2964,6 +2989,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -2998,7 +3024,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -3007,7 +3033,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -3339,7 +3365,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "GYKBGAZ79H",
+      "code": "NCPRHE2A4Y",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3366,7 +3392,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "active",
-      "title": "GYKBGAZ79H",
+      "title": "NCPRHE2A4Y",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3399,7 +3425,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "GYKBGAZ79H",
+      "code": "NCPRHE2A4Y",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3426,7 +3452,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "expired",
-      "title": "GYKBGAZ79H",
+      "title": "NCPRHE2A4Y",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3447,7 +3473,7 @@
         "product_ids": [],
         "variant_ids": []
       },
-      "code": "GYKBGAZ79H",
+      "code": "NCPRHE2A4Y",
       "codes_count": 1,
       "combines_with": {
         "order": false,
@@ -3474,7 +3500,7 @@
       },
       "starts_at": "2026-10-18T09:30:00Z",
       "status": "active",
-      "title": "GYKBGAZ79H",
+      "title": "NCPRHE2A4Y",
       "type": "order",
       "updated_at": "2026-10-18T09:30:00Z",
       "usage_count": 0,
@@ -3648,6 +3674,7 @@
   "POST /draft-orders/{id}/complete": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -3720,6 +3747,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -3754,13 +3782,13 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "450.00",
       "tags": [],
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "420.00",
       "total_discounts": "45.00",
       "total_outstanding": "420.00",
@@ -3795,7 +3823,7 @@
       "email": "noora@example.com",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "invoice_sent_at": null,
-      "invoice_url": "https://shop.sooquna.test/invoices/inv_D_j0XJPc0-UOAqZJxba9eXQPocdj0qIi",
+      "invoice_url": "https://shop.sooquna.test/invoices/inv_aJfSiZOhssmQ6hJptSZDRFKvXeQA8NC-",
       "item_count": 1,
       "lines": [
         {
@@ -3863,7 +3891,7 @@
       "email": "noora@example.com",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000016",
       "invoice_sent_at": "2026-10-18T09:30:00Z",
-      "invoice_url": "https://shop.sooquna.test/invoices/inv_D_j0XJPc0-UOAqZJxba9eXQPocdj0qIi",
+      "invoice_url": "https://shop.sooquna.test/invoices/inv_aJfSiZOhssmQ6hJptSZDRFKvXeQA8NC-",
       "item_count": 1,
       "lines": [
         {
@@ -3913,7 +3941,7 @@
   "POST /gift-cards": {
     "body": {
       "balance": 25000,
-      "code": "Y72H 8SPK AXKG MV88",
+      "code": "VFJ8 R8W2 4JPJ UFFH",
       "created_at": "2026-10-18T09:30:00Z",
       "created_by": "Docs",
       "currency": "QAR",
@@ -3922,7 +3950,7 @@
       "expires_on": null,
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "MV88",
+      "last4": "UFFH",
       "message": "Eid Mubarak!",
       "note": "",
       "order_id": null,
@@ -3959,7 +3987,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "MV88",
+      "last4": "UFFH",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -4006,7 +4034,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "MV88",
+      "last4": "UFFH",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -4053,7 +4081,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "MV88",
+      "last4": "UFFH",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,
@@ -4195,18 +4223,6 @@
     "body": {
       "levels": [
         {
-          "available": 5,
-          "committed": 0,
-          "damaged": 0,
-          "incoming": 0,
-          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
-          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
-          "on_hand": 5,
-          "quality_control": 0,
-          "reserved": 0,
-          "safety_stock": 0
-        },
-        {
           "available": 12,
           "committed": 0,
           "damaged": 0,
@@ -4214,6 +4230,18 @@
           "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000021",
           "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
           "on_hand": 12,
+          "quality_control": 0,
+          "reserved": 0,
+          "safety_stock": 0
+        },
+        {
+          "available": 5,
+          "committed": 0,
+          "damaged": 0,
+          "incoming": 0,
+          "inventory_item_id": "0193a1b2-c3d4-7e5f-8a6b-000000000024",
+          "location_id": "0193a1b2-c3d4-7e5f-8a6b-000000000027",
+          "on_hand": 5,
           "quality_control": 0,
           "reserved": 0,
           "safety_stock": 0
@@ -4438,6 +4466,7 @@
   "POST /orders": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": {
         "address1": "Zone 66, Street 801, Building 12",
         "address2": "",
@@ -4518,6 +4547,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -4546,6 +4576,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -4594,7 +4625,7 @@
       },
       "source": "api",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b80873735fba073a0d07c23478",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad9d772708d301b6fe1242328",
       "subtotal": "480.00",
       "tags": [
         "marketplace"
@@ -4602,7 +4633,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b80873735fba073a0d07c23478",
+      "token": "01a222aad9d772708d301b6fe1242328",
       "total": "495.00",
       "total_discounts": "0.00",
       "total_outstanding": "0.00",
@@ -4633,6 +4664,7 @@
   "POST /orders/{id}/close": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -4727,6 +4759,7 @@
           "quantity": 2,
           "refunded_quantity": 1,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -4761,6 +4794,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -4815,7 +4849,7 @@
       },
       "source": "draft",
       "state": "archived",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -4824,7 +4858,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -4868,6 +4902,7 @@
   "POST /orders/{id}/edits": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -4940,6 +4975,7 @@
           "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -4974,6 +5010,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -5008,7 +5045,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5017,7 +5054,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "885.00",
@@ -5034,6 +5071,7 @@
   "POST /orders/{id}/edits/calculate": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -5106,6 +5144,7 @@
           "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -5140,6 +5179,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -5174,7 +5214,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5183,7 +5223,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "885.00",
@@ -5200,6 +5240,7 @@
   "POST /orders/{id}/fulfillments": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -5294,6 +5335,7 @@
           "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -5328,6 +5370,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -5362,7 +5405,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5371,7 +5414,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -5415,6 +5458,7 @@
   "POST /orders/{id}/mark-paid": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -5487,6 +5531,7 @@
           "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -5521,6 +5566,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -5555,7 +5601,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5564,7 +5610,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -5608,6 +5654,7 @@
   "POST /orders/{id}/refunds": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -5702,6 +5749,7 @@
           "quantity": 2,
           "refunded_quantity": 1,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -5736,6 +5784,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -5790,7 +5839,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -5799,7 +5848,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -5862,6 +5911,7 @@
   "POST /orders/{id}/reopen": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -5956,6 +6006,7 @@
           "quantity": 2,
           "refunded_quantity": 1,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -5990,6 +6041,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -6044,7 +6096,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -6053,7 +6105,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "0.00",
@@ -6097,6 +6149,7 @@
   "POST /orders/{id}/transactions": {
     "body": {
       "attributes": {},
+      "balance": null,
       "billing_address": null,
       "buyer_accepts_marketing": false,
       "cancel_reason": "",
@@ -6169,6 +6222,7 @@
           "quantity": 2,
           "refunded_quantity": 0,
           "requires_shipping": true,
+          "selling_plan": null,
           "sku": "ABY-LIN-M",
           "tax": "0.00",
           "tax_lines": [],
@@ -6203,6 +6257,7 @@
           "quantity": 1,
           "refunded_quantity": 0,
           "requires_shipping": false,
+          "selling_plan": null,
           "sku": "",
           "tax": "0.00",
           "tax_lines": [],
@@ -6237,7 +6292,7 @@
       },
       "source": "draft",
       "state": "open",
-      "status_url": "https://shop.sooquna.test/orders/01a221b8083d7ed0adaa9c85290f839f",
+      "status_url": "https://shop.sooquna.test/orders/01a222aad99876f981f1104f6d41c7b0",
       "subtotal": "915.00",
       "tags": [
         "phone",
@@ -6246,7 +6301,7 @@
       "tax_lines": [],
       "taxes_included": true,
       "tip": "0.00",
-      "token": "01a221b8083d7ed0adaa9c85290f839f",
+      "token": "01a222aad99876f981f1104f6d41c7b0",
       "total": "885.00",
       "total_discounts": "45.00",
       "total_outstanding": "785.00",
@@ -7190,7 +7245,7 @@
       "expires_on": "2027-12-31",
       "id": "0193a1b2-c3d4-7e5f-8a6b-000000000019",
       "initial_value": 25000,
-      "last4": "MV88",
+      "last4": "UFFH",
       "message": "Eid Mubarak!",
       "note": "Customer service goodwill",
       "order_id": null,

@@ -164,6 +164,12 @@ POST /products/{id}/variants:
   run: true
   save: variant
 GET /variants/{id}: { summary: Get a variant, params: { id: $variant.id }, run: true }
+GET /variants/{id}/preorder: { summary: "Get a variant's pre-order settings", params: { id: $variant.id }, run: true }
+PUT /variants/{id}/preorder:
+  summary: Sell a variant as a pre-order while it's out of stock
+  description: "deposit_type is full, percentage, fixed (per item, store currency) or later (nothing at checkout). balance_due is fulfillment (when stock arrives) or date (balance_due_at). max_qty caps pre-orders (none: no limit); a new expected_ship_date tells waiting customers once."
+  params: { id: $variant.id }
+  body: { enabled: true, deposit_type: percentage, deposit_value: "30", balance_due: fulfillment, expected_ship_date: "2026-12-20", max_qty: 50, auto_switch: true }
 PUT /variants/{id}:
   summary: Update a variant
   description: "Send only what changes (price, stock policy, SKU…); the rest stays. compare_at_price \"\" clears it. version, when sent, must be the variant's current one."
@@ -588,6 +594,10 @@ PATCH /orders/{id}:
   params: { id: $order.id }
   body: { note: Call before delivery, tags: [phone, priority], version: $order.version }
   run: true
+POST /orders/{id}/balance-request:
+  summary: Ask for a pre-order's balance now
+  description: "Sends the customer the payment link for what their pre-order leaves to pay (409 when there's no balance)."
+  params: { id: $order.id }
 POST /orders/{id}/edits/calculate:
   summary: Preview an order edit
   description: Takes the same body as POST /orders/{id}/edits and returns the order as the edit would leave it; nothing is saved.

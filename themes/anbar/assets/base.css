@@ -849,3 +849,6 @@ body:has(.header--overlay) #MainContent > .sooquna-section:first-child .banner__
 .bundle-box__stepper { display: inline-flex; align-items: center; gap: .5rem; }
 .bundle-box__stepper output { min-inline-size: 1.5rem; text-align: center; font-weight: 600; }
 .bundle-box__status { min-block-size: 1.5em; }
+
+/* Pre-orders (specs-v2/52) */
+.product__preorder { margin: .5rem 0 0; font-size: .9rem; opacity: .8; }

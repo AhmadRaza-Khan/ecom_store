@@ -61,6 +61,8 @@ const whatsappAr: Record<keyof typeof whatsappEn, string> = {
   "wa.type.order_cancelled": "إلغاء الطلب",
   "wa.type.refund_notification": "الاسترداد",
   "wa.type.back_in_stock": "عودة المنتج",
+  "wa.type.preorder_date_changed": "تغيير موعد الطلب المسبق",
+  "wa.type.balance_due": "مبلغ متبقٍ لطلب مسبق",
   "wa.type.review_request": "طلب تقييم",
   "wa.type.order_edited": "تعديل الطلب",
   "wa.type.order_action_code": "رمز تعديل الطلب",

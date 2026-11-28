@@ -156,6 +156,12 @@ const featuresAr: Record<keyof typeof featuresEn, string> = {
   "feat.post_purchase_offers.description": "بعد الدفع، يرى العميل عرضاً واحداً يضيفه إلى الطلب نفسه بنقرة واحدة.",
   "feat.post_purchase_offers.offer_minutes": "مدة عرض العرض (بالدقائق)",
   "feat.post_purchase_offers.offer_minutes_hint": "بين 5 و15. ينتظر تأكيد الطلب العرض هذه المدة على الأكثر.",
+  "feat.preorders.name": "الطلبات المسبقة",
+  "feat.preorders.description": "بِع المنتجات النافدة كطلبات مسبقة، بالدفع كاملاً أو بعربون أو لاحقاً، مع موعد الشحن.",
+  "feat.preorders.separate_checkout": "إتمام الطلبات المسبقة منفصلة",
+  "feat.preorders.separate_checkout_hint": "لا يمكن للعملاء جمع طلبات مسبقة ومنتجات متوفرة في طلب واحد.",
+  "feat.preorders.reminder_days": "التذكير بالمبالغ غير المدفوعة كل (أيام)",
+  "feat.preorders.reminder_days_hint": "3 تذكيرات على الأكثر.",
 };
 
 export default featuresAr;

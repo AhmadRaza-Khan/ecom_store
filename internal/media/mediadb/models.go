@@ -3623,6 +3623,7 @@ type FulfillmentOrder struct {
 	HoldReason     *string                `json:"hold_reason"`
 	CreatedAt      time.Time              `json:"created_at"`
 	UpdatedAt      time.Time              `json:"updated_at"`
+	FulfillAt      *time.Time             `json:"fulfill_at"`
 }
 
 type FulfillmentOrderLine struct {
@@ -4408,6 +4409,21 @@ type OrderActionChallenge struct {
 	CreatedAt      time.Time  `json:"created_at"`
 }
 
+type OrderBalanceRequest struct {
+	StoreID              uuid.UUID  `json:"store_id"`
+	ID                   uuid.UUID  `json:"id"`
+	OrderID              uuid.UUID  `json:"order_id"`
+	Amount               int64      `json:"amount"`
+	Currency             string     `json:"currency"`
+	DueAt                *time.Time `json:"due_at"`
+	Status               string     `json:"status"`
+	PaymentLinkTokenHash []byte     `json:"payment_link_token_hash"`
+	RemindersSent        int32      `json:"reminders_sent"`
+	LastRemindedAt       *time.Time `json:"last_reminded_at"`
+	PaidAt               *time.Time `json:"paid_at"`
+	CreatedAt            time.Time  `json:"created_at"`
+}
+
 type OrderChangeSetting struct {
 	StoreID             uuid.UUID `json:"store_id"`
 	Enabled             bool      `json:"enabled"`
@@ -4624,26 +4640,27 @@ type PartnerReferral struct {
 }
 
 type PaymentAttempt struct {
-	StoreID         uuid.UUID            `json:"store_id"`
-	ID              uuid.UUID            `json:"id"`
-	CheckoutID      *uuid.UUID           `json:"checkout_id"`
-	CheckoutToken   string               `json:"checkout_token"`
-	Provider        string               `json:"provider"`
-	Method          string               `json:"method"`
-	Amount          int64                `json:"amount"`
-	Currency        string               `json:"currency"`
-	Status          PaymentAttemptStatus `json:"status"`
-	Test            bool                 `json:"test"`
-	GatewayRef      *string              `json:"gateway_ref"`
-	GatewaySession  []byte               `json:"gateway_session"`
-	FailureCode     *string              `json:"failure_code"`
-	FailureMessage  *string              `json:"failure_message"`
-	IdempotencyKey  string               `json:"idempotency_key"`
-	OrderID         *uuid.UUID           `json:"order_id"`
-	CreatedAt       time.Time            `json:"created_at"`
-	UpdatedAt       time.Time            `json:"updated_at"`
-	DraftOrderID    *uuid.UUID           `json:"draft_order_id"`
-	ChangeRequestID *uuid.UUID           `json:"change_request_id"`
+	StoreID          uuid.UUID            `json:"store_id"`
+	ID               uuid.UUID            `json:"id"`
+	CheckoutID       *uuid.UUID           `json:"checkout_id"`
+	CheckoutToken    string               `json:"checkout_token"`
+	Provider         string               `json:"provider"`
+	Method           string               `json:"method"`
+	Amount           int64                `json:"amount"`
+	Currency         string               `json:"currency"`
+	Status           PaymentAttemptStatus `json:"status"`
+	Test             bool                 `json:"test"`
+	GatewayRef       *string              `json:"gateway_ref"`
+	GatewaySession   []byte               `json:"gateway_session"`
+	FailureCode      *string              `json:"failure_code"`
+	FailureMessage   *string              `json:"failure_message"`
+	IdempotencyKey   string               `json:"idempotency_key"`
+	OrderID          *uuid.UUID           `json:"order_id"`
+	CreatedAt        time.Time            `json:"created_at"`
+	UpdatedAt        time.Time            `json:"updated_at"`
+	DraftOrderID     *uuid.UUID           `json:"draft_order_id"`
+	ChangeRequestID  *uuid.UUID           `json:"change_request_id"`
+	BalanceRequestID *uuid.UUID           `json:"balance_request_id"`
 }
 
 type PaymentProvider struct {
@@ -4823,6 +4840,28 @@ type PostPurchaseOfferView struct {
 	AmountAdded int64      `json:"amount_added"`
 	Currency    string     `json:"currency"`
 	ChargeRef   *string    `json:"charge_ref"`
+}
+
+type PreorderHold struct {
+	StoreID    uuid.UUID `json:"store_id"`
+	CheckoutID uuid.UUID `json:"checkout_id"`
+	VariantID  uuid.UUID `json:"variant_id"`
+	Quantity   int32     `json:"quantity"`
+	ExpiresAt  time.Time `json:"expires_at"`
+}
+
+type PreorderSetting struct {
+	StoreID          uuid.UUID   `json:"store_id"`
+	VariantID        uuid.UUID   `json:"variant_id"`
+	PlanID           uuid.UUID   `json:"plan_id"`
+	Enabled          bool        `json:"enabled"`
+	MaxQty           *int32      `json:"max_qty"`
+	SoldQty          int32       `json:"sold_qty"`
+	ExpectedShipDate pgtype.Date `json:"expected_ship_date"`
+	StartsAt         *time.Time  `json:"starts_at"`
+	EndsAt           *time.Time  `json:"ends_at"`
+	AutoSwitch       bool        `json:"auto_switch"`
+	UpdatedAt        time.Time   `json:"updated_at"`
 }
 
 type PrivacyRequest struct {
@@ -5257,6 +5296,19 @@ type SegmentMember struct {
 	StoreID    uuid.UUID `json:"store_id"`
 	SegmentID  uuid.UUID `json:"segment_id"`
 	CustomerID uuid.UUID `json:"customer_id"`
+}
+
+type SellingPlan struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	ID           uuid.UUID  `json:"id"`
+	Name         string     `json:"name"`
+	Category     string     `json:"category"`
+	DepositType  string     `json:"deposit_type"`
+	DepositValue int64      `json:"deposit_value"`
+	BalanceDue   string     `json:"balance_due"`
+	BalanceDueAt *time.Time `json:"balance_due_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
 }
 
 type Shipment struct {

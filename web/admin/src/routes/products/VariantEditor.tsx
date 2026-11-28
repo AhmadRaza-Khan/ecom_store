@@ -9,6 +9,7 @@ import { productInput, type Product, type Variant } from "../../lib/catalog";
 import { Banner, Button, Card, confirmDialog, cx, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, useToast } from "../../components/ui";
 import { CountrySelect } from "../../components/CountrySelect";
 import { StockEditor } from "./InventoryCard";
+import { PreorderCard } from "./PreorderCard";
 
 // VariantEditor is the variant detail page: the variant list on the
 // side, and the variant's own options, pricing, inventory, shipping and image.
@@ -169,6 +170,8 @@ export function VariantEditor() {
               </div>
             )}
           </Card>
+
+          {variantId && <PreorderCard variantId={variantId} />}
         </div>
       </div>
       {canEdit && p.variants.length > 1 && (

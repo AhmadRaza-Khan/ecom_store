@@ -82,7 +82,10 @@ type Line struct {
 	RefundedQuantity    int64             `json:"refunded_quantity"`
 	// ParentLineID: this line is one item of a bundle line (specs-v2/51);
 	// the bundle line itself has no price and ships nothing.
-	ParentLineID    *uuid.UUID `json:"parent_line_id"`
+	ParentLineID *uuid.UUID `json:"parent_line_id"`
+	// SellingPlan: the plan it was sold on (pre-orders, specs-v2/52): category,
+	// expected_ship_date, deposit, balance, released_at once stock arrived.
+	SellingPlan     json.RawMessage `json:"selling_plan"`
 	price, discount int64
 	tax             int64
 }
@@ -203,9 +206,11 @@ type Order struct {
 	Fulfillments      []Fulfillment      `json:"fulfillments"`
 	Refunds           []Refund           `json:"refunds"`
 	Transactions      []Transaction      `json:"transactions"`
-	Version           int                `json:"version"`
-	CreatedAt         time.Time          `json:"created_at"`
-	UpdatedAt         time.Time          `json:"updated_at"`
+	// Balance: what pre-orders leave to pay (specs-v2/52); nil: nothing.
+	Balance   *BalanceRequest `json:"balance"`
+	Version   int             `json:"version"`
+	CreatedAt time.Time       `json:"created_at"`
+	UpdatedAt time.Time       `json:"updated_at"`
 
 	// raw amounts for the service
 	total, received, refunded, shippingAmt, subtotal, tax int64
@@ -641,6 +646,15 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, id uuid.UUID, lock b
 	if o.Refunds, err = loadRefunds(ctx, tx, id, cur); err != nil {
 		return o, err
 	}
+	var b BalanceRequest
+	var amount int64
+	if err := tx.QueryRow(ctx, `SELECT amount, status, due_at, reminders_sent, paid_at FROM order_balance_requests WHERE order_id = $1 AND status <> 'cancelled'
+		ORDER BY created_at DESC LIMIT 1`, id).Scan(&amount, &b.Status, &b.DueAt, &b.RemindersSent, &b.PaidAt); err == nil {
+		b.Amount = decimal(amount, cur)
+		o.Balance = &b
+	} else if !noRows(err) {
+		return o, err
+	}
 	o.Transactions, err = loadTransactions(ctx, tx, id)
 	return o, err
 }
@@ -650,7 +664,7 @@ func loadLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, cur strin
 		quantity, price, original_price, total_discount, tax, tax_lines, discount_allocations, properties, requires_shipping, taxable,
 		gift_card, weight_grams, fulfilled_quantity, refunded_quantity,
 		EXISTS (SELECT 1 FROM products p WHERE p.store_id = order_lines.store_id AND p.id = order_lines.product_id AND p.deleted_at IS NULL),
-		parent_line_id
+		parent_line_id, selling_plan
 		FROM order_lines WHERE order_id = $1 ORDER BY position`, orderID)
 	if err != nil {
 		return nil, err
@@ -663,7 +677,7 @@ func loadLines(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, cur strin
 		var props []byte
 		if err := rows.Scan(&l.ID, &l.VariantID, &l.ProductID, &l.InventoryItemID, &l.LocationID, &l.Title, &l.VariantTitle, &l.SKU, &l.Vendor,
 			&l.Image, &l.Quantity, &l.price, &orig, &l.discount, &l.tax, &l.TaxLines, &l.DiscountAllocations, &props, &l.RequiresShipping,
-			&l.Taxable, &l.GiftCard, &l.WeightGrams, &l.FulfilledQuantity, &l.RefundedQuantity, &l.ProductExists, &l.ParentLineID); err != nil {
+			&l.Taxable, &l.GiftCard, &l.WeightGrams, &l.FulfilledQuantity, &l.RefundedQuantity, &l.ProductExists, &l.ParentLineID, &l.SellingPlan); err != nil {
 			return nil, err
 		}
 		l.Price, l.OriginalPrice, l.TotalDiscount = decimal(l.price, cur), decimal(orig, cur), decimal(l.discount, cur)
@@ -848,4 +862,13 @@ func (s *Service) Timeline(ctx context.Context, orderID uuid.UUID) ([]Event, err
 		return rows.Err()
 	})
 	return out, err
+}
+
+// BalanceRequest is an order's pre-order balance (specs-v2/52).
+type BalanceRequest struct {
+	Amount        string     `json:"amount"`
+	Status        string     `json:"status"` // waiting | due | paid
+	DueAt         *time.Time `json:"due_at"`
+	RemindersSent int        `json:"reminders_sent"`
+	PaidAt        *time.Time `json:"paid_at"`
 }

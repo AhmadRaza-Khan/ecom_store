@@ -445,6 +445,21 @@ var reportDefs = []ReportDef{
 				FROM analytics_sessions s LEFT JOIN fact_orders f ON f.store_id = s.store_id AND f.order_id = s.order_id AND NOT f.cancelled
 				WHERE s.day BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 5 DESC, 2 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
 		}},
+	// Pre-orders (specs-v2/52): units pre-ordered and still waiting,
+	// deposits collected, balances still to come.
+	{Key: "preorders", Category: "orders", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("product", "text"), col("units", "int"), col("waiting", "int"), col("deposits", "money"), col("balance_outstanding", "money")},
+		query: func(p Params) (string, []any) {
+			return `SELECT l.title || CASE WHEN l.variant_title IN ('', 'Default Title') THEN '' ELSE ' (' || l.variant_title || ')' END,
+				sum(l.quantity), sum(l.quantity) FILTER (WHERE l.selling_plan ->> 'released_at' IS NULL),
+				coalesce(sum((l.selling_plan ->> 'deposit')::bigint), 0),
+				coalesce(sum((l.selling_plan ->> 'balance')::bigint) FILTER (WHERE NOT EXISTS (SELECT 1 FROM order_balance_requests b
+				  WHERE b.store_id = o.store_id AND b.order_id = o.id AND b.status IN ('paid', 'cancelled'))), 0)
+				FROM order_lines l JOIN orders o ON o.store_id = l.store_id AND o.id = l.order_id
+				WHERE l.selling_plan ->> 'category' = 'pre_order' AND o.cancelled_at IS NULL
+				  AND (o.processed_at AT TIME ZONE $3)::date BETWEEN $1 AND $2
+				GROUP BY 1 ORDER BY 2 DESC LIMIT $4`, []any{p.Range.From, p.Range.To, p.TZ, p.Limit}
+		}},
 	// Bundles (specs-v2/51): bundles sold, what they brought in (their
 	// items' allocated prices) and the items they took.
 	{Key: "bundle_sales", Category: "sales", Chart: "bar", Permission: authz.AnalyticsView,

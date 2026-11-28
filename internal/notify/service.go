@@ -338,7 +338,7 @@ var buyerEmails = map[string]bool{
 	"shipping_update": true, "out_for_delivery": true, "delivered": true, "ready_for_pickup": true,
 	"order_cancelled": true, "draft_invoice": true, "refund_notification": true, "return_approved": true, "return_declined": true,
 	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
-	"back_in_stock": true, "review_request": true, "review_reward": true, "order_edited": true, "order_action_code": true,
+	"back_in_stock": true, "review_request": true, "review_reward": true, "preorder_date_changed": true, "balance_due": true, "order_edited": true, "order_action_code": true,
 }
 
 // Render builds the localized message. A missing template is an error the

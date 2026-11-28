@@ -52,7 +52,7 @@ var pictures = map[string]string{
 	"delivered": "delivered", "ready_for_pickup": "pickup",
 	"order_cancelled": "return", "refund_notification": "return", "return_approved": "return", "return_declined": "return",
 	"abandoned_checkout": "cart", "abandoned_checkout_discount": "cart",
-	"gift_card_created": "gift", "gift_card_received": "gift", "back_in_stock": "stock", "review_request": "star", "review_reward": "gift",
+	"gift_card_created": "gift", "gift_card_received": "gift", "back_in_stock": "stock", "review_request": "star", "review_reward": "gift", "preorder_date_changed": "calendar", "balance_due": "card",
 }
 
 // Header is the header picture file for an email type on a band of colour

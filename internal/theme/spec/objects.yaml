@@ -560,6 +560,7 @@
     - { name: id, type: string, summary: ID (send as id to /cart/add). }
     - { name: title, type: string, summary: "Title (S / Black)." }
     - { name: components, type: array, summary: "A bundle variant's contents: variant_id, product_id, title, variant_title, product_handle, quantity." }
+    - { name: preorder, type: object, summary: "Pre-orders: active (sold out but sells as a pre-order now; available is then true), expected_ship_date (YYYY-MM-DD), remaining (nil: no maximum)." }
     - { name: sku, type: string, summary: SKU. }
     - { name: barcode, type: string, summary: Barcode. }
     - { name: price, type: number, summary: Price. }

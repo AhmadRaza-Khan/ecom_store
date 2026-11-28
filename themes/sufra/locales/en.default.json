@@ -135,7 +135,9 @@
       },
       "unavailable": "Unavailable",
       "view_full_details": "View full details",
-      "zoom": "Open image in full size"
+      "zoom": "Open image in full size",
+      "preorder": "Pre-order",
+      "preorder_ships": "Ships around {{ date }}"
     },
     "facets": {
       "filter": "Filter",

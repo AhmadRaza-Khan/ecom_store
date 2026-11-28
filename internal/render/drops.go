@@ -253,6 +253,11 @@ func (l *loader) variantObj(product *Obj, v variantRow, options []productOption)
 		title = "Default Title"
 	}
 	available := !v.Tracked || v.Policy == "continue" || v.Available > 0
+	// Sold out but on pre-order (specs-v2/52): it can be bought, as a pre-order.
+	preorder := v.PreOrder && (!available || !v.Tracked) && (v.PreLeft == nil || *v.PreLeft > 0)
+	if preorder {
+		available = true
+	}
 	compare := any(nil)
 	if v.CompareAt != nil && *v.CompareAt > v.Price {
 		compare = *v.CompareAt
@@ -268,7 +273,8 @@ func (l *loader) variantObj(product *Obj, v variantRow, options []productOption)
 		"barcode": v.Barcode, "option1": deref(v.O1), "option2": deref(v.O2), "option3": deref(v.O3), "options": opts,
 		"requires_shipping": v.Shipping, "taxable": v.Taxable, "weight": v.Grams, "weight_unit": v.Unit,
 		"inventory_management": map[bool]any{true: "sooquna", false: nil}[v.Tracked], "inventory_policy": v.Policy,
-		"url": product.Str("url") + "?variant=" + v.ID.String(), "product": product, "selling_plan_allocations": []any{},
+		"url": product.Str("url") + "?variant=" + v.ID.String(), "product": product, "selling_plan_allocations": preorderAllocations(preorder, v),
+		"preorder":      preorderObj(preorder, v),
 		"quantity_rule": map[string]any{"min": 1, "max": nil, "increment": 1},
 	})
 	if v.Tracked {
@@ -614,4 +620,23 @@ func (l *loader) localURL(path string) string {
 		return path
 	}
 	return l.st.rootURL() + path
+}
+
+// preorderObj is variant.preorder: active (sells as a pre-order now),
+// expected_ship_date and remaining (nil: no maximum).
+func preorderObj(on bool, v variantRow) map[string]any {
+	var left any
+	if v.PreLeft != nil {
+		left = *v.PreLeft
+	}
+	return map[string]any{"active": on, "expected_ship_date": v.ShipDate, "remaining": left}
+}
+
+// preorderAllocations: the pre-order plan as Sooquna themes read selling plans.
+func preorderAllocations(on bool, v variantRow) []any {
+	if !on {
+		return []any{}
+	}
+	return []any{map[string]any{"price": v.Price, "compare_at_price": v.Price,
+		"selling_plan": map[string]any{"name": "Pre-order", "category": "pre_order", "expected_ship_date": v.ShipDate}}}
 }

@@ -183,6 +183,9 @@ func backTo(token, state string) string {
 	if t, ok := strings.CutPrefix(token, "chg_"); ok {
 		return "/orders/" + url.PathEscape(t) + "?payment=" + state
 	}
+	if t, ok := strings.CutPrefix(token, "bal_"); ok {
+		return "/orders/" + url.PathEscape(t) + "?payment=" + state
+	}
 	if strings.HasPrefix(token, "inv_") {
 		return "/invoices/" + url.PathEscape(token) + "?payment=" + state
 	}

@@ -51,6 +51,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/pdf"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
 	"github.com/sooquna/sooquna/internal/platform/storage"
+	"github.com/sooquna/sooquna/internal/preorders"
 	"github.com/sooquna/sooquna/internal/render"
 	"github.com/sooquna/sooquna/internal/sample"
 	"github.com/sooquna/sooquna/internal/search"
@@ -170,6 +171,7 @@ type Services struct {
 	OrderChanges  *orderchanges.Service // customers change or cancel their orders (specs-v2/60)
 	Upsell        *upsell.Service       // post-purchase offers (specs-v2/61)
 	Bundles       *bundles.Service      // bundles and mix-and-match boxes (specs-v2/51)
+	Preorders     *preorders.Service    // pre-orders and deposits (specs-v2/52)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -320,6 +322,10 @@ func Build(c Config, d Deps) *Services {
 	// Post-purchase offers (specs-v2/61): one offer between payment and
 	// the thank-you page, added to the same order.
 	ups := upsell.NewService(d.Tenant, ord, pay, cust, cat, feat, d.Resolver, d.Log)
+	// Pre-orders and deposits (specs-v2/52).
+	pre := preorders.NewService(d.Tenant, ord, pay, n, feat, d.Resolver, acct, d.Log)
+	co.SetPreorderRules(pre.Rules)
+	pay.SetBalances(pre)
 	co.SetPostPurchase(ups)
 	gc := giftcards.NewService(giftcards.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, feat, n, ord, acct,
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
@@ -379,7 +385,7 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

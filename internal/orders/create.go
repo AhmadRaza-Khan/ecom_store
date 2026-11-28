@@ -67,6 +67,8 @@ type newOrder struct {
 	// HoldReceiptUntil: a post-purchase offer shows first; the confirmation
 	// waits for it (ReleaseReceipt), until then at most.
 	HoldReceiptUntil *time.Time
+	// BalanceLater: what pre-orders leave to pay (a balance request).
+	BalanceLater int64
 }
 
 type newLine struct {
@@ -94,6 +96,8 @@ type newLine struct {
 	// Parent: 1 + the index of the bundle line this component belongs to
 	// (specs-v2/51), 0 for a line of its own.
 	Parent int
+	// PreOrder: sold on a pre-order plan (specs-v2/52): it waits for stock.
+	PreOrder *checkout.PreOrderLine
 }
 
 // CreateFromCheckout implements checkout.Orders: the order is made in the
@@ -104,7 +108,7 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 		PaymentMethod: co.PaymentMethod, Subtotal: b.Subtotal, OrderDiscount: b.OrderDiscount, TotalDiscounts: b.DiscountTotal,
 		Shipping: b.ShippingTotal, Tax: b.Tax, TaxesIncluded: b.PricesIncludeTax, Tip: b.Tip, Fee: b.PaymentFee, Total: b.Total,
 		ShippingAddr: co.ShippingAddress, DiscountApps: b.Discounts, Codes: co.DiscountCodes, TaxLines: b.Taxes, Note: co.Note, Gift: co.Gift, GiftMessage: co.GiftMessage,
-		MarketingEmail: co.MarketingEmail, DeliveryMethod: "none", HoldReceiptUntil: c.HoldReceiptUntil}
+		MarketingEmail: co.MarketingEmail, DeliveryMethod: "none", HoldReceiptUntil: c.HoldReceiptUntil, BalanceLater: b.BalanceLater}
 	o.BillingAddr = co.BillingAddress
 	if co.BillingSame && co.DeliveryMethod == "shipping" {
 		o.BillingAddr = co.ShippingAddress
@@ -195,7 +199,7 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 		nl := newLine{Title: l.ProductTitle, VariantTitle: l.VariantTitle, SKU: l.SKU, Vendor: l.Vendor, Image: l.Image, Quantity: l.Quantity,
 			Price: l.UnitPrice, OriginalPrice: max(l.CompareAtPrice, l.UnitPrice), Discount: l.LineDiscount + l.OrderDiscount,
 			Allocations: l.Discounts, Tax: l.Tax, TaxLines: l.TaxLines, Properties: l.Properties, RequiresShipping: l.RequiresShipping,
-			Taxable: l.Taxable, GiftCard: l.GiftCard, WeightGrams: l.WeightGrams}
+			Taxable: l.Taxable, GiftCard: l.GiftCard, WeightGrams: l.WeightGrams, PreOrder: l.PreOrder}
 		vid, pid := l.VariantID, l.ProductID
 		nl.VariantID, nl.ProductID = &vid, &pid
 		if it, ok := items[l.VariantID]; ok {
@@ -302,6 +306,12 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	byLoc := map[uuid.UUID][]foLine{}
 	var noLoc []foLine
 	var lineIDs []uuid.UUID
+	type preKey struct {
+		loc  uuid.UUID
+		date string
+	}
+	byPre := map[preKey][]foLine{}
+	var preOrder []preKey
 	for i, l := range o.Lines {
 		lid := ids.New()
 		loc := l.LocationID
@@ -334,14 +344,24 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO order_lines (store_id, id, order_id, position, variant_id, product_id, inventory_item_id, location_id,
 			title, variant_title, sku, vendor, image, quantity, price, original_price, total_discount, discount_allocations, tax, tax_lines,
-			properties, requires_shipping, taxable, gift_card, weight_grams, fulfilled_quantity, parent_line_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27)`,
+			properties, requires_shipping, taxable, gift_card, weight_grams, fulfilled_quantity, parent_line_id, selling_plan)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)`,
 			tx.StoreID(), lid, id, i, l.VariantID, l.ProductID, l.InventoryItemID, loc, l.Title, l.VariantTitle, l.SKU, l.Vendor, l.Image,
 			l.Quantity, l.Price, l.OriginalPrice, l.Discount, alloc, l.Tax, tl, props, l.RequiresShipping, l.Taxable, l.GiftCard,
-			l.WeightGrams, fulfilled, parent); err != nil {
+			l.WeightGrams, fulfilled, parent, sellingPlan(l.PreOrder)); err != nil {
 			return uuid.Nil, err
 		}
-		if l.RequiresShipping {
+		if l.RequiresShipping && l.PreOrder != nil {
+			// Pre-orders wait in their own fulfillment order (specs-v2/52).
+			k := preKey{loc: uuid.Nil, date: l.PreOrder.ExpectedShipDate}
+			if loc != nil {
+				k.loc = *loc
+			}
+			if _, ok := byPre[k]; !ok {
+				preOrder = append(preOrder, k)
+			}
+			byPre[k] = append(byPre[k], foLine{lid, l.Quantity})
+		} else if l.RequiresShipping {
 			if loc != nil {
 				byLoc[*loc] = append(byLoc[*loc], foLine{lid, l.Quantity})
 			} else {
@@ -379,6 +399,40 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	}
 	if len(noLoc) > 0 {
 		if err := fo(nil, noLoc); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	for _, k := range preOrder {
+		var loc *uuid.UUID
+		if k.loc != uuid.Nil {
+			l := k.loc
+			loc = &l
+		}
+		if err := fo(loc, byPre[k]); err != nil {
+			return uuid.Nil, err
+		}
+		var at *time.Time
+		if d, err := time.Parse("2006-01-02", k.date); err == nil {
+			at = &d
+		}
+		if _, err := tx.Exec(ctx, `UPDATE fulfillment_orders SET status = 'on_hold', hold_reason = $2, fulfill_at = $3
+			WHERE order_id = $1 AND id = (SELECT f.fulfillment_order_id FROM fulfillment_order_lines f WHERE f.order_line_id = $4 LIMIT 1)`,
+			id, HoldReasonPreorder, at, byPre[k][0].line); err != nil {
+			return uuid.Nil, err
+		}
+	}
+	// What pre-orders leave to pay, asked for on release or the plan's date
+	// (online payments; cash on delivery collects it all at the door).
+	if o.BalanceLater > 0 && gatewayPaid(o.PaymentMethod) {
+		var due *time.Time
+		for _, l := range o.Lines {
+			if l.PreOrder != nil && l.PreOrder.BalanceDue == "date" && l.PreOrder.BalanceDueAt != nil && (due == nil || l.PreOrder.BalanceDueAt.Before(*due)) {
+				d := *l.PreOrder.BalanceDueAt
+				due = &d
+			}
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO order_balance_requests (store_id, id, order_id, amount, currency, due_at) VALUES ($1, $2, $3, $4, $5, $6)`,
+			tx.StoreID(), ids.New(), id, o.BalanceLater, o.Currency, due); err != nil {
 			return uuid.Nil, err
 		}
 	}
@@ -467,6 +521,13 @@ func summaryOf(o newOrder) *notify.Summary {
 			detail = strings.TrimSpace(strings.Join(append([]string{detail}, parts...), " · "))
 			detail = strings.TrimPrefix(detail, "· ")
 		}
+		if l.PreOrder != nil {
+			pre := "Pre-order"
+			if l.PreOrder.ExpectedShipDate != "" {
+				pre += ", ships around " + l.PreOrder.ExpectedShipDate
+			}
+			detail = strings.TrimPrefix(strings.TrimSpace(detail+" · "+pre), "· ")
+		}
 		sum.Lines = append(sum.Lines, notify.SummaryLine{Title: l.Title, Detail: detail, Quantity: int(l.Quantity),
 			Amount: display(amount, o.Currency), Image: l.Image})
 	}
@@ -484,6 +545,10 @@ func summaryOf(o newOrder) *notify.Summary {
 		sum.Totals = append(sum.Totals, notify.SummaryTotal{Label: "Tip", Amount: display(o.Tip, o.Currency)})
 	}
 	sum.Totals = append(sum.Totals, notify.SummaryTotal{Label: "Total", Amount: display(o.Total, o.Currency), Strong: true})
+	if o.BalanceLater > 0 {
+		sum.Totals = append(sum.Totals, notify.SummaryTotal{Label: "Paid now", Amount: display(o.Total-o.BalanceLater, o.Currency)},
+			notify.SummaryTotal{Label: "To pay when it ships", Amount: display(o.BalanceLater, o.Currency)})
+	}
 	return sum
 }
 
@@ -576,4 +641,17 @@ func bundleLines(l checkout.PricedLine, currency string, items map[uuid.UUID]uui
 		out = append(out, nl)
 	}
 	return out
+}
+
+// HoldReasonPreorder: a fulfillment order waiting for pre-ordered stock.
+const HoldReasonPreorder = "preorder"
+
+// sellingPlan is the order line's snapshot of its plan (nil: none).
+func sellingPlan(p *checkout.PreOrderLine) []byte {
+	if p == nil {
+		return nil
+	}
+	b, _ := json.Marshal(map[string]any{"category": "pre_order", "plan_id": p.PlanID, "name": p.PlanName,
+		"expected_ship_date": p.ExpectedShipDate, "deposit_type": p.DepositType, "deposit": p.Deposit, "balance": p.Balance})
+	return b
 }

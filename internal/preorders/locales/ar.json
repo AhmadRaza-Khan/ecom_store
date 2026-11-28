@@ -1,0 +1,12 @@
+{
+ "pre.title": "طلب مسبق",
+ "pre.ships": "يُشحن نحو {date}",
+ "pre.waiting": "بانتظار المخزون",
+ "pre.in_stock": "متوفر، في الطريق قريباً",
+ "pre.balance_later": "يتبقى {amount} تدفعه عندما يجهز طلبك المسبق.",
+ "pre.balance_due": "طلبك المسبق جاهز: يتبقى {amount} للدفع.",
+ "pre.balance_paid": "تم دفع المبلغ المتبقي {amount}.",
+ "pre.pay": "ادفع {amount}",
+ "pre.paid_now": "شكراً، تم دفع المبلغ المتبقي.",
+ "pre.failed": "لم تتم عملية الدفع. حاول مرة أخرى."
+}

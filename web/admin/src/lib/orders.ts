@@ -20,6 +20,7 @@ export type OrderLine = {
   fulfilled_quantity: number; refunded_quantity: number;
   discount_allocations: { title: string; code?: string; amount: number }[];
   parent_line_id?: string | null; // an item of a bundle line (specs-v2/51)
+  selling_plan?: { category: string; expected_ship_date?: string; released_at?: string } | null; // pre-orders (specs-v2/52)
 };
 
 export type FulfillmentOrder = {
@@ -54,6 +55,7 @@ export type Order = OrderSummary & {
   discount_applications: { title: string; code?: string; amount: number; class: string }[]; discount_codes: string[];
   tax_lines: { title: string; rate_percent: string; amount: number }[]; note: string; attributes: Record<string, string>;
   gift: boolean; gift_message: string; cod_status: "" | "pending" | "confirmed" | "declined";
+  balance?: { amount: string; status: "waiting" | "due" | "paid"; due_at: string | null; reminders_sent: number; paid_at: string | null } | null;
   conversation_id: string | null; // credited to a WhatsApp chat
   buyer_accepts_marketing: boolean; cancel_reason: string; closed_at: string | null; draft_order_id: string | null;
   lines: OrderLine[]; fulfillment_orders: FulfillmentOrder[]; fulfillments: Fulfillment[]; refunds: Refund[]; transactions: Transaction[];

@@ -7486,6 +7486,68 @@
         "x-sooquna-scope": "write_orders"
       }
     },
+    "/orders/{id}/balance-request": {
+      "post": {
+        "description": "Needs the write_orders scope (write_ includes read_).",
+        "operationId": "post_orders_by_id_balance_request",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /orders/{id}/balance-request",
+        "tags": [
+          "orders"
+        ],
+        "x-sooquna-scope": "write_orders"
+      }
+    },
     "/orders/{id}/cancel": {
       "post": {
         "description": "Needs the write_orders scope (write_ includes read_).",
@@ -14486,6 +14548,119 @@
           }
         ],
         "summary": "PUT /variants/{id}/metafields/{metafield_id}",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "write_products"
+      }
+    },
+    "/variants/{id}/preorder": {
+      "get": {
+        "description": "Needs the read_products scope (write_ includes read_).",
+        "operationId": "get_variants_by_id_preorder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /variants/{id}/preorder",
+        "tags": [
+          "products"
+        ],
+        "x-sooquna-scope": "read_products"
+      },
+      "put": {
+        "description": "Needs the write_products scope (write_ includes read_).",
+        "operationId": "put_variants_by_id_preorder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /variants/{id}/preorder",
         "tags": [
           "products"
         ],

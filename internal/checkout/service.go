@@ -61,7 +61,8 @@ type Service struct {
 	orders    Orders
 	drafts    DraftInvoices // draft orders' payment links (13)
 	giftCards GiftCards
-	offers    PostPurchase // post-purchase offers (specs-v2/61)
+	offers    PostPurchase  // post-purchase offers (specs-v2/61)
+	preorders PreorderRules // pre-orders (specs-v2/52)
 	invoices  func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
 	// gift: whether the store takes gift messages, and the longest one
 	// (store feature "gift_message", 39).

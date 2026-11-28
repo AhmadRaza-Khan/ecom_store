@@ -45,12 +45,15 @@ type PaymentRequest struct {
 	// ChangeRequestID: the difference a customer's order edit costs
 	// (specs-v2/60); Token is then "chg_" + the order's token.
 	ChangeRequestID *uuid.UUID
-	Token           string
-	Method          string
-	Amount          int64
-	Currency        string
-	Email           string
-	Phone           string
+	// BalanceRequestID: a pre-order's balance (specs-v2/52); Token is then
+	// "bal_" + the order's token.
+	BalanceRequestID *uuid.UUID
+	Token            string
+	Method           string
+	Amount           int64
+	Currency         string
+	Email            string
+	Phone            string
 	// The billing name and address (gateways send them for risk checks).
 	FirstName, LastName string
 	Street, City, State string

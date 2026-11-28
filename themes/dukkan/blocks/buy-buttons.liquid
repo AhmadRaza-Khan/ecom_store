@@ -7,8 +7,9 @@
     {%- if block.settings.inline_quantity -%}<input type="hidden" name="quantity" value="1">{%- endif -%}
     {%- if product.gift_card? and features.gift_cards -%}{%- render 'gift-card-recipient', form_id: form_id -%}{%- endif -%}
     <button type="submit" name="add" class="button button--primary button--full" data-add-button {% unless v.available %}disabled{% endunless %}>
-      {%- if v.available -%}{{ 'products.product.add_to_cart' | t }}{%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}
+      {%- if v.preorder.active -%}{{ 'products.product.preorder' | t }}{%- elsif v.available -%}{{ 'products.product.add_to_cart' | t }}{%- else -%}{{ 'products.product.sold_out' | t }}{%- endif -%}
     </button>
+    <p class="product__preorder" data-preorder-note{% unless v.preorder.active and v.preorder.expected_ship_date != blank %} hidden{% endunless %}>{%- if v.preorder.expected_ship_date != blank -%}{{ 'products.product.preorder_ships' | t: date: v.preorder.expected_ship_date }}{%- endif -%}</p>
     {%- if block.settings.buy_now -%}
       <button type="button" class="button button--secondary button--full" data-buy-now {% unless v.available %}hidden{% endunless %}>{{ 'products.product.buy_it_now' | t }}</button>
     {%- endif -%}

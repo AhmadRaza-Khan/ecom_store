@@ -154,6 +154,12 @@ const featuresEn = {
   "feat.post_purchase_offers.description": "After paying, customers see one offer they can add to the same order in one click.",
   "feat.post_purchase_offers.offer_minutes": "Show the offer for (minutes)",
   "feat.post_purchase_offers.offer_minutes_hint": "Between 5 and 15. The order confirmation waits for the offer until then at most.",
+  "feat.preorders.name": "Pre-orders",
+  "feat.preorders.description": "Sell sold-out products as pre-orders, paid in full, by deposit or later, with a ship date.",
+  "feat.preorders.separate_checkout": "Pre-orders check out on their own",
+  "feat.preorders.separate_checkout_hint": "Customers can't mix pre-orders with items in stock in one order.",
+  "feat.preorders.reminder_days": "Remind about unpaid balances every (days)",
+  "feat.preorders.reminder_days_hint": "Up to 3 reminders.",
 } as const;
 
 export default featuresEn;

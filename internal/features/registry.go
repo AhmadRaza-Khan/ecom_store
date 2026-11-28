@@ -105,6 +105,7 @@ const (
 	WhatsAppCatalog     = "whatsapp_catalog"
 	WhatsAppBroadcasts  = "whatsapp_broadcasts"
 	PostPurchaseOffers  = "post_purchase_offers"
+	Preorders           = "preorders"
 )
 
 // Registry is every capability, in the admin's order. Defaults follow what
@@ -198,6 +199,13 @@ var Registry = []Capability{
 	// Post-purchase offers (specs-v2/61): one offer after the order is
 	// placed, added to the same order in one click. offer_minutes is how
 	// long it shows, and so how long the order confirmation waits at most.
+	// Pre-orders (specs-v2/52): sold-out variants set up for pre-order sell on
+	// their plan. separate_checkout keeps them out of carts with items in
+	// stock; reminder_days spaces the balance reminders (3 at most).
+	{Key: Preorders, Category: Orders, Tier: 2, Fields: []Field{
+		{Key: "separate_checkout", Type: Bool, Default: false},
+		{Key: "reminder_days", Type: Int, Default: int64(3), Min: 1, Max: 14},
+	}},
 	{Key: PostPurchaseOffers, Category: Conversion, Tier: 2, Admin: "/marketing/offers", Fields: []Field{
 		{Key: "offer_minutes", Type: Int, Default: int64(15), Min: 5, Max: 15},
 	}},

@@ -133,6 +133,10 @@ type variantRow struct {
 	ImageMedia        *uuid.UUID
 	Tracked           bool
 	Available         int64
+	// Pre-order (specs-v2/52): on, its date, what's left (nil: no maximum).
+	PreOrder bool
+	ShipDate string
+	PreLeft  *int64
 }
 
 type mediaRow struct {
@@ -165,7 +169,7 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 	if err != nil {
 		return nil, err
 	}
-	variants, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (variantRow, error) {
+	variants0, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (variantRow, error) {
 		var v variantRow
 		return v, r.Scan(&v.ID, &v.ProductID, &v.Title, &v.O1, &v.O2, &v.O3, &v.SKU, &v.Barcode, &v.Price, &v.CompareAt, &v.Taxable, &v.Shipping,
 			&v.Grams, &v.Unit, &v.ItemID, &v.Policy, &v.ImageMedia, &v.Tracked, &v.Available)
@@ -173,6 +177,28 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Pre-orders (specs-v2/52).
+	pre := map[uuid.UUID]variantRow{}
+	if prows, err := l.tx.Query(l.ctx, `SELECT s.variant_id, coalesce(to_char(s.expected_ship_date, 'YYYY-MM-DD'), ''), preorder_remaining(s.variant_id)
+		FROM preorder_settings s JOIN variants v ON v.store_id = s.store_id AND v.id = s.variant_id
+		WHERE v.product_id = ANY($1) AND preorder_active(s.variant_id)`, ids); err == nil {
+		for prows.Next() {
+			var id uuid.UUID
+			var x variantRow
+			var left *int64
+			if prows.Scan(&id, &x.ShipDate, &left) == nil {
+				x.PreOrder, x.PreLeft = true, left
+				pre[id] = x
+			}
+		}
+		prows.Close()
+	}
+	for i := range variants0 {
+		if x, ok := pre[variants0[i].ID]; ok {
+			variants0[i].PreOrder, variants0[i].ShipDate, variants0[i].PreLeft = true, x.ShipDate, x.PreLeft
+		}
+	}
+	variants := variants0
 	rows, err = l.tx.Query(l.ctx, `SELECT id, product_id, asset_id, kind::text, external_url, alt, position FROM product_media
 		WHERE product_id = ANY($1) ORDER BY position`, ids)
 	if err != nil {

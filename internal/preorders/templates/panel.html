@@ -1,0 +1,13 @@
+{{define "panel.html"}}{{$d := .Data}}
+{{if eq $d.Payment "paid"}}<p class="notice">{{.T "pre.paid_now"}}</p>{{end}}
+{{if eq $d.Payment "failed"}}<p class="notice notice--warning">{{.T "pre.failed"}}</p>{{end}}
+{{if $d.Lines}}<ul class="inline-list" role="list">
+  {{range $d.Lines}}<li>{{.Title}} · {{if .Released}}{{$.T "pre.in_stock"}}{{else if .Date}}{{$.T "pre.ships" "date" .Date}}{{else}}{{$.T "pre.waiting"}}{{end}}</li>{{end}}
+</ul>{{end}}
+{{if $d.Balance}}
+  {{if eq $d.Status "paid"}}<p class="muted">{{.T "pre.balance_paid" "amount" $d.Balance}}</p>
+  {{else}}<p>{{if eq $d.Status "due"}}{{.T "pre.balance_due" "amount" $d.Balance}}{{else}}{{.T "pre.balance_later" "amount" $d.Balance}}{{end}}</p>
+    {{if $d.CanPay}}<form method="post" action="/apps/preorders/{{$d.Token}}/balance"><button type="submit" class="primary">{{.T "pre.pay" "amount" $d.Balance}}</button></form>{{end}}
+  {{end}}
+{{end}}
+{{end}}

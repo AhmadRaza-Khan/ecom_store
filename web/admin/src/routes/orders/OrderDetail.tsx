@@ -115,6 +115,7 @@ export function OrderDetail() {
             <Card title={t("ord.items_title")}><LineList o={o} rows={o.lines.map((l) => ({ line: l, qty: l.quantity }))} /></Card>
           )}
           <PaymentCard o={o} />
+          {o.balance && <BalanceCard o={o} />}
           <ReturnsCard o={o} />
           <OrderInvoicesCard orderId={orderId} />
           <Timeline orderId={orderId} />
@@ -160,6 +161,8 @@ function LineList({ o, rows }: { o: Order; rows: { line: OrderLine; qty: number 
               : <div className="truncate font-medium">{l.title}</div>}
             {(l.variant_title || l.sku) && <div className="truncate text-xs text-stone-500">{[l.variant_title, l.sku && `SKU: ${l.sku}`].filter(Boolean).join(" · ")}</div>}
             {Object.entries(l.properties).filter(([k]) => !k.startsWith("_")).map(([k, v]) => <div key={k} className="text-xs text-stone-500">{k}: {v}</div>)}
+            {l.selling_plan?.category === "pre_order" && <div className="text-xs text-stone-500">{l.selling_plan.released_at ? t("ord.preorder_released")
+              : l.selling_plan.expected_ship_date ? t("ord.preorder_ships", { date: l.selling_plan.expected_ship_date }) : t("ord.preorder")}</div>}
             {l.parent_line_id && <div className="text-xs text-stone-500">{t("ord.in_bundle", { name: o.lines.find((x) => x.id === l.parent_line_id)?.title ?? "" })}</div>}
             {bundleOf(l) && <div className="text-xs text-stone-500">{t("ord.bundle_of", { items: bundleOf(l)!.map((c) => `${c.quantity} × ${c.title}`).join(", ") })}</div>}
           </div>
@@ -660,4 +663,31 @@ ${o.gift ? `<div class="n"><strong>${esc(t("gift.title"))}</strong><br>${esc(o.g
   w.document.close();
   w.focus();
   w.print();
+}
+
+
+// BalanceCard: what pre-orders leave to pay (specs-v2/52), and the payment link.
+function BalanceCard({ o }: { o: Order }) {
+  const { t, money, date } = useI18n();
+  const { id, can } = useStore();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const b = o.balance!;
+  const send = useMutation({
+    mutationFn: () => api(storePath(id!, `/orders/${o.id}/balance-request`), { body: {} }),
+    onSuccess: () => { toast(t("ord.balance_sent")); void qc.invalidateQueries({ queryKey: ["store", id, "order", o.id] }); },
+    onError: (e) => toast((e as Error).message, true),
+  });
+  return (
+    <Card title={t("ord.balance_title")}>
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <div>
+          <p className="font-medium">{money(Number(b.amount), o.currency)}</p>
+          <p className="text-xs text-ink-muted">{b.status === "paid" ? t("ord.balance_paid", { date: b.paid_at ? date(b.paid_at) : "" })
+            : b.status === "due" ? t("ord.balance_due", { n: String(b.reminders_sent) }) : t("ord.balance_waiting")}</p>
+        </div>
+        {b.status !== "paid" && can("orders.edit") && <Button size="sm" loading={send.isPending} onClick={() => send.mutate()}>{t("ord.balance_send")}</Button>}
+      </div>
+    </Card>
+  );
 }

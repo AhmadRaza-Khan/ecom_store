@@ -209,8 +209,9 @@ func refreshStatuses(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) err
 		FROM order_lines WHERE order_id = $1 AND requires_shipping`, orderID).Scan(&qty, &fulfilled); err != nil {
 		return err
 	}
-	var onHold bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM fulfillment_orders WHERE order_id = $1 AND status = 'on_hold')`, orderID).Scan(&onHold); err != nil {
+	var onHold, scheduled bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM fulfillment_orders WHERE order_id = $1 AND status = 'on_hold' AND hold_reason IS DISTINCT FROM 'preorder'),
+		EXISTS (SELECT 1 FROM fulfillment_orders WHERE order_id = $1 AND status = 'on_hold' AND hold_reason = 'preorder')`, orderID).Scan(&onHold, &scheduled); err != nil {
 		return err
 	}
 	fs := "unfulfilled"
@@ -223,6 +224,8 @@ func refreshStatuses(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) err
 		fs = "fulfilled" // nothing to send (all refunded, or digital)
 	case onHold:
 		fs = "on_hold"
+	case scheduled:
+		fs = "scheduled" // pre-orders waiting for stock (specs-v2/52)
 	}
 	_, err := tx.Exec(ctx, `UPDATE orders SET financial_status = $2, fulfillment_status = $3, version = version + 1 WHERE id = $1`,
 		orderID, financialStatus(total, received, refunded, state == "cancelled"), fs)

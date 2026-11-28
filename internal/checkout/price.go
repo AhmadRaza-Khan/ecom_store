@@ -92,6 +92,8 @@ type PricedLine struct {
 	// Components: a bundle line is made of these (specs-v2/51); they hold
 	// the stock and are taxed and shipped, the bundle is what's priced.
 	Components []BundleComponent `json:"components,omitempty"`
+	// PreOrder: sold on a pre-order plan (specs-v2/52).
+	PreOrder *PreOrderLine `json:"pre_order,omitempty"`
 }
 
 // BundleComponent is one item inside a bundle line. Weight is what its
@@ -167,13 +169,16 @@ type Breakdown struct {
 	PaymentFeeTitle  string              `json:"payment_fee_title,omitempty"`
 	Total            int64               `json:"total"`
 	// Gift cards pay part or all of the total; TotalDue is what's left to pay.
-	GiftCards        []GiftCardPayment `json:"gift_cards"`
-	GiftCardTotal    int64             `json:"gift_card_total"`
-	TotalDue         int64             `json:"total_due"`
-	RequiresShipping bool              `json:"requires_shipping"`
-	ItemCount        int64             `json:"item_count"`
-	TotalWeight      int64             `json:"total_weight"`
-	Problems         []Problem         `json:"problems"`
+	GiftCards     []GiftCardPayment `json:"gift_cards"`
+	GiftCardTotal int64             `json:"gift_card_total"`
+	TotalDue      int64             `json:"total_due"`
+	// BalanceLater: what pre-order lines leave to pay later (specs-v2/52);
+	// TotalDue doesn't include it.
+	BalanceLater     int64     `json:"balance_later"`
+	RequiresShipping bool      `json:"requires_shipping"`
+	ItemCount        int64     `json:"item_count"`
+	TotalWeight      int64     `json:"total_weight"`
+	Problems         []Problem `json:"problems"`
 }
 
 // PricingStage is one step of the pricing pipeline. The built-in stages
@@ -221,10 +226,12 @@ func PricingStageFunc(name string, fn func(ctx context.Context, r *PricingRun) e
 func (s *Service) builtinStages() []PricingStage {
 	return []PricingStage{
 		pricingStage{"lines", s.stageLines},
+		pricingStage{"preorders", s.stagePreorders},
 		pricingStage{"discounts", s.stageDiscounts},
 		pricingStage{"shipping", s.stageShipping},
 		pricingStage{"tax", s.stageTax},
 		pricingStage{"totals", s.stageTotals},
+		pricingStage{"deposits", s.stageDeposits},
 	}
 }
 
@@ -476,7 +483,7 @@ func (b Breakdown) Signature() string {
 	}
 	sort.Strings(codes)
 	sb.WriteString("|d:" + strings.Join(codes, ","))
-	sb.WriteString("|t:" + itoa(b.Tax) + "|tip:" + itoa(b.Tip) + "|fee:" + itoa(b.PaymentFee) + "|total:" + itoa(b.Total))
+	sb.WriteString("|t:" + itoa(b.Tax) + "|tip:" + itoa(b.Tip) + "|fee:" + itoa(b.PaymentFee) + "|total:" + itoa(b.Total) + "|later:" + itoa(b.BalanceLater))
 	for _, g := range b.GiftCards {
 		sb.WriteString("|gc:" + g.ID.String() + ":" + itoa(g.Amount))
 	}

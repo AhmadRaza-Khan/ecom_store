@@ -16,6 +16,7 @@ import { draftOf, metaKey, MetafieldsCard, toValue, type MetaDrafts } from "./Me
 import { statusTone } from "./ProductList";
 import { StockEditor, useItemLevels } from "./InventoryCard";
 import { BundleCard } from "./BundleCard";
+import { PreorderCard } from "./PreorderCard";
 import type { Key } from "../../locales/en";
 
 const RichText = lazy(() => import("../../components/RichText"));
@@ -294,6 +295,7 @@ export function ProductEditor() {
             onChange={(options, variants) => setForm((f) => ({ ...f, options, variants: variants.map((v) => (v.id ? v : { ...v, inventory_tracked: v.inventory_tracked ?? !f.gift_card })) }))} />
 
           {!isNew && productId && !form.gift_card && <BundleCard productId={productId} />}
+          {!isNew && !form.gift_card && product.data?.variants.length === 1 && product.data.variants[0].id && <PreorderCard variantId={product.data.variants[0].id} />}
 
           {(definitions.data?.data.length ?? 0) > 0 && <MetafieldsCard definitions={definitions.data!.data} drafts={meta} onChange={setMeta} />}
 

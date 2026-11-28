@@ -230,7 +230,13 @@
       }
       if (idInput) idInput.value = v.id;
       document.dispatchEvent(new CustomEvent('variant:change', { detail: { variant: v, productId: this.json.id } }));
-      add.forEach((b) => { b.disabled = !v.available; b.textContent = v.available ? strings.addToCart : strings.soldOut; });
+      const pre = v.preorder && v.preorder.active;
+      add.forEach((b) => { b.disabled = !v.available; b.textContent = pre ? strings.preorder : v.available ? strings.addToCart : strings.soldOut; });
+      scope.querySelectorAll('[data-preorder-note]').forEach((n) => {
+        const date = pre && v.preorder.expected_ship_date;
+        n.hidden = !date;
+        n.textContent = date ? (strings.preorderShips || '').replace(/\{\{\s*date\s*\}\}/, date) : '';
+      });
       this.info.querySelector('[data-buy-now]')?.toggleAttribute('hidden', !v.available);
       scope.querySelectorAll('[data-price]').forEach((el) => {
         const sale = v.compare_at_price && v.compare_at_price > v.price;

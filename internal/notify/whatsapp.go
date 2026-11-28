@@ -187,6 +187,11 @@ var waTemplates = []waTemplate{
 	// Review requests for buyers who left a phone (specs-v2/48).
 	{Type: "review_request", Category: "UTILITY", Params: []string{"name", "order", "store"},
 		Button: true, Example: []string{"Noor", "#1001", "Sahil Store"}},
+	// Pre-orders (specs-v2/52): a new ship date, and the balance to pay.
+	{Type: "preorder_date_changed", Category: "UTILITY", Params: []string{"name", "order", "date"},
+		Button: true, Example: []string{"Noor", "#1001", "2026-12-20"}},
+	{Type: "balance_due", Category: "UTILITY", Params: []string{"name", "order", "amount"},
+		Button: true, Example: []string{"Noor", "#1001", "QAR 210.00"}},
 	{Type: "abandoned_checkout", Category: "MARKETING", Params: []string{"name", "store"},
 		Button: true, Example: []string{"Noor", "Sahil Store"}},
 	// A customer's change to their order (specs-v2/60), and the code a guest

@@ -136,7 +136,9 @@
       "unavailable": "Unavailable",
       "view_full_details": "View full details",
       "zoom": "Open image in full size",
-      "badge_gift": "Gift"
+      "badge_gift": "Gift",
+      "preorder": "Pre-order",
+      "preorder_ships": "Ships around {{ date }}"
     },
     "facets": {
       "filter": "Filter",
