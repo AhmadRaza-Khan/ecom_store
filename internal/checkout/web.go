@@ -819,7 +819,11 @@ func (s *Service) httpOfferRespond(w http.ResponseWriter, r *http.Request) {
 		s.log.WarnContext(ctx, "post-purchase offer answer", "order_id", *orderID, "error", err)
 		out = OfferOutcome{Result: "unavailable"}
 	}
-	if out.Next {
+	if out.Redirect != "" { // confirm with the saved card on the provider's page
+		http.Redirect(w, r, out.Redirect, http.StatusSeeOther) //nolint:gosec // the payment page the provider gave us
+		return
+	}
+	if out.Next || out.Result == "paying" {
 		http.Redirect(w, r, "/checkouts/"+token+"/offer", http.StatusSeeOther) //nolint:gosec // our own path
 		return
 	}

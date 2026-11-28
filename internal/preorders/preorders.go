@@ -732,10 +732,18 @@ func (s *Service) httpPay(w http.ResponseWriter, r *http.Request) {
 		}
 		var a address.Address
 		_ = json.Unmarshal(o.ShippingAddress, &a)
-		start, err := s.payments.Start(ctx, tx, checkout.PaymentRequest{BalanceRequestID: &reqID, Token: "bal_" + token, Method: o.PaymentMethod,
+		req := checkout.PaymentRequest{BalanceRequestID: &reqID, Token: "bal_" + token, Method: o.PaymentMethod,
 			Amount: amount, Currency: currency, Email: o.Email, Phone: o.Phone, Locale: o.Locale, FirstName: a.FirstName, LastName: a.LastName,
 			City: a.City, Country: a.CountryCode, Street: strings.TrimSpace(a.Address1 + " " + a.Address2),
-			Lines: []checkout.PaymentLine{{Title: "Balance of order " + o.Name, Quantity: 1, UnitPrice: amount, Total: amount}}})
+			Lines: []checkout.PaymentLine{{Title: "Balance of order " + o.Name, Quantity: 1, UnitPrice: amount, Total: amount}}}
+		// The deposit's card, when the buyer saved it (SkipCash on a
+		// recurring-payments account): filled in, confirmed with a code.
+		if card, ok, err := s.payments.SavedCardFor(ctx, tx, orderID); err != nil {
+			return err
+		} else if ok && card.Provider == o.PaymentMethod {
+			req.CardToken = card.Token
+		}
+		start, err := s.payments.Start(ctx, tx, req)
 		if err != nil {
 			return err
 		}

@@ -1,7 +1,7 @@
 ---
 title: Post-purchase offers
 description: Offer one more item after the customer pays, added to the same order in one click, with no second checkout.
-updated: 2026-11-27
+updated: 2026-11-28
 related: [marketing/discounts, payments/payment-methods, online-store/features]
 ---
 
@@ -31,7 +31,8 @@ Offers only show while the product is in stock.
 - **Cash on delivery**: the item is added to what they pay at the door.
 - **Bank transfer and other manual methods**: the order total goes up.
 - **Card**: the same card is charged for the item, but only with payment providers that can charge a card again without sending the customer back to their page. **Settings › Payments** shows which ones can. If a charge fails, nothing is added and the order stays as it was.
-- Offers aren't shown to orders paid with pay later (Tabby, Tamara), with gift cards only, or with a card provider that can't charge again.
+- **Saved card (SkipCash on a recurring-payments account)**: if the customer ticked **Save card** when paying, accepting takes them to SkipCash with that card filled in. They confirm with their bank's code, and the item is added once the payment goes through; until then the offer page says it's confirming. If they don't confirm, nothing is added. See [SkipCash › Account type](/help/payments/skipcash).
+- Offers aren't shown to orders paid with pay later (Tabby, Tamara), with gift cards only, or with a card provider that can't charge again (SkipCash on a one-time-payments account, or a card that wasn't saved).
 
 ## The order confirmation waits
 

@@ -52,6 +52,7 @@ type Service struct {
 	drafts   DraftPayer   // draft orders' payment links (13)
 	changes  ChangePayer  // customers' order edits (specs-v2/60)
 	balances BalancePayer // pre-order balances (specs-v2/52)
+	offers   OfferPayer   // post-purchase offers paid on the provider's page (specs-v2/61)
 	log      *slog.Logger
 }
 
@@ -234,8 +235,11 @@ type ProviderView struct {
 	Currencies  []string          `json:"currencies"`
 	// PostPurchaseCharge: the card can be charged again for an offer
 	// accepted after paying (specs-v2/61).
-	PostPurchaseCharge bool  `json:"post_purchase_charge"`
-	Version            int32 `json:"version"`
+	PostPurchaseCharge bool `json:"post_purchase_charge"`
+	// AccountType: for providers with saved cards (SkipCash), which kind of
+	// account the merchant has: one_time | recurring ("" for the others).
+	AccountType string `json:"account_type,omitempty"`
+	Version     int32  `json:"version"`
 }
 
 func (s *Service) returnURL(ctx context.Context, provider string) string {
@@ -260,6 +264,10 @@ func (s *Service) view(ctx context.Context, name string, p provider) ProviderVie
 		v.Configured = len(p.credsEnc) > 0
 		v.Currencies = info.Currencies
 		v.PostPurchaseCharge = s.CanChargeAgain(name)
+		if r, ok := g.(CardRepayer); ok && r.RepaysSavedCards() {
+			v.AccountType = accountType(p)
+			v.PostPurchaseCharge = v.PostPurchaseCharge || v.AccountType == AccountRecurring
+		}
 		v.Available = slices.Contains(info.Currencies, current(ctx).Currency)
 		if !v.Available {
 			v.Unavailable = "currency"
@@ -321,7 +329,10 @@ type GatewayInput struct {
 	Enabled     bool              `json:"enabled"`
 	TestMode    bool              `json:"test_mode"`
 	Credentials map[string]string `json:"credentials"`
-	Version     int32             `json:"version"`
+	// AccountType: one_time | recurring, for providers with saved cards
+	// (SkipCash); empty keeps the current one.
+	AccountType string `json:"account_type,omitempty"`
+	Version     int32  `json:"version"`
 }
 
 // UpdateGateway saves credentials (encrypted) and the switches. Turning a
@@ -410,10 +421,24 @@ func (s *Service) UpdateGateway(ctx context.Context, name string, in GatewayInpu
 			}
 		}
 		hint, _ := json.Marshal(hints)
-		if _, err := tx.Exec(ctx, `INSERT INTO payment_providers (store_id, provider, enabled, test_mode, credentials_enc, credentials_hint)
-			VALUES ($1, $2, $3, $4, $5, $6)
-			ON CONFLICT (store_id, provider) DO UPDATE SET enabled = $3, test_mode = $4, credentials_enc = $5, credentials_hint = $6,
-			  version = payment_providers.version + 1`, sc.ID, name, in.Enabled, in.TestMode, enc, hint); err != nil {
+		gs := gatewaySettings{}
+		if r, ok := g.(CardRepayer); ok && r.RepaysSavedCards() {
+			gs.AccountType = accountType(cur)
+			switch in.AccountType {
+			case "":
+			case AccountOneTime, AccountRecurring:
+				gs.AccountType = in.AccountType
+			default:
+				return fieldErr("account_type", "invalid", "Choose one-time or recurring payments.")
+			}
+		} else if in.AccountType != "" {
+			return fieldErr("account_type", "invalid", info.Name+" has no account types.")
+		}
+		settings, _ := json.Marshal(gs)
+		if _, err := tx.Exec(ctx, `INSERT INTO payment_providers (store_id, provider, enabled, test_mode, credentials_enc, credentials_hint, settings)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
+			ON CONFLICT (store_id, provider) DO UPDATE SET enabled = $3, test_mode = $4, credentials_enc = $5, credentials_hint = $6, settings = $7,
+			  version = payment_providers.version + 1`, sc.ID, name, in.Enabled, in.TestMode, enc, hint, settings); err != nil {
 			return err
 		}
 		if ps, err = loadProviders(ctx, tx); err != nil {
@@ -422,7 +447,8 @@ func (s *Service) UpdateGateway(ctx context.Context, name string, in GatewayInpu
 		out = s.view(ctx, name, ps[name])
 		// Never the secrets themselves: which ones changed, and the switches.
 		return audit.Write(ctx, tx, audit.Entry{Action: "payment_provider.updated", ResourceType: "payment_provider", ResourceID: name,
-			Metadata: map[string]any{"enabled": in.Enabled, "test_mode": in.TestMode, "credentials_changed": changed}})
+			Metadata: map[string]any{"enabled": in.Enabled, "test_mode": in.TestMode, "credentials_changed": changed,
+				"account_type": gs.AccountType}})
 	})
 	return out, err
 }

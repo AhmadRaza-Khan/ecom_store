@@ -107,10 +107,12 @@ type Payment struct {
 	CancelURL  string
 	WebhookURL string
 	Lines      []PaymentLine
-	Shipping   int64
-	Tax        int64
-	Discount   int64
-	ShipTo     *Address
+	// CardToken: pay with the buyer's saved card (CardRepayer gateways).
+	CardToken string
+	Shipping  int64
+	Tax       int64
+	Discount  int64
+	ShipTo    *Address
 }
 
 type PaymentLine struct {
@@ -148,6 +150,15 @@ type StatusResult struct {
 	Amount    string // decimal, in Currency
 	Currency  string
 	Raw       map[string]any // redacted, for the ledger
+	// CardToken: the buyer saved their card at the provider; a later
+	// payment can use it (CardRepayer).
+	CardToken string
+}
+
+// CardRepayer: the provider takes a saved card on a new payment (the buyer
+// still confirms on its page, usually with a bank code): SkipCash.
+type CardRepayer interface {
+	RepaysSavedCards() bool
 }
 
 // GatewayError is a failure reported by the provider (shown to the merchant

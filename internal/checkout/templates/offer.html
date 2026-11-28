@@ -33,8 +33,9 @@
             <label for="offer-variant">{{$.T "offer.option"}}</label>
           </div>
           {{else if eq (len .Variants) 1}}<input type="hidden" name="variant" value="{{(index .Variants 0).ID}}">{{end}}
-          <p class="muted small">{{if eq .Payment "card"}}{{$.T "offer.pay_card" "amount" ($.Money .Added)}}{{else if eq .Payment "cod"}}{{$.T "offer.pay_cod" "amount" ($.Money .Added)}}{{else}}{{$.T "offer.pay_manual" "amount" ($.Money .Added)}}{{end}}</p>
-          <button type="submit" name="answer" value="accept" class="primary">{{$.T "offer.accept" "amount" ($.Money .Added)}}</button>
+          {{if .Paying}}<div class="notice" role="status"><meta http-equiv="refresh" content="5">{{$.T "offer.paying"}}</div>{{end}}
+          <p class="muted small">{{if eq .Payment "card"}}{{$.T "offer.pay_card" "amount" ($.Money .Added)}}{{else if eq .Payment "card_otp"}}{{$.T "offer.pay_card_otp" "amount" ($.Money .Added)}}{{else if eq .Payment "cod"}}{{$.T "offer.pay_cod" "amount" ($.Money .Added)}}{{else}}{{$.T "offer.pay_manual" "amount" ($.Money .Added)}}{{end}}</p>
+          <button type="submit" name="answer" value="accept" class="primary">{{if .Paying}}{{$.T "offer.continue_payment"}}{{else}}{{$.T "offer.accept" "amount" ($.Money .Added)}}{{end}}</button>
           <button type="submit" name="answer" value="decline" class="secondary offer-decline">{{$.T "offer.decline"}}</button>
         </form>
       </section>

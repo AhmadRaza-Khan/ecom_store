@@ -4661,6 +4661,8 @@ type PaymentAttempt struct {
 	DraftOrderID     *uuid.UUID           `json:"draft_order_id"`
 	ChangeRequestID  *uuid.UUID           `json:"change_request_id"`
 	BalanceRequestID *uuid.UUID           `json:"balance_request_id"`
+	CardTokenEnc     []byte               `json:"card_token_enc"`
+	OfferViewID      *uuid.UUID           `json:"offer_view_id"`
 }
 
 type PaymentProvider struct {
@@ -4826,20 +4828,22 @@ type PostPurchaseOffer struct {
 }
 
 type PostPurchaseOfferView struct {
-	StoreID     uuid.UUID  `json:"store_id"`
-	ID          uuid.UUID  `json:"id"`
-	OfferID     uuid.UUID  `json:"offer_id"`
-	OrderID     uuid.UUID  `json:"order_id"`
-	Downsell    bool       `json:"downsell"`
-	ShownAt     time.Time  `json:"shown_at"`
-	ExpiresAt   time.Time  `json:"expires_at"`
-	Result      *string    `json:"result"`
-	ResolvedAt  *time.Time `json:"resolved_at"`
-	VariantID   *uuid.UUID `json:"variant_id"`
-	LineID      *uuid.UUID `json:"line_id"`
-	AmountAdded int64      `json:"amount_added"`
-	Currency    string     `json:"currency"`
-	ChargeRef   *string    `json:"charge_ref"`
+	StoreID         uuid.UUID  `json:"store_id"`
+	ID              uuid.UUID  `json:"id"`
+	OfferID         uuid.UUID  `json:"offer_id"`
+	OrderID         uuid.UUID  `json:"order_id"`
+	Downsell        bool       `json:"downsell"`
+	ShownAt         time.Time  `json:"shown_at"`
+	ExpiresAt       time.Time  `json:"expires_at"`
+	Result          *string    `json:"result"`
+	ResolvedAt      *time.Time `json:"resolved_at"`
+	VariantID       *uuid.UUID `json:"variant_id"`
+	LineID          *uuid.UUID `json:"line_id"`
+	AmountAdded     int64      `json:"amount_added"`
+	Currency        string     `json:"currency"`
+	ChargeRef       *string    `json:"charge_ref"`
+	PayingVariantID *uuid.UUID `json:"paying_variant_id"`
+	PayingAt        *time.Time `json:"paying_at"`
 }
 
 type PreorderHold struct {

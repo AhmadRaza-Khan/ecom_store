@@ -68,9 +68,15 @@ func (g *SkipCash) Check(c Creds, _ bool) error {
 }
 
 func (g *SkipCash) Create(ctx context.Context, c Creds, test bool, p Payment) (Session, error) {
-	ref, payURL, err := g.create(ctx, c, test, SkipCashPayment{Amount: decimal(p.Amount, p.Currency), FirstName: cmpOr(p.FirstName, "Customer"),
+	// A saved card (https://dev.skipcash.app/doc/tokenization/): SkipCash's
+	// page shows it, and the buyer only confirms with their bank's code.
+	var extra map[string]any
+	if p.CardToken != "" {
+		extra = map[string]any{"tokenId": p.CardToken}
+	}
+	ref, payURL, err := g.createWith(ctx, c, test, SkipCashPayment{Amount: decimal(p.Amount, p.Currency), FirstName: cmpOr(p.FirstName, "Customer"),
 		LastName: orDash(p.LastName), Phone: p.Phone, Email: p.Email, Street: orDash(p.Street), City: orDash(p.City),
-		State: cmpOr(p.State, orDash(p.City)), Country: cmpOr(p.Country, "QA"), PostalCode: p.Zip, TransactionID: p.AttemptID})
+		State: cmpOr(p.State, orDash(p.City)), Country: cmpOr(p.Country, "QA"), PostalCode: p.Zip, TransactionID: p.AttemptID}, extra)
 	return Session{Ref: ref, RedirectURL: payURL}, err
 }
 
@@ -248,12 +254,16 @@ func (g *SkipCash) Status(ctx context.Context, c Creds, test bool, ref string) (
 		Amount        json.Number `json:"amount"`
 		TransactionID string      `json:"transactionId"`
 		VisaID        string      `json:"visaId"`
+		TokenID       string      `json:"tokenId"` // the buyer saved their card
 	}
 	if err := g.do(req, &res); err != nil {
 		return StatusResult{}, err
 	}
 	out := StatusResult{Ref: res.ID, AttemptID: res.TransactionID, Amount: res.Amount.String(), Currency: "QAR", Raw: map[string]any{"id": res.ID, "status_id": res.StatusID, "amount": res.Amount.String(),
 		"transaction_id": res.TransactionID, "visa_id": res.VisaID}}
+	if t := strings.TrimSpace(res.TokenID); t != "" && !strings.EqualFold(t, "NA") {
+		out.CardToken = t
+	}
 	switch res.StatusID {
 	case skipCashPaid:
 		out.State = "paid"
@@ -355,3 +365,6 @@ func (w SkipCashWebhook) Verify(webhookKey, header string) bool {
 		{"TransactionId", w.TransactionID}, {"Custom1", w.Custom1}, {"VisaId", w.VisaID}})
 	return hmac.Equal([]byte(want), []byte(header))
 }
+
+// RepaysSavedCards: a saved card's tokenId goes on a new payment (OTP only).
+func (g *SkipCash) RepaysSavedCards() bool { return true }

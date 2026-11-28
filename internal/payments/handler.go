@@ -74,6 +74,8 @@ func (s *Service) httpUpdateProvider(w http.ResponseWriter, r *http.Request) {
 					_ = json.Unmarshal(v, &in.Version)
 				case "credentials":
 					_ = json.Unmarshal(v, &in.Credentials)
+				case "account_type":
+					_ = json.Unmarshal(v, &in.AccountType)
 				default:
 					var str string
 					if json.Unmarshal(v, &str) == nil && in.Credentials[k] == "" {
@@ -185,6 +187,15 @@ func backTo(token, state string) string {
 	}
 	if t, ok := strings.CutPrefix(token, "bal_"); ok {
 		return "/orders/" + url.PathEscape(t) + "?payment=" + state
+	}
+	if t, ok := strings.CutPrefix(token, "ppo_"); ok { // a post-purchase offer
+		switch state {
+		case "paid":
+			return "/checkouts/" + url.PathEscape(t) + "/thank-you"
+		case "failed":
+			return "/checkouts/" + url.PathEscape(t) + "/thank-you?offer=payment_failed"
+		}
+		return "/checkouts/" + url.PathEscape(t) + "/offer" // confirming
 	}
 	if strings.HasPrefix(token, "inv_") {
 		return "/invoices/" + url.PathEscape(token) + "?payment=" + state

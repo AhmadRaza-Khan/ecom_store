@@ -78,6 +78,9 @@ Spec: `specs-v2/61_post_purchase_upsell.txt`.
      charging fake. When a provider's saved-card or merchant-initiated API is added, implement
      `ChargeAgain` on its adapter and card buyers start seeing offers.
    - Pay later and redirect-only gateways don't show offers, as the spec says.
+   - **Update (saved cards):** SkipCash on a recurring-payments account now shows offers to card
+     buyers who saved their card, with a confirmation on SkipCash's page (`card_otp`). See
+     `docs/SAVED-CARDS-NOTES.md`.
 2. **Offers work today for cash on delivery and manual methods** (bank transfer, custom manual). The
    order total grows and the amount is collected with the rest.
 3. **Accepting is idempotent per view.**

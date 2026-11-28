@@ -48,7 +48,7 @@ var tables = map[string]policy{
 	"fulfillment_orders": {}, "fulfillment_order_lines": {}, "fulfillments": {}, "fulfillment_lines": {},
 	"refunds": {}, "refund_lines": {}, "return_requests": {}, "draft_orders": {}, "shipments": {},
 	"checkouts":              {redact: []string{"token"}},
-	"payment_attempts":       {redact: []string{"checkout_token", "gateway_session"}},
+	"payment_attempts":       {redact: []string{"checkout_token", "gateway_session", "card_token_enc"}},
 	"payment_transactions":   {},
 	"carts":                  {skip: transient},
 	"cart_lines":             {skip: transient},

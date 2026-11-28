@@ -48,12 +48,17 @@ type PaymentRequest struct {
 	// BalanceRequestID: a pre-order's balance (specs-v2/52); Token is then
 	// "bal_" + the order's token.
 	BalanceRequestID *uuid.UUID
-	Token            string
-	Method           string
-	Amount           int64
-	Currency         string
-	Email            string
-	Phone            string
+	// OfferViewID: an accepted post-purchase offer, paid with the saved card
+	// (specs-v2/61); Token is then "ppo_" + the checkout's token.
+	OfferViewID *uuid.UUID
+	// CardToken: the buyer's saved card at the provider.
+	CardToken string
+	Token     string
+	Method    string
+	Amount    int64
+	Currency  string
+	Email     string
+	Phone     string
 	// The billing name and address (gateways send them for risk checks).
 	FirstName, LastName string
 	Street, City, State string
@@ -183,7 +188,10 @@ type OfferPage struct {
 	Percent      int64 // the discount as a percentage (0: a fixed amount or none)
 	Added        int64 // what accepting adds to the order total (taxes included)
 	Variants     []OfferVariant
-	Payment      string // cod | manual | card: how the buyer pays for it
+	Payment      string // cod | manual | card | card_otp: how the buyer pays for it
+	// Paying: the buyer went to confirm with their saved card (card_otp);
+	// the page waits for the payment.
+	Paying bool
 }
 
 type OfferVariant struct {
@@ -203,6 +211,9 @@ type OfferResponse struct {
 type OfferOutcome struct {
 	Result string
 	Next   bool
+	// Redirect: confirm with the saved card on the provider's page first
+	// (Result is then "paying").
+	Redirect string
 }
 
 // OfferAdded is what the buyer added after checkout, for the thank-you page.

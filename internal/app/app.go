@@ -327,6 +327,7 @@ func Build(c Config, d Deps) *Services {
 	co.SetPreorderRules(pre.Rules)
 	pay.SetBalances(pre)
 	co.SetPostPurchase(ups)
+	pay.SetOffers(ups) // offers paid with the saved card, on the provider's page
 	gc := giftcards.NewService(giftcards.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, feat, n, ord, acct,
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	co.SetGiftCards(gc)

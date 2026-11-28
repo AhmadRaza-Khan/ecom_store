@@ -1,7 +1,7 @@
 ---
 title: SkipCash
 description: Take card payments in Qatar with SkipCash.
-updated: 2026-11-26
+updated: 2026-11-28
 related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
 ---
 
@@ -17,6 +17,20 @@ SkipCash is a Qatari payment gateway. Customers pay by card on SkipCash's page; 
 4. In the same page of the SkipCash portal, set the **Return URL** and **Webhook URL** Sooquna shows.
 5. Save, then **Test connection**.
 6. [Place a test order](/help/payments/test-payments). When it works, turn off **Test mode** to take real payments.
+
+## Account type: one-time or recurring payments
+
+SkipCash has two kinds of merchant account, and you choose yours under **Account type** in the SkipCash settings:
+
+| | One-time payments (default) | Recurring payments (saved cards) |
+|---|---|---|
+| Paying at checkout | The customer enters their card on SkipCash's page. | The same, and they can tick **Save card**. |
+| [Post-purchase offers](/help/marketing/post-purchase-offers) | Not shown to card buyers (cash on delivery and bank transfer still get them). | Shown to card buyers who saved their card. Accepting takes them to SkipCash with the card already filled in. They confirm with their bank's code, and the item is added once the payment goes through. |
+| [Pre-order balances](/help/products/preorders) | Paid with a payment link where the customer enters their card again. | Paid with the same link, but the saved card is already filled in. |
+
+**Choose Recurring payments only if SkipCash has turned on recurring payments (tokenization) for your merchant account.** It's set per account; ask your SkipCash account manager. If you choose it and your account doesn't have it, customers just won't see a Save card option, and everything works as for one-time payments.
+
+Sooquna keeps only the token SkipCash returns for a saved card, encrypted. It never sees or stores the card number, and every payment with a saved card is still confirmed by the customer.
 
 :::tip
 The **Key secret** is the long value shown with the Key ID — not the webhook key. Mixing them up is the most common reason the connection test fails.

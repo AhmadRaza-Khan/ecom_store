@@ -18,6 +18,8 @@ type Gateway = {
 type Provider = {
   provider: string; enabled: boolean; test_mode: boolean; configured: boolean; available: boolean; credentials: Record<string, string>;
   gateway?: Gateway; cod?: COD; manual?: Manual; return_url?: string; webhook_url?: string; currencies: string[]; version: number;
+  // Providers with two kinds of merchant account (SkipCash): one-time or recurring payments (saved cards).
+  account_type?: "one_time" | "recurring";
 };
 
 const METHOD_LABELS: Record<string, string> = {
@@ -139,7 +141,8 @@ function GatewayModal({ p, onClose }: { p: Provider; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const g = p.gateway!;
-  const [f, setF] = useState({ enabled: p.enabled || !p.configured, test_mode: p.test_mode, credentials: {} as Record<string, string> });
+  const [f, setF] = useState({ enabled: p.enabled || !p.configured, test_mode: p.test_mode, credentials: {} as Record<string, string>,
+    account_type: p.account_type });
   const refresh = () => qc.invalidateQueries({ queryKey: ["store", id, "payments"] });
   const save = useMutation({
     mutationFn: () => api<Provider>(storePath(id!, `/payments/providers/${g.provider}`), { method: "PUT", body: { ...f, version: p.version } }),
@@ -198,6 +201,19 @@ function GatewayModal({ p, onClose }: { p: Provider; onClose: () => void }) {
         ))}
       </div>
       {p.configured && <p className="text-xs text-ink-muted">{t("pay.blank_keeps")}</p>}
+
+      {p.account_type && (
+        <section className="space-y-2 rounded-lg border border-line bg-white p-3">
+          <Field label={t("pay.account_type")} error={fieldError(err, "account_type")}>
+            <Select value={f.account_type} onChange={(e) => setF({ ...f, account_type: e.target.value as Provider["account_type"] })}>
+              <option value="one_time">{t("pay.account_type.one_time")}</option>
+              <option value="recurring">{t("pay.account_type.recurring")}</option>
+            </Select>
+          </Field>
+          <p className="text-xs text-ink-muted">{f.account_type === "recurring" ? t("pay.account_type.recurring_hint", { name: g.name }) : t("pay.account_type.one_time_hint", { name: g.name })}</p>
+          <p className="text-xs text-ink-muted">{t("pay.account_type.check", { name: g.name })}</p>
+        </section>
+      )}
 
       {(p.return_url || p.webhook_url) && (
         <div className="space-y-3 rounded-lg border border-line bg-white p-3">

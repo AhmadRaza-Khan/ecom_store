@@ -32,6 +32,8 @@ var manualMethods = []string{payments.ProviderCOD, payments.ProviderBank, paymen
 
 // payKind is how an offer would be paid for: cod | manual | card, or ""
 // when it can't be (pay later, redirect-only gateways, gift cards).
+// kindFor adds card_otp: the order's saved card, confirmed on the
+// provider's page.
 func (s *Service) payKind(method string) string {
 	switch {
 	case method == payments.ProviderCOD:
@@ -138,6 +140,9 @@ func (s *Service) Pick(ctx context.Context, tx db.TenantTx, c *checkout.Checkout
 		return nil, nil
 	}
 	kind := s.payKind(c.PaymentMethod)
+	if kind == "" && payment != nil && payment.Status == "paid" && s.payments != nil && s.payments.HasSavedCard(ctx, tx, payment.AttemptID) {
+		kind = "card_otp"
+	}
 	if kind == "" || (kind == "card" && (payment == nil || payment.Status != "paid")) {
 		return nil, nil
 	}
@@ -222,17 +227,21 @@ func (s *Service) show(ctx context.Context, tx db.TenantTx, offerID, orderID uui
 
 // openView is the order's offer waiting for an answer.
 type openView struct {
-	ID        uuid.UUID
-	OfferID   uuid.UUID
-	Downsell  bool
-	ExpiresAt time.Time
-	Result    *string
+	ID            uuid.UUID
+	OfferID       uuid.UUID
+	OrderID       uuid.UUID
+	Downsell      bool
+	ExpiresAt     time.Time
+	Result        *string
+	PayingVariant *uuid.UUID // confirming with the saved card
+	PayingAt      *time.Time
 }
 
 func loadView(ctx context.Context, tx db.TenantTx, where string, args ...any) (openView, error) {
 	var v openView
-	err := tx.QueryRow(ctx, `SELECT id, offer_id, downsell, expires_at, result FROM post_purchase_offer_views WHERE `+where+` FOR UPDATE`, args...).
-		Scan(&v.ID, &v.OfferID, &v.Downsell, &v.ExpiresAt, &v.Result)
+	err := tx.QueryRow(ctx, `SELECT id, offer_id, order_id, downsell, expires_at, result, paying_variant_id, paying_at
+		FROM post_purchase_offer_views WHERE `+where+` FOR UPDATE`, args...).
+		Scan(&v.ID, &v.OfferID, &v.OrderID, &v.Downsell, &v.ExpiresAt, &v.Result, &v.PayingVariant, &v.PayingAt)
 	return v, err
 }
 
@@ -290,7 +299,8 @@ func (s *Service) Offer(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) 
 		return nil, s.closeUnavailable(ctx, tx, v, orderID)
 	}
 	page := &checkout.OfferPage{ViewID: v.ID, Downsell: v.Downsell, ExpiresAt: v.ExpiresAt, Message: o.Message, Quantity: o.Item.Quantity,
-		UnitPrice: first.Price, UnitFinal: first.Price - o.Discount.unitDiscount(first.Price), Added: preview.Added, Payment: s.payKind(method)}
+		UnitPrice: first.Price, UnitFinal: first.Price - o.Discount.unitDiscount(first.Price), Added: preview.Added,
+		Payment: s.kindFor(ctx, tx, orderID, method), Paying: v.PayingAt != nil}
 	if o.Discount.Type == "percentage" {
 		page.Percent = o.Discount.Percent
 	}
@@ -361,6 +371,18 @@ func (s *Service) Respond(ctx context.Context, orderID uuid.UUID, in checkout.Of
 			}
 			return s.finish(ctx, tx, orderID)
 		}
+		if v.PayingAt != nil { // already on its way: back to the provider's page
+			out.Result, out.Redirect, err = s.resumePayment(ctx, tx, v)
+			return err
+		}
+		if s.kindFor(ctx, tx, orderID, "") == "card_otp" {
+			if out.Result, out.Redirect, err = s.startPayment(ctx, tx, v, orderID, in.VariantID); err != nil || out.Result != "" {
+				if err == nil && out.Redirect == "" {
+					err = s.finish(ctx, tx, orderID)
+				}
+				return err
+			}
+		}
 		out.Result, err = s.accept(ctx, tx, v, orderID, in.VariantID)
 		if err != nil {
 			return err
@@ -418,7 +440,7 @@ func (s *Service) accept(ctx context.Context, tx db.TenantTx, v openView, orderI
 	if err := tx.QueryRow(ctx, `SELECT payment_method, currency FROM orders WHERE id = $1`, orderID).Scan(&method, &currency); err != nil {
 		return "", err
 	}
-	kind := s.payKind(method)
+	kind := s.kindFor(ctx, tx, orderID, method)
 	if kind == "" {
 		return "unavailable", s.resolve(ctx, tx, v.ID, "unavailable")
 	}

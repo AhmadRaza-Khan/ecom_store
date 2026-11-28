@@ -32,11 +32,14 @@ type fakeSkipCash struct {
 	mu       sync.Mutex
 	status   map[string]int    // payment id -> statusId
 	amount   map[string]string // payment id -> amount
+	tokens   map[string]string // payment id -> the saved card's tokenId
+	last     map[string]string // the last payment request's body
 	created  int
 }
 
 func newFakeSkipCash(t *testing.T) (*fakeSkipCash, *httptest.Server) {
-	f := &fakeSkipCash{t: t, clientID: "client-123", secret: "key-secret-abc", status: map[string]int{}, amount: map[string]string{}}
+	f := &fakeSkipCash{t: t, clientID: "client-123", secret: "key-secret-abc", status: map[string]int{}, amount: map[string]string{},
+		tokens: map[string]string{}}
 	srv := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(srv.Close)
 	return f, srv
@@ -78,6 +81,7 @@ func (f *fakeSkipCash) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		id := uuid.NewString()
 		f.status[id], f.amount[id] = 1, b["amount"]
+		f.last = b
 		f.created++
 		reply(http.StatusOK, map[string]any{"resultObj": map[string]any{"id": id, "payUrl": "https://pay.skipcash.test/" + id}})
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, "/api/v1/payments/"):
@@ -91,7 +95,11 @@ func (f *fakeSkipCash) serve(w http.ResponseWriter, r *http.Request) {
 			reply(http.StatusNotFound, map[string]any{"hasError": true, "errorMessage": "Payment not found"})
 			return
 		}
-		reply(http.StatusOK, map[string]any{"resultObj": map[string]any{"id": id, "statusId": st, "amount": f.amount[id]}})
+		token := f.tokens[id]
+		if token == "" {
+			token = "NA" // SkipCash's "no saved card"
+		}
+		reply(http.StatusOK, map[string]any{"resultObj": map[string]any{"id": id, "statusId": st, "amount": f.amount[id], "tokenId": token}})
 	default:
 		reply(http.StatusNotFound, map[string]any{"hasError": true})
 	}

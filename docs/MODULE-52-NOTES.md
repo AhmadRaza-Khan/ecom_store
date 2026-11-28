@@ -98,7 +98,8 @@ Spec: `specs-v2/52_preorders.txt`.
    authorisation for weeks, which the spec itself flags as a limit.
 3. **Card balances are charged automatically only with a gateway that can charge again.** None
    can today (see module 61), so buyers get the payment link. When a provider adds it, the same
-   code charges instead.
+   code charges instead. With SkipCash on a recurring-payments account, the link opens with the
+   deposit's saved card filled in (`docs/SAVED-CARDS-NOTES.md`).
 4. **Shipping is paid at checkout** with the deposit. The balance is the pre-ordered items only
    (their price, discounts and tax).
 5. **Bundles aren't pre-ordered.** A bundle's availability comes from its items.
