@@ -44,5 +44,13 @@
  "review_page.gone_body": "ما زال بإمكانك تقييم المنتجات من صفحاتها.",
  "review_page.intro": "تقييماتك تساعد المتسوقين الآخرين، وتظهر بشارة مشترٍ موثّق.",
  "review_page.thanks": "شكراً لتقييمك!",
- "review_page.title": "قيّم مشترياتك"
+ "review_page.title": "قيّم مشترياتك",
+ "stock_unsub.title": "إيقاف هذا التنبيه؟",
+ "stock_unsub.body": "لن نخبرك مجدداً عند توفر {product}.",
+ "stock_unsub.confirm": "إيقاف التنبيهات لهذا المنتج",
+ "stock_unsub.done": "تم إلغاء اشتراكك",
+ "stock_unsub.done_body": "لن تصلك تنبيهات أخرى بشأن {product}.",
+ "stock_unsub.gone": "انتهت صلاحية هذا الرابط",
+ "stock_unsub.gone_body": "لا شيء آخر عليك فعله: هذا التنبيه غير نشط.",
+ "review_page.store": "قيّم {store}"
 }

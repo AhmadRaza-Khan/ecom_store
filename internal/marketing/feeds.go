@@ -42,17 +42,19 @@ type FeedSettings struct {
 }
 
 type Feed struct {
-	ID          uuid.UUID    `json:"id"`
-	Channel     string       `json:"channel"`
-	Name        string       `json:"name"`
-	Locale      string       `json:"locale"`
-	Country     string       `json:"country"`
-	Settings    FeedSettings `json:"settings"`
-	URL         string       `json:"url"`
-	TSVURL      string       `json:"tsv_url"`
-	LastBuiltAt *time.Time   `json:"last_built_at"`
-	LastItems   int          `json:"last_items"`
-	CreatedAt   time.Time    `json:"created_at"`
+	ID       uuid.UUID    `json:"id"`
+	Channel  string       `json:"channel"`
+	Name     string       `json:"name"`
+	Locale   string       `json:"locale"`
+	Country  string       `json:"country"`
+	Settings FeedSettings `json:"settings"`
+	URL      string       `json:"url"`
+	TSVURL   string       `json:"tsv_url"`
+	// ReviewsURL is Google's product ratings feed (specs-v2/48 §1, Google channel).
+	ReviewsURL  string     `json:"reviews_url,omitempty"`
+	LastBuiltAt *time.Time `json:"last_built_at"`
+	LastItems   int        `json:"last_items"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 type FeedInput struct {
@@ -94,6 +96,9 @@ func (s *Service) scanFeed(ctx context.Context) func(r pgx.CollectableRow) (Feed
 		var token string
 		err := r.Scan(&f.ID, &f.Channel, &f.Name, &f.Locale, &f.Country, &f.Settings, &token, &f.LastBuiltAt, &f.LastItems, &f.CreatedAt)
 		f.URL, f.TSVURL = s.feedURL(ctx, token, "xml"), s.feedURL(ctx, token, "tsv")
+		if f.Channel == "google" {
+			f.ReviewsURL = s.feedURL(ctx, token, "reviews.xml")
+		}
 		return f, err
 	}
 }
@@ -554,6 +559,10 @@ func (s *Service) httpFeed(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	file := chi.URLParam(r, "file")
 	token, ext, _ := strings.Cut(file, ".")
+	if ext == "reviews.xml" && len(token) >= 20 && len(token) <= 64 {
+		s.httpRatingsFeed(w, r, token)
+		return
+	}
 	if ext != "xml" && ext != "tsv" || len(token) < 20 || len(token) > 64 {
 		http.NotFound(w, r)
 		return

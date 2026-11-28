@@ -45,7 +45,7 @@ export const CONDITIONS = ["not_ordered_since_start", "ordered_since_start", "is
 
 export type Feed = {
   id: string; channel: "google" | "meta" | "tiktok" | "snapchat"; name: string; locale: string; country: string;
-  settings: { include_out_of_stock: boolean; brand_fallback: string }; url: string; tsv_url: string; last_built_at: string | null; last_items: number; created_at: string;
+  settings: { include_out_of_stock: boolean; brand_fallback: string }; url: string; tsv_url: string; reviews_url?: string; last_built_at: string | null; last_items: number; created_at: string;
 };
 export type FeedReport = { items: number; ready: number; counts: Record<string, number>; samples: { product_id: string; variant_id: string; title: string; issues: string[] }[] };
 

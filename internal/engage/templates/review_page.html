@@ -5,15 +5,15 @@
   <li class="card review-item">
     <div class="review-item__head">
       <span class="thumb">{{if $it.Image}}<img src="{{$it.Image}}" alt="" loading="lazy">{{end}}</span>
-      <h2>{{$it.Title}}</h2>
+      <h2>{{if $it.Store}}{{$.T "review_page.store" "store" $it.Title}}{{else}}{{$it.Title}}{{end}}</h2>
     </div>
     {{if $it.Done}}<p class="notice">{{$.T "review_page.done"}}</p>{{else}}
     <form method="post" action="/apps/reviews" data-panel-form data-numbers="rating" data-done="{{$.T "review_page.thanks"}}">
       <div class="error banner" data-error hidden role="alert"></div>
-      <input type="hidden" name="product_id" value="{{$it.ProductID}}">
+      {{if $it.Store}}<input type="hidden" name="kind" value="store">{{else}}<input type="hidden" name="product_id" value="{{$it.ProductID}}">{{end}}
       <input type="hidden" name="token" value="{{$d.Token}}">
       <fieldset class="stars" aria-label="{{$.T "review.rating"}}">
-        {{range $s := seq 5}}<input type="radio" id="s{{$i}}-{{$s}}" name="rating" value="{{$s}}" required{{if eq $s 5}} checked{{end}}><label for="s{{$i}}-{{$s}}" title="{{$s}}">★</label>{{end}}
+        {{range $s := seq 5}}<input type="radio" id="s{{$i}}-{{$s}}" name="rating" value="{{$s}}" required{{if eq $s $d.Rating}} checked{{end}}><label for="s{{$i}}-{{$s}}" title="{{$s}}">★</label>{{end}}
       </fieldset>
       <div class="field"><input name="name" id="n{{$i}}" required maxlength="80" placeholder=" "><label for="n{{$i}}">{{$.T "review.name"}}</label></div>
       <div class="field"><input name="title" id="t{{$i}}" maxlength="150" placeholder=" "><label for="t{{$i}}">{{$.T "review.title"}}</label></div>
@@ -28,4 +28,14 @@
 
 {{define "review_gone.html"}}
 <div class="narrow-col"><h1>{{.T "review_page.gone"}}</h1><p class="muted">{{.T "review_page.gone_body"}}</p></div>
+{{end}}
+
+{{define "stock_unsubscribe.html"}}{{$d := .Data}}
+<div class="narrow-col">
+{{if $d.Gone}}<h1>{{.T "stock_unsub.gone"}}</h1><p class="muted">{{.T "stock_unsub.gone_body"}}</p>
+{{else if $d.Done}}<h1>{{.T "stock_unsub.done"}}</h1><p class="muted">{{.T "stock_unsub.done_body" "product" $d.Product}}</p>
+{{else}}<h1>{{.T "stock_unsub.title"}}</h1><p class="muted">{{.T "stock_unsub.body" "product" $d.Product}}</p>
+<form method="post" action="/apps/back-in-stock/{{$d.Token}}/unsubscribe"><button type="submit" class="primary">{{.T "stock_unsub.confirm"}}</button></form>
+{{end}}
+</div>
 {{end}}

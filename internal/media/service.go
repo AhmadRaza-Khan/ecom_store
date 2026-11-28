@@ -60,6 +60,9 @@ func NewService(tdb *db.TenantDB, st *storage.Store, jc *jobs.Client, rc redis.C
 	return &Service{tdb: tdb, store: st, jobs: jc, rc: rc, quotas: quotas, log: log}
 }
 
+// SetStorage swaps the object store (tests use an in-memory S3).
+func (s *Service) SetStorage(st *storage.Store) { s.store = st }
+
 func (s *Service) quota(ctx context.Context, storeID uuid.UUID) (int64, error) {
 	if s.quotas != nil {
 		return s.quotas.StorageBytes(ctx, storeID)

@@ -300,6 +300,8 @@ func Build(c Config, d Deps) *Services {
 	// COD confirmation buttons in WhatsApp (specs-v2/58 §2b): replies go
 	// through the inbox when it's on.
 	eng.SetReplier(inb)
+	eng.SetMedia(ms)       // review photos (specs-v2/48)
+	eng.SetDiscounts(disc) // photo-review thank-you codes
 	n.AddWhatsAppHandler(eng)
 	co.SetGiftMessages(eng.GiftMessages)
 	an := analytics.NewService(analytics.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},

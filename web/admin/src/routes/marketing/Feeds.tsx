@@ -59,6 +59,15 @@ export function FeedsPage() {
                 <Button onClick={() => { void navigator.clipboard.writeText(u); toast(t("ab.copied")); }}><Copy className="size-4" />{k.toUpperCase()}</Button>
               </div>
             ))}
+            {f.reviews_url && (
+              <div>
+                <div className="flex gap-2">
+                  <Input readOnly dir="ltr" value={f.reviews_url} aria-label={t("mkt.feed.ratings")} onFocus={(e) => e.target.select()} />
+                  <Button onClick={() => { void navigator.clipboard.writeText(f.reviews_url!); toast(t("ab.copied")); }}><Copy className="size-4" />{t("mkt.feed.ratings_short")}</Button>
+                </div>
+                <p className="mt-1 text-xs text-ink-muted">{t("mkt.feed.ratings_hint")}</p>
+              </div>
+            )}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
             <a href={setupLinks[f.channel]} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">{t(`mkt.feed.setup.${f.channel}` as Key)}<ExternalLink className="size-3" /></a>

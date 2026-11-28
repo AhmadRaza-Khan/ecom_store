@@ -31,6 +31,9 @@ const (
 	ProductsDelete   Permission = "products.delete"
 	ProductsCostView Permission = "products.cost_view"
 
+	ReviewsView     Permission = "reviews.view"
+	ReviewsModerate Permission = "reviews.moderate"
+
 	InventoryView        Permission = "inventory.view"
 	InventoryAdjust      Permission = "inventory.adjust"
 	InventoryTransfer    Permission = "inventory.transfer"
@@ -98,6 +101,7 @@ var Catalog = []Group{
 	{"home", []Permission{HomeView}},
 	{"orders", []Permission{OrdersView, OrdersViewAll, OrdersEdit, OrdersCreate, OrdersRefund, OrdersFulfill, OrdersCancel, OrdersExport, ReturnsManage}},
 	{"products", []Permission{ProductsView, ProductsEdit, ProductsDelete, ProductsCostView}},
+	{"reviews", []Permission{ReviewsView, ReviewsModerate}},
 	{"inventory", []Permission{InventoryView, InventoryAdjust, InventoryTransfer, PurchaseOrdersManage}},
 	{"customers", []Permission{CustomersView, CustomersEdit, CustomersDelete, CustomersExport, CustomersViewPII}},
 	{"discounts", []Permission{DiscountsView, DiscountsManage}},
@@ -173,11 +177,11 @@ var SystemRoles = func() map[string]SystemRole {
 		{"orders_fulfilment", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersEdit, OrdersCreate, OrdersFulfill, OrdersCancel,
 			ReturnsManage, ProductsView, InventoryView, CustomersView, CustomersViewPII}},
 		{"product_manager", []Permission{HomeView, ProductsView, ProductsEdit, ProductsDelete, ProductsCostView, InventoryView,
-			InventoryAdjust, SettingsFiles, OnlineContent}},
+			InventoryAdjust, SettingsFiles, OnlineContent, ReviewsView, ReviewsModerate}},
 		{"marketing", []Permission{HomeView, MarketingView, MarketingManage, DiscountsView, DiscountsManage, AnalyticsView,
-			CustomersView, ProductsView, OnlineContent}},
+			CustomersView, ProductsView, OnlineContent, ReviewsView, ReviewsModerate}},
 		{"support", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersEdit, ReturnsManage, CustomersView, CustomersEdit,
-			CustomersViewPII, ProductsView, GiftCardsView, InboxView, InboxReply}},
+			CustomersViewPII, ProductsView, GiftCardsView, InboxView, InboxReply, ReviewsView, ReviewsModerate}},
 		{"accountant", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersExport, ReportsFinancial, AnalyticsView,
 			GiftCardsView, BillingView, SettingsTaxes, ProductsView, ProductsCostView}},
 		{"warehouse", []Permission{HomeView, OrdersView, OrdersFulfill, ProductsView, InventoryView, InventoryAdjust,
@@ -238,6 +242,8 @@ var APIScopes = []APIScope{
 		Description: "Analytics reports."},
 	{Key: "shipping", Read: []Permission{SettingsShipping}, ReadOnly: true,
 		Description: "Shipping profiles, zones, rates, local delivery and pickup."},
+	{Key: "reviews", Read: []Permission{ReviewsView}, Write: []Permission{ReviewsModerate},
+		Description: "Product and store reviews, their photos and replies."},
 	{Key: "metaobjects", Read: []Permission{ProductsView, OnlineContent}, Write: []Permission{ProductsEdit, OnlineContent, SettingsGeneral},
 		Description: "Metafields, their definitions, and metaobjects."},
 }

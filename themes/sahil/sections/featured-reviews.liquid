@@ -1,0 +1,33 @@
+{%- comment -%} Featured reviews carousel (store feature "reviews", specs-v2/48): the reviews the merchant featured. {%- endcomment -%}
+{%- assign store_reviews = shop.reviews -%}
+{%- if store_reviews and store_reviews.featured.size > 0 -%}
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width featured-reviews">
+    <div class="section__head"><h2 class="h2">{{ section.settings.heading }}</h2></div>
+    <ul class="featured-reviews__list" role="list">
+      {%- for r in store_reviews.featured -%}
+      <li class="review">
+        <div class="review__head">{% render 'stars', rating: r.rating %}<span class="review__author">{{ r.author }}</span>
+          {%- if r.verified_buyer -%}<span class="review__verified">{% render 'icon', name: 'check' %} {{ 'reviews.verified' | t }}</span>{%- endif -%}</div>
+        {%- if r.title != blank -%}<p class="review__title">{{ r.title }}</p>{%- endif -%}
+        {%- if r.body != blank -%}<p class="review__body">{{ r.body | truncate: 220 }}</p>{%- endif -%}
+        {%- if r.photos.size > 0 -%}<ul class="review__photos" role="list">{%- for m in r.photos limit: 3 -%}{%- unless m.kind == 'video' -%}<li><img src="{{ m.thumb }}" alt="{{ m.alt | default: 'reviews.photo_alt' | t }}" loading="lazy" width="96" height="96"></li>{%- endunless -%}{%- endfor -%}</ul>{%- endif -%}
+        {%- if r.product_url -%}<p class="featured-reviews__product"><a href="{{ r.product_url }}">{{ r.product_title }}</a></p>{%- endif -%}
+      </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</div>
+{%- endif -%}
+{% schema %}
+{
+  "capability": "reviews",
+  "name": "Featured reviews",
+  "tag": "section",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "What customers say" },
+    { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] }
+  ],
+  "presets": [{ "name": "Featured reviews" }]
+}
+{% endschema %}

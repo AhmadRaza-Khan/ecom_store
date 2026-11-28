@@ -44,5 +44,13 @@
  "review_page.gone_body": "You can still review products from their pages.",
  "review_page.intro": "Your reviews help other shoppers. They're marked as from a verified buyer.",
  "review_page.thanks": "Thank you for your review!",
- "review_page.title": "Review your purchase"
+ "review_page.title": "Review your purchase",
+ "stock_unsub.title": "Stop this alert?",
+ "stock_unsub.body": "We won't tell you again when {product} is back in stock.",
+ "stock_unsub.confirm": "Stop alerts for this item",
+ "stock_unsub.done": "You're unsubscribed",
+ "stock_unsub.done_body": "You won't get more alerts about {product}.",
+ "stock_unsub.gone": "This link has expired",
+ "stock_unsub.gone_body": "There's nothing more to do: this alert isn't active.",
+ "review_page.store": "Rate {store}"
 }

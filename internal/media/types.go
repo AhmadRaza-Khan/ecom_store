@@ -62,6 +62,11 @@ var Purposes = map[string]Purpose{
 	"import": {Key: "import", Public: false, Permission: authz.ProductsEdit,
 		Kinds: set([]mediadb.AssetKind{mediadb.AssetKindFile}), Types: set(sheetTypes),
 		MaxBytes: map[mediadb.AssetKind]int64{mediadb.AssetKindFile: 50 * mb}},
+	// Customers' review photos and videos (specs-v2/48): no SVG, smaller.
+	"review": {Key: "review", Public: true, Permission: authz.ReviewsModerate,
+		Kinds:    set([]mediadb.AssetKind{mediadb.AssetKindImage, mediadb.AssetKindVideo}),
+		Types:    set([]string{"image/jpeg", "image/png", "image/webp", "image/avif", "image/heic", "image/gif"}, videoTypes),
+		MaxBytes: map[mediadb.AssetKind]int64{mediadb.AssetKindImage: 10 * mb, mediadb.AssetKindVideo: 50 * mb}},
 	"digital": {Key: "digital", Public: false, Permission: authz.ProductsEdit,
 		Kinds: set([]mediadb.AssetKind{mediadb.AssetKindImage, mediadb.AssetKindVideo, mediadb.AssetKindFile}),
 		Types: set(imageTypes, videoTypes, docTypes, audioTypes), MaxBytes: maxSizes},

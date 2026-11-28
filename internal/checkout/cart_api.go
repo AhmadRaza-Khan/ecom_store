@@ -517,3 +517,28 @@ func intNumbers(v any) any {
 	}
 	return v
 }
+
+// httpAddLink is an add-to-cart link (GET /cart/add?id=…&quantity=…&return_to=…),
+// as in back-in-stock alerts: the item goes in the cart and the shopper goes
+// to return_to (a path on this store) or the cart. A link that can't add
+// (sold out again) still lands on the cart, which says why.
+func (s *Service) httpAddLink(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	dest := "/cart"
+	if rt := q.Get("return_to"); strings.HasPrefix(rt, "/") && !strings.HasPrefix(rt, "//") && !strings.HasPrefix(rt, "/\\") && len(rt) <= 200 {
+		dest = rt
+	}
+	it, err := parseItem(map[string]any{"id": q.Get("id"), "quantity": q.Get("quantity")})
+	if err != nil {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	c, _, err := s.AddToCart(r.Context(), s.cartRequest(r), []AddItem{it})
+	if err != nil {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	setCartCookie(w, c)
+	s.track(w, r, analytics.Event{Type: "product_added_to_cart", VariantID: it.VariantID.String(), Quantity: int(it.Quantity), Path: "/cart/add"})
+	http.Redirect(w, r, dest, http.StatusSeeOther) //nolint:gosec // a path on this store, checked above
+}

@@ -556,6 +556,8 @@ func (st *state) finishGlobals() {
 			return st.l.metafields("store", st.sc.ID), true
 		case "policies":
 			return st.l.policies(), true
+		case "reviews":
+			return st.storeReviewsObj(), true
 		case "refund_policy", "privacy_policy", "terms_of_service", "shipping_policy", "contact_information", "legal_notice":
 			want := map[string]string{"refund_policy": "refund", "privacy_policy": "privacy", "terms_of_service": "terms", "shipping_policy": "shipping",
 				"contact_information": "contact", "legal_notice": "legal"}[k]

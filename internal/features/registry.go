@@ -118,10 +118,16 @@ var Registry = []Capability{
 	{Key: ProductSearch, Category: Shopping, Tier: 1, DefaultEnabled: true, Theme: true, Admin: "/storefront/search"},
 	{Key: VariantsDisplay, Category: Shopping, Tier: 1, DefaultEnabled: true, Theme: true},
 	{Key: Reviews, Category: Conversion, Tier: 1, Theme: true, Admin: "/reviews", Fields: []Field{
-		{Key: "auto_publish", Type: Select, Default: "four_plus", Options: []string{"off", "four_plus", "all"}},
+		{Key: "auto_publish", Type: Select, Default: "four_plus", Options: []string{"off", "four_plus", "four_plus_verified", "all"}},
 		{Key: "verified_only", Type: Bool, Default: false},
 		{Key: "request_email", Type: Bool, Default: true},
 		{Key: "request_delay_days", Type: Int, Default: int64(7), Min: 1, Max: 60},
+		// specs-v2/48: photos and videos (shown once approved), a review of
+		// the store itself, how names show, a thank-you code for photo reviews.
+		{Key: "photos", Type: Bool, Default: true},
+		{Key: "store_reviews", Type: Bool, Default: false},
+		{Key: "author_display", Type: Select, Default: "first_initial", Options: []string{"full", "first_initial"}},
+		{Key: "photo_reward_percent", Type: Int, Default: int64(0), Min: 0, Max: 50},
 	}},
 	{Key: RelatedProducts, Category: Shopping, Tier: 1, DefaultEnabled: true, Theme: true, Fields: []Field{
 		{Key: "recently_viewed", Type: Bool, Default: true},
@@ -129,6 +135,10 @@ var Registry = []Capability{
 	{Key: BackInStock, Category: Conversion, Tier: 1, Theme: true, Admin: "/storefront/features/back_in_stock", Fields: []Field{
 		{Key: "whatsapp", Type: Bool, Default: true}, // when the store has WhatsApp connected
 		{Key: "min_quantity", Type: Int, Default: int64(1), Min: 1, Max: 1000},
+		// Alerts per unit back in stock (2 units × 3 = 6 people), oldest first.
+		{Key: "batch_multiplier", Type: Int, Default: int64(3), Min: 1, Max: 100},
+		// The next batch, while stock remains, after this long.
+		{Key: "rebatch_hours", Type: Int, Default: int64(24), Min: 1, Max: 168},
 	}},
 	{Key: AbandonedCart, Category: Conversion, Tier: 1, DefaultEnabled: true, Admin: "/orders/recovered", Fields: []Field{
 		{Key: "audience", Type: Select, Default: "all", Options: []string{"all", "subscribed"}},

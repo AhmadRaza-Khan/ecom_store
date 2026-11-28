@@ -445,6 +445,44 @@ var reportDefs = []ReportDef{
 				FROM analytics_sessions s LEFT JOIN fact_orders f ON f.store_id = s.store_id AND f.order_id = s.order_id AND NOT f.cancelled
 				WHERE s.day BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 5 DESC, 2 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
 		}},
+	// Reviews (specs-v2/48): how many came in, the average rating, how many
+	// the store answered; and what reviewed products sell.
+	{Key: "review_volume", Category: "marketing", Chart: "line", GroupBy: periods, Permission: authz.AnalyticsView,
+		Columns: []Column{col("period", "date"), col("reviews", "int"), col("published", "int"), col("average_rating", "number"),
+			col("response_rate", "percent")},
+		query: func(p Params) (string, []any) {
+			b := bucket(p.GroupBy, "(created_at AT TIME ZONE $3)::date")
+			return `SELECT ` + b + `, count(*) FILTER (WHERE status <> 'spam'), count(*) FILTER (WHERE status = 'published'),
+				round(coalesce(avg(rating) FILTER (WHERE status = 'published'), 0), 2),
+				round(100.0 * count(*) FILTER (WHERE status = 'published' AND reply <> '') / greatest(count(*) FILTER (WHERE status = 'published'), 1), 2)
+				FROM product_reviews WHERE (created_at AT TIME ZONE $3)::date BETWEEN $1 AND $2 GROUP BY 1 ORDER BY 1`, []any{p.Range.From, p.Range.To, p.TZ}
+		}},
+	{Key: "reviewed_products", Category: "marketing", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("product", "text"), col("reviews", "int"), col("average_rating", "number"), col("units", "int"), col("total_sales", "money")},
+		query: func(p Params) (string, []any) {
+			return `SELECT pr.title, pr.rating_count, round(coalesce(pr.rating, 0), 2),
+				coalesce((SELECT sum(l.quantity) FROM order_lines l JOIN fact_orders f ON f.store_id = l.store_id AND f.order_id = l.order_id
+				  WHERE l.product_id = pr.id AND f.day BETWEEN $1 AND $2 AND NOT f.cancelled), 0),
+				coalesce((SELECT sum(l.price * l.quantity - l.total_discount) FROM order_lines l JOIN fact_orders f ON f.store_id = l.store_id AND f.order_id = l.order_id
+				  WHERE l.product_id = pr.id AND f.day BETWEEN $1 AND $2 AND NOT f.cancelled), 0)
+				FROM products pr WHERE pr.rating_count > 0 AND pr.deleted_at IS NULL ORDER BY 5 DESC, 2 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
+		}},
+	// Back-in-stock alerts (specs-v2/49): requests, alerts sent, clicks, and
+	// orders within 7 days of an alert (the order's total, once per order).
+	{Key: "back_in_stock_alerts", Category: "marketing", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("product", "text"), col("requests", "int"), col("notified", "int"), col("clicked", "int"), col("converted", "int"),
+			col("conversion_rate", "percent"), col("total_sales", "money")},
+		query: func(p Params) (string, []any) {
+			return `SELECT p.title, count(*), count(*) FILTER (WHERE n.notified_at IS NOT NULL), count(*) FILTER (WHERE n.clicked_at IS NOT NULL),
+				count(*) FILTER (WHERE n.status = 'converted'),
+				round(100.0 * count(*) FILTER (WHERE n.status = 'converted') / greatest(count(*) FILTER (WHERE n.notified_at IS NOT NULL), 1), 2),
+				coalesce((SELECT sum(o.total) FROM orders o WHERE o.id IN (SELECT DISTINCT m.converted_order_id FROM stock_notifications m
+				  WHERE m.product_id = n.product_id AND m.converted_order_id IS NOT NULL
+				  AND (m.created_at AT TIME ZONE $3)::date BETWEEN $1 AND $2) AND o.cancelled_at IS NULL), 0)
+				FROM stock_notifications n JOIN products p ON p.store_id = n.store_id AND p.id = n.product_id
+				WHERE (n.created_at AT TIME ZONE $3)::date BETWEEN $1 AND $2 GROUP BY n.product_id, p.title ORDER BY 2 DESC LIMIT $4`,
+				[]any{p.Range.From, p.Range.To, p.TZ, p.Limit}
+		}},
 	// Post-purchase offers (specs-v2/61): how often each was taken and what
 	// it added; added_per_order is the lift on the average order it showed to.
 	{Key: "post_purchase_offers", Category: "marketing", Chart: "bar", Permission: authz.AnalyticsView,

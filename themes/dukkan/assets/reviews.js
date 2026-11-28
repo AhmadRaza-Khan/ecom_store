@@ -15,12 +15,17 @@
         if (vote) this.vote(vote);
       });
       this.querySelector('[data-review-sort]')?.addEventListener('change', (e) => this.reload({ reviews_page: 1, reviews_sort: e.target.value }));
+      this.querySelectorAll('[data-review-filter]').forEach((el) => el.addEventListener('change', () => this.reload({ reviews_page: 1, reviews_sort: this.sort() })));
       this.querySelector('[data-review-form]')?.addEventListener('submit', (e) => this.submit(e));
     }
     sort() { return this.querySelector('[data-review-sort]')?.value || 'newest'; }
     async reload(params) {
       const u = new URL(location.href);
       Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+      this.querySelectorAll('[data-review-filter]').forEach((el) => {
+        const v = el.type === 'checkbox' ? (el.checked ? '1' : '') : el.value;
+        if (v && v !== '0') u.searchParams.set(el.dataset.reviewFilter, v); else u.searchParams.delete(el.dataset.reviewFilter);
+      });
       u.searchParams.set('section_id', this.dataset.section);
       const html = await (await fetch(u)).text();
       const fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('product-reviews');
@@ -36,12 +41,21 @@
       const form = e.target;
       if (!form.reportValidity()) return;
       const f = new FormData(form);
-      const body = Object.fromEntries(f.entries());
-      body.rating = Number(body.rating);
+      const files = form.querySelector('[data-review-photos]')?.files;
+      if (files && files.length > 5) { const m = form.querySelector('[data-review-msg]'); m.hidden = false; m.textContent = strings.reviewPhotosMax || ''; return; }
       const msg = form.querySelector('[data-review-msg]');
       const button = form.querySelector('[type="submit"]');
       button.disabled = true;
-      const res = await fetch('/apps/reviews', { method: 'POST', headers, credentials: 'same-origin', body: JSON.stringify(body) });
+      // With photos: a multipart form (the browser sets its boundary); otherwise JSON.
+      let res;
+      if (files && files.length) {
+        res = await fetch('/apps/reviews', { method: 'POST', headers: { Accept: 'application/json', 'X-Sooquna-Storefront': '1' }, credentials: 'same-origin', body: f });
+      } else {
+        f.delete('photos');
+        const body = Object.fromEntries(f.entries());
+        body.rating = Number(body.rating);
+        res = await fetch('/apps/reviews', { method: 'POST', headers, credentials: 'same-origin', body: JSON.stringify(body) });
+      }
       const data = await res.json().catch(() => ({}));
       msg.hidden = false;
       if (res.ok) {

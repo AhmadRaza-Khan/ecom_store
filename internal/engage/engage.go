@@ -27,7 +27,9 @@ import (
 	"github.com/sooquna/sooquna/internal/account"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/customers"
+	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/features"
+	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orders"
 	"github.com/sooquna/sooquna/internal/outbox"
@@ -74,7 +76,9 @@ type Service struct {
 	jobs      *jobs.Client
 	events    outbox.Emitter
 	limiter   *ratelimit.Limiter
-	replier   Replier // WhatsApp inbox (specs-v2/58); nil: off
+	replier   Replier            // WhatsApp inbox (specs-v2/58); nil: off
+	media     *media.Service     // review photos (specs-v2/48)
+	discounts *discounts.Service // photo-review thank-you codes
 	log       *slog.Logger
 }
 
@@ -172,6 +176,11 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(account.PageHeaders)
 		r.Get("/account/review", s.httpReviewPage)
+		// Back-in-stock alert links (specs-v2/49): plain links from email
+		// and WhatsApp, the token is the credential.
+		r.Get("/apps/back-in-stock/{token}", s.httpStockClick)
+		r.Get("/apps/back-in-stock/{token}/unsubscribe", s.httpStockUnsubscribe)
+		r.Post("/apps/back-in-stock/{token}/unsubscribe", s.httpStockUnsubscribe)
 	})
 }
 

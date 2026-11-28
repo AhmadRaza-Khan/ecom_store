@@ -104,6 +104,16 @@ type Email struct {
 	Phone string
 	// ButtonPath is the WhatsApp button's link on the store ("orders/<token>").
 	ButtonPath string
+	// Unsubscribe: a link in the footer to stop these emails (back-in-stock alerts).
+	Unsubscribe string
+	// Choices: a row of links under the body (review requests: ★1 … ★5).
+	Choices []Choice
+}
+
+// Choice is one link in Email.Choices.
+type Choice struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
 }
 
 // Summary is the order table in buyer emails (confirmation, shipping, refund).
@@ -136,6 +146,9 @@ type SendArgs struct {
 	Vars      map[string]string `json:"vars"`
 	Link      string            `json:"link"`
 	Summary   *Summary          `json:"summary,omitempty"`
+	// Unsubscribe is the footer's opt-out link (Email.Unsubscribe).
+	Unsubscribe string   `json:"unsubscribe,omitempty"`
+	Choices     []Choice `json:"choices,omitempty"`
 }
 
 func (SendArgs) Kind() string { return "notify.send" }
@@ -177,7 +190,7 @@ func (s *Service) Send(ctx context.Context, tx db.TenantTx, e Email) error {
 		return err
 	}
 	_, err = jobs.InsertForStore(ctx, s.jobs, tx, SendArgs{Store: jobs.Store{ID: tx.StoreID()}, MessageID: msg.ID,
-		Type: e.Type, Locale: locale, Name: e.Name, Vars: e.Vars, Link: e.Link, Summary: e.Summary}, nil)
+		Type: e.Type, Locale: locale, Name: e.Name, Vars: e.Vars, Link: e.Link, Summary: e.Summary, Unsubscribe: e.Unsubscribe, Choices: e.Choices}, nil)
 	return err
 }
 
@@ -303,6 +316,7 @@ var layout = template.Must(template.New("email").Parse(`<!doctype html>
 <tr><td style="padding:{{if .Header}}28px{{else}}8px{{end}} 32px 32px;text-align:start">
 <p style="margin:0 0 16px">{{.Greeting}}</p>
 <p style="margin:0 0 24px;line-height:1.6">{{.Body}}</p>
+{{with .Choices}}<p style="margin:0 0 24px;font-size:28px;letter-spacing:4px" dir="ltr">{{range .}}<a href="{{.URL}}" style="color:#f59e0b;text-decoration:none" aria-label="{{.Label}}">★</a>{{end}}</p>{{end}}
 {{with .Summary}}<table role="presentation" width="100%" style="border-collapse:collapse;margin:0 0 24px;font-size:14px">
 {{range .Lines}}<tr><td style="padding:8px 0;border-bottom:1px solid #e7e5e4;text-align:start">{{.Title}}{{if .Detail}}<br><span style="color:#78716c;font-size:13px">{{.Detail}}</span>{{end}}</td>
 <td style="padding:8px;border-bottom:1px solid #e7e5e4;color:#57534e;white-space:nowrap">× {{.Quantity}}</td>
@@ -312,7 +326,7 @@ var layout = template.Must(template.New("email").Parse(`<!doctype html>
 </table>{{end}}
 {{if .Link}}<p style="margin:0 0 24px"><a href="{{.Link}}" style="display:inline-block;background:{{.Color}};color:{{.OnColor}};padding:12px 20px;border-radius:6px;text-decoration:none">{{.Action}}</a></p>
 <p style="margin:0 0 24px;font-size:13px;color:#57534e">{{.Fallback}}<br><span dir="ltr" style="word-break:break-all">{{.Link}}</span></p>{{end}}
-<p style="margin:0;font-size:12px;color:#78716c">{{.Footer}}</p>
+<p style="margin:0;font-size:12px;color:#78716c">{{.Footer}}{{if .Unsubscribe}} <a href="{{.Unsubscribe}}" style="color:#78716c">{{.UnsubscribeText}}</a>{{end}}</p>
 </td></tr></table></body></html>`))
 
 // buyerEmails go to a store's customers: they carry the store's logo and
@@ -324,7 +338,7 @@ var buyerEmails = map[string]bool{
 	"shipping_update": true, "out_for_delivery": true, "delivered": true, "ready_for_pickup": true,
 	"order_cancelled": true, "draft_invoice": true, "refund_notification": true, "return_approved": true, "return_declined": true,
 	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
-	"back_in_stock": true, "review_request": true, "order_edited": true, "order_action_code": true,
+	"back_in_stock": true, "review_request": true, "review_reward": true, "order_edited": true, "order_action_code": true,
 }
 
 // Render builds the localized message. A missing template is an error the
@@ -356,13 +370,15 @@ func Render(args SendArgs, info StoreInfo, artBase string) (mailer.Message, erro
 	}
 	d := struct {
 		Lang, Dir, Subject, Store, Greeting, Body, Action, Link, Fallback, Footer string
+		Unsubscribe, UnsubscribeText                                              string
 		Logo, Header                                                              string
 		Platform                                                                  bool
 		Color, OnColor                                                            template.CSS
 		Summary                                                                   *Summary
+		Choices                                                                   []Choice
 	}{
 		OnColor: "#fff",
-		Summary: args.Summary, Platform: platform, Logo: logo,
+		Summary: args.Summary, Choices: args.Choices, Platform: platform, Logo: logo,
 		Header: emailart.URL(artBase, emailart.Header(args.Type, color)),
 		Lang:   loc, Dir: i18n.Dir(loc), Subject: t(args.Type + ".subject"), Store: info.Name,
 		Greeting: Messages.T(loc, "layout.greeting", "name", name), Body: t(args.Type + ".body"),
@@ -378,6 +394,9 @@ func Render(args SendArgs, info StoreInfo, artBase string) (mailer.Message, erro
 	if d.Link != "" {
 		d.Action = t(args.Type + ".action")
 	}
+	if args.Unsubscribe != "" {
+		d.Unsubscribe, d.UnsubscribeText = args.Unsubscribe, t("layout.unsubscribe")
+	}
 	var html bytes.Buffer
 	if err := layout.Execute(&html, d); err != nil {
 		return mailer.Message{}, err
@@ -392,10 +411,16 @@ func Render(args SendArgs, info StoreInfo, artBase string) (mailer.Message, erro
 		}
 		text += "\n"
 	}
+	for _, c := range d.Choices {
+		text += c.Label + ": " + c.URL + "\n"
+	}
 	if d.Link != "" {
 		text += d.Action + ": " + d.Link + "\n\n"
 	}
 	text += "--\n" + d.Footer + "\n"
+	if d.Unsubscribe != "" {
+		text += d.UnsubscribeText + ": " + d.Unsubscribe + "\n"
+	}
 	// The sender's name is what inboxes show (and take the avatar letter
 	// from): the store to its buyers, Sooquna to merchants.
 	from := info.Name

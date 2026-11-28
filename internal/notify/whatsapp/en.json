@@ -1,6 +1,8 @@
 {
   "abandoned_checkout.body": "Hi {{1}}, you left some items in your cart at {{2}}. They're saved for you. Complete your order whenever you're ready.",
   "abandoned_checkout.button": "Complete order",
+  "review_request.body": "Hi {{1}}, how was your order {{2}} from {{3}}? Tap below to rate what you bought. It takes a minute and helps other shoppers.",
+  "review_request.button": "Rate my order",
   "back_in_stock.body": "{{1}} is back in stock at {{2}}. You asked us to let you know. Get it before it sells out again.",
   "back_in_stock.button": "Shop now",
   "cod_confirmation.body": "Hi {{1}}, please confirm your cash on delivery order {{2}} for {{3}} from {{4}} so we can ship it.",

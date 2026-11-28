@@ -82,6 +82,7 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 			r.Get("/cart", s.httpCartPage)
 		}
 		r.Post("/cart", s.httpCartForm)
+		r.Get("/cart/add", s.httpAddLink)
 		r.Get("/checkout", s.httpStart)
 		r.Get("/cart/c/{cart_token}", s.httpCartHandoff)
 		r.Get("/checkouts/{token}", s.httpCheckoutPage)

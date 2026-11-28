@@ -308,7 +308,15 @@
     "body": "Review",
     "submit": "Submit review",
     "thanks": "Thank you! Your review is live.",
-    "thanks_pending": "Thank you! Your review will appear once it's approved."
+    "thanks_pending": "Thank you! Your review will appear once it's approved.",
+    "filter_rating": "Filter by rating",
+    "all_ratings": "All ratings",
+    "stars_n": "{{ n }} stars",
+    "with_photos": "With photos",
+    "photos": "Photos or videos (optional)",
+    "photos_hint": "Up to 5. They show once the store approves them.",
+    "photo_alt": "Customer photo",
+    "photos_max": "Add up to 5 photos or videos."
   },
   "restock": {
     "email": "Email",

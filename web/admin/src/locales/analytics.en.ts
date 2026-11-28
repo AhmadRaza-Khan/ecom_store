@@ -343,6 +343,14 @@ const analyticsEn = {
   "an.col.acceptance_rate": "Acceptance rate",
   "an.col.added_revenue": "Added revenue",
   "an.col.added_per_order": "Added per order",
+  "an.report.back_in_stock_alerts": "Back-in-stock alerts",
+  "an.report.review_volume": "Review volume and rating",
+  "an.report.reviewed_products": "Sales of reviewed products",
+  "an.col.reviews": "Reviews",
+  "an.col.published": "Published",
+  "an.col.average_rating": "Average rating",
+  "an.col.response_rate": "Answered",
+  "an.col.notified": "Alerted",
 } as const;
 
 export default analyticsEn;

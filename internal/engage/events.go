@@ -2,6 +2,7 @@ package engage
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"time"
 
@@ -38,6 +39,18 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 	}
 	bus.Subscribe("engage.cod", "order.created", cod)
 	bus.Subscribe("engage.cod_after_offer", "order.receipt_released", cod)
+	// Back-in-stock conversions (specs-v2/49): an order within 7 days of an alert.
+	bus.Subscribe("engage.stock_conversions", "order.created", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
+		id, err := uuid.Parse(e.Resource.ID)
+		if err != nil {
+			return nil //nolint:nilerr // not a resource id we handle
+		}
+		ctx, err = s.forStore(ctx, e.StoreID)
+		if err != nil {
+			return err
+		}
+		return s.stockConversions(ctx, tx, id)
+	})
 	bus.Subscribe("engage.review_requests", "order.fulfilled", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
 		if err != nil {
@@ -47,6 +60,24 @@ func (s *Service) Subscribe(bus *outbox.Bus) {
 			return err // sample data has no outside effects (specs 32)
 		}
 		return s.scheduleReviewRequest(ctx, tx, id)
+	})
+	// Review requests follow delivery when the carrier reports it (specs-v2/48).
+	bus.Subscribe("engage.review_delivered", "fulfillment_event.created", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
+		id, err := uuid.Parse(e.Resource.ID)
+		var d struct {
+			Status string `json:"status"`
+		}
+		if err != nil || json.Unmarshal(e.Data, &d) != nil || d.Status != "delivered" {
+			return nil //nolint:nilerr // not a delivery
+		}
+		if isSample, err := e.SampleWork(ctx, tx); err != nil || isSample {
+			return err
+		}
+		ctx, err = s.forStore(ctx, e.StoreID)
+		if err != nil {
+			return err
+		}
+		return s.delivered(ctx, tx, id)
 	})
 	bus.Subscribe("engage.back_in_stock", "inventory_level.updated", func(ctx context.Context, tx db.TenantTx, e outbox.Event) error {
 		id, err := uuid.Parse(e.Resource.ID)
@@ -102,6 +133,12 @@ func (w *SweepWorker) Work(ctx context.Context, _ *river.Job[SweepArgs]) error {
 			if err := s.sendReviewRequest(ctx, d.store, d.id); err != nil {
 				s.log.WarnContext(ctx, "review request", slog.String("store", d.store.String()), slog.Any("error", err))
 			}
+		}
+	}
+	// Later back-in-stock batches while stock remains (specs-v2/49).
+	for _, id := range stores(`SELECT DISTINCT store_id FROM stock_notifications WHERE status = 'waiting'`) {
+		if err := s.rebatchStock(ctx, id); err != nil {
+			s.log.WarnContext(ctx, "back in stock batches", slog.String("store", id.String()), slog.Any("error", err))
 		}
 	}
 	// Ranks once a day per store (stores with recent orders).

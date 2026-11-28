@@ -164,6 +164,10 @@ var Before = map[string]Prereq{
 		return append(productPrereq(s, n), Row{"product_reviews", map[string]any{"store_id": s, "id": fixedID(s, n, "review"),
 			"product_id": fixedID(s, n, "product"), "author_name": "A", "rating": 5}})
 	},
+	"review_media": func(s uuid.UUID, n int) []Row {
+		return append(productPrereq(s, n), Row{"product_reviews", map[string]any{"store_id": s, "id": fixedID(s, n, "review"),
+			"product_id": fixedID(s, n, "product"), "author_name": "A", "rating": 5}})
+	},
 	"stock_notifications": variantPrereq,
 	"return_requests":     orderPrereq,
 	"seed_records": func(s uuid.UUID, n int) []Row {
@@ -244,6 +248,9 @@ var Rows = map[string]RowFunc{
 	},
 	"review_votes": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "review_id": fixedID(s, n, "review"), "voter": fmt.Sprintf("v%d", n), "helpful": true}
+	},
+	"review_media": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "review_id": fixedID(s, n, "review"), "asset_id": uuid.New(), "kind": "image"}
 	},
 	"review_requests": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": uuid.New(), "email": fmt.Sprintf("r%d@example.com", n),

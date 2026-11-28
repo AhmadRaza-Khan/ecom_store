@@ -29,6 +29,14 @@
               <option value="{{ opt }}"{% if reviews.sort == opt %} selected{% endif %}>{{ 'reviews.sort_' | append: opt | t }}</option>
             {%- endfor -%}
           </select>
+          <label for="ReviewsRating-{{ section.id }}" class="visually-hidden">{{ 'reviews.filter_rating' | t }}</label>
+          <select id="ReviewsRating-{{ section.id }}" data-review-filter="reviews_rating">
+            <option value="0">{{ 'reviews.all_ratings' | t }}</option>
+            {%- for n in (1..5) reversed -%}<option value="{{ n }}"{% if reviews.rating == n %} selected{% endif %}>{{ 'reviews.stars_n' | t: n: n }}</option>{%- endfor -%}
+          </select>
+          {%- if reviews.photos_enabled -%}
+          <label class="reviews__photos-filter"><input type="checkbox" data-review-filter="reviews_photos" value="1"{% if reviews.photos %} checked{% endif %}> {{ 'reviews.with_photos' | t }}</label>
+          {%- endif -%}
         </div>
         {%- endif -%}
         <ul class="reviews__list" role="list">
@@ -42,6 +50,13 @@
             </div>
             {%- if r.title != blank -%}<p class="review__title">{{ r.title }}</p>{%- endif -%}
             {%- if r.body != blank -%}<p class="review__body">{{ r.body | newline_to_br }}</p>{%- endif -%}
+            {%- if r.photos.size > 0 -%}
+            <ul class="review__photos" role="list">
+              {%- for m in r.photos -%}
+              <li><a href="{{ m.url }}" target="_blank" rel="noopener">{%- if m.kind == 'video' -%}<video src="{{ m.url }}" muted playsinline preload="metadata"></video>{%- else -%}<img src="{{ m.thumb }}" alt="{{ m.alt | default: 'reviews.photo_alt' | t }}" loading="lazy" width="96" height="96">{%- endif -%}</a></li>
+              {%- endfor -%}
+            </ul>
+            {%- endif -%}
             {%- if r.reply != blank -%}
               <div class="review__reply"><p class="review__reply-by">{{ 'reviews.reply_from' | t: store: shop.name }}</p><p>{{ r.reply | newline_to_br }}</p></div>
             {%- endif -%}
@@ -80,6 +95,9 @@
         {%- endunless -%}
         <div class="field"><label for="RTitle-{{ section.id }}">{{ 'reviews.title' | t }}</label><input class="input" id="RTitle-{{ section.id }}" name="title" maxlength="150"></div>
         <div class="field"><label for="RBody-{{ section.id }}">{{ 'reviews.body' | t }}</label><textarea class="input" id="RBody-{{ section.id }}" name="body" rows="5" maxlength="5000"></textarea></div>
+        {%- if reviews.photos_enabled -%}
+        <div class="field"><label for="RPhotos-{{ section.id }}">{{ 'reviews.photos' | t }}</label><input class="input" id="RPhotos-{{ section.id }}" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/avif,video/mp4,video/webm,video/quicktime" multiple data-review-photos><small>{{ 'reviews.photos_hint' | t }}</small></div>
+        {%- endif -%}
         <input type="text" name="website" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
         <p class="review-form__msg" role="status" data-review-msg hidden></p>
         <button type="submit" class="button">{{ 'reviews.submit' | t }}</button>

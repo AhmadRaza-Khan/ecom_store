@@ -7,7 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/mail"
-	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -36,46 +36,59 @@ import (
 // link in a review request email).
 
 type Review struct {
-	ID             uuid.UUID  `json:"id"`
-	ProductID      uuid.UUID  `json:"product_id"`
-	ProductTitle   string     `json:"product_title,omitempty"`
-	ProductHandle  string     `json:"product_handle,omitempty"`
-	CustomerID     *uuid.UUID `json:"customer_id"`
-	OrderID        *uuid.UUID `json:"order_id"`
-	AuthorName     string     `json:"author_name"`
-	AuthorEmail    string     `json:"author_email,omitempty"`
-	Rating         int        `json:"rating"`
-	Title          string     `json:"title"`
-	Body           string     `json:"body"`
-	Locale         string     `json:"locale"`
-	VerifiedBuyer  bool       `json:"verified_buyer"`
-	Status         string     `json:"status"`
-	Reply          string     `json:"reply"`
-	RepliedAt      *time.Time `json:"replied_at"`
-	HelpfulCount   int        `json:"helpful_count"`
-	UnhelpfulCount int        `json:"unhelpful_count"`
-	Source         string     `json:"source"`
-	ModeratedBy    string     `json:"moderated_by,omitempty"`
-	ModeratedAt    *time.Time `json:"moderated_at"`
-	CreatedAt      time.Time  `json:"created_at"`
+	ID             uuid.UUID     `json:"id"`
+	Kind           string        `json:"kind"` // product | store
+	ProductID      *uuid.UUID    `json:"product_id"`
+	ProductTitle   string        `json:"product_title,omitempty"`
+	ProductHandle  string        `json:"product_handle,omitempty"`
+	CustomerID     *uuid.UUID    `json:"customer_id"`
+	OrderID        *uuid.UUID    `json:"order_id"`
+	AuthorName     string        `json:"author_name"`
+	AuthorEmail    string        `json:"author_email,omitempty"`
+	Rating         int           `json:"rating"`
+	Title          string        `json:"title"`
+	Body           string        `json:"body"`
+	Locale         string        `json:"locale"`
+	VerifiedBuyer  bool          `json:"verified_buyer"`
+	Status         string        `json:"status"`
+	Reply          string        `json:"reply"`
+	RepliedAt      *time.Time    `json:"replied_at"`
+	HelpfulCount   int           `json:"helpful_count"`
+	UnhelpfulCount int           `json:"unhelpful_count"`
+	Source         string        `json:"source"`
+	ModeratedBy    string        `json:"moderated_by,omitempty"`
+	ModeratedAt    *time.Time    `json:"moderated_at"`
+	Featured       bool          `json:"featured"`
+	SpamReasons    []string      `json:"spam_reasons"`
+	RewardCode     string        `json:"reward_code,omitempty"`
+	Media          []ReviewMedia `json:"media"`
+	CreatedAt      time.Time     `json:"created_at"`
 }
 
-const reviewCols = `r.id, r.product_id, p.title, p.handle, r.customer_id, r.order_id, r.author_name, coalesce(r.author_email::text, ''), r.rating, r.title, r.body,
-	r.locale, r.verified_buyer, r.status, r.reply, r.replied_at, r.helpful_count, r.unhelpful_count, r.source, r.moderated_by, r.moderated_at, r.created_at`
+const reviewCols = `r.id, r.kind, r.product_id, coalesce(p.title, ''), coalesce(p.handle, ''), r.customer_id, r.order_id, r.author_name, coalesce(r.author_email::text, ''), r.rating, r.title, r.body,
+	r.locale, r.verified_buyer, r.status, r.reply, r.replied_at, r.helpful_count, r.unhelpful_count, r.source, r.moderated_by, r.moderated_at,
+	r.featured, r.spam_reasons, coalesce(r.reward_code, ''), r.created_at`
 
-const reviewFrom = ` FROM product_reviews r JOIN products p ON p.store_id = r.store_id AND p.id = r.product_id`
+// Store reviews have no product: a LEFT JOIN, and product reviews of a
+// deleted product drop out (the product row cascades them anyway).
+const reviewFrom = ` FROM product_reviews r LEFT JOIN products p ON p.store_id = r.store_id AND p.id = r.product_id`
 
 func scanReview(row pgx.Row) (Review, error) {
 	var r Review
-	err := row.Scan(&r.ID, &r.ProductID, &r.ProductTitle, &r.ProductHandle, &r.CustomerID, &r.OrderID, &r.AuthorName, &r.AuthorEmail, &r.Rating,
+	err := row.Scan(&r.ID, &r.Kind, &r.ProductID, &r.ProductTitle, &r.ProductHandle, &r.CustomerID, &r.OrderID, &r.AuthorName, &r.AuthorEmail, &r.Rating,
 		&r.Title, &r.Body, &r.Locale, &r.VerifiedBuyer, &r.Status, &r.Reply, &r.RepliedAt, &r.HelpfulCount, &r.UnhelpfulCount, &r.Source,
-		&r.ModeratedBy, &r.ModeratedAt, &r.CreatedAt)
+		&r.ModeratedBy, &r.ModeratedAt, &r.Featured, &r.SpamReasons, &r.RewardCode, &r.CreatedAt)
+	r.Media = []ReviewMedia{}
 	return r, err
 }
 
 // refreshRating recomputes a product's published average (cards, search,
 // structured data) and purges cached pages.
-func (s *Service) refreshRating(ctx context.Context, tx db.TenantTx, productID uuid.UUID) error {
+func (s *Service) refreshRating(ctx context.Context, tx db.TenantTx, product *uuid.UUID) error {
+	if product == nil {
+		return nil // a store review: its summary is worked out when shown
+	}
+	productID := *product
 	if _, err := tx.Exec(ctx, `UPDATE products SET rating = sub.avg, rating_count = sub.n FROM (
 		  SELECT round(avg(rating)::numeric, 2) AS avg, count(*) AS n FROM product_reviews WHERE product_id = $1 AND status = 'published') sub
 		WHERE id = $1`, productID); err != nil {
@@ -87,6 +100,7 @@ func (s *Service) refreshRating(ctx context.Context, tx db.TenantTx, productID u
 // ---------- writing a review (storefront) ----------
 
 type reviewInput struct {
+	Kind      string    `json:"kind"` // product (default) | store
 	ProductID uuid.UUID `json:"product_id"`
 	Rating    int       `json:"rating"`
 	Title     string    `json:"title"`
@@ -96,8 +110,6 @@ type reviewInput struct {
 	Token     string    `json:"token"`   // review request link
 	Website   string    `json:"website"` // honeypot: people leave it empty
 }
-
-var linkRe = regexp.MustCompile(`(?i)(https?://|www\.)`)
 
 func (s *Service) httpReviewCreate(w http.ResponseWriter, r *http.Request) {
 	set, on := s.on(r.Context(), features.Reviews)
@@ -109,10 +121,21 @@ func (s *Service) httpReviewCreate(w http.ResponseWriter, r *http.Request) {
 		reply(w, r, 0, nil, err)
 		return
 	}
-	in, err := decode[reviewInput](w, r)
-	if err != nil {
-		reply(w, r, 0, nil, err)
-		return
+	// JSON, or a form with photos and videos (multipart).
+	var in reviewInput
+	var files []reviewFile
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		var err error
+		if in, files, err = readReviewForm(w, r); err != nil {
+			reply(w, r, 0, nil, err)
+			return
+		}
+	} else {
+		var err error
+		if in, err = decode[reviewInput](w, r); err != nil {
+			reply(w, r, 0, nil, err)
+			return
+		}
 	}
 	if in.Website != "" {
 		reply(w, r, http.StatusAccepted, map[string]string{"status": "pending"}, nil) // a bot: say thanks, keep nothing
@@ -122,18 +145,37 @@ func (s *Service) httpReviewCreate(w http.ResponseWriter, r *http.Request) {
 	if ss, ok := s.session(r); ok {
 		sess = &ss.CustomerID
 	}
-	rv, err := s.createReview(r.Context(), set, in, sess, lang(r), httpx.ClientIP(r, s.cfg.ClientIPSource).String())
+	if len(files) > 0 && !set.Bool(features.Reviews, "photos") {
+		reply(w, r, 0, nil, fieldErr("photos", "unavailable", "This store doesn't take photos with reviews."))
+		return
+	}
+	photos, err := s.storeReviewFiles(r.Context(), files)
 	if err != nil {
 		reply(w, r, 0, nil, err)
 		return
 	}
-	reply(w, r, http.StatusCreated, map[string]any{"id": rv.ID, "status": rv.Status, "verified_buyer": rv.VerifiedBuyer}, nil)
+	rv, err := s.createReview(r.Context(), set, in, sess, lang(r), httpx.ClientIP(r, s.cfg.ClientIPSource).String(), photos)
+	if err != nil {
+		s.dropReviewFiles(r.Context(), photos) // nothing points at them
+		reply(w, r, 0, nil, err)
+		return
+	}
+	status := rv.Status
+	if status == "spam" {
+		status = "pending" // the writer isn't told
+	}
+	reply(w, r, http.StatusCreated, map[string]any{"id": rv.ID, "status": status, "verified_buyer": rv.VerifiedBuyer}, nil)
 }
 
-func (s *Service) createReview(ctx context.Context, set features.Set, in reviewInput, customerID *uuid.UUID, locale, ip string) (Review, error) {
+func (s *Service) createReview(ctx context.Context, set features.Set, in reviewInput, customerID *uuid.UUID, locale, ip string, photos []reviewAsset) (Review, error) {
 	in.Name, in.Title, in.Body = strings.TrimSpace(in.Name), strings.TrimSpace(in.Title), strings.TrimSpace(in.Body)
 	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
+	store := in.Kind == "store"
 	switch {
+	case in.Kind != "" && in.Kind != "product" && in.Kind != "store":
+		return Review{}, fieldErr("kind", "invalid", "Review a product or the store.")
+	case store && !set.Bool(features.Reviews, "store_reviews"):
+		return Review{}, fieldErr("kind", "unavailable", "This store doesn't take store reviews.")
 	case in.Rating < 1 || in.Rating > 5:
 		return Review{}, fieldErr("rating", "invalid", "Choose 1 to 5 stars.")
 	case utf8.RuneCountInString(in.Title) > 150:
@@ -143,30 +185,39 @@ func (s *Service) createReview(ctx context.Context, set features.Set, in reviewI
 	}
 	var out Review
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
-		var ok bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM products WHERE id = $1 AND deleted_at IS NULL AND status IN ('active', 'unlisted'))`,
-			in.ProductID).Scan(&ok); err != nil {
-			return err
-		}
-		if !ok {
-			return ErrNotFound
+		var product *uuid.UUID
+		if !store {
+			var ok bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM products WHERE id = $1 AND deleted_at IS NULL AND status IN ('active', 'unlisted'))`,
+				in.ProductID).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return ErrNotFound
+			}
+			product = &in.ProductID
 		}
 		// Who is writing: the signed-in customer, or a review request link.
-		var orderID *uuid.UUID
+		var orderID, lineID *uuid.UUID
 		source := "storefront"
 		if in.Token != "" {
 			var oid uuid.UUID
 			var email string
-			err := tx.QueryRow(ctx, `SELECT order_id, email::text FROM review_requests WHERE token_hash = $1`, crypto.HashToken(in.Token)).Scan(&oid, &email)
+			err := tx.QueryRow(ctx, `SELECT order_id, coalesce(email::text, '') FROM review_requests WHERE token_hash = $1`, crypto.HashToken(in.Token)).Scan(&oid, &email)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return fieldErr("token", "invalid", "This review link isn't valid anymore.")
 			}
 			if err != nil {
 				return err
 			}
-			in.Email, source = email, "request"
-			if bought(ctx, tx, oid, in.ProductID) {
+			if email != "" {
+				in.Email = email
+			}
+			source = "request"
+			if store {
 				orderID = &oid
+			} else if l := boughtLine(ctx, tx, oid, in.ProductID); l != nil {
+				orderID, lineID = &oid, l
 			}
 		}
 		if customerID != nil {
@@ -179,12 +230,12 @@ func (s *Service) createReview(ctx context.Context, set features.Set, in reviewI
 					in.Name = strings.TrimSpace(first + " " + strings.TrimSpace(firstRune(last)))
 				}
 			}
-			if orderID == nil {
-				var oid uuid.UUID
-				if err := tx.QueryRow(ctx, `SELECT o.id FROM orders o JOIN order_lines l ON l.store_id = o.store_id AND l.order_id = o.id
-					WHERE o.customer_id = $1 AND l.product_id = $2 AND o.cancelled_at IS NULL ORDER BY o.processed_at DESC LIMIT 1`,
-					*customerID, in.ProductID).Scan(&oid); err == nil {
-					orderID = &oid
+			if orderID == nil && !store {
+				var oid, lid uuid.UUID
+				if err := tx.QueryRow(ctx, `SELECT o.id, l.id FROM orders o JOIN order_lines l ON l.store_id = o.store_id AND l.order_id = o.id
+					WHERE o.customer_id = $1 AND l.product_id = $2 AND o.cancelled_at IS NULL AND l.fulfilled_quantity > 0 ORDER BY o.processed_at DESC LIMIT 1`,
+					*customerID, in.ProductID).Scan(&oid, &lid); err == nil {
+					orderID, lineID = &oid, &lid
 				}
 			}
 		}
@@ -198,10 +249,12 @@ func (s *Service) createReview(ctx context.Context, set features.Set, in reviewI
 			if _, err := mail.ParseAddress(in.Email); err != nil {
 				return fieldErr("email", "invalid", "Enter a valid email.")
 			}
-		} else if customerID == nil {
+		} else if customerID == nil && in.Token == "" {
 			return fieldErr("email", "required", "Enter your email. It isn't shown with your review.")
 		}
-		verified := orderID != nil
+		// Verified: a real order line for the product that was fulfilled
+		// (specs-v2/48 §4), or for a store review, a real order.
+		verified := (!store && lineID != nil) || (store && orderID != nil)
 		if set.Bool(features.Reviews, "verified_only") && !verified {
 			return errs.Forbidden("verified_only", "Only customers who bought this product can review it.")
 		}
@@ -213,24 +266,45 @@ func (s *Service) createReview(ctx context.Context, set features.Set, in reviewI
 			if in.Rating >= 4 {
 				status = "published"
 			}
+		case "four_plus_verified":
+			if in.Rating >= 4 && verified {
+				status = "published"
+			}
 		}
-		if linkRe.MatchString(in.Body + " " + in.Title) {
+		reasons := spamSignals(in.Title, in.Body, in.Name)
+		if ip != "" && burst(ctx, tx, ip) {
+			reasons = append(reasons, "many_reviews_same_ip")
+		}
+		switch {
+		case len(reasons) > 0 && slices.ContainsFunc(reasons, func(r string) bool { return r != "link" }):
+			status = "spam" // kept for the merchant to look at, never shown
+		case len(reasons) > 0:
 			status = "pending" // links are how spam looks: a person checks it
 		}
 		var email *string
 		if in.Email != "" {
 			email = &in.Email
 		}
+		kind := "product"
+		if store {
+			kind = "store"
+		}
 		id := ids.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO product_reviews (store_id, id, product_id, customer_id, order_id, author_name, author_email, rating, title, body,
-			  locale, verified_buyer, status, source, ip) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::inet)`,
-			tx.StoreID(), id, in.ProductID, customerID, orderID, in.Name, email, in.Rating, in.Title, in.Body, locale, verified, status, source,
-			nullIP(ip)); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO product_reviews (store_id, id, kind, product_id, customer_id, order_id, order_line_id, author_name, author_email,
+			  rating, title, body, locale, verified_buyer, status, source, ip, spam_reasons, published_at)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::inet, $18, CASE WHEN $15 = 'published' THEN now() END)`,
+			tx.StoreID(), id, kind, product, customerID, orderID, lineID, in.Name, email, in.Rating, in.Title, in.Body, locale, verified, status, source,
+			nullIP(ip), reasons); err != nil {
 			var pg *pgconn.PgError
 			if errors.As(err, &pg) && pg.Code == "23505" {
-				return errs.Conflict("already_reviewed", "You've already reviewed this product. Thank you!")
+				return errs.Conflict("already_reviewed", "You've already reviewed this. Thank you!")
 			}
 			return err
+		}
+		for i, a := range photos {
+			if err := addReviewMedia(ctx, tx, id, a, i); err != nil {
+				return err
+			}
 		}
 		if in.Token != "" {
 			if _, err := tx.Exec(ctx, `UPDATE review_requests SET used_at = coalesce(used_at, now()) WHERE token_hash = $1`, crypto.HashToken(in.Token)); err != nil {
@@ -238,15 +312,30 @@ func (s *Service) createReview(ctx context.Context, set features.Set, in reviewI
 			}
 		}
 		var err error
-		if out, err = scanReview(tx.QueryRow(ctx, `SELECT `+reviewCols+reviewFrom+` WHERE r.id = $1`, id)); err != nil {
+		if out, err = s.loadReview(ctx, tx, id, false); err != nil {
 			return err
 		}
-		if status == "published" {
-			return s.refreshRating(ctx, tx, in.ProductID)
+		if err := s.emitReview(ctx, tx, "review.created", out); err != nil {
+			return err
 		}
-		return s.notify.Notify(ctx, tx, notify.AdminNotification{Type: "review_submitted", Permission: authz.ProductsEdit,
-			Title: "New review waiting: " + strconv.Itoa(in.Rating) + "★ on " + out.ProductTitle, Link: "",
-			Vars: map[string]string{"rating": strconv.Itoa(in.Rating), "product": out.ProductTitle}})
+		if status == "spam" {
+			return nil
+		}
+		if status == "published" {
+			if err := s.refreshRating(ctx, tx, product); err != nil {
+				return err
+			}
+		}
+		if status == "published" && len(photos) == 0 {
+			return nil
+		}
+		what := out.ProductTitle
+		if store {
+			what = current(ctx).Name
+		}
+		return s.notify.Notify(ctx, tx, notify.AdminNotification{Type: "review_submitted", Permission: authz.ReviewsModerate,
+			Title: "New review waiting: " + strconv.Itoa(in.Rating) + "★ on " + what, Link: "",
+			Vars: map[string]string{"rating": strconv.Itoa(in.Rating), "product": what}})
 	})
 	return out, err
 }
@@ -265,10 +354,15 @@ func nullIP(ip string) *string {
 	return &ip
 }
 
-func bought(ctx context.Context, tx db.TenantTx, orderID, productID uuid.UUID) bool {
-	var ok bool
-	_ = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM order_lines WHERE order_id = $1 AND product_id = $2)`, orderID, productID).Scan(&ok)
-	return ok
+// boughtLine is the order's fulfilled line for the product (nil: none),
+// what makes a review verified.
+func boughtLine(ctx context.Context, tx db.TenantTx, orderID, productID uuid.UUID) *uuid.UUID {
+	var id uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT id FROM order_lines WHERE order_id = $1 AND product_id = $2 AND fulfilled_quantity > 0 ORDER BY position LIMIT 1`,
+		orderID, productID).Scan(&id); err != nil {
+		return nil
+	}
+	return &id
 }
 
 // httpReviewVote records "was this helpful?" once per visitor.
@@ -319,7 +413,9 @@ func (s *Service) httpReviewVote(w http.ResponseWriter, r *http.Request) {
 // ---------- moderation (admin) ----------
 
 type ReviewFilter struct {
-	Status    string // pending | published | rejected | ""
+	Status    string // pending | published | rejected | spam | ""
+	Kind      string // product | store | ""
+	Photos    string // pending (photos waiting for approval) | any | ""
 	Rating    int
 	ProductID *uuid.UUID
 	Query     string
@@ -330,11 +426,13 @@ type ReviewCounts struct {
 	Pending   int64   `json:"pending"`
 	Published int64   `json:"published"`
 	Rejected  int64   `json:"rejected"`
+	Spam      int64   `json:"spam"`
+	Photos    int64   `json:"photos_pending"`
 	Average   float64 `json:"average"`
 }
 
 func (s *Service) Reviews(ctx context.Context, f ReviewFilter) ([]Review, ReviewCounts, bool, error) {
-	if err := authz.Require(ctx, authz.ProductsView); err != nil {
+	if err := authz.Require(ctx, authz.ReviewsView); err != nil {
 		return nil, ReviewCounts{}, false, err
 	}
 	const per = 50
@@ -345,8 +443,11 @@ func (s *Service) Reviews(ctx context.Context, f ReviewFilter) ([]Review, Review
 		q := `SELECT ` + reviewCols + reviewFrom + ` WHERE ($1 = '' OR r.status = $1) AND ($2 = 0 OR r.rating = $2)
 			AND ($3::uuid IS NULL OR r.product_id = $3)
 			AND ($4 = '' OR r.author_name ILIKE '%' || $4 || '%' OR r.body ILIKE '%' || $4 || '%' OR r.title ILIKE '%' || $4 || '%' OR p.title ILIKE '%' || $4 || '%')
+			AND ($7 = '' OR r.kind = $7)
+			AND ($8 = '' OR ($8 = 'pending' AND EXISTS (SELECT 1 FROM review_media m WHERE m.review_id = r.id AND m.status = 'pending'))
+			  OR ($8 = 'any' AND EXISTS (SELECT 1 FROM review_media m WHERE m.review_id = r.id)))
 			ORDER BY r.created_at DESC LIMIT $5 OFFSET $6`
-		rows, err := tx.Query(ctx, q, f.Status, f.Rating, f.ProductID, strings.TrimSpace(f.Query), per+1, (f.Page-1)*per)
+		rows, err := tx.Query(ctx, q, f.Status, f.Rating, f.ProductID, strings.TrimSpace(f.Query), per+1, (f.Page-1)*per, f.Kind, f.Photos)
 		if err != nil {
 			return err
 		}
@@ -354,9 +455,14 @@ func (s *Service) Reviews(ctx context.Context, f ReviewFilter) ([]Review, Review
 		if err != nil {
 			return err
 		}
+		if err := s.withMedia(ctx, tx, out, false); err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx, `SELECT count(*) FILTER (WHERE status = 'pending'), count(*) FILTER (WHERE status = 'published'),
-			count(*) FILTER (WHERE status = 'rejected'), coalesce(avg(rating) FILTER (WHERE status = 'published'), 0)::float8 FROM product_reviews`).
-			Scan(&counts.Pending, &counts.Published, &counts.Rejected, &counts.Average)
+			count(*) FILTER (WHERE status = 'rejected'), count(*) FILTER (WHERE status = 'spam'),
+			(SELECT count(DISTINCT review_id) FROM review_media WHERE status = 'pending'),
+			coalesce(avg(rating) FILTER (WHERE status = 'published'), 0)::float8 FROM product_reviews`).
+			Scan(&counts.Pending, &counts.Published, &counts.Rejected, &counts.Spam, &counts.Photos, &counts.Average)
 	})
 	more := len(out) > per
 	if more {
@@ -374,16 +480,17 @@ func (s *Service) Reviews(ctx context.Context, f ReviewFilter) ([]Review, Review
 }
 
 type ModerateInput struct {
-	Status *string `json:"status"` // published | rejected | pending
-	Reply  *string `json:"reply"`
+	Status   *string `json:"status"` // published | rejected | pending | spam
+	Reply    *string `json:"reply"`
+	Featured *bool   `json:"featured"`
 }
 
 func (s *Service) Moderate(ctx context.Context, id uuid.UUID, in ModerateInput) (Review, error) {
-	if err := authz.Require(ctx, authz.ProductsEdit); err != nil {
+	if err := authz.Require(ctx, authz.ReviewsModerate); err != nil {
 		return Review{}, err
 	}
-	if in.Status != nil && *in.Status != "published" && *in.Status != "rejected" && *in.Status != "pending" {
-		return Review{}, fieldErr("status", "invalid", "Choose published, rejected or pending.")
+	if in.Status != nil && !slices.Contains([]string{"published", "rejected", "pending", "spam"}, *in.Status) {
+		return Review{}, fieldErr("status", "invalid", "Choose published, rejected, pending or spam.")
 	}
 	if in.Reply != nil && utf8.RuneCountInString(*in.Reply) > 2000 {
 		return Review{}, fieldErr("reply", "too_long", "Keep the reply under 2000 characters.")
@@ -391,42 +498,62 @@ func (s *Service) Moderate(ctx context.Context, id uuid.UUID, in ModerateInput) 
 	by := audit.ActorFrom(ctx).Name
 	var out Review
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
-		before, err := scanReview(tx.QueryRow(ctx, `SELECT `+reviewCols+reviewFrom+` WHERE r.id = $1 FOR UPDATE OF r`, id))
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
+		before, err := s.loadReview(ctx, tx, id, true)
 		if err != nil {
 			return err
 		}
 		if in.Status != nil && *in.Status != before.Status {
-			if _, err := tx.Exec(ctx, `UPDATE product_reviews SET status = $2, moderated_by = $3, moderated_at = now() WHERE id = $1`, id, *in.Status, by); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE product_reviews SET status = $2, moderated_by = $3, moderated_at = now(), version = version + 1,
+				published_at = CASE WHEN $2 = 'published' THEN coalesce(published_at, now()) ELSE published_at END WHERE id = $1`, id, *in.Status, by); err != nil {
+				return err
+			}
+			// Publishing approves its photos waiting for a look; marking
+			// spam or rejecting hides them.
+			switch *in.Status {
+			case "published":
+				_, err = tx.Exec(ctx, `UPDATE review_media SET status = 'approved' WHERE review_id = $1 AND status = 'pending'`, id)
+			case "rejected", "spam":
+				_, err = tx.Exec(ctx, `UPDATE review_media SET status = 'rejected' WHERE review_id = $1 AND status = 'pending'`, id)
+			}
+			if err != nil {
 				return err
 			}
 		}
 		if in.Reply != nil {
-			if _, err := tx.Exec(ctx, `UPDATE product_reviews SET reply = $2, replied_at = CASE WHEN $2 = '' THEN NULL ELSE now() END WHERE id = $1`,
+			if _, err := tx.Exec(ctx, `UPDATE product_reviews SET reply = $2, replied_at = CASE WHEN $2 = '' THEN NULL ELSE now() END, version = version + 1 WHERE id = $1`,
 				id, strings.TrimSpace(*in.Reply)); err != nil {
 				return err
 			}
 		}
-		if out, err = scanReview(tx.QueryRow(ctx, `SELECT `+reviewCols+reviewFrom+` WHERE r.id = $1`, id)); err != nil {
+		if in.Featured != nil {
+			if _, err := tx.Exec(ctx, `UPDATE product_reviews SET featured = $2, version = version + 1 WHERE id = $1`, id, *in.Featured); err != nil {
+				return err
+			}
+		}
+		if out, err = s.loadReview(ctx, tx, id, false); err != nil {
+			return err
+		}
+		if err := s.reward(ctx, tx, &out); err != nil {
 			return err
 		}
 		if err := s.refreshRating(ctx, tx, out.ProductID); err != nil {
 			return err
 		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "review.moderated", ResourceType: "product", ResourceID: out.ProductID.String(),
-			Metadata: map[string]any{"review_id": id, "status": out.Status, "replied": in.Reply != nil}})
+		if err := s.emitReview(ctx, tx, "review.updated", out); err != nil {
+			return err
+		}
+		return audit.Write(ctx, tx, audit.Entry{Action: "review.moderated", ResourceType: "review", ResourceID: id.String(),
+			Metadata: map[string]any{"product_id": out.ProductID, "status": out.Status, "replied": in.Reply != nil, "featured": out.Featured}})
 	})
 	return out, err
 }
 
 func (s *Service) DeleteReview(ctx context.Context, id uuid.UUID) error {
-	if err := authz.Require(ctx, authz.ProductsEdit); err != nil {
+	if err := authz.Require(ctx, authz.ReviewsModerate); err != nil {
 		return err
 	}
 	return s.inStore(ctx, func(tx db.TenantTx) error {
-		var productID uuid.UUID
+		var productID *uuid.UUID
 		err := tx.QueryRow(ctx, `DELETE FROM product_reviews WHERE id = $1 RETURNING product_id`, id).Scan(&productID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
@@ -437,8 +564,8 @@ func (s *Service) DeleteReview(ctx context.Context, id uuid.UUID) error {
 		if err := s.refreshRating(ctx, tx, productID); err != nil {
 			return err
 		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "review.deleted", ResourceType: "product", ResourceID: productID.String(),
-			Metadata: map[string]any{"review_id": id}})
+		return audit.Write(ctx, tx, audit.Entry{Action: "review.deleted", ResourceType: "review", ResourceID: id.String(),
+			Metadata: map[string]any{"product_id": productID}})
 	})
 }
 
@@ -451,13 +578,13 @@ func (s *Service) BulkModerate(ctx context.Context, idsIn []uuid.UUID, action st
 	for _, id := range idsIn {
 		var err error
 		switch action {
-		case "publish", "reject":
-			st := map[string]string{"publish": "published", "reject": "rejected"}[action]
+		case "publish", "reject", "spam":
+			st := map[string]string{"publish": "published", "reject": "rejected", "spam": "spam"}[action]
 			_, err = s.Moderate(ctx, id, ModerateInput{Status: &st})
 		case "delete":
 			err = s.DeleteReview(ctx, id)
 		default:
-			return 0, fieldErr("action", "invalid", "Choose publish, reject or delete.")
+			return 0, fieldErr("action", "invalid", "Choose publish, reject, spam or delete.")
 		}
 		if errors.Is(err, ErrNotFound) {
 			continue
@@ -473,30 +600,54 @@ func (s *Service) BulkModerate(ctx context.Context, idsIn []uuid.UUID, action st
 // ---------- review requests ----------
 
 // scheduleReviewRequest queues "how was your order?" for a fulfilled order
-// (once per order), when the store asks for reviews.
+// (once per order), when the store asks for reviews. It goes by email, or
+// on WhatsApp to buyers who left only a phone.
 func (s *Service) scheduleReviewRequest(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) error {
 	set := s.set(ctx, tx)
 	if !set.On(features.Reviews) || !set.Bool(features.Reviews, "request_email") {
 		return nil
 	}
-	var email string
-	var status string
-	err := tx.QueryRow(ctx, `SELECT coalesce(email, ''), fulfillment_status::text FROM orders WHERE id = $1 AND cancelled_at IS NULL`, orderID).Scan(&email, &status)
-	if errors.Is(err, pgx.ErrNoRows) || email == "" || status != "fulfilled" {
+	var email, ph, status string
+	err := tx.QueryRow(ctx, `SELECT coalesce(email, ''), coalesce(phone, shipping_address->>'phone', ''), fulfillment_status::text FROM orders
+		WHERE id = $1 AND cancelled_at IS NULL`, orderID).Scan(&email, &ph, &status)
+	if errors.Is(err, pgx.ErrNoRows) || (email == "" && ph == "") || status != "fulfilled" {
 		return nil
 	}
 	if err != nil {
 		return err
 	}
+	channel := "email"
+	var emailArg, phoneArg *string
+	if email != "" {
+		emailArg = &email
+	} else {
+		channel, phoneArg = "whatsapp", &ph
+	}
 	days := set.Int(features.Reviews, "request_delay_days")
 	token := crypto.NewToken()
-	_, err = tx.Exec(ctx, `INSERT INTO review_requests (store_id, id, order_id, email, token_hash, send_at) VALUES ($1, $2, $3, $4, $5, now() + make_interval(days => $6))
-		ON CONFLICT (store_id, order_id) DO NOTHING`, tx.StoreID(), ids.New(), orderID, email, crypto.HashToken(token), int(days))
+	_, err = tx.Exec(ctx, `INSERT INTO review_requests (store_id, id, order_id, email, phone, channel, token_hash, send_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, now() + make_interval(days => $8))
+		ON CONFLICT (store_id, order_id) DO NOTHING`, tx.StoreID(), ids.New(), orderID, emailArg, phoneArg, channel, crypto.HashToken(token), int(days))
 	return err
 }
 
-// sendReviewRequest emails one due request (a fresh token: only its hash is
-// stored, so the link is made at send time).
+// delivered times the request from delivery (specs-v2/48 §1): the carrier
+// said it arrived, so it goes out request_delay_days from now.
+func (s *Service) delivered(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) error {
+	set := s.set(ctx, tx)
+	if !set.On(features.Reviews) || !set.Bool(features.Reviews, "request_email") {
+		return nil
+	}
+	if err := s.scheduleReviewRequest(ctx, tx, orderID); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `UPDATE review_requests SET send_at = now() + make_interval(days => $2) WHERE order_id = $1 AND sent_at IS NULL`,
+		orderID, int(set.Int(features.Reviews, "request_delay_days")))
+	return err
+}
+
+// sendReviewRequest sends one due request (a fresh token: only its hash is
+// stored, so the link is made at send time), with one-tap stars.
 func (s *Service) sendReviewRequest(ctx context.Context, storeID, id uuid.UUID) error {
 	ctx, err := s.forStore(ctx, storeID)
 	if err != nil {
@@ -504,10 +655,10 @@ func (s *Service) sendReviewRequest(ctx context.Context, storeID, id uuid.UUID) 
 	}
 	return s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
 		var orderID uuid.UUID
-		var email, name, locale, first string
-		err := tx.QueryRow(ctx, `SELECT r.order_id, r.email::text, o.name, o.locale, coalesce(o.shipping_address->>'first_name', '')
+		var email, ph, name, locale, first string
+		err := tx.QueryRow(ctx, `SELECT r.order_id, coalesce(r.email::text, ''), coalesce(r.phone, ''), o.name, o.locale, coalesce(o.shipping_address->>'first_name', '')
 			FROM review_requests r JOIN orders o ON o.store_id = r.store_id AND o.id = r.order_id
-			WHERE r.id = $1 AND r.sent_at IS NULL AND o.cancelled_at IS NULL FOR UPDATE OF r`, id).Scan(&orderID, &email, &name, &locale, &first)
+			WHERE r.id = $1 AND r.sent_at IS NULL AND o.cancelled_at IS NULL FOR UPDATE OF r`, id).Scan(&orderID, &email, &ph, &name, &locale, &first)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -522,8 +673,13 @@ func (s *Service) sendReviewRequest(ctx context.Context, storeID, id uuid.UUID) 
 		if !set.On(features.Reviews) || !set.Bool(features.Reviews, "request_email") {
 			return nil // turned off since: mark handled, send nothing
 		}
-		return s.notify.Send(ctx, tx, notify.Email{Type: "review_request", To: email, Name: first, Locale: locale,
+		link := s.links(ctx).Review(token)
+		var stars []notify.Choice
+		for i := 1; i <= 5; i++ {
+			stars = append(stars, notify.Choice{Label: strconv.Itoa(i) + "★", URL: link + "&rating=" + strconv.Itoa(i)})
+		}
+		return s.notify.Send(ctx, tx, notify.Email{Type: "review_request", To: email, Phone: ph, Name: first, Locale: locale,
 			EventID: "review_request:" + orderID.String(), RelatedType: "order", RelatedID: orderID.String(),
-			Link: s.links(ctx).Review(token), Vars: map[string]string{"order": name}})
+			Link: link, ButtonPath: "account/review?token=" + token, Choices: stars, Vars: map[string]string{"order": name}})
 	})
 }

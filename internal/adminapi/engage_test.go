@@ -135,14 +135,20 @@ func TestWishlistAndReviews(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", out)
 	assert.Equal(t, float64(1), out["helpful_count"])
 
-	// A buyer's review is verified.
+	// A buyer's review is verified, once the order line was fulfilled (specs-v2/48).
 	o := e.codOrder(variant, 1) // noor@example.com
 	buyer := e.storefront()
 	buyer.signIn(e, "noor@example.com")
 	status, out = buyer.app(http.MethodPost, "/apps/reviews", map[string]any{"product_id": productID, "rating": 4, "body": "Good"})
 	require.Equal(t, http.StatusCreated, status, "%v", out)
+	assert.Equal(t, false, out["verified_buyer"], "not yet: nothing was sent")
+	_, err := e.owner.Exec(context.Background(), `DELETE FROM product_reviews WHERE id = $1`, out["id"])
+	require.NoError(t, err)
+	status, ful := e.do(plain(e.ownerID), http.MethodPost, e.store("/orders/"+o["id"].(string)+"/fulfillments"), map[string]any{"fulfillment_order_id": firstFO(o)["id"]})
+	require.Equal(t, http.StatusCreated, status, "%v", ful)
+	status, out = buyer.app(http.MethodPost, "/apps/reviews", map[string]any{"product_id": productID, "rating": 4, "body": "Good"})
+	require.Equal(t, http.StatusCreated, status, "%v", out)
 	assert.Equal(t, true, out["verified_buyer"])
-	_ = o
 
 	// Reviews off: the section and stars go, the API closes.
 	e.setFeature("reviews", ptrBool(false), nil)
@@ -302,9 +308,10 @@ func TestBackInStockAndGiftMessages(t *testing.T) {
 	e.drainEvents()
 	alerts := e.queuedEmails("back_in_stock")
 	require.Len(t, alerts, 1, "email (WhatsApp isn't connected here)")
-	assert.Contains(t, alerts[0]["link"], "/products/"+handle+"?variant="+variant)
+	assert.Contains(t, alerts[0]["link"], "/apps/back-in-stock/", "a tracked link to the cart")
+	assert.Contains(t, alerts[0]["unsubscribe"], "/unsubscribe")
 	var pending int
-	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT count(*) FROM stock_notifications WHERE notified_at IS NULL AND store_id = $1`, e.storeID).Scan(&pending))
+	require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT count(*) FROM stock_notifications WHERE status = 'waiting' AND store_id = $1`, e.storeID).Scan(&pending))
 	assert.Equal(t, 0, pending, "each is told once")
 
 	// Gift messages: offered at checkout while on, kept on the order.

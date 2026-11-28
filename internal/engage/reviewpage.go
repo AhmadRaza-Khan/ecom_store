@@ -3,6 +3,7 @@ package engage
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ type reviewItem struct {
 	Image     string
 	Handle    string
 	Done      bool
+	Store     bool // the shop itself (store reviews)
 }
 
 // httpReviewPage is where review request emails lead: the order's products,
@@ -29,6 +31,11 @@ func (s *Service) httpReviewPage(w http.ResponseWriter, r *http.Request) {
 	if _, on := s.on(ctx, features.Reviews); !on || token == "" {
 		s.account.Shell(w, r, http.StatusNotFound, t(l, "review_page.gone"), renderHTML("review_gone.html", view{Lang: l}))
 		return
+	}
+	// The star the buyer tapped in the email (one-click), 5 otherwise.
+	rating := 5
+	if n, err := strconv.Atoi(r.URL.Query().Get("rating")); err == nil && n >= 1 && n <= 5 {
+		rating = n
 	}
 	var items []reviewItem
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
@@ -49,7 +56,16 @@ func (s *Service) httpReviewPage(w http.ResponseWriter, r *http.Request) {
 			var it reviewItem
 			return it, r.Scan(&it.ProductID, &it.Title, &it.Image, &it.Handle, &it.Done)
 		})
-		return err
+		if err != nil {
+			return err
+		}
+		// And the shop itself, when it takes store reviews.
+		if s.set(ctx, tx).Bool(features.Reviews, "store_reviews") {
+			var done bool
+			_ = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM product_reviews WHERE kind = 'store' AND author_email = $1)`, email).Scan(&done)
+			items = append(items, reviewItem{Store: true, Title: current(ctx).Name, Done: done})
+		}
+		return nil
 	})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && len(items) == 0) {
 		s.account.Shell(w, r, http.StatusNotFound, t(l, "review_page.gone"), renderHTML("review_gone.html", view{Lang: l}))
@@ -60,5 +76,5 @@ func (s *Service) httpReviewPage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "This page can't be shown right now.", http.StatusInternalServerError)
 		return
 	}
-	s.account.Shell(w, r, 0, t(l, "review_page.title"), renderHTML("review_page.html", view{Lang: l, Data: map[string]any{"Items": items, "Token": token}}))
+	s.account.Shell(w, r, 0, t(l, "review_page.title"), renderHTML("review_page.html", view{Lang: l, Data: map[string]any{"Items": items, "Token": token, "Rating": rating}}))
 }

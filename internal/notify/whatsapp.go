@@ -184,6 +184,9 @@ var waTemplates = []waTemplate{
 		Button: true, Example: []string{"Noor", "#R1001-1", "#1001"}},
 	{Type: "back_in_stock", Category: "UTILITY", Params: []string{"product", "store"},
 		Button: true, Example: []string{"Linen Shirt", "Sahil Store"}},
+	// Review requests for buyers who left a phone (specs-v2/48).
+	{Type: "review_request", Category: "UTILITY", Params: []string{"name", "order", "store"},
+		Button: true, Example: []string{"Noor", "#1001", "Sahil Store"}},
 	{Type: "abandoned_checkout", Category: "MARKETING", Params: []string{"name", "store"},
 		Button: true, Example: []string{"Noor", "Sahil Store"}},
 	// A customer's change to their order (specs-v2/60), and the code a guest
