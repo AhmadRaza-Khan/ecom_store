@@ -260,7 +260,7 @@ const createOrg = `-- name: CreateOrg :one
 
 INSERT INTO organizations (id, type, name, country, billing_email, referral_code, partner_status)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, type, name, country, billing_email, tax_id, address, referral_code, partner_status, created_at, updated_at, version
+RETURNING id, type, name, country, billing_email, tax_id, address, referral_code, partner_status, created_at, updated_at, version, reporting_currency, fx_rates, require_mfa
 `
 
 type CreateOrgParams struct {
@@ -299,6 +299,9 @@ func (q *Queries) CreateOrg(ctx context.Context, arg CreateOrgParams) (Organizat
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ReportingCurrency,
+		&i.FxRates,
+		&i.RequireMfa,
 	)
 	return i, err
 }
@@ -370,7 +373,7 @@ func (q *Queries) ExpireTransfers(ctx context.Context) (int64, error) {
 }
 
 const getOrg = `-- name: GetOrg :one
-SELECT id, type, name, country, billing_email, tax_id, address, referral_code, partner_status, created_at, updated_at, version FROM organizations WHERE id = $1
+SELECT id, type, name, country, billing_email, tax_id, address, referral_code, partner_status, created_at, updated_at, version, reporting_currency, fx_rates, require_mfa FROM organizations WHERE id = $1
 `
 
 func (q *Queries) GetOrg(ctx context.Context, id uuid.UUID) (Organization, error) {
@@ -389,12 +392,15 @@ func (q *Queries) GetOrg(ctx context.Context, id uuid.UUID) (Organization, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ReportingCurrency,
+		&i.FxRates,
+		&i.RequireMfa,
 	)
 	return i, err
 }
 
 const getOrgByReferral = `-- name: GetOrgByReferral :one
-SELECT id, type, name, country, billing_email, tax_id, address, referral_code, partner_status, created_at, updated_at, version FROM organizations WHERE referral_code = $1
+SELECT id, type, name, country, billing_email, tax_id, address, referral_code, partner_status, created_at, updated_at, version, reporting_currency, fx_rates, require_mfa FROM organizations WHERE referral_code = $1
 `
 
 func (q *Queries) GetOrgByReferral(ctx context.Context, referralCode string) (Organization, error) {
@@ -413,6 +419,9 @@ func (q *Queries) GetOrgByReferral(ctx context.Context, referralCode string) (Or
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ReportingCurrency,
+		&i.FxRates,
+		&i.RequireMfa,
 	)
 	return i, err
 }
@@ -716,24 +725,27 @@ func (q *Queries) OrgRole(ctx context.Context, arg OrgRoleParams) (OrgRole, erro
 }
 
 const orgsOfUser = `-- name: OrgsOfUser :many
-SELECT o.id, o.type, o.name, o.country, o.billing_email, o.tax_id, o.address, o.referral_code, o.partner_status, o.created_at, o.updated_at, o.version, m.role FROM organization_members m JOIN organizations o ON o.id = m.org_id
+SELECT o.id, o.type, o.name, o.country, o.billing_email, o.tax_id, o.address, o.referral_code, o.partner_status, o.created_at, o.updated_at, o.version, o.reporting_currency, o.fx_rates, o.require_mfa, m.role FROM organization_members m JOIN organizations o ON o.id = m.org_id
 WHERE m.user_id = $1 ORDER BY o.created_at
 `
 
 type OrgsOfUserRow struct {
-	ID            uuid.UUID      `json:"id"`
-	Type          OrgType        `json:"type"`
-	Name          string         `json:"name"`
-	Country       *string        `json:"country"`
-	BillingEmail  *string        `json:"billing_email"`
-	TaxID         *string        `json:"tax_id"`
-	Address       []byte         `json:"address"`
-	ReferralCode  string         `json:"referral_code"`
-	PartnerStatus *PartnerStatus `json:"partner_status"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
-	Version       int32          `json:"version"`
-	Role          OrgRole        `json:"role"`
+	ID                uuid.UUID      `json:"id"`
+	Type              OrgType        `json:"type"`
+	Name              string         `json:"name"`
+	Country           *string        `json:"country"`
+	BillingEmail      *string        `json:"billing_email"`
+	TaxID             *string        `json:"tax_id"`
+	Address           []byte         `json:"address"`
+	ReferralCode      string         `json:"referral_code"`
+	PartnerStatus     *PartnerStatus `json:"partner_status"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
+	Version           int32          `json:"version"`
+	ReportingCurrency *string        `json:"reporting_currency"`
+	FxRates           []byte         `json:"fx_rates"`
+	RequireMfa        bool           `json:"require_mfa"`
+	Role              OrgRole        `json:"role"`
 }
 
 func (q *Queries) OrgsOfUser(ctx context.Context, userID uuid.UUID) ([]OrgsOfUserRow, error) {
@@ -758,6 +770,9 @@ func (q *Queries) OrgsOfUser(ctx context.Context, userID uuid.UUID) ([]OrgsOfUse
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Version,
+			&i.ReportingCurrency,
+			&i.FxRates,
+			&i.RequireMfa,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -886,7 +901,7 @@ func (q *Queries) PartnerStores(ctx context.Context, orgID *uuid.UUID) ([]Partne
 }
 
 const personalOrgOf = `-- name: PersonalOrgOf :one
-SELECT o.id, o.type, o.name, o.country, o.billing_email, o.tax_id, o.address, o.referral_code, o.partner_status, o.created_at, o.updated_at, o.version FROM organization_members m JOIN organizations o ON o.id = m.org_id
+SELECT o.id, o.type, o.name, o.country, o.billing_email, o.tax_id, o.address, o.referral_code, o.partner_status, o.created_at, o.updated_at, o.version, o.reporting_currency, o.fx_rates, o.require_mfa FROM organization_members m JOIN organizations o ON o.id = m.org_id
 WHERE m.user_id = $1 AND m.role = 'owner' AND o.type = 'merchant'
 ORDER BY o.created_at LIMIT 1
 `
@@ -907,6 +922,9 @@ func (q *Queries) PersonalOrgOf(ctx context.Context, userID uuid.UUID) (Organiza
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ReportingCurrency,
+		&i.FxRates,
+		&i.RequireMfa,
 	)
 	return i, err
 }

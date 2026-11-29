@@ -97,6 +97,7 @@ export const rootHelp: Record<string, string> = {
   "/ownership-transfers": "account/team",
   "/transfers": "account/partners",
   "/organizations": "account/partners",
+  "/org/$org": "account/organizations",
   "/editor/$handle/themes/$themeId/customize": "online-store/visual-editor",
   "/editor/$handle/themes/$themeId/code": "online-store/custom-content",
 };

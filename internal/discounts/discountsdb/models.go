@@ -4624,19 +4624,64 @@ type OrderTag struct {
 	Tag     string    `json:"tag"`
 }
 
+type OrgAccessRole struct {
+	OrgID       uuid.UUID `json:"org_id"`
+	ID          uuid.UUID `json:"id"`
+	Name        string    `json:"name"`
+	RoleKey     *string   `json:"role_key"`
+	Permissions []string  `json:"permissions"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+type OrgAuditLog struct {
+	OrgID     uuid.UUID  `json:"org_id"`
+	ID        uuid.UUID  `json:"id"`
+	ActorID   *uuid.UUID `json:"actor_id"`
+	ActorName string     `json:"actor_name"`
+	Action    string     `json:"action"`
+	StoreRef  *uuid.UUID `json:"store_ref"`
+	Metadata  []byte     `json:"metadata"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+type OrgMemberStoreAccess struct {
+	OrgID     uuid.UUID  `json:"org_id"`
+	UserID    uuid.UUID  `json:"user_id"`
+	StoreRef  uuid.UUID  `json:"store_ref"`
+	OrgRoleID uuid.UUID  `json:"org_role_id"`
+	GrantedBy *uuid.UUID `json:"granted_by"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+type OrgSettingsTemplate struct {
+	OrgID     uuid.UUID  `json:"org_id"`
+	ID        uuid.UUID  `json:"id"`
+	Kind      string     `json:"kind"`
+	Name      string     `json:"name"`
+	Payload   []byte     `json:"payload"`
+	Version   int32      `json:"version"`
+	PushedAt  *time.Time `json:"pushed_at"`
+	CreatedAt time.Time  `json:"created_at"`
+	UpdatedAt time.Time  `json:"updated_at"`
+}
+
 type Organization struct {
-	ID            uuid.UUID      `json:"id"`
-	Type          OrgType        `json:"type"`
-	Name          string         `json:"name"`
-	Country       *string        `json:"country"`
-	BillingEmail  *string        `json:"billing_email"`
-	TaxID         *string        `json:"tax_id"`
-	Address       []byte         `json:"address"`
-	ReferralCode  string         `json:"referral_code"`
-	PartnerStatus *PartnerStatus `json:"partner_status"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
-	Version       int32          `json:"version"`
+	ID                uuid.UUID      `json:"id"`
+	Type              OrgType        `json:"type"`
+	Name              string         `json:"name"`
+	Country           *string        `json:"country"`
+	BillingEmail      *string        `json:"billing_email"`
+	TaxID             *string        `json:"tax_id"`
+	Address           []byte         `json:"address"`
+	ReferralCode      string         `json:"referral_code"`
+	PartnerStatus     *PartnerStatus `json:"partner_status"`
+	CreatedAt         time.Time      `json:"created_at"`
+	UpdatedAt         time.Time      `json:"updated_at"`
+	Version           int32          `json:"version"`
+	ReportingCurrency *string        `json:"reporting_currency"`
+	FxRates           []byte         `json:"fx_rates"`
+	RequireMfa        bool           `json:"require_mfa"`
 }
 
 type OrganizationInvitation struct {
@@ -5095,6 +5140,24 @@ type ProductSalesRank struct {
 	Units     int32     `json:"units"`
 	Rank      int32     `json:"rank"`
 	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type ProductSyncLink struct {
+	OrgID           uuid.UUID  `json:"org_id"`
+	ID              uuid.UUID  `json:"id"`
+	SourceStore     uuid.UUID  `json:"source_store"`
+	SourceProductID uuid.UUID  `json:"source_product_id"`
+	TargetStore     uuid.UUID  `json:"target_store"`
+	TargetProductID *uuid.UUID `json:"target_product_id"`
+	FieldOwnership  []byte     `json:"field_ownership"`
+	LastWritten     []byte     `json:"last_written"`
+	Conflicts       []byte     `json:"conflicts"`
+	Status          string     `json:"status"`
+	Error           *string    `json:"error"`
+	NeedsSync       bool       `json:"needs_sync"`
+	LastSyncedAt    *time.Time `json:"last_synced_at"`
+	CreatedBy       *uuid.UUID `json:"created_by"`
+	CreatedAt       time.Time  `json:"created_at"`
 }
 
 type ProductTag struct {
@@ -5671,21 +5734,22 @@ type StoreLocale struct {
 }
 
 type StoreMember struct {
-	StoreID     uuid.UUID    `json:"store_id"`
-	UserID      uuid.UUID    `json:"user_id"`
-	Kind        MemberKind   `json:"kind"`
-	RoleKey     *string      `json:"role_key"`
-	RoleID      *uuid.UUID   `json:"role_id"`
-	Permissions []string     `json:"permissions"`
-	LocationIds []uuid.UUID  `json:"location_ids"`
-	Status      MemberStatus `json:"status"`
-	InvitedBy   *uuid.UUID   `json:"invited_by"`
-	InvitedAt   *time.Time   `json:"invited_at"`
-	AcceptedAt  *time.Time   `json:"accepted_at"`
-	ExpiresAt   *time.Time   `json:"expires_at"`
-	CreatedAt   time.Time    `json:"created_at"`
-	UpdatedAt   time.Time    `json:"updated_at"`
-	Version     int32        `json:"version"`
+	StoreID      uuid.UUID    `json:"store_id"`
+	UserID       uuid.UUID    `json:"user_id"`
+	Kind         MemberKind   `json:"kind"`
+	RoleKey      *string      `json:"role_key"`
+	RoleID       *uuid.UUID   `json:"role_id"`
+	Permissions  []string     `json:"permissions"`
+	LocationIds  []uuid.UUID  `json:"location_ids"`
+	Status       MemberStatus `json:"status"`
+	InvitedBy    *uuid.UUID   `json:"invited_by"`
+	InvitedAt    *time.Time   `json:"invited_at"`
+	AcceptedAt   *time.Time   `json:"accepted_at"`
+	ExpiresAt    *time.Time   `json:"expires_at"`
+	CreatedAt    time.Time    `json:"created_at"`
+	UpdatedAt    time.Time    `json:"updated_at"`
+	Version      int32        `json:"version"`
+	ManagedByOrg *uuid.UUID   `json:"managed_by_org"`
 }
 
 type StoreNote struct {

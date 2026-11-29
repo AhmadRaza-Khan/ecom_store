@@ -50,6 +50,12 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Bulk fix links** from the issues list (for example, "add GTINs to these 30 variants" in one editor).
   Today each issue links to its own product or variant.
 
+### Multi-store organizations (65)
+
+- **Organization SSO** (SAML via crewjam/saml or OIDC, with JIT provisioning, plus `org_sso_configs`). It
+  waits for an enterprise customer and their IdP to test against. The seam is sign-in in `internal/identity`
+  (a domain lookup before password). Enforced MFA for the org is already built.
+
 ### Payments
 
 - **Charging a saved card again without the buyer** (`payments.PostPurchaseCharger`). It waits for a gateway
@@ -69,6 +75,12 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **App functions (43)** extending bundles (`cart.transform`) and other pricing stages. The seam is the
   checkout pricing pipeline.
 - **Ops console fake-review tooling (31)**: a platform-wide abuse console for reviews (48).
+- **Consolidated org billing (65 → 29)**: one invoice per period with a line per store. Today each store is
+  billed on its own. The seam is `billing` invoices keyed by org.
+- **Org-scoped API token (65 → 30, Plus plan)** for ERPs spanning stores. The seam is an `oauth` token
+  whose principal carries the org, resolved per store like the org admin's `inStore`.
+- **Ops console org view (65 → 31)**: an organization's stores, members and sync state for support.
+- **Org notifications (65 → 23)**, such as a digest of product sync conflicts.
 
 ## Later phases in the specs (phase 2b)
 
@@ -82,5 +94,10 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Photos in review imports** (48). Links in a CSV aren't fetched (hotlinking, unchecked).
 - **A bundle component option picker** (51). The `bundle_components.option_mapping` column is ready.
 - **Several items per post-purchase offer** (61). `items` is stored as a list, with one entry today.
+- **More org templates (65)**: shipping, tax and notification templates. Today it's policies only;
+  `org_settings_templates.kind` is ready for more kinds.
+- **Syncing collections, metafields and translations (65)**. Product sync covers product fields, photos and
+  variants. The seam is `orgs.syncLink` and the field ownership map.
+- **Cross-store inventory and customer reports (65)**. Customers stay per store for privacy.
 - **A staged search index swapped at a launch event's start** (57). Today search follows within seconds
   through the outbox.

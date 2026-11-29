@@ -103,7 +103,7 @@ func (q *Queries) CountSeatsUsed(ctx context.Context) (int32, error) {
 }
 
 const deleteMember = `-- name: DeleteMember :one
-DELETE FROM store_members WHERE user_id = $1 AND kind <> 'owner' RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version
+DELETE FROM store_members WHERE user_id = $1 AND kind <> 'owner' RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version, managed_by_org
 `
 
 func (q *Queries) DeleteMember(ctx context.Context, userID uuid.UUID) (StoreMember, error) {
@@ -125,6 +125,7 @@ func (q *Queries) DeleteMember(ctx context.Context, userID uuid.UUID) (StoreMemb
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ManagedByOrg,
 	)
 	return i, err
 }
@@ -174,7 +175,7 @@ func (q *Queries) GetInvitationByToken(ctx context.Context, tokenHash []byte) (S
 }
 
 const getMember = `-- name: GetMember :one
-SELECT store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version FROM store_members WHERE user_id = $1
+SELECT store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version, managed_by_org FROM store_members WHERE user_id = $1
 `
 
 func (q *Queries) GetMember(ctx context.Context, userID uuid.UUID) (StoreMember, error) {
@@ -196,12 +197,13 @@ func (q *Queries) GetMember(ctx context.Context, userID uuid.UUID) (StoreMember,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ManagedByOrg,
 	)
 	return i, err
 }
 
 const getOwner = `-- name: GetOwner :one
-SELECT store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version FROM store_members WHERE kind = 'owner'
+SELECT store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version, managed_by_org FROM store_members WHERE kind = 'owner'
 `
 
 func (q *Queries) GetOwner(ctx context.Context) (StoreMember, error) {
@@ -223,6 +225,7 @@ func (q *Queries) GetOwner(ctx context.Context) (StoreMember, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ManagedByOrg,
 	)
 	return i, err
 }
@@ -323,7 +326,7 @@ const insertMember = `-- name: InsertMember :one
 INSERT INTO store_members (store_id, user_id, kind, role_key, role_id, permissions, location_ids, status,
                            invited_by, invited_at, accepted_at, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, 'active', $8, $9, $10, $11)
-RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version
+RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version, managed_by_org
 `
 
 type InsertMemberParams struct {
@@ -371,6 +374,7 @@ func (q *Queries) InsertMember(ctx context.Context, arg InsertMemberParams) (Sto
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ManagedByOrg,
 	)
 	return i, err
 }
@@ -447,7 +451,7 @@ func (q *Queries) InsertRole(ctx context.Context, arg InsertRoleParams) (Role, e
 }
 
 const listMembers = `-- name: ListMembers :many
-SELECT store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version FROM store_members ORDER BY (kind = 'owner') DESC, created_at
+SELECT store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version, managed_by_org FROM store_members ORDER BY (kind = 'owner') DESC, created_at
 `
 
 func (q *Queries) ListMembers(ctx context.Context) ([]StoreMember, error) {
@@ -475,6 +479,7 @@ func (q *Queries) ListMembers(ctx context.Context) ([]StoreMember, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.Version,
+			&i.ManagedByOrg,
 		); err != nil {
 			return nil, err
 		}
@@ -662,7 +667,7 @@ const updateMember = `-- name: UpdateMember :one
 UPDATE store_members
 SET role_key = $2, role_id = $3, permissions = $4, location_ids = $5, status = $6, version = version + 1
 WHERE user_id = $1 AND version = $7 AND kind <> 'owner'
-RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version
+RETURNING store_id, user_id, kind, role_key, role_id, permissions, location_ids, status, invited_by, invited_at, accepted_at, expires_at, created_at, updated_at, version, managed_by_org
 `
 
 type UpdateMemberParams struct {
@@ -702,6 +707,7 @@ func (q *Queries) UpdateMember(ctx context.Context, arg UpdateMemberParams) (Sto
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.Version,
+		&i.ManagedByOrg,
 	)
 	return i, err
 }

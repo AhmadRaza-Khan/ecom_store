@@ -34,6 +34,9 @@ export function Chooser() {
     return <Navigate to={`/store/${last.handle}/${go}` as never} />;
   }
   const partnerOrgs = orgs.data?.filter((o) => o.type === "partner") ?? [];
+  // Brands with several stores: the organization admin (specs-v2/65).
+  const brandOrgs = orgs.data?.filter((o) => o.type === "merchant" && ["owner", "admin", "builder", "finance"].includes(o.role) &&
+    list.filter((s) => s.org_id === o.id).length > 1) ?? [];
 
   return (
     <div className="min-h-full">
@@ -46,6 +49,11 @@ export function Chooser() {
         {partnerOrgs.map((o) => (
           <Link key={o.id} to="/partners/$org" params={{ org: o.id }} className="block">
             <Card><div className="flex items-center justify-between"><span className="font-medium">{o.name}</span><span className="text-sm text-stone-600">{t("chooser.partner_dashboard")} →</span></div></Card>
+          </Link>
+        ))}
+        {brandOrgs.map((o) => (
+          <Link key={o.id} to="/org/$org" params={{ org: o.id }} className="block">
+            <Card><div className="flex items-center justify-between"><span className="font-medium">{o.name}</span><span className="text-sm text-stone-600">{t("chooser.org_admin")} →</span></div></Card>
           </Link>
         ))}
         <Input type="search" placeholder={t("chooser.search")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("chooser.search")} />

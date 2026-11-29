@@ -47,6 +47,7 @@ import (
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orderchanges"
 	"github.com/sooquna/sooquna/internal/orders"
+	"github.com/sooquna/sooquna/internal/orgs"
 	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/partner"
 	"github.com/sooquna/sooquna/internal/payments"
@@ -190,6 +191,7 @@ type Services struct {
 	Preorders     *preorders.Service    // pre-orders and deposits (specs-v2/52)
 	Launchpad     *launchpad.Service    // timed sale events and scheduled theme publishing (specs-v2/57)
 	Marketplaces  *marketplaces.Service // Amazon (and noon) listings and orders (specs-v2/62)
+	Orgs          *orgs.Service         // multi-store organizations (specs-v2/65)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -388,6 +390,9 @@ func Build(c Config, d Deps) *Services {
 	// The WhatsApp catalog (specs-v2/58 e): carts in chats become drafts.
 	wac := wacommerce.NewService(d.Tenant, d.Jobs, n, mkt, ord, feat, d.Resolver, d.Log)
 	mkp.SetMarketing(mkt) // catalog channels take the feeds' product items (specs-v2/63)
+	// Multi-store organizations (specs-v2/65): store data only through
+	// per-store queries under the member's own permissions.
+	org := orgs.NewService(d.Platform, d.Tenant, az, d.Identity, an, cat, cont, d.Resolver, d.Log)
 	wac.SetReplier(inb)
 	ord.SetConversations(inb) // orders from WhatsApp chats (specs-v2/58 f)
 	// WhatsApp broadcasts (specs-v2/58 g): checkout's phone marketing box
@@ -430,7 +435,7 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

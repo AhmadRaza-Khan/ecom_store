@@ -40,6 +40,7 @@ import (
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/oauth"
 	"github.com/sooquna/sooquna/internal/orders"
+	"github.com/sooquna/sooquna/internal/orgs"
 	"github.com/sooquna/sooquna/internal/partner"
 	"github.com/sooquna/sooquna/internal/payments"
 	"github.com/sooquna/sooquna/internal/platform/errs"
@@ -98,6 +99,7 @@ type Deps struct {
 	Preorders    *preorders.Service
 	Launchpad    *launchpad.Service
 	Marketplaces *marketplaces.Service
+	Orgs         *orgs.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -175,6 +177,9 @@ func authenticated(r chi.Router, d Deps) {
 	d.Authz.UserRoutes(user)
 	d.Store.UserRoutes(user)
 	d.Partner.UserRoutes(user, d.IPSource)
+	if d.Orgs != nil {
+		d.Orgs.UserRoutes(user) // the organization admin (specs-v2/65)
+	}
 
 	r.Route("/stores/{store_id}", func(r chi.Router) {
 		r.Use(tenancy.AdminMiddleware(d.Stores, d.Authz), d.Authz.Load)

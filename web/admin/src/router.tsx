@@ -5,6 +5,7 @@ import { Onboarding } from "./routes/Onboarding";
 import { CreateStore } from "./routes/CreateStore";
 import { Home, ComingSoon } from "./routes/Home";
 import { PartnerDashboard } from "./routes/Partner";
+import { OrgAdmin } from "./routes/Org";
 import { Accept } from "./routes/Accept";
 import { StoreLayout } from "./components/Shell";
 
@@ -172,6 +173,7 @@ const routeTree = root.addChildren([
     validateSearch: (s: Record<string, unknown>): { org?: string } => (typeof s.org === "string" ? { org: s.org } : {}) }),
   r("/onboarding", Onboarding),
   r("/partners/$org", PartnerDashboard),
+  r("/org/$org", OrgAdmin),
   // A connected app's install link: choose the store, then consent there.
   createRoute({ getParentRoute: () => root, path: "/apps/install", component: InstallChooser, validateSearch: installSearch }),
   accept("/invitations/accept", "invitation"),

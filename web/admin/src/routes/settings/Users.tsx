@@ -8,7 +8,7 @@ import en, { type Key } from "../../locales/en";
 import { Badge, Banner, Button, Card, Choice, confirmDialog, cx, EmptyState, Field, Input, Modal, Page, Select, Skeleton, useToast } from "../../components/ui";
 import { BackToSettings } from "./Settings";
 
-type Staff = { user_id: string; email: string; name: string; kind: string; status: string; role_key?: string; permissions: string[]; mfa_enabled: boolean; expires_at?: string };
+type Staff = { user_id: string; email: string; name: string; kind: string; status: string; role_key?: string; permissions: string[]; mfa_enabled: boolean; expires_at?: string; managed_by_org?: string };
 type Invitation = { id: string; email: string; role_key?: string; expires_at: string };
 type Role = { id?: string; key?: string; name: string; system: boolean };
 type Request = { id: string; partner_name: string; permissions: string[]; message: string; status: string; created_at: string };
@@ -58,7 +58,8 @@ export function UsersSettings() {
       </div>
       {m.role_key && <Badge>{m.role_key}</Badge>}
       <Badge tone={m.mfa_enabled ? "success" : "warning"}>{t(m.mfa_enabled ? "users.mfa" : "users.no_mfa")}</Badge>
-      {manage && m.kind !== "owner" && (
+      {m.managed_by_org && <Badge tone="info">{t("users.org_managed")}</Badge>}
+      {manage && m.kind !== "owner" && !m.managed_by_org && (
         <Button variant="plain" onClick={async () => {
           if (await confirmDialog({ title: t("users.remove_title", { name: m.name || m.email }), body: t("users.remove_body"), confirmLabel: t("common.remove"), tone: "critical" })) {
             act.mutate({ path: `/staff/${m.user_id}`, method: "DELETE" });

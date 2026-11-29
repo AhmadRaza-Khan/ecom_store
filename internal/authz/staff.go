@@ -173,8 +173,22 @@ type StaffMember struct {
 	LocationIDs []uuid.UUID `json:"location_ids"`
 	MFAEnabled  bool        `json:"mfa_enabled"`
 	ExpiresAt   *time.Time  `json:"expires_at,omitempty"`
-	Version     int32       `json:"version"`
-	CreatedAt   time.Time   `json:"created_at"`
+	// ManagedByOrg: access the store's organization grants (specs-v2/65);
+	// it's changed from the organization admin, not here.
+	ManagedByOrg *uuid.UUID `json:"managed_by_org,omitempty"`
+	Version      int32      `json:"version"`
+	CreatedAt    time.Time  `json:"created_at"`
+}
+
+// ErrOrgManaged: the organization manages this member's access.
+var ErrOrgManaged = errs.Forbidden("org_managed", "Your organization manages this person's access. Change it from the organization admin.")
+
+func orgManaged(ctx context.Context, tx db.TenantTx, userID uuid.UUID) error {
+	var org *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT managed_by_org FROM store_members WHERE user_id = $1`, userID).Scan(&org); err == nil && org != nil {
+		return ErrOrgManaged
+	}
+	return nil
 }
 
 func (s *Service) ListStaff(ctx context.Context) ([]StaffMember, error) {
@@ -192,7 +206,8 @@ func (s *Service) ListStaff(ctx context.Context) ([]StaffMember, error) {
 	out := make([]StaffMember, 0, len(rows))
 	for _, m := range rows {
 		sm := StaffMember{UserID: m.UserID, Kind: string(m.Kind), Status: string(m.Status), RoleID: m.RoleID,
-			Permissions: m.Permissions, LocationIDs: m.LocationIds, ExpiresAt: m.ExpiresAt, Version: m.Version, CreatedAt: m.CreatedAt}
+			Permissions: m.Permissions, LocationIDs: m.LocationIds, ExpiresAt: m.ExpiresAt, Version: m.Version, CreatedAt: m.CreatedAt,
+			ManagedByOrg: m.ManagedByOrg}
 		if m.RoleKey != nil {
 			sm.RoleKey = *m.RoleKey
 		}
@@ -256,6 +271,9 @@ func (s *Service) UpdateMember(ctx context.Context, userID uuid.UUID, in MemberU
 		return errs.Invalid("invalid_status", "Status must be active or suspended.")
 	}
 	return s.withStoreTx(ctx, true, func(ctx context.Context, tx db.TenantTx, q *authzdb.Queries) error {
+		if err := orgManaged(ctx, tx, userID); err != nil {
+			return err
+		}
 		before, err := q.GetMember(ctx, userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrMemberNotFound
@@ -290,6 +308,9 @@ func (s *Service) RemoveMember(ctx context.Context, userID uuid.UUID) error {
 		return err
 	}
 	return s.withStoreTx(ctx, true, func(ctx context.Context, tx db.TenantTx, q *authzdb.Queries) error {
+		if err := orgManaged(ctx, tx, userID); err != nil {
+			return err
+		}
 		m, err := q.DeleteMember(ctx, userID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			if _, gerr := q.GetMember(ctx, userID); gerr == nil {
