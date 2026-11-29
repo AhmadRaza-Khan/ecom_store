@@ -3,7 +3,6 @@ package orders
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -131,8 +130,6 @@ type PostPurchaseResult struct {
 	Line  uuid.UUID
 }
 
-var errPostPurchasePreview = errors.New("orders: post-purchase preview")
-
 // ErrPostPurchaseClosed: the order can't take the item any more (cancelled,
 // invoiced or being prepared).
 var ErrPostPurchaseClosed = ErrOrderInvoiced
@@ -192,7 +189,7 @@ func (s *Service) addPostPurchase(ctx context.Context, tx db.TenantTx, orderID u
 		if err := tx.QueryRow(ctx, `SELECT discount_applications FROM orders WHERE id = $1`, orderID).Scan(&raw); err != nil {
 			return res, err
 		}
-		var apps []checkout.AppliedDiscount
+		apps := make([]checkout.AppliedDiscount, 0, 1)
 		_ = json.Unmarshal(raw, &apps)
 		apps = append(apps, checkout.AppliedDiscount{DiscountID: in.OfferID, Title: title, Class: pricing.ClassProduct, Type: "post_purchase", Amount: off})
 		raw, _ = json.Marshal(apps)

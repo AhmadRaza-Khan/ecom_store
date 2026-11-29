@@ -90,7 +90,7 @@ func (s *Service) SaveTemplate(ctx context.Context, a Actor, orgID uuid.UUID, id
 		orgID, tid, in.Name, raw); err != nil {
 		return Template{}, err
 	}
-	s.log_(ctx, orgID, a, "org.template_saved", nil, map[string]any{"template_id": tid, "name": in.Name})
+	s.record(ctx, orgID, a, "org.template_saved", nil, map[string]any{"template_id": tid, "name": in.Name})
 	list, err := s.Templates(ctx, a, orgID)
 	for _, t := range list {
 		if t.ID == tid {
@@ -161,7 +161,7 @@ func (s *Service) Push(ctx context.Context, a Actor, orgID, templateID uuid.UUID
 		default:
 			r.Pushed = true
 			store := st.ID
-			s.log_(ctx, orgID, a, "org.template_pushed", &store, map[string]any{"template_id": templateID})
+			s.record(ctx, orgID, a, "org.template_pushed", &store, map[string]any{"template_id": templateID})
 		}
 		out = append(out, r)
 	}

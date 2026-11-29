@@ -372,7 +372,8 @@ func (s *Service) Respond(ctx context.Context, orderID uuid.UUID, in checkout.Of
 			return s.finish(ctx, tx, orderID)
 		}
 		if v.PayingAt != nil { // already on its way: back to the provider's page
-			out.Result, out.Redirect, err = s.resumePayment(ctx, tx, v)
+			out.Result = "paying" // a reload or second click: the payment already started
+			out.Redirect, err = s.resumePayment(ctx, tx, v)
 			return err
 		}
 		if s.kindFor(ctx, tx, orderID, "") == "card_otp" {

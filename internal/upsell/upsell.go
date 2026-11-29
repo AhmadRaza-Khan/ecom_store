@@ -69,10 +69,6 @@ func (s *Service) inStore(ctx context.Context, fn func(tx db.TenantTx) error) er
 	return s.tdb.WithStore(ctx, current(ctx).ID, fn)
 }
 
-func fieldErr(field, code, msg string) error {
-	return errs.Invalid("invalid_"+code, msg, errs.FieldError{Field: field, Code: code, Message: msg})
-}
-
 // ---------- the offer ----------
 
 // Ref names a product, collection or segment (the admin's pickers).
@@ -312,7 +308,7 @@ func refs(ctx context.Context, tx db.TenantTx, q string, list []uuid.UUID) ([]Re
 	if err != nil {
 		return nil, err
 	}
-	return append(out, got...), nil
+	return got, nil
 }
 
 // stats are each offer's results (all time).

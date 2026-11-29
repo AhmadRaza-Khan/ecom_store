@@ -164,7 +164,7 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			if err != nil {
 				return err
 			}
-			defer st.close()
+			defer st.close(ctx)
 			st.pageType, st.templateName = pageType, pageType
 			if st.badLocale != "" {
 				// A language the store doesn't publish: the same page in the primary language.
@@ -1106,7 +1106,7 @@ func (r *Renderer) withState(w http.ResponseWriter, req *http.Request, fn func(s
 		if err != nil {
 			return err
 		}
-		defer st.close()
+		defer st.close(ctx)
 		if st.locked() {
 			status = http.StatusUnauthorized
 			out = map[string]any{"status": 401, "message": "Unauthorized"}

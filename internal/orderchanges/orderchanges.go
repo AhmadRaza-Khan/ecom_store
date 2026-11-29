@@ -173,7 +173,7 @@ func (s *Service) find(ctx context.Context, tx db.TenantTx, token string) (targe
 }
 
 // owner: the signed-in customer the order belongs to.
-func (s *Service) owner(r *http.Request, t target) bool {
+func (s *Service) owner(ctx context.Context, r *http.Request, t target) bool {
 	if t.CustomerID == nil {
 		return false
 	}
@@ -181,7 +181,7 @@ func (s *Service) owner(r *http.Request, t target) bool {
 	if err != nil || c.Value == "" {
 		return false
 	}
-	sess, err := s.customers.SessionFor(r.Context(), c.Value)
+	sess, err := s.customers.SessionFor(ctx, c.Value)
 	return err == nil && sess.CustomerID == *t.CustomerID
 }
 
@@ -207,12 +207,13 @@ func (s *Service) act(r *http.Request, fn func(ctx context.Context, t target) er
 	token := chi.URLParam(r, "token")
 	var t target
 	var allowed bool
-	err := s.inStore(r.Context(), func(tx db.TenantTx) error {
+	ctx := r.Context()
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		var err error
-		if t, err = s.find(r.Context(), tx, token); err != nil {
+		if t, err = s.find(ctx, tx, token); err != nil {
 			return err
 		}
-		allowed = s.owner(r, t) || s.granted(r.Context(), tx, r, t.ID)
+		allowed = s.owner(ctx, r, t) || s.granted(ctx, tx, r, t.ID)
 		return nil
 	})
 	if err != nil {

@@ -2,6 +2,7 @@ package render
 
 import (
 	"encoding/json"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -56,7 +57,7 @@ func (l *loader) bundleObj(productID uuid.UUID) *Obj {
 	var dup bool
 	err := l.tx.QueryRow(l.ctx, `SELECT collection_id, variant_ids, sizes, allow_duplicates FROM mix_match_bundles WHERE product_id = $1`, productID).
 		Scan(&collection, &variants, &raw, &dup)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return o
 	}
 	if err != nil {

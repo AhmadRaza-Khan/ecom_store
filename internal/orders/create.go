@@ -615,8 +615,9 @@ func bundleLines(l checkout.PricedLine, currency string, items map[uuid.UUID]uui
 	}
 	props["_bundle_price"] = display(l.UnitPrice, currency)
 	vid, pid := l.VariantID, l.ProductID
-	out := []newLine{{VariantID: &vid, ProductID: &pid, Title: l.ProductTitle, VariantTitle: l.VariantTitle, SKU: l.SKU, Vendor: l.Vendor,
-		Image: l.Image, Quantity: l.Quantity, Properties: props, Allocations: []checkout.DiscountAllocation{}, TaxLines: []tax.TaxLine{}}}
+	out := make([]newLine, 0, 1+len(l.Components))
+	out = append(out, newLine{VariantID: &vid, ProductID: &pid, Title: l.ProductTitle, VariantTitle: l.VariantTitle, SKU: l.SKU, Vendor: l.Vendor,
+		Image: l.Image, Quantity: l.Quantity, Properties: props, Allocations: []checkout.DiscountAllocation{}, TaxLines: []tax.TaxLine{}})
 	gross := checkout.ComponentGross(l, currency)
 	shares := checkout.ComponentDiscounts(l, currency)
 	for i, c := range l.Components {

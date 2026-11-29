@@ -111,11 +111,8 @@ func (s *Service) CreateSync(ctx context.Context, a Actor, orgID uuid.UUID, in S
 		}
 	}
 	need := func(store uuid.UUID, p authz.Permission, field string) error {
-		ok, err := s.inStore(ctx, a, store, func(_ context.Context, eff authz.Effective) error {
-			if !eff.Has(p) {
-				return authz.ErrForbidden
-			}
-			return nil
+		ok, err := s.inStore(ctx, a, store, func(ctx context.Context, _ authz.Effective) error {
+			return authz.Require(ctx, p) // the actor's own permissions in that store
 		})
 		if err != nil || !ok {
 			return fieldErr(field, "no_access", "You need product access in every store you sync.")
@@ -142,7 +139,7 @@ func (s *Service) CreateSync(ctx context.Context, a Actor, orgID uuid.UUID, in S
 		}
 	}
 	src := in.SourceStoreID
-	s.log_(ctx, orgID, a, "org.product_sync_created", &src, map[string]any{"targets": in.TargetStoreIDs, "products": len(in.ProductIDs)})
+	s.record(ctx, orgID, a, "org.product_sync_created", &src, map[string]any{"targets": in.TargetStoreIDs, "products": len(in.ProductIDs)})
 	return s.Links(ctx, a, orgID)
 }
 
@@ -196,7 +193,7 @@ func (s *Service) Resolve(ctx context.Context, a Actor, orgID, linkID uuid.UUID,
 	if tag.RowsAffected() == 0 {
 		return errs.NotFound("sync_link_not_found", "Sync not found.")
 	}
-	s.log_(ctx, orgID, a, "org.product_sync_resolved", nil, map[string]any{"link_id": linkID, "field": field, "decision": decision})
+	s.record(ctx, orgID, a, "org.product_sync_resolved", nil, map[string]any{"link_id": linkID, "field": field, "decision": decision})
 	return nil
 }
 
@@ -208,7 +205,7 @@ func (s *Service) RemoveSync(ctx context.Context, a Actor, orgID, linkID uuid.UU
 	if _, err := s.pool.Exec(ctx, `DELETE FROM product_sync_links WHERE org_id = $1 AND id = $2`, orgID, linkID); err != nil {
 		return err
 	}
-	s.log_(ctx, orgID, a, "org.product_sync_removed", nil, map[string]any{"link_id": linkID})
+	s.record(ctx, orgID, a, "org.product_sync_removed", nil, map[string]any{"link_id": linkID})
 	return nil
 }
 

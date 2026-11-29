@@ -67,7 +67,7 @@ type reviewAsset struct {
 // readReviewForm reads a multipart review: the fields and up to 5 files.
 func readReviewForm(w http.ResponseWriter, r *http.Request) (reviewInput, []reviewFile, error) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxReviewForm)
-	if err := r.ParseMultipartForm(8 << 20); err != nil {
+	if err := r.ParseMultipartForm(8 << 20); err != nil { //nolint:gosec // G120: the body is capped by MaxBytesReader above
 		return reviewInput{}, nil, fieldErr("photos", "too_large", "Photos and videos can be at most 10 MB and 50 MB.")
 	}
 	f := r.MultipartForm
@@ -159,13 +159,13 @@ func (s *Service) withMedia(ctx context.Context, tx db.TenantTx, list []Review, 
 		return nil
 	}
 	idx := map[uuid.UUID]int{}
-	var ids_ []uuid.UUID
+	var reviewIDs []uuid.UUID
 	for i, r := range list {
 		idx[r.ID] = i
-		ids_ = append(ids_, r.ID)
+		reviewIDs = append(reviewIDs, r.ID)
 	}
 	rows, err := tx.Query(ctx, `SELECT id, review_id, asset_id, kind, status FROM review_media
-		WHERE review_id = ANY($1) AND ($2 = false OR status = 'approved') ORDER BY position`, ids_, approvedOnly)
+		WHERE review_id = ANY($1) AND ($2 = false OR status = 'approved') ORDER BY position`, reviewIDs, approvedOnly)
 	if err != nil {
 		return err
 	}

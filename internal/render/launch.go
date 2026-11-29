@@ -66,11 +66,11 @@ func (r *Renderer) applyLaunch(ctx context.Context, tx db.TenantTx, req *http.Re
 
 // close undoes a launch preview's changes (before the render's
 // transaction commits).
-func (st *state) close() {
+func (st *state) close(ctx context.Context) {
 	if st == nil || st.launchSP == nil {
 		return
 	}
-	_ = st.launchSP.Rollback(context.WithoutCancel(st.ctx))
+	_ = st.launchSP.Rollback(context.WithoutCancel(ctx))
 	st.launchSP = nil
 }
 

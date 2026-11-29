@@ -295,7 +295,7 @@ func TestPostPurchaseOfferCard(t *testing.T) {
 			return e.svc.Upsell.Show(ctx, tx, checkout.OfferPick{OfferID: offerID, Until: timeIn(10)}, order)
 		}))
 		var view uuid.UUID
-		require.NoError(t, e.owner.QueryRow(context.Background(), `SELECT id FROM post_purchase_offer_views WHERE order_id = $1`, order).Scan(&view))
+		require.NoError(t, e.owner.QueryRow(ctx, `SELECT id FROM post_purchase_offer_views WHERE order_id = $1`, order).Scan(&view))
 		return view
 	}
 

@@ -242,13 +242,13 @@ func (s *Service) run(ctx context.Context, storeID, id uuid.UUID, phase string, 
 		switch phase {
 		case phaseStart:
 			due := e.Status == "scheduled" && (manual || !e.StartsAt.After(now))
-			if !due && !(manual && (e.Status == "draft" || failed)) {
+			if !due && (!manual || (e.Status != "draft" && !failed)) {
 				return errNotDue
 			}
 			_, err = tx.Exec(ctx, `UPDATE launch_events SET status = 'running', error = NULL, failed_phase = NULL WHERE id = $1`, id)
 		case phaseEnd:
 			due := e.Status == "live" && (manual || (e.EndsAt != nil && !e.EndsAt.After(now)))
-			if !due && !(manual && failed) {
+			if !due && (!manual || !failed) {
 				return errNotDue
 			}
 			_, err = tx.Exec(ctx, `UPDATE launch_events SET status = 'reverting', error = NULL, failed_phase = NULL WHERE id = $1`, id)

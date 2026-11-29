@@ -103,7 +103,7 @@ var (
 )
 
 // log writes the org audit log.
-func (s *Service) log_(ctx context.Context, orgID uuid.UUID, a Actor, action string, store *uuid.UUID, meta map[string]any) {
+func (s *Service) record(ctx context.Context, orgID uuid.UUID, a Actor, action string, store *uuid.UUID, meta map[string]any) {
 	raw, _ := json.Marshal(meta)
 	if _, err := s.pool.Exec(ctx, `INSERT INTO org_audit_log (org_id, id, actor_id, actor_name, action, store_ref, metadata) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		orgID, ids.New(), a.UserID, a.Name, action, store, raw); err != nil {
@@ -234,7 +234,7 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, orgID uuid.UUID, 
 		WHERE id = $1 RETURNING (SELECT require_mfa FROM organizations WHERE id = $1)`, orgID, in.ReportingCurrency, raw, in.RequireMFA).Scan(&was); err != nil {
 		return Settings{}, err
 	}
-	s.log_(ctx, orgID, a, "org.settings_updated", nil, map[string]any{"reporting_currency": in.ReportingCurrency, "require_mfa": in.RequireMFA})
+	s.record(ctx, orgID, a, "org.settings_updated", nil, map[string]any{"reporting_currency": in.ReportingCurrency, "require_mfa": in.RequireMFA})
 	if in.RequireMFA {
 		if err := s.enforceMFA(ctx, a, orgID); err != nil {
 			return Settings{}, err
@@ -259,7 +259,7 @@ func (s *Service) enforceMFA(ctx context.Context, a Actor, orgID uuid.UUID) erro
 		if err := s.setAccessStatus(ctx, orgID, u, "suspended"); err != nil {
 			return err
 		}
-		s.log_(ctx, orgID, a, "org.access_suspended_no_mfa", nil, map[string]any{"user_id": u})
+		s.record(ctx, orgID, a, "org.access_suspended_no_mfa", nil, map[string]any{"user_id": u})
 	}
 	return nil
 }
@@ -482,7 +482,7 @@ func (s *Service) SaveRole(ctx context.Context, a Actor, orgID uuid.UUID, id *uu
 		orgID, rid, in.Name, key, perms); err != nil {
 		return Role{}, nameTaken(err)
 	}
-	s.log_(ctx, orgID, a, "org.role_saved", nil, map[string]any{"role_id": rid, "name": in.Name, "role_key": in.RoleKey})
+	s.record(ctx, orgID, a, "org.role_saved", nil, map[string]any{"role_id": rid, "name": in.Name, "role_key": in.RoleKey})
 	return Role{ID: rid, Name: in.Name, RoleKey: in.RoleKey, Permissions: perms}, nil
 }
 
@@ -509,7 +509,7 @@ func (s *Service) DeleteRole(ctx context.Context, a Actor, orgID, id uuid.UUID) 
 	if _, err := s.pool.Exec(ctx, `DELETE FROM org_access_roles WHERE org_id = $1 AND id = $2`, orgID, id); err != nil {
 		return err
 	}
-	s.log_(ctx, orgID, a, "org.role_deleted", nil, map[string]any{"role_id": id})
+	s.record(ctx, orgID, a, "org.role_deleted", nil, map[string]any{"role_id": id})
 	return nil
 }
 
@@ -687,7 +687,7 @@ func (s *Service) Grant(ctx context.Context, a Actor, orgID uuid.UUID, in GrantI
 		}
 		s.authz.Invalidate(ctx, sid)
 		store := sid
-		s.log_(ctx, orgID, a, "org.access_granted", &store, map[string]any{"user_id": in.UserID, "role_id": in.RoleID})
+		s.record(ctx, orgID, a, "org.access_granted", &store, map[string]any{"user_id": in.UserID, "role_id": in.RoleID})
 	}
 	return s.member(ctx, a, orgID, in.UserID)
 }
@@ -745,7 +745,7 @@ func (s *Service) Revoke(ctx context.Context, a Actor, orgID, userID uuid.UUID, 
 		}
 		s.authz.Invalidate(ctx, sid)
 		store := sid
-		s.log_(ctx, orgID, a, "org.access_revoked", &store, map[string]any{"user_id": userID})
+		s.record(ctx, orgID, a, "org.access_revoked", &store, map[string]any{"user_id": userID})
 	}
 	return nil
 }

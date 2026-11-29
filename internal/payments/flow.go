@@ -104,13 +104,14 @@ func (s *Service) Start(ctx context.Context, tx db.TenantTx, req checkout.Paymen
 		return checkout.PaymentStart{}, err
 	}
 	var checkoutID *uuid.UUID
-	if req.ChangeRequestID != nil || req.BalanceRequestID != nil || req.OfferViewID != nil {
+	switch {
+	case req.ChangeRequestID != nil || req.BalanceRequestID != nil || req.OfferViewID != nil:
 		if slices.Contains(manualProviders, req.Method) {
 			return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
 		}
-	} else if req.DraftOrderID == nil {
+	case req.DraftOrderID == nil:
 		checkoutID = &req.CheckoutID
-	} else if slices.Contains(manualProviders, req.Method) {
+	case slices.Contains(manualProviders, req.Method):
 		return checkout.PaymentStart{}, errs.Invalid("invalid_payment_method", "Choose a payment method.")
 	}
 	attempt := ids.New()

@@ -113,6 +113,8 @@ func (c CombinesWith) allows(cl Class) bool {
 		return c.Order
 	case ClassShipping:
 		return c.Shipping
+	case ClassBundle:
+		return false // bundle rounding isn't a discount: it never combines
 	}
 	return false
 }

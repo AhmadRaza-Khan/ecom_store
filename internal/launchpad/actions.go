@@ -409,7 +409,7 @@ func (s *Service) apply(ctx context.Context, tx db.TenantTx, a actionRow) (any, 
 	case KindThemeFile:
 		var p themeFileParams
 		_ = json.Unmarshal(a.Params, &p)
-		themeID := uuid.Nil
+		var themeID uuid.UUID
 		if p.ThemeID != nil {
 			themeID = *p.ThemeID
 		} else {

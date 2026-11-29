@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -52,7 +53,7 @@ type lwaToken struct {
 }
 
 func NewAmazon() *Amazon {
-	return &Amazon{BaseURL: "https://sellingpartnerapi-eu.amazon.com", SandboxURL: "https://sandbox.sellingpartnerapi-eu.amazon.com",
+	return &Amazon{BaseURL: "https://sellingpartnerapi-eu.amazon.com", SandboxURL: "https://sandbox.sellingpartnerapi-eu.amazon.com", //nolint:gosec // G101: Amazon's public endpoints, not credentials
 		TokenURL: "https://api.amazon.com/auth/o2/token", HTTP: &http.Client{Timeout: 30 * time.Second}, Pace: 220 * time.Millisecond,
 		tokens: map[string]lwaToken{}}
 }
@@ -91,12 +92,12 @@ func (a *Amazon) token(ctx context.Context, c Creds) (string, error) {
 	}
 	form := url.Values{"grant_type": {"refresh_token"}, "refresh_token": {c["refresh_token"]}, "client_id": {c["client_id"]},
 		"client_secret": {c["client_secret"]}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.TokenURL, strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.TokenURL, strings.NewReader(form.Encode())) //nolint:gosec // G704: Amazon's fixed token URL
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	res, err := a.HTTP.Do(req)
+	res, err := a.HTTP.Do(req) //nolint:gosec // G704: requests go only to Amazon's fixed hosts
 	if err != nil {
 		return "", &ChannelError{Channel: ChannelAmazon, Status: 503, Code: "unreachable", Message: "Amazon couldn't be reached."}
 	}
@@ -162,7 +163,7 @@ func (a *Amazon) do(ctx context.Context, c Creds, test bool, method, path string
 		}
 		rd = bytes.NewReader(raw)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, u, rd)
+	req, err := http.NewRequestWithContext(ctx, method, u, rd) //nolint:gosec // G704: u is Amazon's fixed SP-API host plus an escaped path
 	if err != nil {
 		return err
 	}
@@ -172,7 +173,7 @@ func (a *Amazon) do(ctx context.Context, c Creds, test bool, method, path string
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	res, err := a.HTTP.Do(req)
+	res, err := a.HTTP.Do(req) //nolint:gosec // G704: requests go only to Amazon's fixed hosts
 	if err != nil {
 		return &ChannelError{Channel: ChannelAmazon, Status: 503, Code: "unreachable", Message: "Amazon couldn't be reached."}
 	}
@@ -369,7 +370,7 @@ func (a *Amazon) PatchOffer(ctx context.Context, c Creds, test bool, o Offer) (L
 func (a *Amazon) DeleteListing(ctx context.Context, c Creds, test bool, marketplaceID, sku string) error {
 	a.pace()
 	err := a.do(ctx, c, test, http.MethodDelete, listingPath(c["seller_id"], sku), url.Values{"marketplaceIds": {marketplaceID}}, nil, nil)
-	if ce, ok := err.(*ChannelError); ok && ce.Status == http.StatusNotFound {
+	if ce := (*ChannelError)(nil); errors.As(err, &ce) && ce.Status == http.StatusNotFound {
 		return nil // already gone
 	}
 	return err
@@ -388,7 +389,7 @@ func (a *Amazon) ListingStatus(ctx context.Context, c Creds, test bool, marketpl
 	}
 	q := url.Values{"marketplaceIds": {marketplaceID}, "includedData": {"summaries,issues"}, "issueLocale": {"en_US"}}
 	err := a.do(ctx, c, test, http.MethodGet, listingPath(c["seller_id"], sku), q, nil, &res)
-	if ce, ok := err.(*ChannelError); ok && ce.Status == http.StatusNotFound {
+	if ce := (*ChannelError)(nil); errors.As(err, &ce) && ce.Status == http.StatusNotFound {
 		return ListingResult{Status: "pending"}, nil // still being processed
 	}
 	if err != nil {
@@ -486,11 +487,14 @@ func (a *Amazon) Requirements(ctx context.Context, c Creds, test bool, marketpla
 	if def.Schema.Link.Resource == "" {
 		return nil, nil
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, def.Schema.Link.Resource, nil)
+	if !a.amazonURL(def.Schema.Link.Resource) {
+		return nil, &ChannelError{Channel: ChannelAmazon, Status: 502, Code: "schema_link", Message: "Amazon returned an unexpected product type link."}
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, def.Schema.Link.Resource, nil) //nolint:gosec // G704: checked by amazonURL
 	if err != nil {
 		return nil, err
 	}
-	res, err := a.HTTP.Do(req)
+	res, err := a.HTTP.Do(req) //nolint:gosec // G704: requests go only to Amazon's fixed hosts
 	if err != nil {
 		return nil, &ChannelError{Channel: ChannelAmazon, Status: 503, Code: "unreachable", Message: "Amazon couldn't be reached."}
 	}
@@ -726,4 +730,21 @@ func (a *Amazon) OrderFees(ctx context.Context, c Creds, test bool, orderID stri
 		}
 	}
 	return total, currency, true, nil
+}
+
+// amazonURL: a link from Amazon's responses (a product type's schema) is
+// fetched only from Amazon's own hosts over https, or the configured API
+// host (a test server).
+func (a *Amazon) amazonURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return false
+	}
+	for _, base := range []string{a.BaseURL, a.SandboxURL} {
+		if b, err := url.Parse(base); err == nil && b.Host != "" && b.Scheme == u.Scheme && b.Host == u.Host {
+			return true
+		}
+	}
+	h := strings.ToLower(u.Hostname())
+	return u.Scheme == "https" && (strings.HasSuffix(h, ".amazonaws.com") || strings.HasSuffix(h, ".amazon.com"))
 }

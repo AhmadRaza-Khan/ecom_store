@@ -717,12 +717,12 @@ func (s *Service) Callback(ctx context.Context, state, code, sellerID string) (s
 func (a *Amazon) exchange(ctx context.Context, code string, c OAuthConfig) (string, error) {
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {c.RedirectURL}, "client_id": {c.ClientID},
 		"client_secret": {c.ClientSecret}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.TokenURL, strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.TokenURL, strings.NewReader(form.Encode())) //nolint:gosec // G704: Amazon's fixed token URL
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	res, err := a.HTTP.Do(req)
+	res, err := a.HTTP.Do(req) //nolint:gosec // G704: Amazon's fixed token URL
 	if err != nil {
 		return "", err
 	}

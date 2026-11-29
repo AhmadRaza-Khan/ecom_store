@@ -125,13 +125,13 @@ func (s *Service) startPayment(ctx context.Context, tx db.TenantTx, v openView, 
 
 // resumePayment sends the buyer back to the payment they started (a
 // reload, a second click), never a second one.
-func (s *Service) resumePayment(ctx context.Context, tx db.TenantTx, v openView) (result, redirect string, err error) {
+func (s *Service) resumePayment(ctx context.Context, tx db.TenantTx, v openView) (redirect string, err error) {
 	err = tx.QueryRow(ctx, `SELECT coalesce(gateway_session->>'pay_url', '') FROM payment_attempts WHERE offer_view_id = $1 AND status = 'pending'
 		ORDER BY created_at DESC LIMIT 1`, v.ID).Scan(&redirect)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && redirect == "") {
-		return "paying", "", nil // being confirmed: the offer page waits
+		return "", nil // being confirmed: the offer page waits
 	}
-	return "paying", redirect, err
+	return redirect, err
 }
 
 // PayOffer adds the offer the buyer paid for, once. The money is in, so

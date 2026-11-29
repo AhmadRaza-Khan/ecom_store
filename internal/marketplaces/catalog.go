@@ -34,6 +34,9 @@ const (
 )
 
 // IsCatalog: a catalog channel (no listings review per marketplace, no orders).
+
+const googleTokenURL = "https://oauth2.googleapis.com/token" //nolint:gosec // G101: a public endpoint, not a credential
+
 func IsCatalog(channel string) bool {
 	return channel == ChannelMeta || channel == ChannelGoogle || channel == ChannelTikTok || channel == ChannelSnapchat
 }
@@ -94,7 +97,7 @@ func httpJSON(ctx context.Context, client *http.Client, channel, method, u, bear
 		}
 		rd = bytes.NewReader(raw)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, u, rd)
+	req, err := http.NewRequestWithContext(ctx, method, u, rd) //nolint:gosec // G704: u is Meta's or Google's fixed API host plus an escaped path
 	if err != nil {
 		return err
 	}
@@ -104,7 +107,7 @@ func httpJSON(ctx context.Context, client *http.Client, channel, method, u, bear
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	res, err := client.Do(req)
+	res, err := client.Do(req) //nolint:gosec // G704: only Meta's and Google's fixed API hosts
 	if err != nil {
 		return &ChannelError{Channel: channel, Status: 503, Code: "unreachable", Message: "The channel couldn't be reached."}
 	}
@@ -212,13 +215,13 @@ func (m *Meta) Upsert(ctx context.Context, c Creds, _ Target, items []CatalogIte
 	}
 	raw, _ := json.Marshal(reqs)
 	form := url.Values{"item_type": {"PRODUCT_ITEM"}, "allow_upsert": {"true"}, "requests": {string(raw)}, "access_token": {c["access_token"]}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(m.BaseURL, "/")+"/"+url.PathEscape(c["catalog_id"])+"/items_batch",
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(m.BaseURL, "/")+"/"+url.PathEscape(c["catalog_id"])+"/items_batch", //nolint:gosec // G704: Meta's fixed Graph host
 		strings.NewReader(form.Encode()))
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	res, err := m.HTTP.Do(req)
+	res, err := m.HTTP.Do(req) //nolint:gosec // G704: Meta's fixed Graph host
 	if err != nil {
 		return nil, &ChannelError{Channel: ChannelMeta, Status: 503, Code: "unreachable", Message: "Meta couldn't be reached."}
 	}
@@ -269,13 +272,13 @@ func (m *Meta) Delete(ctx context.Context, c Creds, _ Target, ids []string) erro
 	}
 	raw, _ := json.Marshal(reqs)
 	form := url.Values{"item_type": {"PRODUCT_ITEM"}, "requests": {string(raw)}, "access_token": {c["access_token"]}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(m.BaseURL, "/")+"/"+url.PathEscape(c["catalog_id"])+"/items_batch",
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(m.BaseURL, "/")+"/"+url.PathEscape(c["catalog_id"])+"/items_batch", //nolint:gosec // G704: Meta's fixed Graph host
 		strings.NewReader(form.Encode()))
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	res, err := m.HTTP.Do(req)
+	res, err := m.HTTP.Do(req) //nolint:gosec // G704: Meta's fixed Graph host
 	if err != nil {
 		return &ChannelError{Channel: ChannelMeta, Status: 503, Code: "unreachable", Message: "Meta couldn't be reached."}
 	}
@@ -388,7 +391,9 @@ func (g *Google) token(ctx context.Context, c Creds) (string, error) {
 	if !ok {
 		return "", bad
 	}
-	aud := cmpOr(g.TokenURL, cmpOr(sa.TokenURI, "https://oauth2.googleapis.com/token"))
+	// Always Google's token endpoint: the service account file's token_uri is
+	// pasted by the merchant, and a signed assertion goes there.
+	aud := cmpOr(g.TokenURL, googleTokenURL)
 	now := time.Now()
 	enc := func(v any) string {
 		raw, _ := json.Marshal(v)
@@ -402,12 +407,12 @@ func (g *Google) token(ctx context.Context, c Creds) (string, error) {
 		return "", err
 	}
 	form := url.Values{"grant_type": {"urn:ietf:params:oauth:grant-type:jwt-bearer"}, "assertion": {unsigned + "." + base64.RawURLEncoding.EncodeToString(sig)}}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, aud, strings.NewReader(form.Encode()))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, aud, strings.NewReader(form.Encode())) //nolint:gosec // G704: Google's fixed token endpoint
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	res, err := g.HTTP.Do(req)
+	res, err := g.HTTP.Do(req) //nolint:gosec // G704: Google's fixed token endpoint
 	if err != nil {
 		return "", &ChannelError{Channel: ChannelGoogle, Status: 503, Code: "unreachable", Message: "Google couldn't be reached."}
 	}

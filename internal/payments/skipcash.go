@@ -141,11 +141,6 @@ type skipCashResponse struct {
 	ResultObj    json.RawMessage `json:"resultObj"`
 }
 
-// create starts a payment and returns SkipCash's payment id and pay URL.
-func (g *SkipCash) create(ctx context.Context, c Creds, test bool, p SkipCashPayment) (ref, payURL string, err error) {
-	return g.createWith(ctx, c, test, p, nil)
-}
-
 // createWith also sends extra body fields, which SkipCash doesn't sign
 // (recurring settings, webhookUrl, returnUrl).
 func (g *SkipCash) createWith(ctx context.Context, c Creds, test bool, p SkipCashPayment, extra map[string]any) (ref, payURL string, err error) {

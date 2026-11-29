@@ -242,10 +242,6 @@ func shortName(n string) string {
 	return parts[0] + " " + string(last[0]) + "."
 }
 
-func (st *state) reviewSummary(productID uuid.UUID) map[string]any {
-	return st.reviewSummaryWhere(`product_id = $1`, productID)
-}
-
 func (st *state) reviewSummaryWhere(where string, arg any) map[string]any {
 	counts := map[int]int{}
 	total, sum := 0, 0
