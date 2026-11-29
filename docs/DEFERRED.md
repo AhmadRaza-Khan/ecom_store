@@ -79,6 +79,9 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   billed on its own. The seam is `billing` invoices keyed by org.
 - **Org-scoped API token (65 → 30, Plus plan)** for ERPs spanning stores. The seam is an `oauth` token
   whose principal carries the org, resolved per store like the org admin's `inStore`.
+- **Merchant app monorepo (44 → 39)**: the shared `apps/merchant` + `apps/pos` layout with `packages/api-client`,
+  `auth`, `i18n`, `ui`, `scanner` and `upload`, plus a generated API client. It waits for POS (39). The seams are the
+  app's `src/lib/*` modules and `components/Scanner.tsx`, which map one to one onto those packages.
 - **Ops console org view (65 → 31)**: an organization's stores, members and sync state for support.
 - **Org notifications (65 → 23)**, such as a digest of product sync conflicts.
 
@@ -98,6 +101,8 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   `org_settings_templates.kind` is ready for more kinds.
 - **Syncing collections, metafields and translations (65)**. Product sync covers product fields, photos and
   variants. The seam is `orgs.syncLink` and the field ownership map.
+- **Merchant app (44)**: saved order views, editing an order's items and handling returns from the phone. Today these
+  are web admin only, and the app links to the full admin.
 - **Cross-store inventory and customer reports (65)**. Customers stay per store for privacy.
 - **A staged search index swapped at a launch event's start** (57). Today search follows within seconds
   through the outbox.
