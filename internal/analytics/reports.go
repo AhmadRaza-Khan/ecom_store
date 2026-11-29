@@ -460,6 +460,23 @@ var reportDefs = []ReportDef{
 				  AND (o.processed_at AT TIME ZONE $3)::date BETWEEN $1 AND $2
 				GROUP BY 1 ORDER BY 2 DESC LIMIT $4`, []any{p.Range.From, p.Range.To, p.TZ, p.Limit}
 		}},
+	// Marketplaces (specs-v2/62): orders from each marketplace, what they
+	// came to here, and the marketplace's own totals and fees (in its
+	// currency) once settled.
+	{Key: "marketplace_sales", Category: "sales", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("marketplace", "text"), col("orders", "int"), col("total_sales", "money"), col("marketplace_sales", "text"),
+			col("marketplace_fees", "text"), col("net", "text")},
+		query: func(p Params) (string, []any) {
+			return `SELECT c.name || ' (' || co.marketplace_id || ')', count(*), coalesce(sum(o.total), 0),
+				co.currency || ' ' || to_char(sum(co.gross) / 100.0, 'FM999999990.00'),
+				co.currency || ' ' || to_char(coalesce(sum(co.fees), 0) / 100.0, 'FM999999990.00') ||
+				  CASE WHEN bool_or(co.fees IS NULL) THEN ' (some not settled yet)' ELSE '' END,
+				co.currency || ' ' || to_char((sum(co.gross) - coalesce(sum(co.fees), 0)) / 100.0, 'FM999999990.00')
+				FROM channel_orders co JOIN channel_connections c ON c.store_id = co.store_id AND c.id = co.connection_id
+				JOIN orders o ON o.store_id = co.store_id AND o.id = co.order_id
+				WHERE o.cancelled_at IS NULL AND (o.processed_at AT TIME ZONE $3)::date BETWEEN $1 AND $2
+				GROUP BY c.name, co.marketplace_id, co.currency ORDER BY 3 DESC LIMIT $4`, []any{p.Range.From, p.Range.To, p.TZ, p.Limit}
+		}},
 	// Bundles (specs-v2/51): bundles sold, what they brought in (their
 	// items' allocated prices) and the items they took.
 	{Key: "bundle_sales", Category: "sales", Chart: "bar", Permission: authz.AnalyticsView,

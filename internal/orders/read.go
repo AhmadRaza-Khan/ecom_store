@@ -207,10 +207,12 @@ type Order struct {
 	Refunds           []Refund           `json:"refunds"`
 	Transactions      []Transaction      `json:"transactions"`
 	// Balance: what pre-orders leave to pay (specs-v2/52); nil: nothing.
-	Balance   *BalanceRequest `json:"balance"`
-	Version   int             `json:"version"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
+	Balance *BalanceRequest `json:"balance"`
+	// Channel: the marketplace the order came from (specs-v2/62).
+	Channel   *OrderChannel `json:"channel"`
+	Version   int           `json:"version"`
+	CreatedAt time.Time     `json:"created_at"`
+	UpdatedAt time.Time     `json:"updated_at"`
 
 	// raw amounts for the service
 	total, received, refunded, shippingAmt, subtotal, tax int64
@@ -653,6 +655,9 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, id uuid.UUID, lock b
 		b.Amount = decimal(amount, cur)
 		o.Balance = &b
 	} else if !noRows(err) {
+		return o, err
+	}
+	if o.Channel, err = loadChannel(ctx, tx, id); err != nil {
 		return o, err
 	}
 	o.Transactions, err = loadTransactions(ctx, tx, id)

@@ -64,8 +64,10 @@ const (
 	ThemesPublish   Permission = "online_store.themes.publish"
 	// LaunchpadManage: timed sale events and scheduled theme publishing (specs-v2/57).
 	LaunchpadManage Permission = "launchpad.manage"
-	OnlineContent   Permission = "online_store.content"
-	DomainsManage   Permission = "domains.manage"
+	// ChannelsManage: marketplace connections, listings and their orders (specs-v2/62).
+	ChannelsManage Permission = "channels.manage"
+	OnlineContent  Permission = "online_store.content"
+	DomainsManage  Permission = "domains.manage"
 
 	SettingsGeneral       Permission = "settings.general"
 	SettingsPayments      Permission = "settings.payments"
@@ -114,6 +116,7 @@ var Catalog = []Group{
 	{"settings", []Permission{SettingsGeneral, SettingsPayments, SettingsShipping, SettingsTaxes, SettingsCheckout, SettingsNotifications, SettingsMarkets, SettingsFiles}},
 	{"staff", []Permission{StaffView, StaffManage}},
 	{"billing", []Permission{BillingView, BillingManage}},
+	{"channels", []Permission{ChannelsManage}},
 	{"apps", []Permission{AppsManage}},
 	{"inbox", []Permission{InboxView, InboxReply}},
 	{"store", []Permission{StoreDelete, StoreTransfer, StoreExport}},

@@ -2956,6 +2956,76 @@ type CartLine struct {
 	SellingPlanID *uuid.UUID `json:"selling_plan_id"`
 }
 
+type ChannelCategoryMapping struct {
+	StoreID          uuid.UUID `json:"store_id"`
+	ConnectionID     uuid.UUID `json:"connection_id"`
+	TaxonomyID       string    `json:"taxonomy_id"`
+	ExternalCategory string    `json:"external_category"`
+	Attributes       []byte    `json:"attributes"`
+	UpdatedAt        time.Time `json:"updated_at"`
+}
+
+type ChannelConnection struct {
+	StoreID              uuid.UUID  `json:"store_id"`
+	ID                   uuid.UUID  `json:"id"`
+	Channel              string     `json:"channel"`
+	Name                 string     `json:"name"`
+	CredentialsEncrypted []byte     `json:"credentials_encrypted"`
+	CredentialsHint      []byte     `json:"credentials_hint"`
+	MarketplaceIds       []string   `json:"marketplace_ids"`
+	Settings             []byte     `json:"settings"`
+	Status               string     `json:"status"`
+	LastOrderSyncAt      *time.Time `json:"last_order_sync_at"`
+	LastStockSyncAt      *time.Time `json:"last_stock_sync_at"`
+	LastError            *string    `json:"last_error"`
+	ErrorNotifiedAt      *time.Time `json:"error_notified_at"`
+	CreatedBy            string     `json:"created_by"`
+	CreatedAt            time.Time  `json:"created_at"`
+	UpdatedAt            time.Time  `json:"updated_at"`
+	Version              int32      `json:"version"`
+}
+
+type ChannelListing struct {
+	StoreID        uuid.UUID  `json:"store_id"`
+	ID             uuid.UUID  `json:"id"`
+	ConnectionID   uuid.UUID  `json:"connection_id"`
+	MarketplaceID  string     `json:"marketplace_id"`
+	VariantID      uuid.UUID  `json:"variant_id"`
+	ExternalID     *string    `json:"external_id"`
+	ExternalSku    string     `json:"external_sku"`
+	ProductType    *string    `json:"product_type"`
+	Status         string     `json:"status"`
+	Errors         []byte     `json:"errors"`
+	PriceOverride  *int64     `json:"price_override"`
+	PushedPrice    *int64     `json:"pushed_price"`
+	PushedQuantity *int32     `json:"pushed_quantity"`
+	NeedsCreate    bool       `json:"needs_create"`
+	NeedsPush      bool       `json:"needs_push"`
+	Removing       bool       `json:"removing"`
+	LastPushedAt   *time.Time `json:"last_pushed_at"`
+	LastCheckedAt  *time.Time `json:"last_checked_at"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+}
+
+type ChannelOrder struct {
+	StoreID         uuid.UUID  `json:"store_id"`
+	ConnectionID    uuid.UUID  `json:"connection_id"`
+	ExternalOrderID string     `json:"external_order_id"`
+	MarketplaceID   string     `json:"marketplace_id"`
+	OrderID         *uuid.UUID `json:"order_id"`
+	Raw             []byte     `json:"raw"`
+	Status          string     `json:"status"`
+	FulfilledBy     string     `json:"fulfilled_by"`
+	Currency        string     `json:"currency"`
+	Gross           int64      `json:"gross"`
+	Fees            *int64     `json:"fees"`
+	Items           []byte     `json:"items"`
+	Shipments       []byte     `json:"shipments"`
+	Error           *string    `json:"error"`
+	SyncedAt        time.Time  `json:"synced_at"`
+}
+
 type Checkout struct {
 	StoreID           uuid.UUID      `json:"store_id"`
 	ID                uuid.UUID      `json:"id"`

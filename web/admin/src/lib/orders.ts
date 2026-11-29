@@ -49,6 +49,8 @@ export type ShippingLine = { title: string; price: number; discount?: number; fi
   slot?: { date: string; label?: string; key?: string }; address?: string[] } | null;
 
 export type Order = OrderSummary & {
+  // The marketplace it came from (specs-v2/62).
+  channel?: { channel: string; marketplace_id: string; external_order_id: string; fulfilled_by: "merchant" | "marketplace"; status: string } | null;
   token: string; status_url: string; locale: string; subtotal: string; order_discount: string; total_discounts: string; total_shipping: string;
   total_tax: string; taxes_included: boolean; tip: string; payment_fee: string; total_received: string; total_refunded: string; net_payment: string;
   shipping_address: Address | null; billing_address: Address | null; shipping_line: ShippingLine;

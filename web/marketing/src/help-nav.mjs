@@ -106,6 +106,11 @@ export const helpSections = [
       { slug: "payments/bank-transfer", label: "Bank transfer and other manual methods", ar: "التحويل البنكي وطرق الدفع اليدوية" },
       { slug: "payments/test-payments", label: "Test payments before you launch", ar: "اختبر المدفوعات قبل الإطلاق" },
     ] },
+  { id: "sales-channels", label: "Sales channels", ar: "قنوات البيع", icon: "store",
+    blurb: "Sell on Amazon from your own seller account, with one catalog and one stock pool.", blurbAr: "بِع في أمازون من حساب البائع الخاص بك، بكتالوج واحد ومخزون واحد.",
+    articles: [
+      { slug: "sales-channels/amazon", label: "Sell on Amazon", ar: "البيع في أمازون" },
+    ] },
   { id: "shipping", label: "Shipping", ar: "الشحن", icon: "truck",
     blurb: "Shipping zones and rates, local delivery, pickup and couriers.", blurbAr: "مناطق الشحن وأسعاره والتوصيل المحلي والاستلام وشركات الشحن.",
     articles: [

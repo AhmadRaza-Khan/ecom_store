@@ -70,6 +70,7 @@ const DraftOrderEditor = lazyRouteComponent(() => import("./routes/orders/DraftO
 const AbandonedCheckoutList = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutList");
 const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutDetail");
 const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
+const SalesChannelsSettings = lazyRouteComponent(() => import("./routes/settings/SalesChannels"), "SalesChannelsSettings");
 const SearchDiscoveryPage = lazyRouteComponent(() => import("./routes/online-store/SearchDiscovery"), "SearchDiscoveryPage");
 const FeaturesPage = lazyRouteComponent(() => import("./routes/online-store/Features"), "FeaturesPage");
 const AnalyticsDashboard = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "AnalyticsDashboard");
@@ -205,6 +206,7 @@ const routeTree = root.addChildren([
       r("/billing", BillingSettings, settings),
       r("/team", UsersSettings, settings),
       r("/payment-methods", PaymentsSettings, settings),
+      r("/channels", SalesChannelsSettings, settings),
       r("/checkout", CheckoutSettingsPage, settings),
       r("/customer-accounts", CustomerAccountsSettings, settings),
       r("/shipping", ShippingSettings, settings),

@@ -179,6 +179,11 @@ var Before = map[string]Prereq{
 		return []Row{{"launch_events", map[string]any{"store_id": s, "id": fixedID(s, n, "launch"), "name": "Sale", "starts_at": "2030-01-01T00:00:00Z"}}}
 	},
 	"theme_publish_schedules": themePrereq,
+	"channel_listings": func(s uuid.UUID, n int) []Row {
+		return append(variantPrereq(s, n), connPrereq(s, n)...)
+	},
+	"channel_category_mappings": connPrereq,
+	"channel_orders":            connPrereq,
 	"review_media": func(s uuid.UUID, n int) []Row {
 		return append(productPrereq(s, n), Row{"product_reviews", map[string]any{"store_id": s, "id": fixedID(s, n, "review"),
 			"product_id": fixedID(s, n, "product"), "author_name": "A", "rating": 5}})
@@ -275,6 +280,19 @@ var Rows = map[string]RowFunc{
 	},
 	"preorder_holds": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "checkout_id": uuid.New(), "variant_id": uuid.New(), "quantity": 1, "expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"channel_connections": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "channel": "amazon", "status": "disconnected"}
+	},
+	"channel_listings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "connection_id": fixedID(s, n, "conn"), "marketplace_id": "A2VIGQ35RCS4UG",
+			"variant_id": fixedID(s, n, "variant"), "external_sku": fmt.Sprintf("SKU-%d", n)}
+	},
+	"channel_category_mappings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "connection_id": fixedID(s, n, "conn"), "taxonomy_id": fmt.Sprintf("t-%d", n), "external_category": "SHIRT"}
+	},
+	"channel_orders": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "connection_id": fixedID(s, n, "conn"), "external_order_id": fmt.Sprintf("111-%d", n)}
 	},
 	"launch_events": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Sale %d", n), "starts_at": "2030-01-01T00:00:00Z"}
@@ -945,4 +963,8 @@ func aiChangesetPrereq(s uuid.UUID, n int) []Row {
 			"task_type": "meta", "status": "finished"}},
 		Row{"ai_changesets", map[string]any{"store_id": s, "id": fixedID(s, n, "ai_changeset"),
 			"job_id": fixedID(s, n, "ai_item_job"), "session_id": fixedID(s, n, "ai_session")}})
+}
+
+func connPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"channel_connections", map[string]any{"store_id": s, "id": fixedID(s, n, "conn"), "channel": "amazon", "status": "disconnected"}}}
 }

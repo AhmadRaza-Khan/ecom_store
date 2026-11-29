@@ -1,0 +1,57 @@
+---
+title: Sell on Amazon
+description: Connect your Amazon seller account (amazon.ae, amazon.sa). Listings, stock and prices stay in sync, and Amazon orders come in as store orders.
+updated: 2026-11-29
+related: [orders/fulfil-and-ship, inventory/stock-levels, analytics/reports]
+---
+
+Connect your own Amazon seller account to sell your products on **amazon.ae** and **amazon.sa** from Sooquna. You keep one catalog and one stock pool:
+- a sale on your store lowers your Amazon stock within a minute;
+- an Amazon order comes in as a store order within a few minutes and takes stock from the same pool.
+
+**You need:** an Amazon seller account (Professional plan) on the marketplace you want to sell on, and the **Grow** plan or above on Sooquna.
+
+## Connect your account
+
+1. Go to **Settings › Sales channels** and choose **Amazon › Connect**.
+2. Choose where to sell: amazon.ae, amazon.sa, or both.
+3. Enter your SP-API credentials. Amazon calls this "self-authorization":
+   1. In Seller Central, open **Apps and Services › Develop Apps**. Register as a developer once, choosing **private developer** (for your own store).
+   2. Add an app client with the Selling Partner API, with the roles **Product Listing**, **Inventory and Order Tracking**, **Pricing** and **Direct-to-Consumer Shipping**.
+   3. Copy the app's **LWA client ID** and **client secret**.
+   4. Choose **Authorize** next to the app, and copy the **refresh token**.
+   5. Your **Seller ID** is under **Settings › Account Info › Merchant Token**.
+4. Set your rules (below) and choose **Connect**. Sooquna checks the credentials with Amazon and keeps them encrypted.
+
+## Prices and stock
+
+- **Exchange rate.** Amazon sells in AED on amazon.ae and SAR on amazon.sa. If your store's currency is different, enter how much one unit of your currency is worth: prices are converted with it, and Amazon orders come back into your currency at the same rate. Update it when rates move.
+- **Prices:** the same as your store, or your store price **plus a percentage** (for example, to cover Amazon's fees). Any listing can have its own price.
+- **Keep back:** units held back from every listing, so the last pieces stay for your store.
+- Products that don't track stock are offered with a fixed quantity, which you set.
+- Pre-orders sell on your store only.
+
+## List products
+
+Under **Listings**, choose **Add products**. Every variant needs a **SKU**: it becomes your seller SKU on Amazon.
+
+- **Products Amazon already sells** are matched by **barcode** (EAN or UPC). Your offer is added to the existing product page.
+- **New products** need a category. Under **Category mapping**, map your product category to an Amazon category and fill in the details Amazon requires for it. To give one product a different value, add a custom field in the `marketplace.amazon` namespace, with the same key.
+
+Amazon reviews new listings. The list shows each one as **In review**, **Live** or **Problems**; open a problem to see Amazon's message, fix it, and choose **Retry**. You get a notification when listings are refused.
+
+## Orders
+
+New Amazon orders come in every few minutes. They are tagged **amazon**, marked paid, and take stock like any order. Sooquna doesn't email the buyer, because Amazon does. If an item is out of stock here when the order comes in, the order still comes in, and its timeline says so.
+
+- **Ship** them from the order page as usual. Add the tracking number: it's sent to Amazon, and DHL, FedEx, UPS and Aramex are recognised by name.
+- **Cancellations** made on Amazon cancel the order here and put the stock back.
+- **Refunds and cancellations you start** are made in Seller Central. Amazon handles the buyer's money.
+- **Fulfilled by Amazon (FBA):** if Amazon ships from its warehouse, choose that under **Who ships marketplace orders**. Orders then come in already fulfilled, and your stock isn't sent to Amazon.
+- **Invoices:** with **The marketplace invoices its buyers** on, your store doesn't issue its own invoice for Amazon orders.
+
+The **Marketplace sales** report shows Amazon orders, their totals in your currency and in Amazon's, and Amazon's fees once settled.
+
+:::note
+**noon** opens its seller API only to integration partners it onboards. Sooquna is applying; until then, list on noon from noon's Seller Lab.
+:::

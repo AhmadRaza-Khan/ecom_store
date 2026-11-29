@@ -26,6 +26,7 @@ import engageEn from "./engage.en";
 import analyticsEn from "./analytics.en";
 import marketingEn from "./marketing.en";
 import launchpadEn from "./launchpad.en";
+import channelsEn from "./channels.en";
 import giftCardsEn from "./giftcards.en";
 import appsEn from "./apps.en";
 import platformEn from "./platform.en";
@@ -57,6 +58,7 @@ const en = {
   ...analyticsEn,
   ...marketingEn,
   ...launchpadEn,
+  ...channelsEn,
   ...giftCardsEn,
   ...ordersEn,
   ...themesEn,

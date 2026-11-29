@@ -675,6 +675,15 @@ func (s *Service) Sync(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) e
 	if err != nil {
 		return err
 	}
+	// A marketplace that invoices its buyers itself (specs-v2/62, the
+	// connection's setting): no invoice of ours.
+	if strings.HasPrefix(o.Source, "marketplace_") {
+		var theirs bool
+		if err := tx.QueryRow(ctx, `SELECT coalesce((cc.settings ->> 'marketplace_invoices')::boolean, true) FROM channel_orders co
+			JOIN channel_connections cc ON cc.store_id = co.store_id AND cc.id = co.connection_id WHERE co.order_id = $1`, o.ID).Scan(&theirs); err == nil && theirs {
+			return nil
+		}
+	}
 	inv, err := findInvoice(ctx, tx, `i.kind = 'invoice' AND i.order_id = $1`, o.ID)
 	if errors.Is(err, ErrNotFound) {
 		// A post-purchase offer may still add to the order (specs-v2/61):

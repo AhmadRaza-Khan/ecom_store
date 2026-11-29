@@ -357,6 +357,11 @@ const analyticsEn = {
   "an.col.average_rating": "Average rating",
   "an.col.response_rate": "Answered",
   "an.col.notified": "Alerted",
+  "an.report.marketplace_sales": "Marketplace sales",
+  "an.col.marketplace": "Marketplace",
+  "an.col.marketplace_sales": "Marketplace total",
+  "an.col.marketplace_fees": "Marketplace fees",
+  "an.col.net": "Net after fees",
 } as const;
 
 export default analyticsEn;

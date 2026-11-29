@@ -35,6 +35,7 @@ import (
 	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/marketing"
+	"github.com/sooquna/sooquna/internal/marketplaces"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/oauth"
@@ -96,6 +97,7 @@ type Deps struct {
 	Bundles      *bundles.Service
 	Preorders    *preorders.Service
 	Launchpad    *launchpad.Service
+	Marketplaces *marketplaces.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -129,6 +131,9 @@ func NewRouter(d Deps) chi.Router {
 		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
 		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
 		public.Get("/app/version", authz.Decl{Public: true}, d.Notify.AppVersionHandler) // the merchant app's forced updates
+		if d.Marketplaces != nil {
+			d.Marketplaces.PublicRoutes(public) // Amazon's authorization callback (specs-v2/62)
+		}
 		if d.Leads != nil {
 			public.Post("/leads", authz.Decl{Public: true, NoAudit: true,
 				Why: "marketing contact form: emails sales, changes no account or store"}, d.Leads.Handler)
@@ -235,6 +240,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Launchpad != nil {
 		d.Launchpad.StoreRoutes(store, d.Store.StorefrontURL)
+	}
+	if d.Marketplaces != nil {
+		d.Marketplaces.StoreRoutes(store)
 	}
 	if d.Preorders != nil {
 		d.Preorders.StoreRoutes(store)

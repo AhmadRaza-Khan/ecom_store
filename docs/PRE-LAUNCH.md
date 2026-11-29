@@ -59,6 +59,16 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] **Platform billing: business switches**: trial length (30 days), freeze/close after 14/60 unpaid days,
       payment required after the trial (`BILLING_REQUIRE_PAYMENT_AFTER_TRIAL`). Stores whose trial already
       ended enter dunning when billing is deployed: 14 days to pay before they're frozen.
+- [ ] **Marketplaces (62): Amazon test run.** With a real amazon.ae seller account, connect via
+      self-authorization, list one product in the SP-API sandbox and then live. Place a test order, ship it
+      with tracking, and check Seller Central shows the shipment. Sandbox answers are canned, so this
+      confirms the live calls.
+- [ ] **Marketplaces (62): optional Sooquna SP-API app.** To offer "Authorize on Amazon" instead of
+      self-authorization, register Sooquna as an Amazon SP-API developer (public app, with Amazon's data
+      protection review). Then set `AMAZON_SPAPI_APP_ID`, `AMAZON_LWA_CLIENT_ID` and `AMAZON_LWA_CLIENT_SECRET`,
+      and the redirect URI `https://api.sooquna.com/public/v1/channels/amazon/callback`.
+- [ ] **Marketplaces (62): noon partnership.** Apply to noon (automation@noon.com) as an integration partner
+      for its API platform (FBPI / commercial APIs). The noon adapter is built once noon shares its docs.
 
 ## Developer
 

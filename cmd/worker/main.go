@@ -38,6 +38,7 @@ import (
 	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/marketing"
+	"github.com/sooquna/sooquna/internal/marketplaces"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
 	"github.com/sooquna/sooquna/internal/notify"
@@ -185,6 +186,7 @@ func run() error {
 	svc.Search.Indexer().Subscribe(bus)
 	svc.Invoices.Subscribe(bus)             // tax invoices and credit notes
 	svc.Preorders.Subscribe(bus)            // pre-orders: release on restock, cancellations (specs-v2/52)
+	svc.Marketplaces.Subscribe(bus)         // marketplaces: stock and price pushes, shipment confirmations (specs-v2/62)
 	svc.Engage.Subscribe(bus)               // store features: COD confirmation, review requests, back in stock
 	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
@@ -224,6 +226,9 @@ func run() error {
 	river.AddWorker(workers, &upsell.SweepWorker{Upsell: svc.Upsell, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &preorders.SweepWorker{Preorders: svc.Preorders, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &launchpad.SweepWorker{Launchpad: svc.Launchpad, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &marketplaces.SyncWorker{Marketplaces: svc.Marketplaces, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &marketplaces.ImportWorker{Marketplaces: svc.Marketplaces, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &marketplaces.ReconcileWorker{Marketplaces: svc.Marketplaces})
 	river.AddWorker(workers, &analytics.RollupWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RetentionWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.ScheduleWorker{Analytics: svc.Analytics, Notify: svc.Notify, Pool: b.Platform.Pool()})
@@ -291,6 +296,9 @@ func run() error {
 			upsell.SweepJob(),
 			preorders.SweepJob(),
 			launchpad.SweepJob(),
+			marketplaces.SyncJob(),
+			marketplaces.ImportJob(),
+			marketplaces.ReconcileJob(),
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),

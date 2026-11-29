@@ -465,6 +465,9 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 	case "sample":
 		placed = "Sample order, added with the store's sample data."
 	}
+	if ch, ok := strings.CutPrefix(o.Source, "marketplace_"); ok && ch != "" {
+		placed = "Order placed on " + strings.ToUpper(ch[:1]) + ch[1:] + "." // a marketplace (specs-v2/62)
+	}
 	if err := event(ctx, tx, id, "placed", placed, nil); err != nil {
 		return uuid.Nil, err
 	}

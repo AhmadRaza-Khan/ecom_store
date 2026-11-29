@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -41,6 +42,7 @@ import (
 	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/marketing"
+	"github.com/sooquna/sooquna/internal/marketplaces"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orderchanges"
@@ -86,6 +88,13 @@ type Config struct {
 	// LAUNCH_WARMUP: after a launch event starts or ends, its store's top
 	// pages are fetched once so they're cached again (specs-v2/57).
 	LaunchWarmup bool `env:"LAUNCH_WARMUP" envDefault:"true"`
+	// Sooquna's Amazon SP-API app (specs-v2/62), when it has one: merchants
+	// then connect with "Authorize on Amazon". Without it they enter their
+	// own (self-authorized) SP-API credentials.
+	AmazonAppID        string `env:"AMAZON_SPAPI_APP_ID"`
+	AmazonClientID     string `env:"AMAZON_LWA_CLIENT_ID"`
+	AmazonClientSecret string `env:"AMAZON_LWA_CLIENT_SECRET"`
+	AmazonAppDraft     bool   `env:"AMAZON_SPAPI_APP_DRAFT" envDefault:"true"`
 	// DocsURL is the API reference (deprecation Link headers).
 	DocsURL string `env:"DOCS_URL" envDefault:"https://sooquna.com/docs/api"`
 	// Custom domains (specs 22): where merchants point their DNS, which
@@ -180,6 +189,7 @@ type Services struct {
 	Bundles       *bundles.Service      // bundles and mix-and-match boxes (specs-v2/51)
 	Preorders     *preorders.Service    // pre-orders and deposits (specs-v2/52)
 	Launchpad     *launchpad.Service    // timed sale events and scheduled theme publishing (specs-v2/57)
+	Marketplaces  *marketplaces.Service // Amazon (and noon) listings and orders (specs-v2/62)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -335,6 +345,13 @@ func Build(c Config, d Deps) *Services {
 	co.SetPreorderRules(pre.Rules)
 	pay.SetBalances(pre)
 	co.SetPostPurchase(ups)
+	// Marketplaces (specs-v2/62): one catalog and stock pool on Amazon.
+	mkp := marketplaces.NewService(d.Tenant, d.Platform, d.Cache, d.Keyring, inv, ord, n, bill, outbox.Emitter{Jobs: d.Jobs}, d.Resolver, d.Log)
+	mkp.SetMedia(ms)
+	if c.AmazonAppID != "" {
+		mkp.SetOAuth(marketplaces.OAuthConfig{AppID: c.AmazonAppID, ClientID: c.AmazonClientID, ClientSecret: c.AmazonClientSecret,
+			RedirectURL: strings.TrimRight(c.APIURL, "/") + "/public/v1/channels/amazon/callback", Draft: c.AmazonAppDraft}, c.AdminURL)
+	}
 	// Launch events and scheduled theme publishing (specs-v2/57).
 	lp := launchpad.NewService(d.Tenant, d.Platform, d.Cache, cat, themes, n, outbox.Emitter{Jobs: d.Jobs}, d.Resolver, d.Log)
 	if c.LaunchWarmup {
@@ -412,7 +429,7 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

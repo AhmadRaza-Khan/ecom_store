@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
@@ -50,6 +51,9 @@ type DraftLineInput struct {
 	Custom    *CustomItem    `json:"custom,omitempty"`
 	Quantity  int64          `json:"quantity"`
 	Discount  *DiscountInput `json:"discount,omitempty"` // per item
+	// UnitPrice overrides the catalog price (a marketplace order sold at
+	// the marketplace's price, specs-v2/62). Not settable through the API.
+	UnitPrice *int64 `json:"-"`
 }
 
 type ShippingInput struct {
@@ -205,6 +209,9 @@ func (s *Service) priceDraft(ctx context.Context, tx db.TenantTx, currency strin
 			if v, ok := variants[*l.VariantID]; ok {
 				pl.variant = &v
 				pl.title, pl.price, pl.taxable, pl.shipping, pl.weight = v.ProductTitle, v.Price, v.Taxable && !v.GiftCard, v.RequiresShipping, v.WeightGrams
+				if l.UnitPrice != nil {
+					pl.price = *l.UnitPrice
+				}
 			}
 		case l.Custom != nil && l.VariantID == nil:
 			title := clean(l.Custom.Title, 255)
@@ -741,6 +748,12 @@ type placement struct {
 	paidEvent   string // timeline line for the payment ("" = marked as paid)
 	idempotency string
 	noReceipt   bool // don't email the buyer the confirmation (API imports)
+	// Marketplace orders (specs-v2/62): noStock takes no stock (the
+	// marketplace shipped it from its own warehouse); shortOK still places
+	// the order when stock is short (it was already sold there).
+	noStock   bool
+	shortOK   bool
+	shortNote *bool
 	// A payment taken online (the draft's payment link).
 	attemptID  *uuid.UUID
 	gatewayRef string
@@ -773,10 +786,31 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 		}
 	}
 	locs := map[int]uuid.UUID{}
+	if len(stock) > 0 && pl.noStock {
+		stock = nil
+	}
 	if len(stock) > 0 {
+		var sp pgx.Tx
+		if pl.shortOK {
+			var err error
+			if sp, err = tx.PgxTx().Begin(ctx); err != nil {
+				return uuid.Nil, err
+			}
+		}
 		committed, err := s.inventory.CommitDirect(ctx, tx, orderID, stock)
-		if ie := (*inventory.InsufficientError)(nil); errors.As(err, &ie) {
+		if ie := (*inventory.InsufficientError)(nil); errors.As(err, &ie) && sp != nil && pl.shortNote != nil {
+			if rbErr := sp.Rollback(ctx); rbErr != nil {
+				return uuid.Nil, rbErr
+			}
+			*pl.shortNote = true // placed without taking stock; the timeline says so
+			committed, err, sp = nil, nil, nil
+		} else if errors.As(err, &ie) {
 			return uuid.Nil, ie.AsProblem()
+		}
+		if sp != nil && err == nil {
+			if err := sp.Commit(ctx); err != nil {
+				return uuid.Nil, err
+			}
 		}
 		if err != nil {
 			return uuid.Nil, err

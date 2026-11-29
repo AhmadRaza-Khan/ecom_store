@@ -66,6 +66,7 @@ export const storeHelp: Record<string, string> = {
   "/settings/store-status": "online-store/preferences",
   "/settings/policies": "policies/store-policies",
   "/settings/payment-methods": "payments/payment-methods",
+  "/settings/channels": "sales-channels/amazon",
   "/settings/checkout": "payments/checkout",
   "/settings/shipping": "shipping/zones-and-rates",
   "/settings/shipping/local-delivery": "shipping/local-delivery",

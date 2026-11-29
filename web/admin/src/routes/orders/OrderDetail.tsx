@@ -101,6 +101,11 @@ export function OrderDetail() {
         {o.conversation_id && <> · <Link to="/store/$handle/inbox" params={{ handle }} search={{ c: o.conversation_id } as never} className="inline-flex items-center gap-1 text-blue-700 hover:underline"><MessageSquare className="size-3.5" />{t("ord.from_chat")}</Link></>}</p>
       {cancelled && <Banner tone="warning">{t("ord.cancelled_banner", { reason: t(`ord.reason.${o.cancel_reason || "other"}` as Key) })}</Banner>}
       {o.sample && <Banner tone="info">{t("sample.order_banner")}</Banner>}
+      {o.channel && (() => {
+        const name = t(`ord.source.marketplace_${o.channel.channel}` as Key);
+        return <Banner tone="info"><span className="font-medium" dir="ltr">{t("ord.channel_order", { name, id: o.channel.external_order_id })}</span>
+          {" · "}{o.channel.fulfilled_by === "marketplace" ? t("ord.channel_banner_fba", { name }) : t("ord.channel_banner", { name })}</Banner>;
+      })()}
       <CODBanner o={o} />
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
