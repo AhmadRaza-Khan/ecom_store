@@ -112,6 +112,7 @@ export const helpSections = [
       { slug: "sales-channels/social", label: "Facebook, Instagram, Google, TikTok and Snapchat", ar: "فيسبوك وإنستغرام وجوجل وتيك توك وسناب شات" },
       { slug: "sales-channels/cart-links", label: "Cart links for posts, influencers and chats", ar: "روابط السلة للمنشورات والمؤثرين والمحادثات" },
       { slug: "sales-channels/amazon", label: "Sell on Amazon", ar: "البيع في أمازون" },
+      { slug: "sales-channels/point-of-sale", label: "Sell in your shop (point of sale)", ar: "البيع في متجرك (نقاط البيع)" },
     ] },
   { id: "shipping", label: "Shipping", ar: "الشحن", icon: "truck",
     blurb: "Shipping zones and rates, local delivery, pickup and couriers.", blurbAr: "مناطق الشحن وأسعاره والتوصيل المحلي والاستلام وشركات الشحن.",

@@ -35,7 +35,7 @@ type AuditEntry = { id: string; actor_name: string; action: string; store_id?: s
 
 type Tab = "overview" | "members" | "roles" | "reports" | "sync" | "templates" | "audit" | "settings";
 
-const storeRoles = ["admin", "store_manager", "orders_fulfilment", "product_manager", "marketing", "support", "accountant", "warehouse"];
+const storeRoles = ["admin", "store_manager", "orders_fulfilment", "product_manager", "marketing", "support", "accountant", "warehouse", "pos_staff"];
 const policyKinds = ["refund", "privacy", "terms", "shipping", "contact", "legal"];
 const reportKeys = ["sales_over_time", "sales_by_product", "sales_by_vendor", "sales_by_channel", "sales_by_type"];
 const syncFields = ["title", "description", "vendor", "product_type", "category", "tags", "seo", "images", "variants", "price"];

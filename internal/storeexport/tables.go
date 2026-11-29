@@ -33,6 +33,9 @@ var tables = map[string]policy{
 	"purchase_orders": {}, "purchase_order_lines": {}, "suppliers": {}, "locations": {},
 	"inventory_reservations": {skip: transient},
 	"stock_notifications":    {redact: []string{"token_hash"}}, "review_media": {}, "bundle_components": {}, "mix_match_bundles": {}, "selling_plans": {}, "preorder_settings": {}, "preorder_holds": {skip: "short-lived working state"}, "order_balance_requests": {redact: []string{"payment_link_token_hash"}}, "launch_events": {}, "launch_event_actions": {}, "theme_publish_schedules": {}, "channel_connections": {redact: []string{"credentials_encrypted"}}, "channel_listings": {}, "channel_category_mappings": {}, "channel_orders": {}, "channel_sync_issues": {},
+	"pos_pairing_codes": {skip: "short-lived pairing codes"}, "pos_devices": {redact: []string{"device_token_hash"}},
+	"pos_staff_pins": {redact: []string{"pin_hash"}}, "pos_sessions": {skip: "short-lived sign-ins"}, "pos_shifts": {}, "pos_cash_movements": {},
+	"pos_offline_sales": {}, "pos_receipt_templates": {},
 	// Customers
 	"customers": {}, "customer_addresses": {}, "customer_tags": {}, "customer_events": {}, "customer_marketing_consents": {},
 	"customer_identities": {}, "customer_settings": {}, "segments": {}, "privacy_requests": {}, "wishlist_items": {},

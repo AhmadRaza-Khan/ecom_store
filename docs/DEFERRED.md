@@ -56,6 +56,14 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   waits for an enterprise customer and their IdP to test against. The seam is sign-in in `internal/identity`
   (a domain lookup before password). Enforced MFA for the org is already built.
 
+### Point of sale (39)
+
+- **Card terminal integrations** (SoftPOS / Tap to Phone, paired terminals from local acquirers). Waits for an
+  acquirer partnership. The seam is a `terminal` payment adapter; today the till records card payments taken on the
+  merchant's own terminal, with the approval code (`card_present`).
+- **Direct ESC/POS printing** over Bluetooth or LAN, and the cash drawer kick. Needs a native printer module in the POS
+  app (a config plugin). Today receipts print through the system print dialog (AirPrint, Android print services).
+
 ### Payments
 
 - **Charging a saved card again without the buyer** (`payments.PostPurchaseCharger`). It waits for a gateway
@@ -79,6 +87,12 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   billed on its own. The seam is `billing` invoices keyed by org.
 - **Org-scoped API token (65 → 30, Plus plan)** for ERPs spanning stores. The seam is an `oauth` token
   whose principal carries the org, resolved per store like the org admin's `inStore`.
+- **POS reports in Analytics (39 → 26)**: sales by POS location, staff and shift as Analytics reports. Today the
+  admin's shift list and Z-reports. The seam is `orders.pos_location_id` / `staff_member_id` into `fact_orders`.
+- **Invoice series per POS location (39 → 15)**: one series per store today (`invoices` numbering).
+- **Discount codes at the till, and the `pos` channel in discount eligibility (39 → 16)**. Staff apply discounts
+  directly today.
+- **Loyalty at the till (39 → 50)**.
 - **Merchant app monorepo (44 → 39)**: the shared `apps/merchant` + `apps/pos` layout with `packages/api-client`,
   `auth`, `i18n`, `ui`, `scanner` and `upload`, plus a generated API client. It waits for POS (39). The seams are the
   app's `src/lib/*` modules and `components/Scanner.tsx`, which map one to one onto those packages.

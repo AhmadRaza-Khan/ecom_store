@@ -258,3 +258,21 @@ func (s *Service) renderPDF(ctx context.Context, inv Invoice, st Settings) ([]by
 	}
 	return pdf.New(s.cfg.GotenbergURL).Render(ctx, page)
 }
+
+// ReceiptQR is what a printed receipt shows as a QR code (POS, specs-v2/39):
+// the ZATCA TLV payload for a Saudi seller, else "" (the receipt then links
+// to the digital receipt instead).
+func ReceiptQR(inv Invoice) string {
+	if inv.Seller.Country != "SA" || inv.Seller.TaxNumber == "" { // as on the invoice: ZATCA requires it
+		return ""
+	}
+	return zatcaQR(inv)
+}
+
+// QRImage renders a QR code as a PNG data URI (receipts print it).
+func QRImage(payload string) string {
+	if payload == "" {
+		return ""
+	}
+	return qrDataURI(payload)
+}

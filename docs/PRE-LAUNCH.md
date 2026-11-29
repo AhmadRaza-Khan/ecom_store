@@ -33,6 +33,10 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] **Merchant app (44, `sooquna-merchant-app/`, kept out of git)**: Apple Developer Program and Google Play
       Console accounts, an Expo account (EAS builds), the app's store listings; then `mobile_app_versions` rows per
       release (minimum supported version per platform).
+- [ ] **POS app (39, `sooquna-pos-app/`, kept out of git)**: an EAS project and store listings
+      (`com.sooquna.pos`); on a real tablet in English and Arabic: pair, PIN sign-in, a cash sale with change, a card
+      sale, 2 hours offline with 100 sales then reconnect (every order once, stock right), an Arabic receipt on an
+      80 mm thermal printer through the print dialog, a shift whose Z-report matches its orders and cash.
 - [ ] **Merchant app on real phones (44 Stage B)**: a development build on an iPhone and an Android phone, in English
       and Arabic: fulfil an order with a bought label in under 30 seconds, print a packing slip, a stock count by
       scanning, receive a transfer, a new order with a payment link, a new product from the camera. Then App Store and

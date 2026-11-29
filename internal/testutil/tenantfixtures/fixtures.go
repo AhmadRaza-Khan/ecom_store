@@ -183,7 +183,16 @@ var Before = map[string]Prereq{
 		return append(variantPrereq(s, n), connPrereq(s, n)...)
 	},
 	"channel_category_mappings": connPrereq,
-	"channel_orders":            connPrereq,
+	"pos_pairing_codes":         locationPrereq,
+	"pos_devices":               locationPrereq,
+	"pos_receipt_templates":     locationPrereq,
+	"pos_sessions":              posDevicePrereq,
+	"pos_shifts":                posDevicePrereq,
+	"pos_cash_movements": func(s uuid.UUID, n int) []Row {
+		return append(posDevicePrereq(s, n), Row{"pos_shifts", map[string]any{"store_id": s, "id": fixedID(s, n, "posshift"), "number": 1000 + n,
+			"device_id": fixedID(s, n, "posdevice"), "location_id": fixedID(s, n, "location"), "currency": "QAR", "opened_by": fixedID(s, n, "user")}})
+	},
+	"channel_orders": connPrereq,
 	"channel_sync_issues": func(s uuid.UUID, n int) []Row {
 		return append(variantPrereq(s, n), connPrereq(s, n)...)
 	},
@@ -251,11 +260,45 @@ func itemPrereq(s uuid.UUID, n int) []Row {
 		"variant_id": fixedID(s, n, "variant")}})
 }
 
+func posDevicePrereq(s uuid.UUID, n int) []Row {
+	return append(locationPrereq(s, n), Row{"pos_devices", map[string]any{"store_id": s, "id": fixedID(s, n, "posdevice"),
+		"location_id": fixedID(s, n, "location"), "name": "Till", "device_token_hash": []byte(fixedID(s, n, "posdevtoken").String())}})
+}
+
 func locationPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"locations", map[string]any{"store_id": s, "id": fixedID(s, n, "location"), "name": fmt.Sprintf("Location %d", n)}}}
 }
 
 var Rows = map[string]RowFunc{
+	"pos_pairing_codes": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "location_id": fixedID(s, n, "location"), "name": "Till",
+			"code_hash": []byte(uuid.New().String()), "expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"pos_devices": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "location_id": fixedID(s, n, "location"), "name": "Till",
+			"device_token_hash": []byte(uuid.New().String())}
+	},
+	"pos_staff_pins": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "user_id": uuid.New(), "pin_hash": "x"}
+	},
+	"pos_sessions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "device_id": fixedID(s, n, "posdevice"), "user_id": uuid.New(),
+			"token_hash": []byte(uuid.New().String()), "expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"pos_shifts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "number": 2000 + n, "device_id": fixedID(s, n, "posdevice"),
+			"location_id": fixedID(s, n, "location"), "currency": "QAR", "opened_by": uuid.New(), "closed_at": "2029-01-01T00:00:00Z"}
+	},
+	"pos_cash_movements": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "shift_id": fixedID(s, n, "posshift"), "kind": "in", "amount": 100}
+	},
+	"pos_offline_sales": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "device_id": uuid.New(), "idempotency_key": fmt.Sprintf("fixture-key-%d-%s", n, uuid.NewString()[:8]),
+			"payload": "{}"}
+	},
+	"pos_receipt_templates": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "location_id": fixedID(s, n, "location"), "footer_text": "Thank you"}
+	},
 	"store_features": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "key": []string{"wishlist", "reviews"}[n%2], "enabled": true}
 	},

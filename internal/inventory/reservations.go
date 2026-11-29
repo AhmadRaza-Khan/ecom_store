@@ -169,6 +169,25 @@ func (e *Engine) CommitDirect(ctx context.Context, tx db.TenantTx, orderID uuid.
 	return lines, err
 }
 
+// SellAt commits a till sale's units at the lines' locations (POS,
+// specs-v2/39). oversell: the sale already happened (offline), so available
+// may go below zero instead of refusing it.
+func (e *Engine) SellAt(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, lines []Line, oversell bool) ([]Line, error) {
+	lines, err := e.Allocate(ctx, tx, lines)
+	if err != nil {
+		return nil, err
+	}
+	ref := orderID.String()
+	var changes []Change
+	for _, l := range lines {
+		changes = append(changes,
+			Change{ItemID: l.ItemID, LocationID: l.LocationID, State: Available, Delta: -l.Qty, Reason: "sale", RefType: "order", RefID: ref, Oversell: oversell},
+			Change{ItemID: l.ItemID, LocationID: l.LocationID, State: Committed, Delta: l.Qty, Reason: "sale", RefType: "order", RefID: ref})
+	}
+	_, err = e.Apply(ctx, tx, changes)
+	return lines, err
+}
+
 // Fulfil removes shipped units (committed -> out of the building).
 func (e *Engine) Fulfil(ctx context.Context, tx db.TenantTx, orderID uuid.UUID, lines []Line) error {
 	changes := make([]Change, 0, len(lines))

@@ -66,8 +66,18 @@ const (
 	LaunchpadManage Permission = "launchpad.manage"
 	// ChannelsManage: marketplace connections, listings and their orders (specs-v2/62).
 	ChannelsManage Permission = "channels.manage"
-	OnlineContent  Permission = "online_store.content"
-	DomainsManage  Permission = "domains.manage"
+	// Point of sale (specs-v2/39): selling on a registered device, and the
+	// POS-only powers (discounts and price changes at the till, refunds,
+	// cash, shift reports). PosManage: devices, PINs and receipts in the admin.
+	PosAccess           Permission = "pos.access"
+	PosDiscountApply    Permission = "pos.discount_apply"
+	PosPriceOverride    Permission = "pos.price_override"
+	PosRefund           Permission = "pos.refund"
+	PosCashManage       Permission = "pos.cash_manage"
+	PosViewShiftReports Permission = "pos.view_shift_reports"
+	PosManage           Permission = "pos.manage"
+	OnlineContent       Permission = "online_store.content"
+	DomainsManage       Permission = "domains.manage"
 
 	SettingsGeneral       Permission = "settings.general"
 	SettingsPayments      Permission = "settings.payments"
@@ -117,6 +127,7 @@ var Catalog = []Group{
 	{"staff", []Permission{StaffView, StaffManage}},
 	{"billing", []Permission{BillingView, BillingManage}},
 	{"channels", []Permission{ChannelsManage}},
+	{"pos", []Permission{PosAccess, PosDiscountApply, PosPriceOverride, PosRefund, PosCashManage, PosViewShiftReports, PosManage}},
 	{"apps", []Permission{AppsManage}},
 	{"inbox", []Permission{InboxView, InboxReply}},
 	{"store", []Permission{StoreDelete, StoreTransfer, StoreExport}},
@@ -191,6 +202,9 @@ var SystemRoles = func() map[string]SystemRole {
 			GiftCardsView, BillingView, SettingsTaxes, ProductsView, ProductsCostView}},
 		{"warehouse", []Permission{HomeView, OrdersView, OrdersFulfill, ProductsView, InventoryView, InventoryAdjust,
 			InventoryTransfer, PurchaseOrdersManage}},
+		// pos_staff: sells at the till (specs-v2/39); discounts, refunds and
+		// cash stay with managers unless granted.
+		{"pos_staff", []Permission{HomeView, PosAccess, OrdersView, ProductsView, InventoryView, CustomersView, CustomersEdit}},
 	}
 	m := make(map[string]SystemRole, len(roles))
 	for _, r := range roles {

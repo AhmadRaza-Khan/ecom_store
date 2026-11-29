@@ -421,3 +421,30 @@ func system(ctx context.Context) context.Context {
 	return authz.WithEffective(ctx, authz.Effective{StoreID: current(ctx).ID, Kind: "system", ActorName: "Sooquna",
 		Permissions: []authz.Permission{authz.OrdersView, authz.OrdersFulfill, authz.OrdersViewAll}})
 }
+
+// PayAtPOS charges amount to a card for a sale at the till (specs-v2/39):
+// the balance is checked under a row lock and the debit is written in the
+// sale's transaction. It returns the card's last 4 digits for the receipt.
+func (s *Service) PayAtPOS(ctx context.Context, tx db.TenantTx, code string, amount int64, orderID uuid.UUID, currency, actor string) (string, error) {
+	if amount <= 0 {
+		return "", fieldErr("gift_card", "invalid", "Enter an amount to charge to the gift card.")
+	}
+	card, err := s.Find(ctx, tx, code, currency)
+	if err != nil {
+		return "", err
+	}
+	if card == nil {
+		return "", fieldErr("gift_card", "not_found", "That gift card wasn't found.")
+	}
+	var balance int64
+	if err := tx.QueryRow(ctx, `SELECT balance FROM gift_cards WHERE id = $1 FOR UPDATE`, card.ID).Scan(&balance); err != nil {
+		return "", err
+	}
+	if balance < amount {
+		return "", fieldErr("gift_card", "insufficient", fmt.Sprintf("This gift card has %s left.", display(balance, currency)))
+	}
+	if err := s.move(ctx, tx, card.ID, "debit", -amount, nil, &orderID, "In-store sale", actor); err != nil {
+		return "", err
+	}
+	return card.Last4, nil
+}

@@ -63,6 +63,9 @@ type Change struct {
 	RefType    string
 	RefID      string
 	Note       string
+	// Oversell lets a sale take available below zero even when the variant
+	// doesn't continue selling: a POS sale already made offline (specs-v2/39).
+	Oversell bool
 }
 
 // Level is one (item, location) row.
@@ -275,8 +278,10 @@ func (e *Engine) Apply(ctx context.Context, tx db.TenantTx, changes []Change) (m
 			continue
 		}
 		*col += delta
-		mayGoNegative := c.State == Available && ii.allowNegative && sellingReasons[c.Reason]
-		if *col < 0 && !mayGoNegative {
+		mayGoNegative := c.State == Available && (ii.allowNegative || c.Oversell) && sellingReasons[c.Reason]
+		// Only taking stock away can run short: a return or delivery into a
+		// level that's already below zero (oversold) just brings it closer.
+		if *col < 0 && delta < 0 && !mayGoNegative {
 			if !slices.Contains(short, c.ItemID) {
 				short = append(short, c.ItemID)
 			}

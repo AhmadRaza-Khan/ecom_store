@@ -45,6 +45,7 @@ import (
 	"github.com/sooquna/sooquna/internal/payments"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
+	"github.com/sooquna/sooquna/internal/pos"
 	"github.com/sooquna/sooquna/internal/preorders"
 	"github.com/sooquna/sooquna/internal/sample"
 	"github.com/sooquna/sooquna/internal/search"
@@ -62,6 +63,7 @@ import (
 
 const (
 	PublicPrefix = "/public/v1"
+	POSPrefix    = "/pos/v1"
 	Prefix       = "/admin/v1"
 	StorePrefix  = Prefix + "/stores/{store_id}"
 	// APIPrefix is the public, versioned Admin API (specs 30).
@@ -100,6 +102,7 @@ type Deps struct {
 	Launchpad    *launchpad.Service
 	Marketplaces *marketplaces.Service
 	Orgs         *orgs.Service
+	POS          *pos.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -129,6 +132,17 @@ type Deps struct {
 func NewRouter(d Deps) chi.Router {
 	r := chi.NewRouter()
 	r.Use(authz.RequestActor(d.IPSource))
+	if d.POS != nil {
+		// The point of sale's API (specs-v2/39): a registered device, and its
+		// signed-in staff member.
+		r.Route(POSPrefix, func(r chi.Router) {
+			d.POS.DeviceRoutes(d.Registry.Router(r, POSPrefix, d.Identity, d.Log))
+			r.Group(func(r chi.Router) {
+				r.Use(d.POS.Middleware)
+				d.POS.TillRoutes(d.Registry.Router(r, POSPrefix, d.Identity, d.Log))
+			})
+		})
+	}
 	r.Route(PublicPrefix, func(r chi.Router) {
 		public := d.Registry.Router(r, PublicPrefix, d.Identity, d.Log)
 		public.Get("/plans", authz.Decl{Public: true}, d.Billing.PublicPlansHandler)
@@ -248,6 +262,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Marketplaces != nil {
 		d.Marketplaces.StoreRoutes(store)
+	}
+	if d.POS != nil {
+		d.POS.StoreRoutes(store) // devices, PINs, receipts, shift reports (specs-v2/39)
 	}
 	if d.Preorders != nil {
 		d.Preorders.StoreRoutes(store)

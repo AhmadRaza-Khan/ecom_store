@@ -758,6 +758,15 @@ type placement struct {
 	attemptID  *uuid.UUID
 	gatewayRef string
 	test       bool
+	// Point of sale (specs-v2/39): lines are sold from posLocation unless
+	// posShip; oversell lets an offline sale take stock below zero; tenders
+	// are its payments (one transaction each); tip is added to the total.
+	posLocation uuid.UUID
+	posShip     map[int]bool
+	oversell    bool
+	tenders     []Tender
+	tip         int64
+	received    *int64 // what was actually paid, when it isn't the total (offline POS)
 }
 
 // place prices the lines, commits stock and inserts the order (with its
@@ -781,7 +790,11 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 	var stockIdx []int
 	for i, l := range p.lines {
 		if l.variant != nil && l.variant.InventoryItemID != nil {
-			stock = append(stock, inventory.Line{ItemID: *l.variant.InventoryItemID, Qty: int(l.in.Quantity)})
+			sl := inventory.Line{ItemID: *l.variant.InventoryItemID, Qty: int(l.in.Quantity)}
+			if pl.posLocation != uuid.Nil && !pl.posShip[i] {
+				sl.LocationID = pl.posLocation // sold from the till's location
+			}
+			stock = append(stock, sl)
 			stockIdx = append(stockIdx, i)
 		}
 	}
@@ -797,7 +810,13 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 				return uuid.Nil, err
 			}
 		}
-		committed, err := s.inventory.CommitDirect(ctx, tx, orderID, stock)
+		var committed []inventory.Line
+		var err error
+		if pl.posLocation != uuid.Nil {
+			committed, err = s.inventory.SellAt(ctx, tx, orderID, stock, pl.oversell)
+		} else {
+			committed, err = s.inventory.CommitDirect(ctx, tx, orderID, stock)
+		}
 		if ie := (*inventory.InsufficientError)(nil); errors.As(err, &ie) && sp != nil && pl.shortNote != nil {
 			if rbErr := sp.Rollback(ctx); rbErr != nil {
 				return uuid.Nil, rbErr
@@ -838,6 +857,15 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 	if p.needsShipping {
 		o.DeliveryMethod = "shipping"
 	}
+	if pl.posLocation != uuid.Nil {
+		o.DeliveryMethod = "none"
+		for i := range p.lines {
+			if pl.posShip[i] && p.lines[i].shipping {
+				o.DeliveryMethod = "shipping"
+			}
+		}
+		o.Tip, o.Total = pl.tip, p.total+pl.tip
+	}
 	if pl.in.Shipping != nil {
 		o.ShippingLine = map[string]any{"title": clean(pl.in.Shipping.Title, 255), "price": p.shipping, "kind": "shipping", "final": p.shipping}
 	}
@@ -873,7 +901,10 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 		}
 	}
 	if !pl.pending {
-		o.Received = p.total
+		o.Received = o.Total
+		if pl.received != nil {
+			o.Received = *pl.received
+		}
 		o.PaymentEvent = "A " + display(p.total, pl.currency) + " payment was manually marked as paid."
 		if pl.paidEvent != "" {
 			o.PaymentEvent = pl.paidEvent
@@ -882,7 +913,18 @@ func (s *Service) place(ctx context.Context, tx db.TenantTx, pl placement) (uuid
 	if _, err := s.insertOrder(ctx, tx, o); err != nil {
 		return uuid.Nil, err
 	}
-	if !pl.pending && p.total > 0 {
+	if !pl.pending && len(pl.tenders) > 0 {
+		// The till's payments, one transaction each (cash, card on a terminal, gift card).
+		for i, t := range pl.tenders {
+			provider := firstNonEmpty(t.Provider, map[string]string{"cash": "cash", "card_present": "terminal", "gift_card": "gift_card"}[t.Method], "pos")
+			if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
+				actor, idempotency_key, gateway_ref) VALUES ($1, $2, $3, 'sale', 'success', $4, $5, $6, $7, $8, $9, nullif($10, ''))`,
+				tx.StoreID(), ids.New(), orderID, provider, t.Method, t.Amount, pl.currency, actorName(ctx),
+				fmt.Sprintf("pos:%s:%d", orderID, i), clean(t.Reference, 100)); err != nil {
+				return uuid.Nil, err
+			}
+		}
+	} else if !pl.pending && p.total > 0 {
 		// Sample payments are test transactions: no gateway volume.
 		if _, err := tx.Exec(ctx, `INSERT INTO payment_transactions (store_id, id, order_id, kind, status, provider, method, amount, currency,
 			actor, idempotency_key, test, attempt_id, gateway_ref) VALUES ($1, $2, $3, 'sale', 'success', $8, $9, $4, $5, $6, $7, $10, $11, nullif($12, ''))`,
