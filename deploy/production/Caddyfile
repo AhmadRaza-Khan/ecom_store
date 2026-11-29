@@ -181,8 +181,10 @@ www.{$PLATFORM_DOMAIN}, www.{$QA_DOMAIN} {
 	# Search engines and tools ask for /sitemap.xml first.
 	redir /sitemap.xml /sitemap-index.xml permanent
 	handle_errors 404 {
-		# Error responses don't keep the headers set above: the same set again.
-		import /srv/sooquna/{args[0]}/current/headers*.caddy
+		# Error responses don't keep the headers set above: the same headers
+		# again, from a file without named matchers (a matcher name can't be
+		# defined twice in one site). A glob: older releases don't have it.
+		import /srv/sooquna/{args[0]}/current/error-headers*.caddy
 		@arabic path /ar /ar/*
 		rewrite @arabic /ar/404.html
 		rewrite * /404.html

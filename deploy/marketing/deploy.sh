@@ -20,6 +20,7 @@ release=$(date -u +%Y%m%d%H%M%S)-$(git rev-parse --short HEAD)
 
 test -f "$site/dist/index.html" || { echo "no build in $site/dist" >&2; exit 1; }
 test -f "$site/build/headers.caddy" || { echo "no $site/build/headers.caddy (run the build script)" >&2; exit 1; }
+test -f "$site/build/error-headers.caddy" || { echo "no $site/build/error-headers.caddy (run the build script)" >&2; exit 1; }
 if grep -rq "TODO(ahmad)" "$site/dist" --include=*.html; then
   echo "placeholders (TODO(ahmad)) in the build: refusing to deploy" >&2
   exit 1
@@ -28,6 +29,7 @@ fi
 ssh "$target" "mkdir -p $base/releases/$release"
 rsync -az --delete "$site/dist/" "$target:$base/releases/$release/public/"
 rsync -az "$site/build/headers.caddy" "$target:$base/releases/$release/headers.caddy"
+rsync -az "$site/build/error-headers.caddy" "$target:$base/releases/$release/error-headers.caddy"
 ssh "$target" "set -e
   ln -sfn $base/releases/$release $base/current.next && mv -T $base/current.next $base/current
   sudo systemctl reload caddy
