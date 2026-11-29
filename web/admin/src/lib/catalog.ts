@@ -15,7 +15,7 @@ export type Media = { id: string; kind: string; asset_id?: string; external_url?
 export type Product = {
   id: string; title: string; handle: string; body_html: string; status: string; product_type: string; vendor: string;
   category_id: string | null; template_suffix: string; seo_title: string; seo_description: string; published: boolean;
-  publish_at: string | null; gift_card: boolean; tags: string[]; options: ProductOption[]; variants: Variant[]; media: Media[];
+  publish_at: string | null; unpublish_at?: string | null; gift_card: boolean; tags: string[]; options: ProductOption[]; variants: Variant[]; media: Media[];
   collections: { id: string; title: string; handle: string; kind: string }[]; channels: string[]; currency: string;
   created_at: string; updated_at: string; version: number;
 };

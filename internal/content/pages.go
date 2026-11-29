@@ -28,6 +28,7 @@ type Page struct {
 	Visible        bool       `json:"visible"`
 	PublishedAt    *time.Time `json:"published_at"`
 	PublishAt      *time.Time `json:"publish_at"`
+	UnpublishAt    *time.Time `json:"unpublish_at"` // hidden again then (specs-v2/57)
 	SEOTitle       string     `json:"seo_title"`
 	SEODescription string     `json:"seo_description"`
 	Author         string     `json:"author"`
@@ -45,16 +46,17 @@ type PageInput struct {
 	CustomPage     string     `json:"custom_page_name"`
 	Visible        bool       `json:"visible"`
 	PublishAt      *time.Time `json:"publish_at"`
+	UnpublishAt    *time.Time `json:"unpublish_at"`
 	SEOTitle       string     `json:"seo_title"`
 	SEODescription string     `json:"seo_description"`
 }
 
-const pageCols = `id, title, handle, body_html, template_suffix, custom_page_name, published_at, publish_at, seo_title, seo_description,
+const pageCols = `id, title, handle, body_html, template_suffix, custom_page_name, published_at, publish_at, unpublish_at, seo_title, seo_description,
 	author, created_at, updated_at, version`
 
 func scanPage(r pgx.Row) (Page, error) {
 	var p Page
-	err := r.Scan(&p.ID, &p.Title, &p.Handle, &p.BodyHTML, &p.TemplateSuffix, &p.CustomPage, &p.PublishedAt, &p.PublishAt, &p.SEOTitle,
+	err := r.Scan(&p.ID, &p.Title, &p.Handle, &p.BodyHTML, &p.TemplateSuffix, &p.CustomPage, &p.PublishedAt, &p.PublishAt, &p.UnpublishAt, &p.SEOTitle,
 		&p.SEODescription, &p.Author, &p.CreatedAt, &p.UpdatedAt, &p.Version)
 	p.Visible = p.PublishedAt != nil
 	return p, err
@@ -177,6 +179,9 @@ func (s *Service) SavePage(ctx context.Context, id *uuid.UUID, in PageInput) (Pa
 			return err
 		}
 		published, publishAt := publishState(in.Visible, in.PublishAt, cur.PublishedAt)
+		if err := checkUnpublish(publishAt, in.UnpublishAt); err != nil {
+			return err
+		}
 		if id == nil {
 			p, err = scanPage(tx.QueryRow(ctx, `INSERT INTO pages (store_id, id, title, handle, body_html, template_suffix, custom_page_name,
 				published_at, publish_at, seo_title, seo_description, author) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING `+pageCols,
@@ -193,6 +198,10 @@ func (s *Service) SavePage(ctx context.Context, id *uuid.UUID, in PageInput) (Pa
 		if err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `UPDATE pages SET unpublish_at = $2 WHERE id = $1`, p.ID, in.UnpublishAt); err != nil {
+			return err
+		}
+		p.UnpublishAt = in.UnpublishAt
 		action := "page.updated"
 		if id == nil {
 			action = "page.created"
@@ -240,4 +249,12 @@ func (s *Service) SetPagesVisible(ctx context.Context, ids []uuid.UUID, visible 
 		}
 		return s.emit(ctx, tx, "page.updated", "page", uuid.Nil)
 	})
+}
+
+// checkUnpublish: hiding comes after publishing.
+func checkUnpublish(publishAt, unpublishAt *time.Time) error {
+	if unpublishAt != nil && publishAt != nil && !unpublishAt.After(*publishAt) {
+		return fieldErr("unpublish_at", "before_publish", "Hide it after it's published.")
+	}
+	return nil
 }

@@ -73,23 +73,26 @@ type InventoryQuantity struct {
 }
 
 type ProductInput struct {
-	Title          string         `json:"title"`
-	Handle         string         `json:"handle"`
-	BodyHTML       string         `json:"body_html"`
-	Status         string         `json:"status"`
-	ProductType    string         `json:"product_type"`
-	Vendor         string         `json:"vendor"`
-	CategoryID     *string        `json:"category_id"`
-	TemplateSuffix string         `json:"template_suffix"`
-	SEOTitle       string         `json:"seo_title"`
-	SEODescription string         `json:"seo_description"`
-	Published      *bool          `json:"published"` // online store channel
-	PublishAt      *time.Time     `json:"publish_at"`
-	GiftCard       bool           `json:"gift_card"`
-	Tags           []string       `json:"tags"`
-	Options        []OptionInput  `json:"options"`
-	Variants       []VariantInput `json:"variants"`
-	CollectionIDs  *[]uuid.UUID   `json:"collection_ids"` // manual collections; nil = unchanged
+	Title          string     `json:"title"`
+	Handle         string     `json:"handle"`
+	BodyHTML       string     `json:"body_html"`
+	Status         string     `json:"status"`
+	ProductType    string     `json:"product_type"`
+	Vendor         string     `json:"vendor"`
+	CategoryID     *string    `json:"category_id"`
+	TemplateSuffix string     `json:"template_suffix"`
+	SEOTitle       string     `json:"seo_title"`
+	SEODescription string     `json:"seo_description"`
+	Published      *bool      `json:"published"` // online store channel
+	PublishAt      *time.Time `json:"publish_at"`
+	// UnpublishAt hides the product from the online store then
+	// (specs-v2/57). Left out, it stays as it is; null clears it.
+	UnpublishAt   OptionalTime   `json:"unpublish_at"`
+	GiftCard      bool           `json:"gift_card"`
+	Tags          []string       `json:"tags"`
+	Options       []OptionInput  `json:"options"`
+	Variants      []VariantInput `json:"variants"`
+	CollectionIDs *[]uuid.UUID   `json:"collection_ids"` // manual collections; nil = unchanged
 	// Metafields are set with the product: listed ones are added or changed
 	// (null deletes one); others stay.
 	Metafields []MetafieldInput `json:"metafields,omitempty"`
@@ -166,6 +169,7 @@ type Product struct {
 	Published      bool            `json:"published"`
 	PublishedAt    *time.Time      `json:"published_at"`
 	PublishAt      *time.Time      `json:"publish_at"`
+	UnpublishAt    *time.Time      `json:"unpublish_at"`
 	GiftCard       bool            `json:"gift_card"`
 	Tags           []string        `json:"tags"`
 	Options        []OptionView    `json:"options"`
@@ -443,6 +447,9 @@ func (s *Service) Create(ctx context.Context, in ProductInput) (Product, error) 
 		if err := s.writeChildren(ctx, tx, q, p, n, nil); err != nil {
 			return err
 		}
+		if err := setUnpublishAt(ctx, tx, p.ID, n.in.PublishAt, n.in.UnpublishAt); err != nil {
+			return err
+		}
 		if err := s.writeMetafields(ctx, tx, q, "product", p.ID, n.in.Metafields, "metafields"); err != nil {
 			return err
 		}
@@ -512,6 +519,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in ProductInput) (Pr
 			return categoryErr(err)
 		}
 		if err := s.writeChildren(ctx, tx, q, p, n, existing); err != nil {
+			return err
+		}
+		if err := setUnpublishAt(ctx, tx, p.ID, n.in.PublishAt, n.in.UnpublishAt); err != nil {
 			return err
 		}
 		if err := s.writeMetafields(ctx, tx, q, "product", p.ID, n.in.Metafields, "metafields"); err != nil {
@@ -778,7 +788,7 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries
 	currency := current(ctx).Currency
 	out := Product{ID: p.ID, Title: p.Title, Handle: p.Handle, BodyHTML: p.BodyHtml, Status: string(p.Status), ProductType: p.ProductType,
 		Vendor: p.Vendor, CategoryID: p.CategoryID, TemplateSuffix: p.TemplateSuffix, SEOTitle: p.SeoTitle, SEODescription: p.SeoDescription,
-		Published: p.PublishedAt != nil, PublishedAt: p.PublishedAt, PublishAt: p.PublishAt, GiftCard: p.GiftCard, Currency: currency,
+		Published: p.PublishedAt != nil, PublishedAt: p.PublishedAt, PublishAt: p.PublishAt, UnpublishAt: p.UnpublishAt, GiftCard: p.GiftCard, Currency: currency,
 		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Version: p.Version,
 		Tags: []string{}, Options: []OptionView{}, Variants: []VariantView{}, Media: []MediaView{}, Collections: []CollectionRef{}, Channels: []string{}}
 	var err error

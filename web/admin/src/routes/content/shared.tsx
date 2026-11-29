@@ -8,12 +8,15 @@ import { Button, Card, Field, Input, Select, Textarea } from "../../components/u
 
 // VisibilityCard: the Visible / Hidden radio with an optional
 // "Set visibility date" (scheduled publishing).
-export function VisibilityCard({ visible, publishAt, publishedAt, disabled, onChange }: {
+export function VisibilityCard({ visible, publishAt, publishedAt, unpublishAt, onUnpublish, disabled, onChange }: {
   visible: boolean; publishAt: string | null; publishedAt: string | null; disabled?: boolean;
   onChange: (v: { visible: boolean; publish_at: string | null }) => void;
+  // "Hide on" (specs-v2/57): when shown or scheduled, a time it's hidden again.
+  unpublishAt?: string | null; onUnpublish?: (v: string | null) => void;
 }) {
   const { t, date } = useI18n();
   const [dating, setDating] = useState(!!publishAt);
+  const [hiding, setHiding] = useState(!!unpublishAt);
   return (
     <Card title={t("vis.title")}>
       <div className="space-y-2 text-sm">
@@ -27,6 +30,14 @@ export function VisibilityCard({ visible, publishAt, publishedAt, disabled, onCh
             <Button variant="plain" onClick={() => { setDating(false); onChange({ visible: false, publish_at: null }); }}>{t("vis.clear_date")}</Button>
           </div>
         ) : !disabled && <button type="button" className="ps-6 text-blue-700 hover:underline" onClick={() => setDating(true)}>{t("vis.set_date")}</button>)}
+        {onUnpublish && (visible || publishAt) && (hiding ? (
+          <div className="space-y-1 border-t border-stone-100 pt-2">
+            <Field label={t("vis.hide_on")} hint={t("vis.hide_on_hint")}>
+              <Input type="datetime-local" disabled={disabled} value={toLocalInput(unpublishAt ?? null)} onChange={(e) => onUnpublish(fromLocalInput(e.target.value))} />
+            </Field>
+            <Button variant="plain" onClick={() => { setHiding(false); onUnpublish(null); }}>{t("vis.clear_date")}</Button>
+          </div>
+        ) : !disabled && <button type="button" className="text-blue-700 hover:underline" onClick={() => setHiding(true)}>{t("vis.set_hide_date")}</button>)}
       </div>
     </Card>
   );

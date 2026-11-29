@@ -255,6 +255,9 @@ var Topics = []Topic{
 	{Name: "themes/publish", Resource: "themes", events: []string{"theme.published"}, path: byID("/themes")},
 	{Name: "themes/update", Resource: "themes", events: []string{"theme.updated"}, path: byID("/themes")},
 	{Name: "themes/delete", Resource: "themes", events: []string{"theme.deleted"}, payload: deleted},
+	// Launch events (specs-v2/57): every change applied, or put back.
+	{Name: "launchpad/started", Resource: "launchpad", events: []string{"launch_event.started"}, path: byID("/launch-events")},
+	{Name: "launchpad/ended", Resource: "launchpad", events: []string{"launch_event.ended"}, path: byID("/launch-events")},
 	// WhatsApp conversations (specs-v2/58, 30): a message received or sent,
 	// then its delivery status. No phone number: the customer id.
 	{Name: "whatsapp_messages/create", Resource: "customers", events: []string{"whatsapp_message.created"}, payload: eventData},

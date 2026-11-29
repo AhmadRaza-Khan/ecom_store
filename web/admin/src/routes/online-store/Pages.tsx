@@ -90,11 +90,11 @@ export function PageList() {
 }
 
 type Form = { title: string; handle: string; body_html: string; template_suffix: string; custom_page_name: string; visible: boolean;
-  publish_at: string | null; seo_title: string; seo_description: string; version: number };
-const emptyForm = (): Form => ({ title: "", handle: "", body_html: "", template_suffix: "", custom_page_name: "", visible: true, publish_at: null,
+  publish_at: string | null; unpublish_at: string | null; seo_title: string; seo_description: string; version: number };
+const emptyForm = (): Form => ({ title: "", handle: "", body_html: "", template_suffix: "", custom_page_name: "", visible: true, publish_at: null, unpublish_at: null,
   seo_title: "", seo_description: "", version: 0 });
 const toForm = (p: ContentPage): Form => ({ title: p.title, handle: p.handle, body_html: p.body_html, template_suffix: p.template_suffix,
-  custom_page_name: p.custom_page_name, visible: p.visible, publish_at: p.publish_at, seo_title: p.seo_title, seo_description: p.seo_description, version: p.version });
+  custom_page_name: p.custom_page_name, visible: p.visible, publish_at: p.publish_at, unpublish_at: p.unpublish_at ?? null, seo_title: p.seo_title, seo_description: p.seo_description, version: p.version });
 
 export function PageEditor() {
   const { t } = useI18n();
@@ -157,7 +157,7 @@ export function PageEditor() {
         </div>
         <div className="space-y-4">
           <VisibilityCard visible={form.visible} publishAt={form.publish_at} publishedAt={page.data?.published_at ?? null}
-            onChange={(v) => set(v)} />
+            unpublishAt={form.unpublish_at} onUnpublish={(v) => set({ unpublish_at: v })} onChange={(v) => set(v)} />
           <TemplateCard type="page" suffix={form.template_suffix} customPage={form.custom_page_name} onChange={(v) => set(v)} />
           {!isNew && <Button variant="critical" className="w-full" onClick={async () => {
             if (await confirmDialog({ title: t("pages.delete_confirm", { count: 1 }), body: t("pages.delete_body"), confirmLabel: t("common.delete"), tone: "critical" })) remove.mutate();

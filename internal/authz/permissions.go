@@ -62,6 +62,8 @@ const (
 	ThemesEditCode  Permission = "online_store.themes.edit_code"
 	ThemesCustomize Permission = "online_store.themes.customize"
 	ThemesPublish   Permission = "online_store.themes.publish"
+	// LaunchpadManage: timed sale events and scheduled theme publishing (specs-v2/57).
+	LaunchpadManage Permission = "launchpad.manage"
 	OnlineContent   Permission = "online_store.content"
 	DomainsManage   Permission = "domains.manage"
 
@@ -108,7 +110,7 @@ var Catalog = []Group{
 	{"gift_cards", []Permission{GiftCardsView, GiftCardsIssue, GiftCardsDeactivate}},
 	{"marketing", []Permission{MarketingView, MarketingManage}},
 	{"analytics", []Permission{AnalyticsView, ReportsFinancial}},
-	{"online_store", []Permission{ThemesView, ThemesCustomize, ThemesEditCode, ThemesPublish, OnlineContent, DomainsManage}},
+	{"online_store", []Permission{ThemesView, ThemesCustomize, ThemesEditCode, ThemesPublish, OnlineContent, DomainsManage, LaunchpadManage}},
 	{"settings", []Permission{SettingsGeneral, SettingsPayments, SettingsShipping, SettingsTaxes, SettingsCheckout, SettingsNotifications, SettingsMarkets, SettingsFiles}},
 	{"staff", []Permission{StaffView, StaffManage}},
 	{"billing", []Permission{BillingView, BillingManage}},
@@ -244,6 +246,8 @@ var APIScopes = []APIScope{
 		Description: "Shipping profiles, zones, rates, local delivery and pickup."},
 	{Key: "reviews", Read: []Permission{ReviewsView}, Write: []Permission{ReviewsModerate},
 		Description: "Product and store reviews, their photos and replies."},
+	{Key: "launchpad", Read: []Permission{LaunchpadManage}, Write: []Permission{LaunchpadManage},
+		Description: "Launch events (timed sales) and scheduled theme publishing."},
 	{Key: "metaobjects", Read: []Permission{ProductsView, OnlineContent}, Write: []Permission{ProductsEdit, OnlineContent, SettingsGeneral},
 		Description: "Metafields, their definitions, and metaobjects."},
 }

@@ -8,6 +8,7 @@ import { useStore } from "../../lib/store";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
 import type { Key } from "../../locales/en";
+import { ScheduleModal, ThemeSchedulesCard } from "./ThemeSchedules";
 
 type Theme = {
   id: string; name: string; role: "main" | "unpublished" | "development"; source: "library" | "upload" | "duplicate";
@@ -71,6 +72,7 @@ export function ThemesPage() {
   const qc = useQueryClient();
   const toast = useToast();
   const [modal, setModal] = useState<"" | "library" | { rename: Theme }>("");
+  const [scheduling, setScheduling] = useState<Theme | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const themes = useQuery({ queryKey: ["store", id, "themes"], enabled: !!id, queryFn: () => api<{ data: Theme[] }>(storePath(id!, "/themes")).then((r) => r.data) });
@@ -112,6 +114,7 @@ export function ThemesPage() {
         return (
           <>
             {item(t("themes.preview"), () => preview.mutate(th.id))}
+            {publish && th.role === "unpublished" && item(t("tsch.menu"), () => setScheduling(th))}
             {publish && item(t("themes.rename"), () => setModal({ rename: th }))}
             {publish && item(t("themes.duplicate"), () => act.mutate({ path: `/themes/${th.id}/duplicate`, done: t("themes.duplicated") }))}
             {item(t("themes.download"), () => void download(storePath(id!, `/themes/${th.id}/download`), `${th.name}.zip`).catch(fail))}
@@ -171,6 +174,7 @@ export function ThemesPage() {
           )}
 
           {live && <ThemeErrors themeId={live.id} />}
+          <ThemeSchedulesCard />
 
           <Card title={t("themes.library")}>
             <p className="-mt-2 mb-4 text-sm text-stone-600">{t("themes.library_hint")}</p>
@@ -210,6 +214,7 @@ export function ThemesPage() {
           </Card>
         </>
       )}
+      {scheduling && <ScheduleModal theme={scheduling} onClose={() => setScheduling(null)} />}
       {modal === "library" && <LibraryModal onClose={() => setModal("")} onAdded={() => { setModal(""); invalidate(); }} />}
       {typeof modal === "object" && <RenameModal theme={modal.rename} onClose={() => setModal("")} onSave={(name) =>
         act.mutate({ path: `/themes/${modal.rename.id}`, method: "PATCH", body: { name }, done: t("themes.renamed") }, { onSuccess: () => setModal("") })} />}

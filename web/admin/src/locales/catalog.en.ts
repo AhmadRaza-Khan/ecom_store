@@ -95,6 +95,8 @@ const catalogEn = {
   "product.status": "Status",
   "product.online_store": "Storefront",
   "product.published": "Visible on the storefront",
+  "product.unpublish_at": "Hide from the storefront on",
+  "product.unpublish_at_hint": "The product is hidden from your online store at this time (for example, when a limited drop ends).",
   "product.schedule": "Schedule publishing",
   "product.organization": "Product organization",
   "product.category": "Category",

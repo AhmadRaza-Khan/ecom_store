@@ -94,6 +94,7 @@ func (r *Renderer) seoState(w http.ResponseWriter, req *http.Request, fn func(st
 		if err != nil {
 			return err
 		}
+		defer st.close()
 		st.globals = map[string]any{}
 		out, err = fn(st)
 		return err

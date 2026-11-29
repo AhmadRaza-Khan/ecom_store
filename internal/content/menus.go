@@ -408,3 +408,10 @@ func StorefrontMenus(ctx context.Context, tx db.TenantTx) ([]Menu, error) {
 	}
 	return list, ResolveMenus(ctx, tx, list)
 }
+
+// ValidateMenuItems checks a menu's items as SaveMenu does (launch events
+// swap menus, specs-v2/57).
+func ValidateMenuItems(items []MenuItem) ([]MenuItem, error) {
+	n := 0
+	return validItems(items, 1, &n, "items")
+}

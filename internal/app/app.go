@@ -4,7 +4,10 @@ package app
 
 import (
 	"context"
+	"io"
 	"log/slog"
+	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -35,6 +38,7 @@ import (
 	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
+	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
@@ -79,6 +83,9 @@ type Config struct {
 	GotenbergURL string `env:"GOTENBERG_URL"`
 	// API_URL hosts inbound payment webhooks.
 	APIURL string `env:"API_URL"`
+	// LAUNCH_WARMUP: after a launch event starts or ends, its store's top
+	// pages are fetched once so they're cached again (specs-v2/57).
+	LaunchWarmup bool `env:"LAUNCH_WARMUP" envDefault:"true"`
 	// DocsURL is the API reference (deprecation Link headers).
 	DocsURL string `env:"DOCS_URL" envDefault:"https://sooquna.com/docs/api"`
 	// Custom domains (specs 22): where merchants point their DNS, which
@@ -172,6 +179,7 @@ type Services struct {
 	Upsell        *upsell.Service       // post-purchase offers (specs-v2/61)
 	Bundles       *bundles.Service      // bundles and mix-and-match boxes (specs-v2/51)
 	Preorders     *preorders.Service    // pre-orders and deposits (specs-v2/52)
+	Launchpad     *launchpad.Service    // timed sale events and scheduled theme publishing (specs-v2/57)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -327,6 +335,24 @@ func Build(c Config, d Deps) *Services {
 	co.SetPreorderRules(pre.Rules)
 	pay.SetBalances(pre)
 	co.SetPostPurchase(ups)
+	// Launch events and scheduled theme publishing (specs-v2/57).
+	lp := launchpad.NewService(d.Tenant, d.Platform, d.Cache, cat, themes, n, outbox.Emitter{Jobs: d.Jobs}, d.Resolver, d.Log)
+	if c.LaunchWarmup {
+		warm := &http.Client{Timeout: 15 * time.Second}
+		lp.SetStorefront(st.StorefrontURL, func(ctx context.Context, url string) error {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+			if err != nil {
+				return err
+			}
+			req.Header.Set("User-Agent", "Sooquna-Warmup/1")
+			res, err := warm.Do(req)
+			if err != nil {
+				return err
+			}
+			_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4<<20))
+			return res.Body.Close()
+		})
+	}
 	pay.SetOffers(ups) // offers paid with the saved card, on the provider's page
 	gc := giftcards.NewService(giftcards.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, feat, n, ord, acct,
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
@@ -386,7 +412,7 @@ func Build(c Config, d Deps) *Services {
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
 		Platform: d.Platform, Log: d.Log})
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

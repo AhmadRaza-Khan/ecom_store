@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5"
 	"html/template"
 	"log/slog"
 	"net/http"
@@ -38,8 +39,12 @@ type state struct {
 	captured map[string]bool     // text produced by {% capture %} in this render
 	sc       tenancy.StoreContext
 	role     string // the theme's role (main / unpublished)
-	lang     string
-	layout   string
+	// A launch preview (specs-v2/57): its changes live in this savepoint,
+	// rolled back by close.
+	launchSP   pgx.Tx
+	launchName string
+	lang       string
+	layout     string
 
 	globals         map[string]any
 	pageType        string

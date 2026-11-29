@@ -170,9 +170,9 @@ function BlogManager({ onClose }: { onClose: () => void }) {
 }
 
 type Form = { blog_id: string; title: string; handle: string; author: string; body_html: string; summary_html: string; image_asset_id: string | null;
-  image_alt: string; tags: string[]; template_suffix: string; visible: boolean; publish_at: string | null; seo_title: string; seo_description: string; version: number };
+  image_alt: string; tags: string[]; template_suffix: string; visible: boolean; publish_at: string | null; unpublish_at: string | null; seo_title: string; seo_description: string; version: number };
 const toForm = (a: Article): Form => ({ blog_id: a.blog_id, title: a.title, handle: a.handle, author: a.author, body_html: a.body_html, summary_html: a.summary_html,
-  image_asset_id: a.image_asset_id, image_alt: a.image_alt, tags: a.tags, template_suffix: a.template_suffix, visible: a.visible, publish_at: a.publish_at,
+  image_asset_id: a.image_asset_id, image_alt: a.image_alt, tags: a.tags, template_suffix: a.template_suffix, visible: a.visible, publish_at: a.publish_at, unpublish_at: a.unpublish_at ?? null,
   seo_title: a.seo_title, seo_description: a.seo_description, version: a.version });
 
 export function ArticleEditor() {
@@ -188,7 +188,7 @@ export function ArticleEditor() {
   const blogs = useBlogs();
   const art = useQuery({ queryKey: ["store", id, "article", articleId], enabled: !!id && !isNew, queryFn: () => api<Article>(storePath(id!, `/articles/${articleId}`)) });
   const empty = (): Form => ({ blog_id: "", title: "", handle: "", author: me?.name ?? "", body_html: "", summary_html: "", image_asset_id: null, image_alt: "",
-    tags: [], template_suffix: "", visible: true, publish_at: null, seo_title: "", seo_description: "", version: 0 });
+    tags: [], template_suffix: "", visible: true, publish_at: null, unpublish_at: null, seo_title: "", seo_description: "", version: 0 });
   const [form, setForm] = useState<Form>(empty);
   const [base, setBase] = useState<Form>(empty);
   const [imagePreview, setImagePreview] = useState<string | undefined>();
@@ -268,7 +268,8 @@ export function ArticleEditor() {
             handleError={fieldError(err, "handle")} onChange={(v) => set(v)} />
         </div>
         <div className="space-y-4">
-          <VisibilityCard visible={form.visible} publishAt={form.publish_at} publishedAt={art.data?.published_at ?? null} onChange={(v) => set(v)} />
+          <VisibilityCard visible={form.visible} publishAt={form.publish_at} publishedAt={art.data?.published_at ?? null}
+            unpublishAt={form.unpublish_at} onUnpublish={(v) => set({ unpublish_at: v })} onChange={(v) => set(v)} />
           <Card title={t("blog.image")}>
             <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} />
             {form.image_asset_id && imagePreview && <img src={imagePreview} alt="" className="mb-2 aspect-video w-full rounded-lg object-cover" />}

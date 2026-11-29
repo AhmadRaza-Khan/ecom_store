@@ -97,6 +97,8 @@ const catalogAr: Record<keyof typeof catalogEn, string> = {
   "product.status": "الحالة",
   "product.online_store": "واجهة المتجر",
   "product.published": "ظاهر في واجهة المتجر",
+  "product.unpublish_at": "الإخفاء من واجهة المتجر في",
+  "product.unpublish_at_hint": "يُخفى المنتج من متجرك الإلكتروني في هذا الموعد (مثلاً عند انتهاء إصدار محدود).",
   "product.schedule": "جدولة النشر",
   "product.organization": "تنظيم المنتج",
   "product.category": "الفئة",

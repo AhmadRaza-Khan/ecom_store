@@ -85,6 +85,8 @@ const BroadcastList = lazyRouteComponent(() => import("./routes/marketing/WhatsA
 const BroadcastEditor = lazyRouteComponent(() => import("./routes/marketing/WhatsAppBroadcasts"), "BroadcastEditor");
 const OfferList = lazyRouteComponent(() => import("./routes/marketing/PostPurchaseOffers"), "OfferList");
 const OfferEditor = lazyRouteComponent(() => import("./routes/marketing/PostPurchaseOffers"), "OfferEditor");
+const LaunchList = lazyRouteComponent(() => import("./routes/marketing/Launchpad"), "LaunchList");
+const LaunchEditor = lazyRouteComponent(() => import("./routes/marketing/Launchpad"), "LaunchEditor");
 const FeedsPage = lazyRouteComponent(() => import("./routes/marketing/Feeds"), "FeedsPage");
 const GiftCardList = lazyRouteComponent(() => import("./routes/products/GiftCards"), "GiftCardList");
 const GiftCardDetail = lazyRouteComponent(() => import("./routes/products/GiftCards"), "GiftCardDetail");
@@ -271,6 +273,9 @@ const routeTree = root.addChildren([
     r("/marketing/offers", OfferList, store),
     r("/marketing/offers/new", OfferEditor, store),
     r("/marketing/offers/$offerId", OfferEditor, store),
+    r("/launchpad", LaunchList, store),
+    r("/launchpad/new", LaunchEditor, store),
+    r("/launchpad/$eventId", LaunchEditor, store),
     r("/storefront/seo", SEOPage, store),
     r("/analytics", AnalyticsDashboard, store),
     r("/analytics/reports", ReportsLibrary, store),

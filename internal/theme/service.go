@@ -291,43 +291,52 @@ func (s *Service) Publish(ctx context.Context, id uuid.UUID) (Theme, error) {
 	}
 	var t Theme
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
-		cur, err := getTheme(ctx, tx, id, true)
-		if err != nil {
-			return err
-		}
-		if cur.Role == "main" {
-			t = cur
-			return nil
-		}
-		if cur.Role == "development" {
-			return ErrDevTheme
-		}
-		files, err := s.files(ctx, tx, id, true)
-		if err != nil {
-			return err
-		}
-		if probs := themepkg.Errors(themepkg.Check(files)); len(probs) > 0 {
-			return InvalidTheme(probs)
-		}
-		if _, err := tx.Exec(ctx, `UPDATE themes SET role = 'unpublished' WHERE role = 'main'`); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `UPDATE themes SET role = 'main' WHERE id = $1`, id); err != nil {
-			return err
-		}
-		if t, err = getTheme(ctx, tx, id, false); err != nil {
-			return err
-		}
-		if err := audit.Write(ctx, tx, audit.Entry{Action: "theme.published", ResourceType: "theme", ResourceID: id.String(),
-			Metadata: map[string]any{"name": t.Name}}); err != nil {
-			return err
-		}
-		return s.events.Emit(ctx, tx, "theme.published", outbox.Resource{Type: "theme", ID: id.String()}, nil)
+		var err error
+		t, err = s.PublishIn(ctx, tx, id)
+		return err
 	})
 	if err == nil {
 		s.purgePages(ctx)
 	}
 	return t, err
+}
+
+// PublishIn makes a theme live in the caller's transaction (scheduled
+// publishing and launch events, specs-v2/57). The caller purges cached
+// pages after its commit.
+func (s *Service) PublishIn(ctx context.Context, tx db.TenantTx, id uuid.UUID) (Theme, error) {
+	cur, err := getTheme(ctx, tx, id, true)
+	if err != nil {
+		return Theme{}, err
+	}
+	if cur.Role == "main" {
+		return cur, nil
+	}
+	if cur.Role == "development" {
+		return Theme{}, ErrDevTheme
+	}
+	files, err := s.files(ctx, tx, id, true)
+	if err != nil {
+		return Theme{}, err
+	}
+	if probs := themepkg.Errors(themepkg.Check(files)); len(probs) > 0 {
+		return Theme{}, InvalidTheme(probs)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE themes SET role = 'unpublished' WHERE role = 'main'`); err != nil {
+		return Theme{}, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE themes SET role = 'main' WHERE id = $1`, id); err != nil {
+		return Theme{}, err
+	}
+	t, err := getTheme(ctx, tx, id, false)
+	if err != nil {
+		return Theme{}, err
+	}
+	if err := audit.Write(ctx, tx, audit.Entry{Action: "theme.published", ResourceType: "theme", ResourceID: id.String(),
+		Metadata: map[string]any{"name": t.Name}}); err != nil {
+		return Theme{}, err
+	}
+	return t, s.events.Emit(ctx, tx, "theme.published", outbox.Resource{Type: "theme", ID: id.String()}, nil)
 }
 
 // purgePages drops the store's cached storefront pages as soon as a theme

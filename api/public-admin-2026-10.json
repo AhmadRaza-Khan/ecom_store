@@ -5829,6 +5829,698 @@
         "x-sooquna-scope": "read_orders"
       }
     },
+    "/launch-events": {
+      "get": {
+        "description": "Needs the read_launchpad scope (write_ includes read_).",
+        "operationId": "get_launch_events",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /launch-events",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "read_launchpad"
+      },
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}": {
+      "delete": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "delete_launch_events_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /launch-events/{id}",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      },
+      "get": {
+        "description": "Needs the read_launchpad scope (write_ includes read_).",
+        "operationId": "get_launch_events_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /launch-events/{id}",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "read_launchpad"
+      },
+      "put": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "put_launch_events_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /launch-events/{id}",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/actions/{action_id}/skip": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_actions_by_action_id_skip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/actions/{action_id}/skip",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/check": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/check",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/end": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_end",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/end",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/retry": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_retry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/retry",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/schedule": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_schedule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/schedule",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/start": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_start",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/start",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
+    "/launch-events/{id}/unschedule": {
+      "post": {
+        "description": "Needs the write_launchpad scope (write_ includes read_).",
+        "operationId": "post_launch_events_by_id_unschedule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /launch-events/{id}/unschedule",
+        "tags": [
+          "launchpad"
+        ],
+        "x-sooquna-scope": "write_launchpad"
+      }
+    },
     "/locales": {
       "get": {
         "description": "Needs the read_translations scope (write_ includes read_).",
@@ -12552,6 +13244,145 @@
         "x-sooquna-scope": "read_products"
       }
     },
+    "/theme-schedules": {
+      "get": {
+        "description": "Needs the read_themes scope (write_ includes read_).",
+        "operationId": "get_theme_schedules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /theme-schedules",
+        "tags": [
+          "themes"
+        ],
+        "x-sooquna-scope": "read_themes"
+      },
+      "post": {
+        "description": "Needs the write_themes scope (write_ includes read_).",
+        "operationId": "post_theme_schedules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /theme-schedules",
+        "tags": [
+          "themes"
+        ],
+        "x-sooquna-scope": "write_themes"
+      }
+    },
+    "/theme-schedules/{id}": {
+      "delete": {
+        "description": "Needs the write_themes scope (write_ includes read_).",
+        "operationId": "delete_theme_schedules_by_id",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "DELETE /theme-schedules/{id}",
+        "tags": [
+          "themes"
+        ],
+        "x-sooquna-scope": "write_themes"
+      }
+    },
     "/themes": {
       "get": {
         "description": "Needs the read_themes scope (write_ includes read_).",
@@ -15252,6 +16083,10 @@
       "name": "inventory"
     },
     {
+      "description": "Launch events (timed sales) and scheduled theme publishing.",
+      "name": "launchpad"
+    },
+    {
       "description": "Warehouses, shops and pickup points.",
       "name": "locations"
     },
@@ -15329,6 +16164,8 @@
     "read_shipping",
     "read_reviews",
     "write_reviews",
+    "read_launchpad",
+    "write_launchpad",
     "read_metaobjects",
     "write_metaobjects",
     "read_all_orders",
@@ -15384,6 +16221,8 @@
     "themes/publish",
     "themes/update",
     "themes/delete",
+    "launchpad/started",
+    "launchpad/ended",
     "whatsapp_messages/create",
     "whatsapp_messages/update",
     "domains/create",

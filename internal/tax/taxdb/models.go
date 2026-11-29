@@ -2674,6 +2674,7 @@ type Article struct {
 	UpdatedAt      time.Time  `json:"updated_at"`
 	Version        int32      `json:"version"`
 	IsSample       bool       `json:"is_sample"`
+	UnpublishAt    *time.Time `json:"unpublish_at"`
 }
 
 type Asset struct {
@@ -3890,6 +3891,37 @@ type InvoiceSetting struct {
 	Version       int32     `json:"version"`
 }
 
+type LaunchEvent struct {
+	StoreID     uuid.UUID  `json:"store_id"`
+	ID          uuid.UUID  `json:"id"`
+	Name        string     `json:"name"`
+	StartsAt    time.Time  `json:"starts_at"`
+	EndsAt      *time.Time `json:"ends_at"`
+	Status      string     `json:"status"`
+	FailedPhase *string    `json:"failed_phase"`
+	Error       *string    `json:"error"`
+	StartedAt   *time.Time `json:"started_at"`
+	EndedAt     *time.Time `json:"ended_at"`
+	Preflight   []byte     `json:"preflight"`
+	CreatedBy   string     `json:"created_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	Version     int32      `json:"version"`
+}
+
+type LaunchEventAction struct {
+	StoreID     uuid.UUID `json:"store_id"`
+	ID          uuid.UUID `json:"id"`
+	EventID     uuid.UUID `json:"event_id"`
+	Position    int32     `json:"position"`
+	Kind        string    `json:"kind"`
+	Params      []byte    `json:"params"`
+	Snapshot    []byte    `json:"snapshot"`
+	StartStatus string    `json:"start_status"`
+	EndStatus   string    `json:"end_status"`
+	Error       *string   `json:"error"`
+}
+
 type LibraryBlob struct {
 	Sha  string `json:"sha"`
 	Size int32  `json:"size"`
@@ -4572,6 +4604,7 @@ type Page struct {
 	DeletedAt      *time.Time `json:"deleted_at"`
 	Version        int32      `json:"version"`
 	IsSample       bool       `json:"is_sample"`
+	UnpublishAt    *time.Time `json:"unpublish_at"`
 }
 
 type PartnerApp struct {
@@ -4906,6 +4939,7 @@ type Product struct {
 	IsSample            bool           `json:"is_sample"`
 	CombinedListingRole *string        `json:"combined_listing_role"`
 	Kind                string         `json:"kind"`
+	UnpublishAt         *time.Time     `json:"unpublish_at"`
 }
 
 type ProductMedium struct {
@@ -5787,6 +5821,19 @@ type ThemeFileVersion struct {
 	Library   bool      `json:"library"`
 	Author    string    `json:"author"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type ThemePublishSchedule struct {
+	StoreID         uuid.UUID  `json:"store_id"`
+	ID              uuid.UUID  `json:"id"`
+	ThemeID         uuid.UUID  `json:"theme_id"`
+	PublishAt       time.Time  `json:"publish_at"`
+	RevertAt        *time.Time `json:"revert_at"`
+	PreviousThemeID *uuid.UUID `json:"previous_theme_id"`
+	Status          string     `json:"status"`
+	Error           *string    `json:"error"`
+	CreatedBy       string     `json:"created_by"`
+	CreatedAt       time.Time  `json:"created_at"`
 }
 
 type ThemeSnapshot struct {

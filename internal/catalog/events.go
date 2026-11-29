@@ -75,6 +75,9 @@ func (w *PublishScheduledWorker) Work(ctx context.Context, _ *river.Job[PublishS
 		return err
 	}
 	ctx = audit.WithActor(ctx, audit.Actor{Type: "system", Name: "scheduled publishing"})
+	if err := s.unpublishDue(ctx); err != nil {
+		return err
+	}
 	for _, d := range due {
 		err := s.tdb.WithStore(ctx, d.StoreID, func(tx db.TenantTx) error {
 			q := catalogdb.New(tx)

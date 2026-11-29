@@ -35,6 +35,7 @@ import (
 	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
+	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
@@ -222,6 +223,7 @@ func run() error {
 	river.AddWorker(workers, &engage.SweepWorker{Engage: svc.Engage, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &upsell.SweepWorker{Upsell: svc.Upsell, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &preorders.SweepWorker{Preorders: svc.Preorders, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &launchpad.SweepWorker{Launchpad: svc.Launchpad, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RollupWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RetentionWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.ScheduleWorker{Analytics: svc.Analytics, Notify: svc.Notify, Pool: b.Platform.Pool()})
@@ -288,6 +290,7 @@ func run() error {
 			engage.SweepJob(),
 			upsell.SweepJob(),
 			preorders.SweepJob(),
+			launchpad.SweepJob(),
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),

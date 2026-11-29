@@ -100,6 +100,13 @@ func (s *Service) httpMetrics(_ http.ResponseWriter, r *http.Request, _ Operator
 			FROM payment_transactions WHERE created_at > now() - $1::interval AND NOT test GROUP BY provider, currency ORDER BY 3 DESC NULLS LAST`},
 		{"top_api_errors", `SELECT surface, method, path, count(*) AS errors FROM api_request_logs
 			WHERE status >= 500 AND created_at > now() - least($1::interval, interval '30 days') GROUP BY 1, 2, 3 ORDER BY 4 DESC LIMIT 20`},
+		// Launch events coming up (specs-v2/57 via 31): big sales for capacity planning.
+		{"upcoming_launches", `SELECT st.name AS store, le.name, le.status, le.starts_at, le.ends_at, count(a.id) AS changes,
+			coalesce(sum(CASE WHEN a.kind = 'prices' THEN coalesce(jsonb_array_length(a.params->'changes'), 0) ELSE 0 END), 0) AS price_changes
+			FROM launch_events le JOIN stores st ON st.id = le.store_id
+			LEFT JOIN launch_event_actions a ON a.store_id = le.store_id AND a.event_id = le.id
+			WHERE le.status IN ('scheduled', 'running', 'live') AND le.starts_at < now() + interval '14 days' AND $1::interval IS NOT NULL
+			GROUP BY st.name, le.store_id, le.id ORDER BY le.starts_at LIMIT 50`},
 		{"top_job_failures", `SELECT kind, count(*) AS failures, max(finalized_at) AS last FROM river_job
 			WHERE state = 'discarded' AND finalized_at > now() - $1::interval GROUP BY kind ORDER BY 2 DESC LIMIT 20`},
 	} {

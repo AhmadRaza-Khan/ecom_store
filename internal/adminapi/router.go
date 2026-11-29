@@ -31,6 +31,7 @@ import (
 	"github.com/sooquna/sooquna/internal/inbox"
 	"github.com/sooquna/sooquna/internal/inventory"
 	"github.com/sooquna/sooquna/internal/invoices"
+	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/localize"
 	"github.com/sooquna/sooquna/internal/marketing"
@@ -94,6 +95,7 @@ type Deps struct {
 	Upsell       *upsell.Service
 	Bundles      *bundles.Service
 	Preorders    *preorders.Service
+	Launchpad    *launchpad.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -230,6 +232,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Bundles != nil {
 		d.Bundles.StoreRoutes(store)
+	}
+	if d.Launchpad != nil {
+		d.Launchpad.StoreRoutes(store, d.Store.StorefrontURL)
 	}
 	if d.Preorders != nil {
 		d.Preorders.StoreRoutes(store)

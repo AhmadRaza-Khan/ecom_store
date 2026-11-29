@@ -903,6 +903,53 @@ POST /themes/{id}/snapshots: { summary: Create a restore point, body: { name: Be
 POST /themes/{id}/snapshots/{sid}/restore: { summary: Restore the theme to a restore point }
 POST /themes/{id}/templates: { summary: Add an alternate template, description: "Copies the default template of the type (or from) to <type>.<suffix>.json.", body: { type: product, suffix: gift } }
 
+# ---------- launchpad ----------
+POST /launch-events:
+  summary: Create a launch event (a timed sale)
+  description: "At starts_at every change in actions is applied in one transaction, in order; at ends_at (optional) each is put back from what it replaced, in reverse. Kinds: theme_publish {theme_id}, theme_file {theme_id (null: the theme live at that point), path, content}, products_publish / collections_publish {ids, publish}, prices {mode: variants, changes: [{variant_id, price, compare_at_price}]} or {mode: percent, collection_id or product_ids, percent, compare_at: original|keep|clear}, discounts {ids, active}, menu {menu_id, items}, password {enabled}. A new event is a draft."
+  body:
+    name: White Friday
+    starts_at: "2030-11-27T21:00:00Z"
+    ends_at: "2030-11-30T21:00:00Z"
+    actions:
+      - { kind: prices, params: { mode: percent, product_ids: [$product.id], percent: "30", compare_at: original } }
+      - { kind: discounts, params: { ids: [$discount.id], active: true } }
+  run: true
+  save: launch
+GET /launch-events: { summary: List launch events, run: true }
+GET /launch-events/{id}: { summary: Get a launch event with its changes and their status, params: { id: $launch.id }, run: true }
+PUT /launch-events/{id}:
+  summary: Update a launch event
+  description: "Drafts and scheduled events take every field (a scheduled one is checked again). While live, only name and ends_at change. version must be the event's current one."
+  params: { id: $launch.id }
+  body:
+    name: White Friday weekend
+    starts_at: "2030-11-27T21:00:00Z"
+    ends_at: "2030-11-30T21:00:00Z"
+    actions:
+      - { kind: prices, params: { mode: percent, product_ids: [$product.id], percent: "25", compare_at: original } }
+    version: 1
+  run: true
+POST /launch-events/{id}/check:
+  summary: Run the pre-flight check
+  description: "A dry run of every change against the store as it is now (rolled back), plus overlaps with other events changing the same things and out-of-stock products. preflight.errors keep the event from being scheduled."
+  params: { id: $launch.id }
+  run: true
+POST /launch-events/{id}/schedule: { summary: Schedule a launch event (after a check without errors), params: { id: $launch.id }, run: true }
+POST /launch-events/{id}/unschedule: { summary: Take a scheduled event back to draft, params: { id: $launch.id }, run: true }
+POST /launch-events/{id}/start: { summary: Start a launch event now, description: "Applies every change at once; a failed step rolls the whole start back and the event is failed with that step." }
+POST /launch-events/{id}/end: { summary: End a live launch event now, description: Puts every change back from what it replaced. }
+POST /launch-events/{id}/retry: { summary: Retry the failed start or end }
+POST /launch-events/{id}/actions/{action_id}/skip: { summary: Leave a failed step out, description: "Then retry runs the rest." }
+POST /theme-schedules:
+  summary: Schedule a theme to go live
+  description: "revert_at (optional) brings back the theme that was live before."
+  body: { theme_id: $theme.id, publish_at: "2030-11-27T21:00:00Z", revert_at: "2030-11-30T21:00:00Z" }
+  run: true
+  save: theme_schedule
+GET /theme-schedules: { summary: List scheduled theme publishes, run: true }
+DELETE /theme-schedules/{id}: { summary: "Cancel a scheduled publish (or the switch back of one already live)", params: { id: $theme_schedule.id }, run: true }
+
 # ---------- webhooks ----------
 POST /webhooks:
   summary: Subscribe to a webhook topic
@@ -937,4 +984,5 @@ GET /bulk-operations/{id}: { summary: Get a bulk export, params: { id: $bulk.id 
 POST /bulk-operations/{id}/cancel: { summary: Cancel a bulk export, params: { id: $bulk.id } }
 
 # ---------- deletes at the end ----------
+DELETE /launch-events/{id}: { summary: Delete a launch event whose changes aren't applied, params: { id: $launch.id }, run: true }
 DELETE /customers/{id}: { summary: Delete a customer, params: { id: $customer.id } }

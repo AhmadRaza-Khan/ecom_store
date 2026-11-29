@@ -15,6 +15,9 @@ const contentEn = {
   "vis.set_date": "Set visibility date",
   "vis.publish_on": "Visible on {date}",
   "vis.clear_date": "Clear date",
+  "vis.set_hide_date": "Set a date to hide it",
+  "vis.hide_on": "Hide on",
+  "vis.hide_on_hint": "It's hidden from your storefront at this time.",
   "vis.visible_since": "Visible since {date}",
 
   "template.title": "Theme template",

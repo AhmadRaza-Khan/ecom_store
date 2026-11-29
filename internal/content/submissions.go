@@ -223,7 +223,9 @@ type PublishWorker struct {
 
 func (w *PublishWorker) Work(ctx context.Context, _ *river.Job[PublishArgs]) error {
 	rows, err := w.Pool.Query(ctx, `SELECT store_id FROM pages WHERE publish_at <= now() AND published_at IS NULL AND deleted_at IS NULL
-		UNION SELECT store_id FROM articles WHERE publish_at <= now() AND published_at IS NULL`)
+		UNION SELECT store_id FROM articles WHERE publish_at <= now() AND published_at IS NULL
+		UNION SELECT store_id FROM pages WHERE unpublish_at <= now() AND deleted_at IS NULL
+		UNION SELECT store_id FROM articles WHERE unpublish_at <= now()`)
 	if err != nil {
 		return err
 	}
@@ -249,6 +251,22 @@ func (w *PublishWorker) Work(ctx context.Context, _ *river.Job[PublishArgs]) err
 				}
 				for _, id := range done {
 					if err := w.Content.emit(ctx, tx, t.typ+".published", t.typ, id); err != nil {
+						return err
+					}
+				}
+				// Scheduled hiding (specs-v2/57).
+				// nosemgrep: sql-string-concat -- table and extra are fixed
+				rows, err = tx.Query(ctx, `UPDATE `+t.table+` SET published_at = NULL, unpublish_at = NULL, version = version + 1
+					WHERE unpublish_at <= now()`+extra+` RETURNING id`)
+				if err != nil {
+					return err
+				}
+				hidden, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+				if err != nil {
+					return err
+				}
+				for _, id := range hidden {
+					if err := w.Content.emit(ctx, tx, t.typ+".updated", t.typ, id); err != nil {
 						return err
 					}
 				}

@@ -1,0 +1,49 @@
+---
+title: Launchpad
+description: Run a sale event on schedule. The theme, prices, discounts, menus and what's on show all change at once at the start, and go back at the end.
+updated: 2026-11-29
+related: [marketing/discounts, online-store/themes, products/add-a-product]
+---
+
+The Launchpad runs big sale events without anyone clicking buttons at midnight: White Friday, Ramadan, Eid, National Day. You set up the changes once. At the start time they all go live **together**, and at the end time everything goes back to exactly how it was.
+
+## Create an event
+
+1. Go to **Growth › Launchpad** and choose **New event**.
+2. Give it a name, a **start** time and an **end** time. Without an end time, the changes stay. That's useful for opening your store at midnight.
+3. Choose **Add change** for each thing that should happen at the start:
+   - **Switch theme**: a theme you prepared (for example a copy of your theme with an Eid banner) goes live. The theme live before comes back at the end.
+   - **Change prices**: a percentage off every product in a collection or chosen products, or a sale price variant by variant. With **Show the old price struck through**, the original price becomes the compare-at price. Original prices are saved at the start and restored exactly at the end.
+   - **Show or hide products** and **Show or hide collections**: for example, hide last season's collection, or show a limited drop only during the sale.
+   - **Turn discounts on or off**: an automatic discount or a code becomes active for the event. At the end each discount goes back to its own dates.
+   - **Swap a menu**: build the sale menu in **Storefront › Menus** first, then choose which menu shows its links during the event.
+   - **Open or close the store**: remove the password page at the start (an opening), or show it.
+   - **Change a theme template** (advanced): replace a JSON template or the theme settings for the event.
+4. Changes run in the order listed. Use the arrows to reorder them.
+5. **Save**.
+
+## Check, preview and schedule
+
+- **Check** tries every change without applying it. It reports anything that would stop the event: a theme with errors, a deleted product, a password page with no password. It also flags another event that changes the same prices, theme, menu or discounts at the same time, and products in the event that are out of stock.
+- **Preview** opens your store as it will be at the start, with the new theme, prices and menus, in a tab only you can see. Nothing changes for your customers.
+- **Schedule** sets the event to run on its own. You can still edit it, or take it **Back to draft**, until it starts.
+
+## When it runs
+
+At the start time, every change is applied in one go, usually in under a second, even with thousands of price changes. Customers never see the new theme with the old prices. Your store's pages are refreshed straight away.
+
+If any step can't be done, **nothing** changes. The event shows **Failed**, and everyone who manages the Launchpad gets a notification. Fix the cause and choose **Retry**, or **Skip the failed step** and retry to run the rest.
+
+While the event is live you can change its name and end time, or **End now**. At the end, each change is undone in reverse order.
+
+:::tip
+Editing a price or a menu by hand during the event? The end puts back what it replaced at the start, so changes made in between to the same prices or menus are undone. Make lasting changes after the event ends.
+:::
+
+## Schedule a theme on its own
+
+To switch only the theme, go to **Storefront › Themes**. Choose **⋯ › Schedule publish** on a theme, pick when it goes live and, optionally, when your current theme comes back.
+
+## Hide a product or page later
+
+On a product, set **Hide from the storefront on**. On a page or blog post, choose **Set a date to hide it**. It's hidden at that time, for example when a limited offer ends.

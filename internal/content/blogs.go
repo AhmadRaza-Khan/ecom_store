@@ -209,6 +209,7 @@ type Article struct {
 	Visible        bool       `json:"visible"`
 	PublishedAt    *time.Time `json:"published_at"`
 	PublishAt      *time.Time `json:"publish_at"`
+	UnpublishAt    *time.Time `json:"unpublish_at"` // hidden again then (specs-v2/57)
 	SEOTitle       string     `json:"seo_title"`
 	SEODescription string     `json:"seo_description"`
 	CommentsCount  int        `json:"comments_count"`
@@ -234,19 +235,20 @@ type ArticleInput struct {
 	TemplateSuffix string     `json:"template_suffix"`
 	Visible        bool       `json:"visible"`
 	PublishAt      *time.Time `json:"publish_at"`
+	UnpublishAt    *time.Time `json:"unpublish_at"`
 	SEOTitle       string     `json:"seo_title"`
 	SEODescription string     `json:"seo_description"`
 }
 
 const articleCols = `a.id, a.blog_id, b.title, b.handle, a.title, a.handle, a.author, a.body_html, a.summary_html, a.image_asset_id, a.image_alt,
-	a.tags, a.template_suffix, a.published_at, a.publish_at, a.seo_title, a.seo_description,
+	a.tags, a.template_suffix, a.published_at, a.publish_at, a.unpublish_at, a.seo_title, a.seo_description,
 	(SELECT count(*) FROM comments c WHERE c.store_id = a.store_id AND c.article_id = a.id AND c.status = 'published'),
 	a.created_at, a.updated_at, a.version`
 
 func scanArticle(r pgx.Row) (Article, error) {
 	var a Article
 	err := r.Scan(&a.ID, &a.BlogID, &a.BlogTitle, &a.BlogHandle, &a.Title, &a.Handle, &a.Author, &a.BodyHTML, &a.SummaryHTML, &a.ImageAssetID,
-		&a.ImageAlt, &a.Tags, &a.TemplateSuffix, &a.PublishedAt, &a.PublishAt, &a.SEOTitle, &a.SEODescription, &a.CommentsCount,
+		&a.ImageAlt, &a.Tags, &a.TemplateSuffix, &a.PublishedAt, &a.PublishAt, &a.UnpublishAt, &a.SEOTitle, &a.SEODescription, &a.CommentsCount,
 		&a.CreatedAt, &a.UpdatedAt, &a.Version)
 	a.Visible = a.PublishedAt != nil
 	return a, err
@@ -420,6 +422,9 @@ func (s *Service) SaveArticle(ctx context.Context, id *uuid.UUID, in ArticleInpu
 			return err
 		}
 		published, publishAt := publishState(in.Visible, in.PublishAt, cur.PublishedAt)
+		if err := checkUnpublish(publishAt, in.UnpublishAt); err != nil {
+			return err
+		}
 		if in.ImageAssetID != nil {
 			if _, ok := s.assetOK(ctx, tx, *in.ImageAssetID); !ok {
 				return fieldErr("image_asset_id", "invalid", "Choose an image from your files.")
@@ -446,6 +451,9 @@ func (s *Service) SaveArticle(ctx context.Context, id *uuid.UUID, in ArticleInpu
 			}
 		}
 		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE articles SET unpublish_at = $2 WHERE id = $1`, aid, in.UnpublishAt); err != nil {
 			return err
 		}
 		if a, err = getArticle(ctx, tx, aid, false); err != nil {

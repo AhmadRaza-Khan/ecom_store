@@ -175,6 +175,10 @@ var Before = map[string]Prereq{
 		return append(variantPrereq(s, n), Row{"selling_plans", map[string]any{"store_id": s, "id": fixedID(s, n, "plan"), "name": "Pre-order", "category": "pre_order"}})
 	},
 	"order_balance_requests": orderPrereq,
+	"launch_event_actions": func(s uuid.UUID, n int) []Row {
+		return []Row{{"launch_events", map[string]any{"store_id": s, "id": fixedID(s, n, "launch"), "name": "Sale", "starts_at": "2030-01-01T00:00:00Z"}}}
+	},
+	"theme_publish_schedules": themePrereq,
 	"review_media": func(s uuid.UUID, n int) []Row {
 		return append(productPrereq(s, n), Row{"product_reviews", map[string]any{"store_id": s, "id": fixedID(s, n, "review"),
 			"product_id": fixedID(s, n, "product"), "author_name": "A", "rating": 5}})
@@ -271,6 +275,15 @@ var Rows = map[string]RowFunc{
 	},
 	"preorder_holds": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "checkout_id": uuid.New(), "variant_id": uuid.New(), "quantity": 1, "expires_at": "2030-01-01T00:00:00Z"}
+	},
+	"launch_events": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Sale %d", n), "starts_at": "2030-01-01T00:00:00Z"}
+	},
+	"launch_event_actions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "event_id": fixedID(s, n, "launch"), "position": 0, "kind": "password"}
+	},
+	"theme_publish_schedules": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "publish_at": "2030-01-01T00:00:00Z"}
 	},
 	"order_balance_requests": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "amount": 100, "currency": "QAR"}

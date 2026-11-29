@@ -366,6 +366,7 @@ var rules = []rule{
 	// Product media are set with the product (media on create and update).
 	{prefix: "/products/{id}/media"},
 	{prefix: "/discounts/{id}/codes/export"}, {prefix: "/inventory/settings"}, {prefix: "/invoices/export"}, {prefix: "/themes/{id}/presence"},
+	{prefix: "/launch-events/{id}/preview"},
 
 	{prefix: "/products", resource: "products"},
 	{prefix: "/variants", resource: "products"},
@@ -402,6 +403,8 @@ var rules = []rule{
 	{prefix: "/redirects", resource: "content"},
 	{prefix: "/policies", resource: "content"},
 	{prefix: "/themes", resource: "themes"},
+	{prefix: "/theme-schedules", resource: "themes"},
+	{prefix: "/launch-events", resource: "launchpad"},
 	{prefix: "/files", resource: "files"},
 	{prefix: "/locales", resource: "translations", readOnly: true},
 	{prefix: "/translations", resource: "translations"},

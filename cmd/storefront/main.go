@@ -125,7 +125,8 @@ func run() error {
 	renderer.SetSearch(svc.Search)
 	renderer.SetFeatures(svc.Features)
 	renderer.SetAnalytics(svc.Analytics)
-	go svc.Analytics.Run(ctx) // buffered event writes; flushes on shutdown
+	renderer.SetLaunchPreview(svc.Launchpad) // launch event previews (specs-v2/57)
+	go svc.Analytics.Run(ctx)                // buffered event writes; flushes on shutdown
 
 	shop := chi.NewRouter()
 	shop.Use(svc.Controls.StorefrontMiddleware) // platform maintenance page (31)

@@ -16,6 +16,9 @@ const contentAr: Record<keyof typeof contentEn, string> = {
   "vis.set_date": "تحديد تاريخ الظهور",
   "vis.publish_on": "يظهر في {date}",
   "vis.clear_date": "مسح التاريخ",
+  "vis.set_hide_date": "حدد موعداً لإخفائه",
+  "vis.hide_on": "الإخفاء في",
+  "vis.hide_on_hint": "يُخفى من واجهة متجرك في هذا الموعد.",
   "vis.visible_since": "ظاهر منذ {date}",
 
   "template.title": "قالب السمة",

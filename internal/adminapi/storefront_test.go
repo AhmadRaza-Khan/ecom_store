@@ -39,6 +39,7 @@ func (e *env) storefront() *shopper {
 	rd.SetSearch(e.svc.Search)
 	rd.SetFeatures(e.svc.Features)
 	rd.SetAnalytics(e.svc.Analytics)
+	rd.SetLaunchPreview(e.svc.Launchpad)
 	r := chi.NewRouter()
 	r.Use(render.LocaleMiddleware)
 	r.Group(func(r chi.Router) {

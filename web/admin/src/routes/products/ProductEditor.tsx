@@ -6,6 +6,7 @@ import { useLocations } from "../../lib/inventory";
 import { CountrySelect } from "../../components/CountrySelect";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
+import { fromLocalInput, toLocalInput } from "../../lib/content";
 import { emptyVariant, variantInput, type Collection, type Definition, type Metafield, type Page as PageT, type Product, type ProductOption, type Variant } from "../../lib/catalog";
 import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
@@ -23,20 +24,20 @@ const RichText = lazy(() => import("../../components/RichText"));
 
 type Form = {
   title: string; handle: string; body_html: string; status: string; product_type: string; vendor: string; category_id: string | null;
-  template_suffix: string; seo_title: string; seo_description: string; published: boolean; publish_at: string | null; gift_card: boolean;
+  template_suffix: string; seo_title: string; seo_description: string; published: boolean; publish_at: string | null; unpublish_at: string | null; gift_card: boolean;
   tags: string[]; options: ProductOption[]; variants: Variant[]; collection_ids: string[]; version: number;
 };
 
 const emptyForm = (): Form => ({
   title: "", handle: "", body_html: "", status: "active", product_type: "", vendor: "", category_id: null, template_suffix: "",
-  seo_title: "", seo_description: "", published: true, publish_at: null, gift_card: false, tags: [], options: [], variants: [{ ...emptyVariant(), inventory_tracked: true }],
+  seo_title: "", seo_description: "", published: true, publish_at: null, unpublish_at: null, gift_card: false, tags: [], options: [], variants: [{ ...emptyVariant(), inventory_tracked: true }],
   collection_ids: [], version: 0,
 });
 
 const toForm = (p: Product): Form => ({
   title: p.title, handle: p.handle, body_html: p.body_html, status: p.status, product_type: p.product_type, vendor: p.vendor,
   category_id: p.category_id, template_suffix: p.template_suffix, seo_title: p.seo_title, seo_description: p.seo_description,
-  published: p.published, publish_at: p.publish_at, gift_card: p.gift_card, tags: p.tags,
+  published: p.published, publish_at: p.publish_at, unpublish_at: p.unpublish_at ?? null, gift_card: p.gift_card, tags: p.tags,
   options: p.options.map((o) => ({ name: o.name, values: o.values })), variants: p.variants,
   collection_ids: p.collections.filter((c) => c.kind === "manual").map((c) => c.id), version: p.version,
 });
@@ -110,7 +111,7 @@ export function ProductEditor() {
   const save = useMutation({
     mutationFn: async () => {
       const body = {
-        ...form, publish_at: form.publish_at || null,
+        ...form, publish_at: form.publish_at || null, unpublish_at: form.unpublish_at || null,
         options: form.options.filter((o) => o.name.trim() && o.values.length),
         variants: form.variants.map((v) => variantInput(v, canCost)),
       };
@@ -326,6 +327,9 @@ export function ProductEditor() {
             </label>
             <Field label={t("product.schedule")} optional>
               <Input type="datetime-local" disabled={disabled} value={form.publish_at ? form.publish_at.slice(0, 16) : ""} onChange={(e) => set("publish_at", e.target.value ? new Date(e.target.value).toISOString() : null)} />
+            </Field>
+            <Field label={t("product.unpublish_at")} hint={t("product.unpublish_at_hint")} optional error={fieldError(save.error, "unpublish_at")}>
+              <Input type="datetime-local" disabled={disabled} value={toLocalInput(form.unpublish_at)} onChange={(e) => set("unpublish_at", fromLocalInput(e.target.value))} />
             </Field>
           </Card>
           <Card title={t("product.organization")}>

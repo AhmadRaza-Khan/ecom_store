@@ -674,7 +674,7 @@ func (q *Queries) GetMetaobjectDefinitionByType(ctx context.Context, type_ strin
 }
 
 const getProduct = `-- name: GetProduct :one
-SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind FROM products WHERE id = $1 AND deleted_at IS NULL
+SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind, unpublish_at FROM products WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -706,12 +706,13 @@ func (q *Queries) GetProduct(ctx context.Context, id uuid.UUID) (Product, error)
 		&i.IsSample,
 		&i.CombinedListingRole,
 		&i.Kind,
+		&i.UnpublishAt,
 	)
 	return i, err
 }
 
 const getProductByHandle = `-- name: GetProductByHandle :one
-SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind FROM products WHERE handle = $1 AND deleted_at IS NULL
+SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind, unpublish_at FROM products WHERE handle = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetProductByHandle(ctx context.Context, handle string) (Product, error) {
@@ -743,12 +744,13 @@ func (q *Queries) GetProductByHandle(ctx context.Context, handle string) (Produc
 		&i.IsSample,
 		&i.CombinedListingRole,
 		&i.Kind,
+		&i.UnpublishAt,
 	)
 	return i, err
 }
 
 const getProductForUpdate = `-- name: GetProductForUpdate :one
-SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind FROM products WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind, unpublish_at FROM products WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) GetProductForUpdate(ctx context.Context, id uuid.UUID) (Product, error) {
@@ -780,6 +782,7 @@ func (q *Queries) GetProductForUpdate(ctx context.Context, id uuid.UUID) (Produc
 		&i.IsSample,
 		&i.CombinedListingRole,
 		&i.Kind,
+		&i.UnpublishAt,
 	)
 	return i, err
 }
@@ -1127,7 +1130,7 @@ const insertProduct = `-- name: InsertProduct :one
 INSERT INTO products (store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix,
   seo_title, seo_description, published_at, publish_at, gift_card, options)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
-RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind
+RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind, unpublish_at
 `
 
 type InsertProductParams struct {
@@ -1196,6 +1199,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (P
 		&i.IsSample,
 		&i.CombinedListingRole,
 		&i.Kind,
+		&i.UnpublishAt,
 	)
 	return i, err
 }
@@ -2056,7 +2060,7 @@ const softDeleteProduct = `-- name: SoftDeleteProduct :one
 UPDATE products SET deleted_at = now(), status = 'archived', handle = handle || '-deleted-' || substr(md5(id::text), 1, 8),
   version = version + 1
 WHERE id = $1 AND deleted_at IS NULL
-RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind
+RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind, unpublish_at
 `
 
 // The handle is freed (renamed) so a new product can take it.
@@ -2089,6 +2093,7 @@ func (q *Queries) SoftDeleteProduct(ctx context.Context, id uuid.UUID) (Product,
 		&i.IsSample,
 		&i.CombinedListingRole,
 		&i.Kind,
+		&i.UnpublishAt,
 	)
 	return i, err
 }
@@ -2455,7 +2460,7 @@ UPDATE products SET title = $2, handle = $3, body_html = $4, status = $5, produc
   category_id = $8, template_suffix = $9, seo_title = $10, seo_description = $11, published_at = $12, publish_at = $13,
   gift_card = $14, options = $15, version = version + 1
 WHERE id = $1 AND version = $16 AND deleted_at IS NULL
-RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind
+RETURNING store_id, id, title, handle, body_html, status, product_type, vendor, category_id, template_suffix, seo_title, seo_description, published_at, publish_at, gift_card, options, created_at, updated_at, deleted_at, version, rating, rating_count, is_sample, combined_listing_role, kind, unpublish_at
 `
 
 type UpdateProductParams struct {
@@ -2523,6 +2528,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 		&i.IsSample,
 		&i.CombinedListingRole,
 		&i.Kind,
+		&i.UnpublishAt,
 	)
 	return i, err
 }

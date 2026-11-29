@@ -3,7 +3,7 @@
 
 export type ContentPage = {
   id: string; title: string; handle: string; body_html: string; template_suffix: string; custom_page_name: string;
-  visible: boolean; published_at: string | null; publish_at: string | null; seo_title: string; seo_description: string;
+  visible: boolean; published_at: string | null; publish_at: string | null; unpublish_at?: string | null; seo_title: string; seo_description: string;
   author: string; created_at: string; updated_at: string; version: number;
 };
 
@@ -15,7 +15,7 @@ export type Blog = {
 export type Article = {
   id: string; blog_id: string; blog_title: string; blog_handle: string; title: string; handle: string; author: string;
   body_html: string; summary_html: string; image_asset_id: string | null; image_url?: string; image_alt: string; tags: string[];
-  template_suffix: string; visible: boolean; published_at: string | null; publish_at: string | null; seo_title: string;
+  template_suffix: string; visible: boolean; published_at: string | null; publish_at: string | null; unpublish_at?: string | null; seo_title: string;
   seo_description: string; comments_count: number; created_at: string; updated_at: string; version: number;
 };
 

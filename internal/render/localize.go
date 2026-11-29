@@ -245,7 +245,7 @@ func (st *state) alternates(origin string) string {
 	}
 	path := st.req.URL.Path
 	q := st.req.URL.Query()
-	for _, k := range []string{"design_token", "preview_theme", "section_id", "sections"} {
+	for _, k := range []string{"design_token", "preview_theme", "preview_launch", "section_id", "sections"} {
 		q.Del(k)
 	}
 	query := ""

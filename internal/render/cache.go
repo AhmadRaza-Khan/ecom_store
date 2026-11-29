@@ -44,13 +44,13 @@ func cacheableRequest(req *http.Request) bool {
 	if req.Method != http.MethodGet && req.Method != http.MethodHead {
 		return false
 	}
-	for _, name := range []string{checkout.CartCookie, customers.SessionCookie, previewCookie, passwordCookie} {
+	for _, name := range []string{checkout.CartCookie, customers.SessionCookie, previewCookie, passwordCookie, launchCookie} {
 		if c, err := req.Cookie(name); err == nil && c.Value != "" {
 			return false
 		}
 	}
 	q := req.URL.Query()
-	return !q.Has("preview_theme") && !q.Has("design_token") && !q.Has("form_type") && !q.Has("contact_posted")
+	return !q.Has("preview_theme") && !q.Has("preview_launch") && !q.Has("design_token") && !q.Has("form_type") && !q.Has("contact_posted")
 }
 
 // normalizedQuery sorts parameters and drops tracking ones.

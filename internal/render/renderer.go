@@ -67,6 +67,7 @@ type Renderer struct {
 	features  FeatureSource
 	analytics Analytics
 	cache     themeCache
+	launch    LaunchPreviewer // launch event previews (specs-v2/57)
 	log       *slog.Logger
 }
 
@@ -163,6 +164,7 @@ func (r *Renderer) page(pageType string, prep prepFn) http.HandlerFunc {
 			if err != nil {
 				return err
 			}
+			defer st.close()
 			st.pageType, st.templateName = pageType, pageType
 			if st.badLocale != "" {
 				// A language the store doesn't publish: the same page in the primary language.
@@ -351,6 +353,10 @@ func (st *state) findSection(id string) (themepkg.SectionData, string, bool) {
 func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Request, sc tenancy.StoreContext, w http.ResponseWriter) (*state, error) {
 	st := &state{r: r, ctx: ctx, tx: tx, req: req, sc: sc, styles: map[string]bool{}, counters: map[string]int{}, role: "main", globals: map[string]any{}}
 	st.l = &loader{ctx: ctx, tx: tx, r: r, st: st, products: map[uuid.UUID]*Obj{}, colls: map[uuid.UUID]*Obj{}, assets: map[uuid.UUID]media.Asset{}}
+	// A launch preview first: its theme and changes are what the page shows.
+	if err := r.applyLaunch(ctx, tx, req, sc, w, st); err != nil {
+		return nil, err
+	}
 	// Which theme: the visual editor (design token), a preview link (staff), else the live one.
 	themeID := uuid.Nil
 	if tok := req.URL.Query().Get("design_token"); tok != "" {
@@ -389,7 +395,10 @@ func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Reque
 		}
 		themeID, version = id, v
 	}
-	c := r.cache.get(themeID, version)
+	var c *compiled
+	if st.launchSP == nil { // a launch preview's theme files aren't shared
+		c = r.cache.get(themeID, version)
+	}
 	if c == nil {
 		snap, err := r.themes.LoadSnapshot(ctx, tx, themeID)
 		if err != nil {
@@ -400,7 +409,9 @@ func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Reque
 			return nil, err
 		}
 		c = compile(snap, assets)
-		r.cache.put(c)
+		if st.launchSP == nil {
+			r.cache.put(c)
+		}
 	}
 	st.c = c
 	if st.design {
@@ -1095,6 +1106,7 @@ func (r *Renderer) withState(w http.ResponseWriter, req *http.Request, fn func(s
 		if err != nil {
 			return err
 		}
+		defer st.close()
 		if st.locked() {
 			status = http.StatusUnauthorized
 			out = map[string]any{"status": 401, "message": "Unauthorized"}
@@ -1334,8 +1346,8 @@ func injectBeforeBody(page, bar string) string {
 func previewBar(st *state) string {
 	return `<div style="position:fixed;inset-inline:12px;bottom:12px;z-index:2147483647;display:flex;gap:12px;align-items:center;justify-content:space-between;` +
 		`padding:10px 14px;border-radius:10px;background:#111;color:#fff;font:13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)">` +
-		`<span>Previewing <strong>` + esc(st.c.name) + `</strong>` + map[bool]string{true: "", false: " (not live)"}[st.role == "main"] + `</span>` +
-		`<a href="/?preview_theme=" style="color:#fff;text-decoration:underline">Exit preview</a></div>`
+		previewLabel(st) + `<a href="/?` + map[bool]string{true: "preview_launch=", false: "preview_theme="}[st.launchName != ""] +
+		`" style="color:#fff;text-decoration:underline">Exit preview</a></div>`
 }
 
 // prefs loads Online Store > Preferences once per render.
