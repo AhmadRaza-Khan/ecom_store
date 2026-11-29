@@ -248,3 +248,15 @@ func TestAllocationProperties(t *testing.T) {
 		require.Equal(t, r.Total, apps)
 	}
 }
+
+// Combining is decided by class; a bundle's rounding isn't a discount and
+// never combines.
+func TestCombinesWithAllows(t *testing.T) {
+	all := CombinesWith{Product: true, Order: true, Shipping: true}
+	for _, cl := range []Class{ClassProduct, ClassOrder, ClassShipping} {
+		assert.True(t, all.allows(cl), cl)
+		assert.False(t, CombinesWith{}.allows(cl), cl)
+	}
+	assert.False(t, all.allows(ClassBundle))
+	assert.False(t, all.allows(Class("unknown")))
+}
