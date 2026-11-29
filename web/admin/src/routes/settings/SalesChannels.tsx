@@ -5,13 +5,14 @@
 // rules (prices, exchange rate, stock buffer), its listings and their
 // problems, category mappings, and the orders it brought in.
 import { useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, RefreshCw, Store, X } from "lucide-react";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Ref } from "../../lib/discounts";
-import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { ResourcePicker } from "../discounts/Pickers";
 import { CategoryPicker } from "../products/CategoryPicker";
 import type { Key } from "../../locales/en";
@@ -20,7 +21,11 @@ type Marketplace = { id: string; name: string; country: string; currency: string
 type Settings = {
   price_rule: "same" | "markup"; markup: string; rates: Record<string, string>; stock_buffer: number; fulfillment: "merchant" | "marketplace";
   marketplace_invoices: boolean; import_orders: boolean; untracked_quantity: number; sandbox: boolean;
+  language?: string; country?: string; remote?: Record<string, string>;
 };
+
+const catalogChannels = ["meta", "google", "tiktok", "snapchat"];
+const isCatalog = (ch: string) => catalogChannels.includes(ch);
 type Connection = {
   id: string; channel: string; name: string; marketplace_ids: string[]; marketplaces: Marketplace[]; status: string;
   credentials: Record<string, string>; settings: Settings; last_order_sync_at: string | null; last_stock_sync_at: string | null;
@@ -41,7 +46,7 @@ const defaults: Settings = { price_rule: "same", markup: "0", rates: {}, stock_b
 
 export function SalesChannelsSettings() {
   const { t } = useI18n();
-  const { id } = useStore();
+  const { id, handle } = useStore();
   const q = useQuery({ queryKey: ["store", id, "channels"], enabled: !!id,
     queryFn: () => api<{ data: Channel[] }>(storePath(id!, "/channels")).then((r) => r.data) });
   const [connecting, setConnecting] = useState<Channel | null>(null);
@@ -58,14 +63,18 @@ export function SalesChannelsSettings() {
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{c.name}</p>
                     <p className="text-sm text-ink-muted">{c.marketplaces.map((m) => m.name).join(" · ")}</p>
-                    {!c.available && <p className="mt-2 text-sm text-ink-muted">{t(`ch.unavailable.${c.unavailable ?? "partnership"}` as Key)}</p>}
+                    {isCatalog(c.channel) && c.available && <p className="text-sm text-ink-muted">{t(`ch.blurb.${c.channel}` as Key)}</p>}
+                    {!c.available && <p className="mt-2 text-sm text-ink-muted">{t(`ch.unavailable.${c.unavailable ?? "partnership"}` as Key, { name: c.name })}</p>}
                   </div>
                   {c.available
                     ? <Button variant="primary" onClick={() => setConnecting(c)}>{t("ch.connect")}</Button>
-                    : <a href={c.docs_url} target="_blank" rel="noreferrer"><Button>{t("ch.learn_more")}<ExternalLink className="size-3.5" /></Button></a>}
+                    : c.unavailable === "feed"
+                      ? <Link to="/store/$handle/marketing/feeds" params={{ handle }}><Button>{t("ch.set_up_feed")}</Button></Link>
+                      : <a href={c.docs_url} target="_blank" rel="noreferrer"><Button>{t("ch.learn_more")}<ExternalLink className="size-3.5" /></Button></a>}
                 </div>
               </Card>
             ))}
+          <CartLinkCard />
         </div>
       )}
       {connecting && <ConnectModal channel={connecting} onClose={() => setConnecting(null)} />}
@@ -129,7 +138,9 @@ function ConnectModal({ channel, onClose }: { channel: Channel; onClose: () => v
   const toast = useToast();
   const [mkts, setMkts] = useState<string[]>([channel.marketplaces[0]?.id].filter(Boolean) as string[]);
   const [creds, setCreds] = useState<Record<string, string>>({});
-  const [s, setS] = useState<Settings>(defaults);
+  const { summary } = useStore();
+  const catalog = isCatalog(channel.channel);
+  const [s, setS] = useState<Settings>({ ...defaults, language: (summary.data?.primary_locale ?? "en").slice(0, 2), country: summary.data?.country ?? "" });
   const save = useMutation({
     mutationFn: () => api(storePath(id!, "/channels"), { body: { channel: channel.channel, marketplace_ids: mkts, credentials: creds, settings: s } }),
     onSuccess: () => { toast(t("ch.connected", { name: channel.name })); void qc.invalidateQueries({ queryKey: ["store", id, "channels"] }); onClose(); },
@@ -146,7 +157,7 @@ function ConnectModal({ channel, onClose }: { channel: Channel; onClose: () => v
         <Button variant="primary" loading={save.isPending} disabled={!mkts.length} onClick={() => save.mutate()}>{t("ch.connect")}</Button></>}>
       <div className="space-y-5">
         {err && !(err instanceof ApiError && err.errors.length) && <Banner tone="critical">{(err as Error).message}</Banner>}
-        <Field label={t("ch.where")} error={fieldError(err, "marketplace_ids")}>
+        {!catalog && <Field label={t("ch.where")} error={fieldError(err, "marketplace_ids")}>
           <div className="flex flex-wrap gap-4">
             {channel.marketplaces.map((m) => (
               <label key={m.id} className="flex items-center gap-2 text-sm">
@@ -155,7 +166,7 @@ function ConnectModal({ channel, onClose }: { channel: Channel; onClose: () => v
               </label>
             ))}
           </div>
-        </Field>
+        </Field>}
         {channel.oauth && (
           <div className="rounded-lg border border-line p-3 text-sm">
             <p className="mb-2">{t("ch.oauth_hint")}</p>
@@ -171,12 +182,25 @@ function ConnectModal({ channel, onClose }: { channel: Channel; onClose: () => v
         <div className="grid gap-3 sm:grid-cols-2">
           {channel.fields.map((f) => (
             <Field key={f.key} label={t(`ch.field.${f.key}` as Key)} error={fieldError(err, `credentials.${f.key}`)}>
-              <Input dir="ltr" type={f.secret ? "password" : "text"} autoComplete={f.secret ? "new-password" : "off"} data-1p-ignore data-lpignore="true"
-                value={creds[f.key] ?? ""} onChange={(e) => setCreds({ ...creds, [f.key]: e.target.value })} />
+              {f.key === "service_account_json"
+                ? <Textarea dir="ltr" rows={5} className="font-mono text-xs" value={creds[f.key] ?? ""} onChange={(e) => setCreds({ ...creds, [f.key]: e.target.value })} />
+                : <Input dir="ltr" type={f.secret ? "password" : "text"} autoComplete={f.secret ? "new-password" : "off"} data-1p-ignore data-lpignore="true"
+                  value={creds[f.key] ?? ""} onChange={(e) => setCreds({ ...creds, [f.key]: e.target.value })} />}
             </Field>
           ))}
         </div>
-        <SettingsFields s={s} set={(p) => setS({ ...s, ...p })} mkts={channel.marketplaces.filter((m) => mkts.includes(m.id))} err={err} />
+        {catalog ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("ch.language")} hint={t("ch.language_hint")} error={fieldError(err, "settings.language")}>
+              <Select value={s.language} onChange={(e) => setS({ ...s, language: e.target.value })}>
+                <option value="en">English</option><option value="ar">العربية</option>
+              </Select>
+            </Field>
+            <Field label={t("ch.country")} hint={t("ch.country_hint")} error={fieldError(err, "settings.country")}>
+              <Input dir="ltr" maxLength={2} value={s.country ?? ""} onChange={(e) => setS({ ...s, country: e.target.value.toUpperCase() })} />
+            </Field>
+          </div>
+        ) : <SettingsFields s={s} set={(p) => setS({ ...s, ...p })} mkts={channel.marketplaces.filter((m) => mkts.includes(m.id))} err={err} />}
       </div>
     </Modal>
   );
@@ -213,13 +237,19 @@ function ConnectionPanel({ channel, conn }: { channel: Channel; conn: Connection
         <div className="space-y-3 text-sm">
           {conn.last_error && <Banner tone="critical">{conn.last_error}</Banner>}
           <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto,1fr]">
-            <dt className="text-ink-muted">{t("ch.seller")}</dt><dd dir="ltr">{conn.credentials.seller_id}</dd>
-            <dt className="text-ink-muted">{t("ch.selling_on")}</dt><dd>{conn.marketplaces.map((m) => m.name).join(", ")}</dd>
-            <dt className="text-ink-muted">{t("ch.last_orders")}</dt><dd>{when(conn.last_order_sync_at)}</dd>
+            {isCatalog(conn.channel) ? <>
+              <dt className="text-ink-muted">{t("ch.account")}</dt><dd dir="ltr">{conn.credentials.catalog_id ?? conn.credentials.merchant_id}
+                {conn.settings.remote?.catalog_name ? ` · ${conn.settings.remote.catalog_name}` : ""}</dd>
+              <dt className="text-ink-muted">{t("ch.catalog_for")}</dt><dd dir="ltr">{conn.settings.language} · {conn.settings.country}</dd>
+            </> : <>
+              <dt className="text-ink-muted">{t("ch.seller")}</dt><dd dir="ltr">{conn.credentials.seller_id}</dd>
+              <dt className="text-ink-muted">{t("ch.selling_on")}</dt><dd>{conn.marketplaces.map((m) => m.name).join(", ")}</dd>
+              <dt className="text-ink-muted">{t("ch.last_orders")}</dt><dd>{when(conn.last_order_sync_at)}</dd>
+            </>}
             <dt className="text-ink-muted">{t("ch.last_stock")}</dt><dd>{when(conn.last_stock_sync_at)}</dd>
             <dt className="text-ink-muted">{t("ch.listing_counts")}</dt>
             <dd>{t("ch.counts", { active: num(conn.listings.active ?? 0), pending: num(conn.listings.pending ?? 0), error: num(conn.listings.error ?? 0) })}</dd>
-            <dt className="text-ink-muted">{t("ch.orders_30d")}</dt><dd>{num(conn.orders_30d)}</dd>
+            {!isCatalog(conn.channel) && <><dt className="text-ink-muted">{t("ch.orders_30d")}</dt><dd>{num(conn.orders_30d)}</dd></>}
           </dl>
           <div className="flex flex-wrap gap-2">
             <Button loading={sync.isPending} onClick={() => sync.mutate()}><RefreshCw className="size-4" />{t("ch.sync_now")}</Button>
@@ -231,6 +261,7 @@ function ConnectionPanel({ channel, conn }: { channel: Channel; conn: Connection
           </div>
         </div>
       </Card>
+      {isCatalog(conn.channel) ? <Card title={t("ch.catalog_rules")}><p className="text-sm text-ink-muted">{t("ch.catalog_rules_hint", { ns: `social.${conn.channel}` })}</p></Card> :
       <Card title={t("ch.rules")}>
         {save.error && !(save.error instanceof ApiError && save.error.errors.length) && <div className="mb-3"><Banner tone="critical">{save.error.message}</Banner></div>}
         <div className="space-y-4">
@@ -248,9 +279,9 @@ function ConnectionPanel({ channel, conn }: { channel: Channel; conn: Connection
           <div className="flex justify-end"><Button variant="primary" loading={save.isPending} onClick={() => save.mutate(undefined)}>{t("common.save")}</Button></div>
         </div>
       </Card>
+      }
       <ListingsCard conn={conn} />
-      <MappingsCard conn={conn} />
-      <OrdersCard conn={conn} />
+      {isCatalog(conn.channel) ? <IssuesCard conn={conn} /> : <><MappingsCard conn={conn} /><OrdersCard conn={conn} /></>}
     </div>
   );
 }
@@ -318,8 +349,9 @@ function ListingsCard({ conn }: { conn: Connection }) {
                     </td>
                     <td className="py-2 pe-3"><Badge tone={tone(l.status)}>{t(`ch.lstatus.${l.status}` as Key)}</Badge>{l.syncing && <p className="mt-1 text-xs text-ink-muted">{t("ch.syncing")}</p>}</td>
                     <td className="py-2 pe-3">
+                      {isCatalog(conn.channel) ? <span className="num" dir="ltr">{l.price || "—"}</span> :
                       <Input className="w-28" inputMode="decimal" dir="ltr" defaultValue={l.price_override ?? ""} placeholder={l.price ? `${l.currency} ${l.price}` : l.currency}
-                        onBlur={(e) => { if (e.target.value !== (l.price_override ?? "")) patch.mutate({ lid: l.id, body: { price_override: e.target.value || null } }); }} />
+                        onBlur={(e) => { if (e.target.value !== (l.price_override ?? "")) patch.mutate({ lid: l.id, body: { price_override: e.target.value || null } }); }} />}
                     </td>
                     <td className="py-2 pe-3 text-end num">{l.quantity ?? "—"}</td>
                     <td className="py-2 text-end">
@@ -445,6 +477,83 @@ function OrdersCard({ conn }: { conn: Connection }) {
         </div>
       )}
       <p className="mt-3 text-xs text-ink-muted">{t("ch.orders_hint")}</p>
+    </Card>
+  );
+}
+
+type SyncIssue = { id: string; product_id: string; variant_id: string; title: string; code: string; message: string; severity: string; attribute: string; fix_path: string };
+
+function IssuesCard({ conn }: { conn: Connection }) {
+  const { t } = useI18n();
+  const { id, handle } = useStore();
+  const q = useQuery({ queryKey: ["store", id, "channel", conn.id, "issues"], enabled: !!id,
+    queryFn: () => api<{ data: SyncIssue[] }>(storePath(id!, `/channels/${conn.id}/issues`)).then((r) => r.data) });
+  const tone = (s: string) => (s === "error" ? "critical" : s === "warning" ? "warning" : "neutral");
+  return (
+    <Card title={t("ch.issues")}>
+      <p className="-mt-2 mb-3 text-sm text-ink-muted">{t("ch.issues_hint", { name: conn.name })}</p>
+      {q.isPending ? <Skeleton lines={2} /> : (q.data ?? []).length === 0 ? <Banner tone="success">{t("ch.no_issues")}</Banner> : (
+        <ul className="divide-y divide-line rounded-lg border border-line text-sm">
+          {q.data!.map((i) => (
+            <li key={i.id} className="flex flex-wrap items-start gap-3 px-3 py-2">
+              <Badge tone={tone(i.severity)}>{t(`ch.severity.${i.severity}` as Key)}</Badge>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{i.title}</p>
+                <p className="text-ink-muted">{i.message}{i.attribute && <span dir="ltr"> ({i.attribute})</span>}</p>
+              </div>
+              <a href={`/store/${handle}${i.fix_path}`} className="text-sm font-medium text-blue-700 hover:underline">{t("ch.fix")}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// CartLinkCard builds cart permalinks: /cart/{variant}:{qty},…?discount=…
+// for social posts, influencers and WhatsApp chats.
+function CartLinkCard() {
+  const { t } = useI18n();
+  const { id, summary } = useStore();
+  const toast = useToast();
+  const [products, setProducts] = useState<Ref[]>([]);
+  const [code, setCode] = useState("");
+  const [source, setSource] = useState("");
+  const [toCart, setToCart] = useState(false);
+  const variants = useQuery({ queryKey: ["store", id, "cart-link", products.map((p) => p.id).join(",")], enabled: !!id && products.length > 0,
+    queryFn: () => Promise.all(products.map((p) => api<{ variants: { id: string; title: string }[] }>(storePath(id!, `/products/${p.id}`))
+      .then((r) => ({ product: p, variant: r.variants[0] })))) });
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const base = (summary.data?.storefront_url ?? "").replace(/\/$/, "");
+  const items = (variants.data ?? []).filter((x) => x.variant).map((x) => `${x.variant.id}:${qty[x.variant.id] ?? 1}`);
+  const q = new URLSearchParams();
+  if (code.trim()) q.set("discount", code.trim());
+  if (source.trim()) { q.set("utm_source", source.trim()); q.set("utm_medium", "social"); }
+  if (toCart) q.set("to", "cart");
+  const link = items.length ? `${base}/cart/${items.join(",")}${q.toString() ? `?${q}` : ""}` : "";
+  return (
+    <Card title={t("ch.cart_links")}>
+      <p className="-mt-2 mb-3 text-sm text-ink-muted">{t("ch.cart_links_hint")}</p>
+      <div className="space-y-3">
+        <ResourcePicker kind="product" value={products} onChange={setProducts} />
+        {(variants.data ?? []).filter((x) => x.variant).map((x) => (
+          <div key={x.variant.id} className="flex items-center gap-3 text-sm">
+            <span className="min-w-0 flex-1 truncate">{x.product.title}</span>
+            <Input type="number" min={1} className="w-20" value={qty[x.variant.id] ?? 1} onChange={(e) => setQty({ ...qty, [x.variant.id]: Math.max(1, Number(e.target.value)) })} />
+          </div>
+        ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("ch.link_discount")} optional><Input dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+          <Field label={t("ch.link_source")} hint={t("ch.link_source_hint")} optional><Input dir="ltr" value={source} placeholder="instagram" onChange={(e) => setSource(e.target.value)} /></Field>
+        </div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={toCart} onChange={(e) => setToCart(e.target.checked)} />{t("ch.link_to_cart")}</label>
+        {link && (
+          <div className="flex gap-2">
+            <Input readOnly dir="ltr" value={link} onFocus={(e) => e.target.select()} />
+            <Button onClick={() => { void navigator.clipboard.writeText(link); toast(t("ch.copied")); }}>{t("ch.copy")}</Button>
+          </div>
+        )}
+      </div>
     </Card>
   );
 }

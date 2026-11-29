@@ -387,6 +387,7 @@ func Build(c Config, d Deps) *Services {
 		d.Tenant, d.Platform, d.Cache, feat, n, disc, cust, co, ms, d.Resolver, bill, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	// The WhatsApp catalog (specs-v2/58 e): carts in chats become drafts.
 	wac := wacommerce.NewService(d.Tenant, d.Jobs, n, mkt, ord, feat, d.Resolver, d.Log)
+	mkp.SetMarketing(mkt) // catalog channels take the feeds' product items (specs-v2/63)
 	wac.SetReplier(inb)
 	ord.SetConversations(inb) // orders from WhatsApp chats (specs-v2/58 f)
 	// WhatsApp broadcasts (specs-v2/58 g): checkout's phone marketing box

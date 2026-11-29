@@ -48,8 +48,10 @@ type Feed struct {
 	Locale   string       `json:"locale"`
 	Country  string       `json:"country"`
 	Settings FeedSettings `json:"settings"`
-	URL      string       `json:"url"`
-	TSVURL   string       `json:"tsv_url"`
+	// products limits the items to these products (sales channels, specs-v2/63).
+	products []uuid.UUID
+	URL      string `json:"url"`
+	TSVURL   string `json:"tsv_url"`
 	// ReviewsURL is Google's product ratings feed (specs-v2/48 §1, Google channel).
 	ReviewsURL  string     `json:"reviews_url,omitempty"`
 	LastBuiltAt *time.Time `json:"last_built_at"`
@@ -291,7 +293,8 @@ func (s *Service) feedItems(ctx context.Context, tx db.TenantTx, f Feed) ([]Feed
 		  AND tr_body.resource_id = p.id::text AND tr_body.locale = $2 AND tr_body.key = 'body_html'
 		WHERE p.deleted_at IS NULL AND p.status = 'active' AND NOT p.gift_card AND NOT p.is_sample AND EXISTS (SELECT 1 FROM publications pub
 		  WHERE pub.store_id = p.store_id AND pub.resource_type = 'product' AND pub.resource_id = p.id AND pub.channel = 'online_store')
-		ORDER BY p.created_at`, translate, f.Locale)
+		  AND (cardinality($3::uuid[]) = 0 OR p.id = ANY($3))
+		ORDER BY p.created_at`, translate, f.Locale, nonNilIDs(f.products))
 	if err != nil {
 		return nil, err
 	}
@@ -675,6 +678,23 @@ func (s *Service) CheckFeed(ctx context.Context, id uuid.UUID) (FeedReport, erro
 		return nil
 	})
 	return rep, err
+}
+
+// ChannelItems are some products' items for a sales channel's catalog
+// (Meta, Google, specs-v2/63): out-of-stock variants included (the
+// channel shows them as such), in the channel's language and country.
+func (s *Service) ChannelItems(ctx context.Context, tx db.TenantTx, channel, locale, country string, products []uuid.UUID) ([]FeedItem, error) {
+	if len(products) == 0 {
+		return nil, nil
+	}
+	return s.feedItems(ctx, tx, Feed{Channel: channel, Locale: locale, Country: country, Settings: FeedSettings{IncludeOutOfStock: true}, products: products})
+}
+
+func nonNilIDs(list []uuid.UUID) []uuid.UUID {
+	if list == nil {
+		return []uuid.UUID{}
+	}
+	return list
 }
 
 // CatalogItems are the store's products as catalog items in locale (the

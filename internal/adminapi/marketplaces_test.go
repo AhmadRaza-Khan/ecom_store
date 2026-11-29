@@ -149,7 +149,11 @@ func TestAmazonMarketplace(t *testing.T) {
 	require.Equal(t, http.StatusOK, status, "%v", chans)
 	list := chans["data"].([]any)
 	assert.Equal(t, "amazon", list[0].(map[string]any)["channel"])
-	assert.Equal(t, false, list[1].(map[string]any)["available"], "noon needs a partnership")
+	for _, c := range list {
+		if c.(map[string]any)["channel"] == "noon" {
+			assert.Equal(t, false, c.(map[string]any)["available"], "noon needs a partnership")
+		}
+	}
 
 	creds := map[string]any{"seller_id": "SELLER1", "client_id": "amzn1.application-oa2-client.x", "client_secret": "secret-1",
 		"refresh_token": "Atzr|bad"}

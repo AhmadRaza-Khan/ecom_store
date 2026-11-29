@@ -357,6 +357,8 @@ const analyticsEn = {
   "an.col.average_rating": "Average rating",
   "an.col.response_rate": "Answered",
   "an.col.notified": "Alerted",
+  "an.report.sales_by_social_network": "Sales by social network",
+  "an.col.network": "Network",
   "an.report.marketplace_sales": "Marketplace sales",
   "an.col.marketplace": "Marketplace",
   "an.col.marketplace_sales": "Marketplace total",

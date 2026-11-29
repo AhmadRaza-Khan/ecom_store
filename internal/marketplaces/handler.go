@@ -142,6 +142,10 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 		list, err := s.Requirements(r.Context(), id, chi.URLParam(r, "type"))
 		return map[string]any{"data": list}, err
 	}))
+	rt.Get("/channels/{id}/issues", m, s.withID(func(r *http.Request, id uuid.UUID) (any, error) {
+		list, err := s.Issues(r.Context(), id)
+		return map[string]any{"data": list}, err
+	}))
 	rt.Get("/channels/{id}/orders", m, s.withID(func(r *http.Request, id uuid.UUID) (any, error) {
 		list, err := s.ChannelOrders(r.Context(), id)
 		return map[string]any{"data": list}, err

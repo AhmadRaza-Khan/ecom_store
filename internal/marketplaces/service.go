@@ -24,6 +24,7 @@ import (
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/orders"
@@ -66,6 +67,8 @@ type Service struct {
 	events     outbox.Emitter
 	stores     *tenancy.Resolver
 	connectors map[string]Connector
+	catalogs   map[string]CatalogConnector // Meta, Google (specs-v2/63)
+	items      ItemSource
 	oauth      OAuthConfig
 	adminURL   string
 	log        *slog.Logger
@@ -75,8 +78,23 @@ type Service struct {
 func NewService(tdb *db.TenantDB, pool *pgxpool.Pool, rc redis.Cmdable, kr crypto.Keyring, inv *inventory.Service, ord *orders.Service,
 	n *notify.Service, bill *billing.Service, events outbox.Emitter, stores *tenancy.Resolver, log *slog.Logger) *Service {
 	return &Service{tdb: tdb, pool: pool, rc: rc, keyring: kr, inventory: inv, orders: ord, notify: n, billing: bill, events: events,
-		stores: stores, log: log, now: time.Now, connectors: map[string]Connector{ChannelAmazon: NewAmazon(), ChannelNoon: Noon{}}}
+		stores: stores, log: log, now: time.Now, connectors: map[string]Connector{ChannelAmazon: NewAmazon(), ChannelNoon: Noon{}},
+		catalogs: map[string]CatalogConnector{ChannelMeta: NewMeta(), ChannelGoogle: NewGoogle()}}
 }
+
+// SetCatalog replaces a catalog channel's connector (tests: a fake API).
+func (s *Service) SetCatalog(channel string, c CatalogConnector) { s.catalogs[channel] = c }
+
+// SetMarketing gives catalog channels the store's product items (the
+// feeds' mapping, module 27).
+func (s *Service) SetMarketing(m *marketing.Service) { s.items = m.ChannelItems }
+
+// ItemSource builds catalog items for products (marketing.ChannelItems).
+type ItemSource func(ctx context.Context, tx db.TenantTx, channel, locale, country string, products []uuid.UUID) ([]marketing.FeedItem, error)
+
+// Items is the item source in use; SetItems replaces it (tests wrap it).
+func (s *Service) Items() ItemSource     { return s.items }
+func (s *Service) SetItems(f ItemSource) { s.items = f }
 
 // SetConnector replaces a channel's connector (tests: a fake API).
 func (s *Service) SetConnector(channel string, c Connector) { s.connectors[channel] = c }
@@ -135,6 +153,12 @@ type Settings struct {
 	// UntrackedQuantity is offered for variants that don't track stock.
 	UntrackedQuantity int  `json:"untracked_quantity"`
 	Sandbox           bool `json:"sandbox"` // the marketplace's test environment
+	// Catalog channels (specs-v2/63): the language and country the catalog
+	// is for (the store's), and what the channel set up (Google's data
+	// source, Meta's catalog name).
+	Language string            `json:"language,omitempty"`
+	Country  string            `json:"country,omitempty"`
+	Remote   map[string]string `json:"remote,omitempty"`
 }
 
 func defaults() Settings {
@@ -209,6 +233,7 @@ type Connection struct {
 	LastOrderSyncAt *time.Time        `json:"last_order_sync_at"`
 	LastStockSyncAt *time.Time        `json:"last_stock_sync_at"`
 	LastError       *string           `json:"last_error"`
+	LastStatusAt    *time.Time        `json:"last_status_at"`
 	Listings        map[string]int    `json:"listings"` // by status
 	Orders30d       int               `json:"orders_30d"`
 	CreatedAt       time.Time         `json:"created_at"`
@@ -221,13 +246,13 @@ type connRow struct {
 }
 
 const connCols = `id, channel, name, marketplace_ids, status, credentials_encrypted, credentials_hint, settings, last_order_sync_at,
-	last_stock_sync_at, last_error, created_at, version`
+	last_stock_sync_at, last_error, created_at, version, last_status_at`
 
 func scanConn(r pgx.Row) (connRow, error) {
 	var c connRow
 	var hint, settings []byte
 	err := r.Scan(&c.ID, &c.Channel, &c.Name, &c.MarketplaceIDs, &c.Status, &c.credsEnc, &hint, &settings, &c.LastOrderSyncAt,
-		&c.LastStockSyncAt, &c.LastError, &c.CreatedAt, &c.Version)
+		&c.LastStockSyncAt, &c.LastError, &c.CreatedAt, &c.Version, &c.LastStatusAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, ErrNotFound
 	}
@@ -242,6 +267,9 @@ func scanConn(r pgx.Row) (connRow, error) {
 
 func (s *Service) marketplacesOf(channel string, list []string) []Marketplace {
 	out := []Marketplace{}
+	if IsCatalog(channel) {
+		return []Marketplace{{ID: "default", Name: channel}}
+	}
 	if c, ok := s.connectors[channel]; ok {
 		for _, m := range c.Info().Marketplaces {
 			if slices.Contains(list, m.ID) {
@@ -327,8 +355,16 @@ func (s *Service) Channels(ctx context.Context) ([]ChannelView, error) {
 	}
 	var out []ChannelView
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
-		for _, ch := range []string{ChannelAmazon, ChannelNoon} {
-			info := s.connectors[ch].Info()
+		for _, ch := range []string{ChannelAmazon, ChannelMeta, ChannelGoogle, ChannelTikTok, ChannelSnapchat, ChannelNoon} {
+			var info Info
+			switch {
+			case s.connectors[ch] != nil:
+				info = s.connectors[ch].Info()
+			case s.catalogs[ch] != nil:
+				info = s.catalogs[ch].Info()
+			default:
+				info = feedOnly(ch)
+			}
 			if ch == ChannelAmazon {
 				info.OAuth = s.oauth.AppID != ""
 			}
@@ -385,11 +421,31 @@ func (s *Service) allowed(ctx context.Context) error {
 	return nil
 }
 
+// allowedFor: marketplaces need the plan; catalogs don't.
+func (s *Service) allowedFor(ctx context.Context, connID uuid.UUID) error {
+	var channel string
+	if err := s.inStore(ctx, func(tx db.TenantTx) error {
+		return tx.QueryRow(ctx, `SELECT channel FROM channel_connections WHERE id = $1`, connID).Scan(&channel)
+	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if IsCatalog(channel) {
+		return nil
+	}
+	return s.allowed(ctx)
+}
+
 // Connect checks the credentials with the marketplace and saves them,
 // encrypted.
 func (s *Service) Connect(ctx context.Context, in ConnectInput) (Connection, error) {
 	if err := authz.Require(ctx, authz.ChannelsManage); err != nil {
 		return Connection{}, err
+	}
+	if s.catalogs[in.Channel] != nil { // catalogs come with every plan
+		return s.connectCatalog(ctx, in)
 	}
 	if err := s.allowed(ctx); err != nil {
 		return Connection{}, err
@@ -520,11 +576,19 @@ func (s *Service) UpdateConnection(ctx context.Context, id uuid.UUID, in UpdateI
 			return ErrStale
 		}
 		mkts := s.marketplacesOf(cur.Channel, in.MarketplaceIDs)
-		if len(mkts) == 0 {
-			return fieldErr("marketplace_ids", "required", "Choose where to sell.")
-		}
-		if err := in.Settings.validate(current(ctx).Currency, mkts); err != nil {
-			return err
+		if IsCatalog(cur.Channel) {
+			// The catalog's language, country and setup stay as connected.
+			in.MarketplaceIDs = cur.MarketplaceIDs
+			lang, country, remote := cur.Settings.Language, cur.Settings.Country, cur.Settings.Remote
+			in.Settings = cur.Settings
+			in.Settings.Language, in.Settings.Country, in.Settings.Remote = lang, country, remote
+		} else {
+			if len(mkts) == 0 {
+				return fieldErr("marketplace_ids", "required", "Choose where to sell.")
+			}
+			if err := in.Settings.validate(current(ctx).Currency, mkts); err != nil {
+				return err
+			}
 		}
 		status := cur.Status
 		switch {

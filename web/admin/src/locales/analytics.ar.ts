@@ -359,6 +359,8 @@ const analyticsAr: Record<keyof typeof analyticsEn, string> = {
   "an.col.average_rating": "متوسط التقييم",
   "an.col.response_rate": "نسبة الرد",
   "an.col.notified": "المُنبَّهون",
+  "an.report.sales_by_social_network": "المبيعات حسب الشبكة الاجتماعية",
+  "an.col.network": "الشبكة",
   "an.report.marketplace_sales": "مبيعات الأسواق الإلكترونية",
   "an.col.marketplace": "السوق",
   "an.col.marketplace_sales": "إجمالي السوق",

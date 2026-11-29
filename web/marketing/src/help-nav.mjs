@@ -107,8 +107,10 @@ export const helpSections = [
       { slug: "payments/test-payments", label: "Test payments before you launch", ar: "اختبر المدفوعات قبل الإطلاق" },
     ] },
   { id: "sales-channels", label: "Sales channels", ar: "قنوات البيع", icon: "store",
-    blurb: "Sell on Amazon from your own seller account, with one catalog and one stock pool.", blurbAr: "بِع في أمازون من حساب البائع الخاص بك، بكتالوج واحد ومخزون واحد.",
+    blurb: "Your catalog on Facebook, Instagram and Google, Amazon orders, and cart links for social posts.", blurbAr: "كتالوجك في فيسبوك وإنستغرام وجوجل، وطلبات أمازون، وروابط السلة للمنشورات.",
     articles: [
+      { slug: "sales-channels/social", label: "Facebook, Instagram, Google, TikTok and Snapchat", ar: "فيسبوك وإنستغرام وجوجل وتيك توك وسناب شات" },
+      { slug: "sales-channels/cart-links", label: "Cart links for posts, influencers and chats", ar: "روابط السلة للمنشورات والمؤثرين والمحادثات" },
       { slug: "sales-channels/amazon", label: "Sell on Amazon", ar: "البيع في أمازون" },
     ] },
   { id: "shipping", label: "Shipping", ar: "الشحن", icon: "truck",

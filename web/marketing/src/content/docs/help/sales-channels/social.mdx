@@ -1,0 +1,41 @@
+---
+title: Facebook, Instagram, Google, TikTok and Snapchat
+description: Keep your catalog on Facebook and Instagram Shops and on Google Merchant Center in sync; reach TikTok and Snapchat with a product feed.
+updated: 2026-11-29
+related: [sales-channels/cart-links, marketing/product-feeds, marketing/tracking]
+---
+
+Connect your own Meta and Google accounts to keep your products in their catalogs. A price, stock or photo change reaches them within a minute. Customers who tap a product come to your store to buy, and the sale shows in **Analytics › Sales by social network**.
+
+## Facebook and Instagram
+
+1. In **Meta Commerce Manager**, create or open your shop's catalog and copy its **Catalog ID**.
+2. In **Business Settings › Users › System users**, add a system user (Admin). Assign it the catalog with full control, and generate a token with the `catalog_management` permission.
+3. In Sooquna, go to **Settings › Sales channels › Facebook & Instagram › Connect**. Paste the Catalog ID and the token, and choose the catalog's language and country.
+
+Once products are in the catalog, tag them in Instagram posts and use them in ads from Meta's apps. Your Meta pixel and Conversions API stay as set up in **Marketing › Tracking**.
+
+## Google
+
+1. In **Google Cloud**, create a project, enable the **Merchant API**, and create a service account. Add a JSON key and download it.
+2. In **Merchant Center**, open **Settings › People and access** and add the service account's email as a user.
+3. Verify and claim your website in Merchant Center: add Google's verification tag in **Online store › Preferences**.
+4. In Sooquna, go to **Settings › Sales channels › Google › Connect**. Paste your Merchant Center ID and the JSON key.
+
+Sooquna creates its own data source in Merchant Center for the language and country you choose. Your products then appear in free listings, and in Shopping ads when you run them.
+
+## Choose products and fix problems
+
+Under **Listings**, choose **Add products**. Before anything is sent, Sooquna checks for a photo and a price (products without them are held back), and for a barcode, a brand and a description.
+
+Every 15 minutes, each channel's review comes back. **Problems to fix** lists what Meta or Google refused, such as a missing GTIN, an image that's too small, or a policy issue. Each one links to the product, or to the variant, to fix it. They clear on the next sync.
+
+To give one product a different title or description on a channel, add a custom field to the product in the `social.meta` or `social.google` namespace, with the key `title` or `description`.
+
+## TikTok and Snapchat
+
+Their catalog APIs aren't open to Sooquna yet. Use a product feed instead:
+1. Create one in **Marketing › Feeds**.
+2. Add its link to your TikTok or Snapchat catalog.
+
+It's fetched every day. Pixels for both are in **Marketing › Tracking**.

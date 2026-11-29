@@ -196,6 +196,14 @@ func (s *Service) Sync(ctx context.Context, storeID uuid.UUID) error {
 		if err != nil {
 			continue
 		}
+		if IsCatalog(c.Channel) {
+			if err := s.syncCatalog(ctx, storeID, c, creds); err != nil {
+				s.connFailed(ctx, storeID, c, err)
+				continue
+			}
+			s.connOK(ctx, storeID, c.ID, "last_stock_sync_at")
+			continue
+		}
 		conn := s.connectors[c.Channel]
 		if err := s.pushListings(ctx, storeID, c, conn, creds); err != nil {
 			s.connFailed(ctx, storeID, c, err)
@@ -529,7 +537,7 @@ func (s *Service) Import(ctx context.Context, storeID uuid.UUID) error {
 		return err
 	}
 	for _, c := range conns {
-		if !c.Settings.ImportOrders {
+		if !c.Settings.ImportOrders || IsCatalog(c.Channel) { // catalogs bring visits, not orders
 			continue
 		}
 		creds, err := s.creds(storeID, c)
@@ -819,7 +827,7 @@ func (s *Service) Fees(ctx context.Context, storeID uuid.UUID) error {
 			var r row
 			var hint, settings []byte
 			if err := rows.Scan(&r.external, &r.conn.ID, &r.conn.Channel, &r.conn.Name, &r.conn.MarketplaceIDs, &r.conn.Status, &r.conn.credsEnc, &hint,
-				&settings, &r.conn.LastOrderSyncAt, &r.conn.LastStockSyncAt, &r.conn.LastError, &r.conn.CreatedAt, &r.conn.Version); err != nil {
+				&settings, &r.conn.LastOrderSyncAt, &r.conn.LastStockSyncAt, &r.conn.LastError, &r.conn.CreatedAt, &r.conn.Version, &r.conn.LastStatusAt); err != nil {
 				return err
 			}
 			r.conn.Settings = defaults()
@@ -944,7 +952,9 @@ func (w *SyncWorker) Timeout(*river.Job[SyncArgs]) time.Duration { return 10 * t
 
 func (w *SyncWorker) Work(ctx context.Context, _ *river.Job[SyncArgs]) error {
 	rows, err := w.Pool.Query(ctx, `SELECT DISTINCT store_id FROM channel_listings WHERE needs_push OR needs_create OR removing OR status = 'pending'
-		UNION SELECT DISTINCT store_id FROM channel_orders WHERE shipments @> '[{"confirmed": false}]'`)
+		UNION SELECT DISTINCT store_id FROM channel_orders WHERE shipments @> '[{"confirmed": false}]'
+		UNION SELECT store_id FROM channel_connections WHERE channel IN ('meta', 'google') AND status IN ('connected', 'error')
+		  AND (last_status_at IS NULL OR last_status_at < now() - interval '15 minutes')`)
 	if err != nil {
 		return err
 	}

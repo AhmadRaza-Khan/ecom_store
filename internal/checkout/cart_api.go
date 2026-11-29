@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/sooquna/sooquna/internal/analytics"
@@ -541,4 +542,62 @@ func (s *Service) httpAddLink(w http.ResponseWriter, r *http.Request) {
 	setCartCookie(w, c)
 	s.track(w, r, analytics.Event{Type: "product_added_to_cart", VariantID: it.VariantID.String(), Quantity: int(it.Quantity), Path: "/cart/add"})
 	http.Redirect(w, r, dest, http.StatusSeeOther) //nolint:gosec // a path on this store, checked above
+}
+
+// httpPermalink: /cart/{variant}:{qty},{variant}:{qty}?discount=CODE (cart
+// permalinks, specs-v2/63). The link replaces the visitor's cart with these
+// items and opens checkout (with the code applied); ?to=cart opens the cart
+// instead. UTM tags on the link are recorded with the visit, so links shared
+// by influencers, in WhatsApp chats and in social posts are attributed.
+func (s *Service) httpPermalink(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	parts := strings.Split(chi.URLParam(r, "items"), ",")
+	if len(parts) == 0 || len(parts) > 50 {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	var items []AddItem
+	for _, p := range parts {
+		id, qty, _ := strings.Cut(strings.TrimSpace(p), ":")
+		it, err := parseItem(map[string]any{"id": id, "quantity": qty})
+		if err != nil {
+			http.Redirect(w, r, "/cart", http.StatusSeeOther)
+			return
+		}
+		items = append(items, it)
+	}
+	req := s.cartRequest(r)
+	if req.Token != "" {
+		if _, err := s.ClearCart(ctx, req); err != nil {
+			req = CartRequest{}
+		}
+	}
+	c, _, err := s.AddToCart(ctx, req, items)
+	if err != nil || c == nil {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	setCartCookie(w, c)
+	s.track(w, r, analytics.Event{Type: "product_added_to_cart", VariantID: items[0].VariantID.String(), Quantity: int(items[0].Quantity),
+		Path: r.URL.RequestURI()})
+	code := strings.TrimSpace(r.URL.Query().Get("discount"))
+	if r.URL.Query().Get("to") == "cart" {
+		if code != "" && len(code) <= 255 {
+			_, _ = s.UpdateCart(ctx, CartRequest{Token: c.Token}, UpdateInput{Discount: &code})
+		}
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	token, err := s.Start(ctx, StartInput{Cart: CartRequest{Token: c.Token}, IP: httpx.ClientIP(r, s.cfg.ClientIPSource).String(), UserAgent: r.UserAgent(),
+		AnalyticsSession: analytics.SessionOf(r)})
+	if err != nil {
+		http.Redirect(w, r, "/cart", http.StatusSeeOther)
+		return
+	}
+	s.track(w, r, analytics.Event{Type: "checkout_started", Path: "/checkout", PageType: "checkout"})
+	dest := "/checkouts/" + url.PathEscape(token)
+	if code != "" && len(code) <= 255 {
+		dest += "?discount=" + url.QueryEscape(code)
+	}
+	http.Redirect(w, r, dest, http.StatusSeeOther) //nolint:gosec // a path on this store
 }

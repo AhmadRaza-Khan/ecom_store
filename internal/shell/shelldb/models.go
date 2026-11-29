@@ -2983,6 +2983,7 @@ type ChannelConnection struct {
 	CreatedAt            time.Time  `json:"created_at"`
 	UpdatedAt            time.Time  `json:"updated_at"`
 	Version              int32      `json:"version"`
+	LastStatusAt         *time.Time `json:"last_status_at"`
 }
 
 type ChannelListing struct {
@@ -3024,6 +3025,20 @@ type ChannelOrder struct {
 	Shipments       []byte     `json:"shipments"`
 	Error           *string    `json:"error"`
 	SyncedAt        time.Time  `json:"synced_at"`
+}
+
+type ChannelSyncIssue struct {
+	StoreID      uuid.UUID  `json:"store_id"`
+	ID           uuid.UUID  `json:"id"`
+	ConnectionID uuid.UUID  `json:"connection_id"`
+	VariantID    uuid.UUID  `json:"variant_id"`
+	Code         string     `json:"code"`
+	Message      string     `json:"message"`
+	Severity     string     `json:"severity"`
+	Attribute    string     `json:"attribute"`
+	FirstSeenAt  time.Time  `json:"first_seen_at"`
+	LastSeenAt   time.Time  `json:"last_seen_at"`
+	ResolvedAt   *time.Time `json:"resolved_at"`
 }
 
 type Checkout struct {

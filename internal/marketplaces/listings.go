@@ -118,7 +118,7 @@ func (s *Service) Publish(ctx context.Context, connID uuid.UUID, in PublishInput
 	if err := authz.Require(ctx, authz.ChannelsManage); err != nil {
 		return PublishResult{}, err
 	}
-	if err := s.allowed(ctx); err != nil {
+	if err := s.allowedFor(ctx, connID); err != nil {
 		return PublishResult{}, err
 	}
 	if len(in.ProductIDs) == 0 || len(in.ProductIDs) > 1000 {
@@ -161,7 +161,11 @@ func (s *Service) Publish(ctx context.Context, connID uuid.UUID, in PublishInput
 			return err
 		}
 		published := map[uuid.UUID]bool{}
+		catalog := IsCatalog(c.Channel)
 		for _, v := range list {
+			if catalog { // catalogs key items by variant id: no SKU needed
+				v.sku = v.id.String()
+			}
 			if strings.TrimSpace(v.sku) == "" {
 				out.Skipped = append(out.Skipped, v.title+": add a SKU first")
 				continue

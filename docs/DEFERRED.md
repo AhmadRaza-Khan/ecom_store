@@ -1,0 +1,86 @@
+# Deferred work
+
+Things we decided not to build yet, kept in one list so they're picked up when a partner, provider or
+module makes them possible. Every module adds its skipped items here; the module's own notes
+(`docs/MODULE-<n>-NOTES.md`) have the reasoning.
+
+Each item says what it waits for, and where the code is ready for it (the "seam").
+
+## Waiting on a partner or provider
+
+### Marketplaces (62)
+
+- **noon connector.** It waits for noon to onboard Sooquna as an integration partner (FBPI and the
+  commercial APIs; contact automation@noon.com). The seam is the `Connector` interface: replace the `Noon`
+  stub in `internal/marketplaces/connector.go`. The admin already shows noon as "needs a partnership". Owner
+  item in `PRE-LAUNCH.md`.
+- **Daraz connector.** The spec says "later". It needs the same partner access and the same seam.
+- **Sooquna's public Amazon SP-API app ("Authorize on Amazon").** It waits for Amazon developer
+  registration and its data protection review. The code is built: set `AMAZON_SPAPI_APP_ID`,
+  `AMAZON_LWA_CLIENT_ID` and `AMAZON_LWA_CLIENT_SECRET`. Until then merchants self-authorize.
+- **Amazon push notifications (SQS)** instead of polling orders every 3 minutes. It waits for an AWS
+  account and queue per region. The seam is `marketplaces.Import`.
+- **FBA inventory read-only sync** (show Amazon-warehouse stock). This needs the FBA Inventory API role,
+  added to the Amazon adapter.
+- **Cancel and refund from Sooquna to Amazon.** There's no MFN operation for them in the APIs we use;
+  revisit if Amazon adds one or the Feeds API is adopted. For now they're done in Seller Central.
+- **Bundle shipment confirmation**, when a bundle's component lines are fulfilled separately. It needs a
+  parent-line mapping in `confirmShipments`.
+- **Live check against Amazon's sandbox and production.** It waits for a real seller account. Owner item in
+  `PRE-LAUNCH.md`.
+
+### Social channels (63)
+
+- **TikTok catalog API sync.** Waits for an approved TikTok for Business developer app (Business API
+  catalog scopes). The seam is to add a `CatalogConnector` in `internal/marketplaces/catalog.go` and drop
+  TikTok from `feedOnly`. Until then the scheduled feed (27) is used.
+- **TikTok Shop order import** (like 62). TikTok Shop isn't available in the Gulf yet, and it needs a TikTok
+  Shop partner app. The seam is the marketplace `Connector`.
+- **Snapchat catalog API sync.** Waits for an approved Snap Marketing API app. Same seam as TikTok; feed
+  until then.
+- **"Login with Facebook" for catalogs** (Meta Business Login). Waits for Sooquna's Meta app review
+  (`catalog_management`, `business_management`). Until then merchants paste a system user token.
+- **"Sign in with Google" for Merchant Center.** Waits for Sooquna's verified Google OAuth app (scope
+  `content`). Until then merchants add a service account.
+- **Google Ads conversion linking.** Needs the Google Ads API (a developer token).
+- **Per-market catalogs (28):** several languages and countries per channel (more data sources; Meta country
+  and language overrides). Today there's one per connection.
+- **Per-channel prices.** Only title and description overrides exist, because the channels require the
+  landing page price to match.
+- **Bulk fix links** from the issues list (for example, "add GTINs to these 30 variants" in one editor).
+  Today each issue links to its own product or variant.
+
+### Payments
+
+- **Charging a saved card again without the buyer** (`payments.PostPurchaseCharger`). It waits for a gateway
+  with merchant-initiated charges (Tap's saved cards, Checkout.com, etc.). The seam is to implement
+  `ChargeAgain` on the adapter. Post-purchase offers (61) and pre-order balances (52) then charge directly
+  instead of sending the buyer to confirm.
+- **SkipCash saved cards** need the merchant's SkipCash account to be on recurring payments (tokenization).
+  SkipCash turns this on per account. The merchant sets Account type in Settings › Payments.
+- **Automatic gateway refunds** (60, and everywhere else). Card and pay-later refunds are recorded, and
+  staff issue them in the provider's portal. When providers' refund APIs are wired, only the refund alert
+  (`tellStaff`, `order_customer_refund`) changes.
+- **Holding a card authorization for weeks** (52's "pay later, authorize only"). None of our gateways
+  supports long authorizations, so it's "nothing now, all later" instead.
+
+## Waiting on another module
+
+- **App functions (43)** extending bundles (`cart.transform`) and other pricing stages. The seam is the
+  checkout pricing pipeline.
+- **Ops console fake-review tooling (31)**: a platform-wide abuse console for reviews (48).
+
+## Later phases in the specs (phase 2b)
+
+- Reviews (48): **Q&A**.
+- Customer self-service (60): **adding items** to an order.
+
+## Product follow-ups
+
+- **Search ranking by rating** (48 → 25). Products keep `rating` and `rating_count` for when sort options
+  are extended.
+- **Photos in review imports** (48). Links in a CSV aren't fetched (hotlinking, unchecked).
+- **A bundle component option picker** (51). The `bundle_components.option_mapping` column is ready.
+- **Several items per post-purchase offer** (61). `items` is stored as a list, with one entry today.
+- **A staged search index swapped at a launch event's start** (57). Today search follows within seconds
+  through the outbox.

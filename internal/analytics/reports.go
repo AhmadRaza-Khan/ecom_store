@@ -460,6 +460,29 @@ var reportDefs = []ReportDef{
 				  AND (o.processed_at AT TIME ZONE $3)::date BETWEEN $1 AND $2
 				GROUP BY 1 ORDER BY 2 DESC LIMIT $4`, []any{p.Range.From, p.Range.To, p.TZ, p.Limit}
 		}},
+	// Social networks (specs-v2/63): orders whose visit came from a social
+	// network or a catalog channel (UTM source, else the referring site):
+	// Instagram, Facebook, TikTok, Snapchat, Google Shopping, WhatsApp.
+	{Key: "sales_by_social_network", Category: "marketing", Chart: "bar", Permission: authz.AnalyticsView,
+		Columns: []Column{col("network", "text"), col("orders", "int"), col("net_sales", "money"), col("total_sales", "money")},
+		query: func(p Params) (string, []any) {
+			return `SELECT network, count(*), sum(net), sum(total) FROM (
+				SELECT f.net, f.total, CASE
+				  WHEN src ~ 'instagram|^ig$' THEN 'Instagram'
+				  WHEN src ~ 'facebook|^fb$|^meta$' THEN 'Facebook'
+				  WHEN src ~ 'tiktok' THEN 'TikTok'
+				  WHEN src ~ 'snapchat|^snap$' THEN 'Snapchat'
+				  WHEN src ~ 'whatsapp|^wa$' THEN 'WhatsApp'
+				  WHEN src ~ '^google$' AND lower(f.utm_campaign) = 'sooquna_catalog' THEN 'Google Shopping'
+				  WHEN src ~ 'x\.com|twitter|t\.co' THEN 'X'
+				  WHEN src ~ 'youtube' THEN 'YouTube'
+				  WHEN src ~ 'pinterest' THEN 'Pinterest'
+				END AS network
+				FROM (SELECT f.*, lower(coalesce(nullif(f.utm_source, ''), s.referrer_host, '')) AS src FROM fact_orders f
+				  LEFT JOIN analytics_sessions s ON s.store_id = f.store_id AND s.id = f.session_id
+				  WHERE f.day BETWEEN $1 AND $2 AND NOT f.cancelled) f) x
+				WHERE network IS NOT NULL GROUP BY network ORDER BY 4 DESC LIMIT $3`, []any{p.Range.From, p.Range.To, p.Limit}
+		}},
 	// Marketplaces (specs-v2/62): orders from each marketplace, what they
 	// came to here, and the marketplace's own totals and fees (in its
 	// currency) once settled.

@@ -85,6 +85,7 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 		r.Get("/cart/add", s.httpAddLink)
 		r.Get("/checkout", s.httpStart)
 		r.Get("/cart/c/{cart_token}", s.httpCartHandoff)
+		r.Get("/cart/{items}", s.httpPermalink) // cart permalinks (specs-v2/63)
 		r.Get("/checkouts/{token}", s.httpCheckoutPage)
 		r.Get("/checkouts/{token}/thank-you", s.httpThankYou)
 		r.Get("/checkouts/{token}/offer", s.httpOffer)

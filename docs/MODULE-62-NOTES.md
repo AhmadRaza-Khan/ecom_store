@@ -124,6 +124,8 @@ Spec: `specs-v2/62_marketplace_connect.txt`.
   - An Amazon cancellation cancels the store order and restocks it.
   - Taken off: a delete is sent.
 
+Deferred items are also listed in `docs/DEFERRED.md`.
+
 ## Decisions
 
 1. **noon isn't built.** Its API platform (FBPI and the commercial APIs) is documented only for partners noon

@@ -184,6 +184,9 @@ var Before = map[string]Prereq{
 	},
 	"channel_category_mappings": connPrereq,
 	"channel_orders":            connPrereq,
+	"channel_sync_issues": func(s uuid.UUID, n int) []Row {
+		return append(variantPrereq(s, n), connPrereq(s, n)...)
+	},
 	"review_media": func(s uuid.UUID, n int) []Row {
 		return append(productPrereq(s, n), Row{"product_reviews", map[string]any{"store_id": s, "id": fixedID(s, n, "review"),
 			"product_id": fixedID(s, n, "product"), "author_name": "A", "rating": 5}})
@@ -290,6 +293,10 @@ var Rows = map[string]RowFunc{
 	},
 	"channel_category_mappings": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "connection_id": fixedID(s, n, "conn"), "taxonomy_id": fmt.Sprintf("t-%d", n), "external_category": "SHIRT"}
+	},
+	"channel_sync_issues": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "connection_id": fixedID(s, n, "conn"), "variant_id": fixedID(s, n, "variant"),
+			"code": "missing_gtin"}
 	},
 	"channel_orders": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "connection_id": fixedID(s, n, "conn"), "external_order_id": fmt.Sprintf("111-%d", n)}
