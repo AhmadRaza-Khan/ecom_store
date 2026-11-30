@@ -124,16 +124,19 @@ var Before = map[string]Prereq{
 		return append(blogPrereq(s, n), Row{"articles", map[string]any{"store_id": s, "id": fixedID(s, n, "article"),
 			"blog_id": fixedID(s, n, "blog"), "title": "A", "handle": fmt.Sprintf("pa-%d", n)}})
 	},
-	"theme_files":               themePrereq,
-	"theme_file_versions":       themePrereq,
-	"theme_snapshots":           themePrereq,
-	"theme_editor_drafts":       themePrereq,
-	"ai_messages":               aiSessionPrereq,
-	"ai_jobs":                   aiSessionPrereq,
-	"ai_calls":                  aiJobPrereq,
-	"ai_tool_calls":             aiJobPrereq,
-	"ai_changesets":             aiJobPrereq,
-	"ai_changeset_items":        aiChangesetPrereq,
+	"theme_files":         themePrereq,
+	"theme_file_versions": themePrereq,
+	"theme_snapshots":     themePrereq,
+	"theme_editor_drafts": themePrereq,
+	"ai_messages":         aiSessionPrereq,
+	"ai_jobs":             aiSessionPrereq,
+	"ai_calls":            aiJobPrereq,
+	"ai_tool_calls":       aiJobPrereq,
+	"ai_changesets":       aiJobPrereq,
+	"ai_changeset_items":  aiChangesetPrereq,
+	"assistant_messages": func(s uuid.UUID, n int) []Row {
+		return []Row{{"assistant_conversations", map[string]any{"store_id": s, "id": fixedID(s, n, "assistconv"), "user_id": uuid.New()}}}
+	},
 	"order_lines":               orderPrereq,
 	"order_tags":                orderPrereq,
 	"order_events":              orderPrereq,
@@ -537,6 +540,19 @@ var Rows = map[string]RowFunc{
 	},
 	"theme_editor_drafts": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "theme_id": fixedID(s, n, "theme"), "base_version": 1}
+	},
+	"ai_requests": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "feature": "alt_text", "status": "ok"}
+	},
+	"ai_brand_profiles": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"assistant_conversations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "user_id": uuid.New()}
+	},
+	"assistant_messages": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "conversation_id": fixedID(s, n, "assistconv"), "seq": 100 + n, "role": "user", "content": "{}"}
+	},
+	"ai_image_edits": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "source_asset_id": uuid.New(), "operation": "enlarge"}
 	},
 	"ai_sessions": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "user_id": "u", "title": "T"}

@@ -7,6 +7,7 @@ import { useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
 import type { Collection, Page as PageT, ProductSummary, Rule } from "../../lib/catalog";
 import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import { useDebounced } from "./ProductList";
 import { CategoryPicker } from "./CategoryPicker";
 import type { Key } from "../../locales/en";
@@ -150,7 +151,11 @@ export function CollectionEditor() {
             <div className="space-y-4">
               <Field label={t("product.title")} error={fieldError(err, "title")}><Input value={form.title} disabled={disabled} onChange={(e) => set("title", e.target.value)} /></Field>
               <div className="space-y-1">
-                <span className="text-sm font-medium">{t("product.description")}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{t("product.description")}</span>
+                  {!disabled && <GenerateButton feature="collection_description" resource_id={isNew ? undefined : collectionId}
+                    context={{ title: form.title, current_description: form.body_html }} onUse={(f) => set("body_html", String(f.body_html ?? ""))} />}
+                </div>
                 <Suspense fallback={<div className="min-h-40 rounded-lg border border-stone-300" />}><RichText label={t("product.description")} value={form.body_html} onChange={(h) => set("body_html", h)} /></Suspense>
               </div>
             </div>
@@ -212,7 +217,8 @@ export function CollectionEditor() {
               )}
             </Card>
           )}
-          <Card title={t("product.seo")}>
+          <Card title={t("product.seo")} actions={!disabled && <GenerateButton feature="collection_seo" resource_id={isNew ? undefined : collectionId}
+            context={{ title: form.title }} onUse={(f) => { set("seo_title", String(f.seo_title ?? "")); set("seo_description", String(f.seo_description ?? "")); }} />}>
             <div className="space-y-3">
               <Field label={t("product.seo_title")}><Input value={form.seo_title} disabled={disabled} onChange={(e) => set("seo_title", e.target.value)} /></Field>
               <Field label={t("product.seo_description")}><Textarea rows={2} value={form.seo_description} disabled={disabled} onChange={(e) => set("seo_description", e.target.value)} /></Field>

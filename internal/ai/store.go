@@ -247,6 +247,8 @@ func recordToolCall(ctx context.Context, tx db.TenantTx, jobID uuid.UUID, name s
 // creditsUsed sums the credits a store used since a time.
 func creditsUsed(ctx context.Context, tx db.TenantTx, since time.Time) (float64, error) {
 	var n float64
-	err := tx.QueryRow(ctx, `SELECT coalesce(sum(credits), 0)::float8 FROM ai_jobs WHERE created_at >= $1`, since).Scan(&n)
+	// AI Builder jobs and one-shot requests (drafts, translations, the assistant).
+	err := tx.QueryRow(ctx, `SELECT (SELECT coalesce(sum(credits), 0) FROM ai_jobs WHERE created_at >= $1)
+		+ (SELECT coalesce(sum(credits), 0) FROM ai_requests WHERE created_at >= $1)`, since).Scan(&n)
 	return n, err
 }

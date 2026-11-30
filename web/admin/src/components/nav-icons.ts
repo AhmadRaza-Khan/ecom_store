@@ -42,6 +42,7 @@ export const navIcons = {
   discounts: TicketPercent,
   themes: Store,
   features: ToggleRight,
+  ai: Sparkles,
   reviews: Star,
   returns: Undo2,
   pages: FileText,

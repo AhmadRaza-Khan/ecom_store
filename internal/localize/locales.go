@@ -437,3 +437,6 @@ func (s *Service) ProvisioningStep() store.Step {
 		})
 	}}
 }
+
+// SetTranslator sets the machine-translation provider (tests).
+func (s *Service) SetTranslator(t Translator) { s.mt = t }

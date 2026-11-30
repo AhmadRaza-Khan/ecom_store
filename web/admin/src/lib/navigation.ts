@@ -81,6 +81,7 @@ export const settingsGroups: SettingsGroup[] = [
     { to: "/languages", label: "settings.languages", hint: "settings.languages_hint", icon: "languages", perm: "settings.general" },
     { to: "/store-status", label: "settings.status", hint: "settings.status_hint", icon: "storeStatus", perm: "settings.general" },
     { to: "/policies", label: "policies.title", hint: "policies.settings_hint", icon: "policies", perm: "settings.general" },
+    { to: "/ai", label: "aiset.title", hint: "aiset.nav_hint", icon: "ai", perm: "ai.use" },
   ] },
   { id: "selling", label: "settings.group.selling", hint: "settings.group.selling_hint", icon: "selling", sections: [
     { to: "/payment-methods", label: "settings.payments", hint: "settings.payments_hint", icon: "paymentMethods", perm: "settings.payments" },

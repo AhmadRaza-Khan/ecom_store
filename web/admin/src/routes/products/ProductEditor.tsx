@@ -9,6 +9,7 @@ import { useStore } from "../../lib/store";
 import { fromLocalInput, toLocalInput } from "../../lib/content";
 import { emptyVariant, variantInput, type Collection, type Definition, type Metafield, type Page as PageT, type Product, type ProductOption, type Variant } from "../../lib/catalog";
 import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Page, SaveBar, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import { TagsInput } from "../../components/TagsInput";
 import { VariantsCard, type StockEdits } from "./VariantsCard";
 import { MediaCard, type StagedMedia } from "./MediaCard";
@@ -209,7 +210,13 @@ export function ProductEditor() {
                 <Input value={form.title} disabled={disabled} placeholder={t("product.title_placeholder")} onChange={(e) => set("title", e.target.value)} />
               </Field>
               <div className="space-y-1">
-                <span className="text-sm font-medium">{t("product.description")}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{t("product.description")}</span>
+                  {!disabled && <GenerateButton feature="product_description" resource_id={isNew ? undefined : productId}
+                    context={{ title: form.title, product_type: form.product_type, vendor: form.vendor, tags: form.tags,
+                      options: form.options.map((o) => ({ name: o.name, values: o.values.map((v) => v.value) })), current_description: form.body_html }}
+                    onUse={(f) => set("body_html", String(f.body_html ?? ""))} />}
+                </div>
                 <Suspense fallback={<div className="min-h-40 rounded-lg border border-stone-300" />}>
                   <RichText label={t("product.description")} value={form.body_html} onChange={(h) => set("body_html", h)} />
                 </Suspense>
@@ -300,7 +307,9 @@ export function ProductEditor() {
 
           {(definitions.data?.data.length ?? 0) > 0 && <MetafieldsCard definitions={definitions.data!.data} drafts={meta} onChange={setMeta} />}
 
-          <Card title={t("product.seo")}>
+          <Card title={t("product.seo")} actions={!disabled && <GenerateButton feature="product_seo" resource_id={isNew ? undefined : productId}
+            context={{ title: form.title, description: stripHTML(form.body_html).slice(0, 2000), product_type: form.product_type }}
+            onUse={(f) => setForm((x) => ({ ...x, seo_title: String(f.seo_title ?? x.seo_title), seo_description: String(f.seo_description ?? x.seo_description) }))} />}>
             <div className="mb-4 rounded-lg bg-stone-50 p-3" dir="auto">
               <div className="truncate text-xs text-emerald-800" dir="ltr">{storefrontURL}</div>
               <div className="truncate text-base text-blue-800">{form.seo_title || form.title || t("product.title_placeholder")}</div>

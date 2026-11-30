@@ -8,6 +8,7 @@ import { meQuery, useStore } from "../../lib/store";
 import { uploadFile } from "../../lib/upload";
 import { visibilityOf, type Article, type Blog, type Comment } from "../../lib/content";
 import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Modal, Page, SaveBar, SegmentedViews, Select, Skeleton, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import { TagsInput } from "../../components/TagsInput";
 import { useDebounced } from "../products/ProductList";
 import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "./shared";
@@ -250,7 +251,12 @@ export function ArticleEditor() {
             <div className="space-y-4">
               <Field label={t("blog.col.title")} error={fieldError(err, "title")}><Input value={form.title} onChange={(e) => set({ title: e.target.value })} /></Field>
               <div className="space-y-1">
-                <span className="text-sm font-medium">{t("pages.content")}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{t("pages.content")}</span>
+                  <GenerateButton feature="article_draft" context={{ topic: form.title, current: form.body_html }}
+                    onUse={(f) => set({ title: String(f.title || form.title), body_html: String(f.body_html ?? ""),
+                      summary_html: f.excerpt ? `<p>${escapeHTML(String(f.excerpt))}</p>` : form.summary_html })} />
+                </div>
                 <Suspense fallback={<div className="min-h-40 rounded-lg border border-stone-300" />}>
                   <RichText label={t("pages.content")} value={form.body_html} onChange={(h) => set({ body_html: h })} />
                 </Suspense>
@@ -362,3 +368,5 @@ export function CommentList() {
     </Page>
   );
 }
+
+const escapeHTML = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

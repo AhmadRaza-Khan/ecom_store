@@ -151,6 +151,27 @@ type Settings struct {
 	Faceting *struct {
 		MaxValuesPerFacet int `json:"maxValuesPerFacet"`
 	} `json:"faceting,omitempty"`
+	// Embedders turn documents into vectors for hybrid (meaning) search.
+	Embedders map[string]Embedder `json:"embedders,omitempty"`
+}
+
+// Embedder is a Meilisearch embedder (huggingFace runs inside Meilisearch;
+// rest calls an embedding API).
+type Embedder struct {
+	Source           string         `json:"source"`
+	Model            string         `json:"model,omitempty"`
+	URL              string         `json:"url,omitempty"`
+	APIKey           string         `json:"apiKey,omitempty"`
+	Dimensions       int            `json:"dimensions,omitempty"`
+	DocumentTemplate string         `json:"documentTemplate,omitempty"`
+	Request          map[string]any `json:"request,omitempty"`
+	Response         map[string]any `json:"response,omitempty"`
+}
+
+// Hybrid mixes keyword and meaning search (0 = keywords only, 1 = meaning only).
+type Hybrid struct {
+	SemanticRatio float64 `json:"semanticRatio"`
+	Embedder      string  `json:"embedder"`
 }
 
 // EnsureIndex creates the index if needed and applies settings (waits).
@@ -222,6 +243,7 @@ type SearchRequest struct {
 	AttributesToRetrieve []string `json:"attributesToRetrieve,omitempty"`
 	MatchingStrategy     string   `json:"matchingStrategy,omitempty"`
 	AttributesToSearchOn []string `json:"attributesToSearchOn,omitempty"`
+	Hybrid               *Hybrid  `json:"hybrid,omitempty"`
 }
 
 type SearchResponse struct {
@@ -332,4 +354,12 @@ func (c *Client) WaitIdle(ctx context.Context, timeout time.Duration) error {
 		case <-time.After(25 * time.Millisecond):
 		}
 	}
+}
+
+// UpdateSettings applies settings without waiting (an embedder change
+// re-embeds every document in the background).
+func (c *Client) UpdateSettings(ctx context.Context, uid string, s Settings) (Task, error) {
+	var t Task
+	err := c.do(ctx, http.MethodPatch, "/indexes/"+uid+"/settings", s, &t)
+	return t, err
 }

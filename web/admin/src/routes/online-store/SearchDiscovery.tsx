@@ -5,6 +5,7 @@ import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { Banner, Button, Card, confirmDialog, ErrorState, Input, Modal, Page, SaveBar, SegmentedViews, Select, Skeleton, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import type { Key } from "../../locales/en";
 
 type Filter = { kind: string; key: string; label: string };
@@ -127,8 +128,26 @@ function Synonyms() {
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
     onError: (e) => toast(String((e as Error).message), true),
   });
+  // Suggested groups from searches that found nothing (specs-v2/54).
+  const addMany = useMutation({
+    mutationFn: async (groups: string[]) => {
+      let n = 0;
+      for (const g of groups) {
+        const terms = g.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+        if (terms.length < 2) continue;
+        await api(storePath(id!, "/search/synonyms"), { body: { terms } });
+        n++;
+      }
+      return n;
+    },
+    onSuccess: (n) => { qc.invalidateQueries({ queryKey: key }); toast(t("sd.synonyms_added", { n })); },
+    onError: (e) => toast(String((e as Error).message), true),
+  });
   return (
-    <Card actions={<Button onClick={() => setEditing({ text: "" })}><Plus className="size-4" />{t("sd.add_group")}</Button>}>
+    <Card actions={<div className="flex items-center gap-2">
+      <GenerateButton feature="search_synonyms" size="sm" label={t("sd.suggest_synonyms")} onUse={(f) => addMany.mutate(Array.isArray(f.groups) ? f.groups : [])} />
+      <Button onClick={() => setEditing({ text: "" })}><Plus className="size-4" />{t("sd.add_group")}</Button>
+    </div>}>
       <p className="mb-1 text-sm text-stone-600">{t("sd.synonyms_hint")}</p>
       <p className="mb-3 text-xs text-stone-500">{t("sd.synonyms_note")}</p>
       {list.isPending ? <Skeleton lines={3} /> : (list.data?.data.length ?? 0) === 0 ? <p className="py-6 text-center text-sm text-stone-500">{t("sd.no_synonyms")}</p> : (

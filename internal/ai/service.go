@@ -9,6 +9,7 @@ package ai
 import (
 	"context"
 	"log/slog"
+	"net/http"
 	"sync"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,11 +18,14 @@ import (
 
 	"github.com/sooquna/sooquna/internal/ai/aiconfig"
 	"github.com/sooquna/sooquna/internal/ai/llm"
+	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/content"
+	"github.com/sooquna/sooquna/internal/controls"
 	"github.com/sooquna/sooquna/internal/localize"
+	"github.com/sooquna/sooquna/internal/media"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/ratelimit"
@@ -49,12 +53,21 @@ type Deps struct {
 	Authz    *authz.Service
 	Platform *pgxpool.Pool
 	Log      *slog.Logger
+	// specs-v2/54: the ops console's per-store switch (feature flag "ai_off"),
+	// and what the assistant and image tools read.
+	Controls  *controls.Service
+	Media     *media.Service
+	Analytics *analytics.Service
+	// ImageTools is the background-removal service's address ("" = off).
+	ImageTools string
 }
 
 type Service struct {
 	Deps
-	limiter *ratelimit.Limiter
-	running sync.Map // job id -> context.CancelFunc (jobs this process runs)
+	limiter     *ratelimit.Limiter
+	imageClient *http.Client // tests: the removal service's client
+	smartSearch func() bool  // the platform has a search embedder
+	running     sync.Map     // job id -> context.CancelFunc (jobs this process runs)
 }
 
 func NewService(d Deps) *Service {
@@ -69,7 +82,12 @@ func NewService(d Deps) *Service {
 
 // Enabled: an API key is configured and the kill switches are off for the store.
 func (s *Service) Enabled(ctx context.Context) bool {
-	return s.Model != nil && s.Config.StoreEnabled(current(ctx).Handle)
+	if s.Model == nil || !s.Config.StoreEnabled(current(ctx).Handle) {
+		return false
+	}
+	// Turned off for this store from the ops console (abuse, a complaint).
+	sc := current(ctx)
+	return s.Controls == nil || !s.Controls.Enabled(ctx, "ai_off", controls.Target{StoreID: sc.ID, Country: sc.Country, Status: sc.Status})
 }
 
 func current(ctx context.Context) tenancy.StoreContext {
@@ -85,4 +103,11 @@ func (s *Service) inStore(ctx context.Context, fn func(tx db.TenantTx) error) er
 func (s *Service) Register(w *river.Workers) {
 	river.AddWorker(w, &batchWorker{s: s})
 	river.AddWorker(w, &retentionWorker{s: s})
+	river.AddWorker(w, &imageEditWorker{s: s})
 }
+
+// SetImageTools points the image tools at a removal service (tests).
+func (s *Service) SetImageTools(url string, c *http.Client) { s.ImageTools, s.imageClient = url, c }
+
+// SetSmartSearchAvailable tells the AI settings whether smart search can be offered.
+func (s *Service) SetSmartSearchAvailable(fn func() bool) { s.smartSearch = fn }

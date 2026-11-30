@@ -124,6 +124,13 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Merchant app (44)**: saved order views, editing an order's items and handling returns from the phone. Today these
   are web admin only, and the app links to the full admin.
 - **Cross-store inventory and customer reports (65)**. Customers stay per store for privacy.
+- **AI notification text (54)**: drafts for notification emails wait for merchant-editable notification templates (23).
+  The seam is a `notification_text` entry in `ai.Features`.
+- **AI image generation and upscaling (54)**: generated backgrounds and AI upscaling need an image model provider. Today
+  background removal (self-hosted rembg), solid and gradient backgrounds, and a plain 2× enlarge. The seams are
+  `ai.ImageProvider` and `editImage`.
+- **Streaming assistant answers (54)**: answers arrive whole. The seam is the builder's job stream (`useJobStream`).
+- **Assistant help search by meaning (54)**: word overlap over the embedded articles today (`searchHelp`).
 - **Workflow run queue per store (55)**: a concurrency limit per store, so one busy store can't delay others'
   runs. Today run jobs share the default queue (3 attempts). The seam is `flows.RunArgs.InsertOpts`.
 - **"Run workflow" on the order list (55)**: the list has no row selection yet; it's on the order page. The dialog

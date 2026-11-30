@@ -25,11 +25,11 @@ import (
 )
 
 // StoreRoutes mounts the AI Builder under /admin/v1/stores/{store_id}/ai.
-// Any staff member may talk to the AI; what it may change follows their own
-// permissions (every tool calls the owning service as them).
+// Staff with ai.use may use the AI (specs-v2/54); what it may change follows
+// their own permissions (every tool calls the owning service as them).
 func (s *Service) StoreRoutes(rt *authz.Router) {
-	member := authz.Decl{AnyMember: true}
-	read := authz.Decl{AnyMember: true, NoAudit: true, Why: "read-only AI views"}
+	member := authz.Decl{Permission: authz.AIUse}
+	read := authz.Decl{Permission: authz.AIUse, NoAudit: true, Why: "read-only AI views"}
 	respond := func(w http.ResponseWriter, r *http.Request, status int, v any, err error) {
 		if err != nil {
 			httpx.WriteError(w, r, err)
@@ -45,7 +45,9 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 		return id, nil
 	}
 
-	rt.Get("/ai/status", read, func(w http.ResponseWriter, r *http.Request) {
+	s.assistRoutes(rt, respond, idParam)
+	// Status is open to every member: the admin hides AI entry points by it.
+	rt.Get("/ai/status", authz.Decl{AnyMember: true, NoAudit: true, Why: "whether AI is available"}, func(w http.ResponseWriter, r *http.Request) {
 		out, err := s.Status(r.Context())
 		respond(w, r, http.StatusOK, out, err)
 	})
@@ -144,7 +146,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
-	rt.Post("/ai/jobs/{id}/ticket", authz.Decl{AnyMember: true, NoAudit: true, Why: "short-lived read credential"}, func(w http.ResponseWriter, r *http.Request) {
+	rt.Post("/ai/jobs/{id}/ticket", authz.Decl{Permission: authz.AIUse, NoAudit: true, Why: "short-lived read credential"}, func(w http.ResponseWriter, r *http.Request) {
 		id, err := idParam(r, "id")
 		if err != nil {
 			httpx.WriteError(w, r, err)
@@ -313,19 +315,28 @@ func (s *Service) httpStream(w http.ResponseWriter, r *http.Request) {
 // the store's themes to pick from.
 type Status struct {
 	Enabled bool          `json:"enabled"`
-	Reason  string        `json:"reason,omitempty"` // no_key | turned_off
+	Reason  string        `json:"reason,omitempty"` // no_key | turned_off | no_permission
 	Credits Credits       `json:"credits"`
 	Themes  []theme.Theme `json:"themes"`
 	CanCode bool          `json:"can_create_sections"`
+	// specs-v2/54
+	Tones       []string        `json:"tones"`
+	Features    []string        `json:"features"`
+	ImageTools  map[string]bool `json:"image_tools"`
+	SmartSearch bool            `json:"smart_search_available"`
 }
 
 func (s *Service) Status(ctx context.Context) (Status, error) {
-	out := Status{Enabled: s.Enabled(ctx), Themes: []theme.Theme{}, CanCode: authz.Require(ctx, authz.ThemesEditCode) == nil}
+	out := Status{Enabled: s.Enabled(ctx), Themes: []theme.Theme{}, CanCode: authz.Require(ctx, authz.ThemesEditCode) == nil,
+		Tones: Tones, Features: FeatureKeys(), ImageTools: s.ImageToolsStatus(), SmartSearch: s.smartSearch != nil && s.smartSearch()}
 	switch {
 	case s.Model == nil:
 		out.Reason = "no_key"
 	case !out.Enabled:
 		out.Reason = "turned_off"
+	case !canUseAI(ctx):
+		out.Enabled, out.Reason = false, "no_permission"
+		return out, nil
 	}
 	var err error
 	if out.Credits, err = s.Credits(ctx); err != nil {
@@ -475,4 +486,9 @@ func (s *Service) Suggestions(ctx context.Context) ([]Suggestion, error) {
 		}
 	}
 	return out, nil
+}
+
+func canUseAI(ctx context.Context) bool {
+	e, ok := authz.FromContext(ctx)
+	return ok && e.Has(authz.AIUse)
 }

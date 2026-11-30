@@ -134,6 +134,9 @@ var tables = map[string]policy{
 	"ai_sessions": {}, "ai_messages": {}, "ai_jobs": {}, "ai_changesets": {}, "ai_changeset_items": {},
 	"ai_calls":      {skip: logs},
 	"ai_tool_calls": {skip: logs},
+	// specs-v2/54
+	"ai_requests": {skip: logs}, "ai_brand_profiles": {}, "ai_image_edits": {},
+	"assistant_conversations": {}, "assistant_messages": {redact: []string{"content"}},
 	// Sample data bookkeeping and provisioning
 	"seed_batches":       {skip: transient},
 	"seed_records":       {skip: transient},

@@ -13,6 +13,7 @@ import { meQuery, useStore } from "../../lib/store";
 import { BLOCK_TYPES, cleanContent, MERGE_TAGS, SOCIAL, type Block, type BlockType, type Content } from "../../lib/marketing";
 import { thumbOf, uploadFile, type Asset } from "../../lib/upload";
 import { Banner, Button, Card, cx, Field, fieldError, Input, Modal, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import { ResourcePicker } from "../discounts/Pickers";
 import { useDebounced } from "../products/ProductList";
 import type { Key } from "../../locales/en";
@@ -58,6 +59,10 @@ export function EmailEditor({ value, onChange, disabled, errors, prefix = "" }: 
       <div className="space-y-5">
         <Card>
           <div className="space-y-4">
+            {!disabled && <div className="-mb-2 flex justify-end"><GenerateButton feature="campaign_copy" locale={value.locale}
+              context={{ subject: value.subject, current_text: blocks.filter((b) => b.type === "heading" || b.type === "text").map((b) => b.text).join("\n") }}
+              onUse={(f) => onChange({ ...value, subject: String(f.subject ?? value.subject), preheader: String(f.preheader ?? value.preheader),
+                content: { ...value.content, blocks: withCopy(blocks, String(f.heading ?? ""), String(f.body ?? ""), String(f.button ?? "")) } })} /></div>}
             <Field label={t("mkt.subject")} error={fieldError(errors, prefix + "subject")} hint={t("mkt.merge_hint", { tags: MERGE_TAGS.map((m) => `{{${m}}}`).join(" ") })}>
               <Input value={value.subject} maxLength={200} disabled={disabled} onChange={(e) => onChange({ ...value, subject: e.target.value })} />
             </Field>
@@ -315,4 +320,20 @@ function TestModal({ value, onClose }: { value: EmailValue; onClose: () => void 
       <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-muted"><Columns2 className="size-3.5" />{t("mkt.test_note")}</p>
     </Modal>
   );
+}
+
+// withCopy puts generated copy into the first heading, text and button
+// blocks, adding the ones that are missing.
+function withCopy(blocks: Block[], heading: string, body: string, button: string): Block[] {
+  const next = [...blocks];
+  const put = (type: Block["type"], text: string) => {
+    if (!text) return;
+    const i = next.findIndex((b) => b.type === type);
+    if (i >= 0) next[i] = { ...next[i], text };
+    else next.push({ type, text, ...(type === "button" ? { url: "" } : {}) });
+  };
+  put("heading", heading);
+  put("text", body);
+  put("button", button);
+  return next;
 }

@@ -78,8 +78,12 @@ const (
 	PosManage           Permission = "pos.manage"
 	// AutomationManage: workflows that act on the store's events (specs-v2/55).
 	AutomationManage Permission = "automation.manage"
-	OnlineContent    Permission = "online_store.content"
-	DomainsManage    Permission = "domains.manage"
+	// AIUse: the AI features: drafts, the assistant, image tools, the AI
+	// builder (specs-v2/54). Each result is still saved with the field's own
+	// permission.
+	AIUse         Permission = "ai.use"
+	OnlineContent Permission = "online_store.content"
+	DomainsManage Permission = "domains.manage"
 
 	SettingsGeneral       Permission = "settings.general"
 	SettingsPayments      Permission = "settings.payments"
@@ -130,6 +134,7 @@ var Catalog = []Group{
 	{"billing", []Permission{BillingView, BillingManage}},
 	{"channels", []Permission{ChannelsManage}},
 	{"automation", []Permission{AutomationManage}},
+	{"ai", []Permission{AIUse}},
 	{"pos", []Permission{PosAccess, PosDiscountApply, PosPriceOverride, PosRefund, PosCashManage, PosViewShiftReports, PosManage}},
 	{"apps", []Permission{AppsManage}},
 	{"inbox", []Permission{InboxView, InboxReply}},
@@ -196,9 +201,9 @@ var SystemRoles = func() map[string]SystemRole {
 		{"orders_fulfilment", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersEdit, OrdersCreate, OrdersFulfill, OrdersCancel,
 			ReturnsManage, ProductsView, InventoryView, CustomersView, CustomersViewPII}},
 		{"product_manager", []Permission{HomeView, ProductsView, ProductsEdit, ProductsDelete, ProductsCostView, InventoryView,
-			InventoryAdjust, SettingsFiles, OnlineContent, ReviewsView, ReviewsModerate}},
+			InventoryAdjust, SettingsFiles, OnlineContent, ReviewsView, ReviewsModerate, AIUse}},
 		{"marketing", []Permission{HomeView, MarketingView, MarketingManage, DiscountsView, DiscountsManage, AnalyticsView,
-			CustomersView, ProductsView, OnlineContent, ReviewsView, ReviewsModerate}},
+			CustomersView, ProductsView, OnlineContent, ReviewsView, ReviewsModerate, AIUse}},
 		{"support", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersEdit, ReturnsManage, CustomersView, CustomersEdit,
 			CustomersViewPII, ProductsView, GiftCardsView, InboxView, InboxReply, ReviewsView, ReviewsModerate}},
 		{"accountant", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersExport, ReportsFinancial, AnalyticsView,

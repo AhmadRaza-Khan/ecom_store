@@ -434,5 +434,12 @@ func (w *retentionWorker) Work(ctx context.Context, _ *river.Job[retentionArgs])
 			return err
 		}
 	}
-	return nil
+	// specs-v2/54: one-shot prompts kept 7 days for debugging, assistant
+	// conversations 30 days; usage rows stay for credits and monitoring.
+	if _, err := w.s.Platform.Exec(ctx, `UPDATE ai_requests SET debug = NULL WHERE debug IS NOT NULL AND created_at < $1`,
+		time.Now().Add(-7*24*time.Hour)); err != nil {
+		return err
+	}
+	_, err := w.s.Platform.Exec(ctx, `DELETE FROM assistant_conversations WHERE updated_at < $1`, time.Now().Add(-assistantKeep))
+	return err
 }

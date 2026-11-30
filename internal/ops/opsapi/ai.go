@@ -44,6 +44,14 @@ func (s *Service) httpAIMetrics(_ http.ResponseWriter, r *http.Request, _ Operat
 			FROM ai_calls WHERE created_at > now() - $1::interval GROUP BY tier, model ORDER BY 5 DESC`},
 		{"daily", `SELECT date_trunc('day', created_at)::date AS day, count(*) AS calls, sum(cost_usd)::float8 AS cost_usd
 			FROM ai_calls WHERE created_at > now() - $1::interval GROUP BY 1 ORDER BY 1`},
+		// specs-v2/54: drafts, translations and the assistant (one call each).
+		{"requests_by_feature", `SELECT feature, count(*) AS requests, sum(cost_usd)::float8 AS cost_usd, sum(credits)::float8 AS credits,
+			count(DISTINCT store_id) AS stores, count(*) FILTER (WHERE status <> 'ok') AS failed
+			FROM ai_requests WHERE created_at > now() - $1::interval GROUP BY feature ORDER BY 3 DESC`},
+		{"requests_by_store", `SELECT st.handle, st.name, count(*) AS requests, sum(r.cost_usd)::float8 AS cost_usd, sum(r.credits)::float8 AS credits,
+			count(DISTINCT r.user_id) AS people
+			FROM ai_requests r JOIN stores st ON st.id = r.store_id WHERE r.created_at > now() - $1::interval
+			GROUP BY st.handle, st.name ORDER BY 3 DESC LIMIT 50`},
 		{"thumbs_down", `SELECT st.handle, j.task_type, j.feedback_comment, j.created_at FROM ai_jobs j JOIN stores st ON st.id = j.store_id
 			WHERE j.feedback = -1 AND j.created_at > now() - $1::interval ORDER BY j.created_at DESC LIMIT 30`},
 	} {

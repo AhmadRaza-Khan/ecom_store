@@ -27,9 +27,17 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 - [ ] **Help center support inbox**: set up a helpdesk (Help Scout, Freshdesk or Crisp) and put its address
       in `SUPPORT_INBOX` (`/etc/sooquna/sooquna.env`); until then "Contact support" goes to `CONTACT_INBOX`.
-- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 66 articles,
+- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 67 articles,
       each marked `NEEDS NATIVE REVIEW`), with the rest of the Arabic site.
 
+- [ ] **AI features (54): background removal.** Pin `danielgatis/rembg` to a tested version in
+      `deploy/production/docker-compose.yml`, start it (`--profile imagetools`), check memory on the droplet (~1 GB while
+      working), then set `IMAGE_TOOLS_URL=http://imagetools:7000` and restart the worker.
+- [ ] **AI features (54): smart search.** Decide on `SEARCH_EMBEDDER=huggingface` (multilingual model inside
+      Meilisearch; needs more memory and CPU while indexing; raise Meilisearch's `mem_limit`), set it for api, worker and
+      storefront, and reindex.
+- [ ] **AI features (54): Arabic QA.** A native speaker reviews a set of generated Arabic product descriptions, SEO
+      texts and translations (with a glossary) and confirms they read as written in Arabic.
 - [ ] **Workflows (55): plan limits.** Confirm the active workflows per plan (Starter 5, Basic 10, Grow 50,
       Advanced 200) and the runs a month (1,000 / 5,000 / 50,000 / 500,000), set in the `workflows` migration.
 

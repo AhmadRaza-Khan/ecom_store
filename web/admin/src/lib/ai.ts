@@ -7,10 +7,40 @@ import { api, API_URL, storePath } from "./api";
 
 export type AIStatus = {
   enabled: boolean;
-  reason?: "no_key" | "turned_off";
+  reason?: "no_key" | "turned_off" | "no_permission";
   credits: AICredits;
   themes: { id: string; name: string; role: string }[];
   can_create_sections: boolean;
+  // specs-v2/54
+  tones: string[];
+  features: string[];
+  image_tools: { remove_background: boolean; replace_background: boolean; enlarge: boolean };
+  smart_search_available: boolean;
+};
+
+export type BrandProfile = {
+  tone: string; about: string; glossary: { term: string; ar?: string; note?: string }[]; banned_words: string[];
+  arabic: "native" | "translate"; dialect: "msa" | "gulf"; translation: "auto" | "ai" | "mt"; smart_search: boolean;
+  version: number; updated_at: string | null;
+};
+
+export type GenerateInput = {
+  feature: string; locale?: string; tone?: string; instructions?: string; context?: Record<string, unknown>;
+  resource_id?: string; media_id?: string;
+};
+export type GenerateResult = { fields: Record<string, string | string[]>; warnings: string[]; note?: string; credits: number };
+
+export type HelpSource = { slug: string; title: string };
+export type AssistantAction = {
+  id: string; kind: "create_discount" | "product_tags" | "product_status"; summary: string; details: string[]; permission: string;
+  request: { method: string; path: string; body: unknown }; status: "proposed" | "done" | "dismissed"; result?: { link?: string };
+};
+export type AssistantMessage = { seq: number; role: "user" | "assistant"; text: string; sources?: HelpSource[]; actions?: AssistantAction[]; at: string };
+export type AssistantConversation = { id: string; title: string; created_at: string; updated_at: string; messages?: AssistantMessage[] };
+
+export type ImageEdit = {
+  id: string; source_asset_id: string; operation: "remove_background" | "replace_background" | "enlarge"; preset: string;
+  status: "queued" | "running" | "done" | "failed"; result_asset_id: string | null; error: string; created_at: string; finished_at: string | null;
 };
 
 export type AICredits = {
@@ -67,6 +97,19 @@ export const aiApi = (storeId: string) => ({
     api<{ changeset: AIChangeset; conflicts?: AIConflict[] }>(p(storeId, `/changesets/${id}/apply`), { body: { resolve } }),
   discard: (id: string) => api<AIChangeset>(p(storeId, `/changesets/${id}/discard`), { method: "POST" }),
   undo: (id: string) => api<AIChangeset>(p(storeId, `/changesets/${id}/undo`), { method: "POST" }),
+  // specs-v2/54
+  brand: () => api<BrandProfile>(p(storeId, "/brand")),
+  saveBrand: (b: BrandProfile) => api<BrandProfile>(p(storeId, "/brand"), { method: "PUT", body: b }),
+  generate: (body: GenerateInput) => api<GenerateResult>(p(storeId, "/generate"), { body }),
+  conversations: () => api<{ data: AssistantConversation[] }>(p(storeId, "/assistant/conversations")).then((r) => r.data),
+  assistantConversation: (id: string) => api<AssistantConversation>(p(storeId, `/assistant/conversations/${id}`)),
+  deleteConversation: (id: string) => api<void>(p(storeId, `/assistant/conversations/${id}`), { method: "DELETE" }),
+  ask: (body: { conversation_id?: string; text: string; page?: string; locale?: string }) =>
+    api<AssistantConversation>(p(storeId, "/assistant/ask"), { body }),
+  markAction: (conv: string, action: string, status: "done" | "dismissed", link = "") =>
+    api<void>(p(storeId, `/assistant/conversations/${conv}/actions/${action}`), { body: { status, link } }),
+  editImage: (body: { asset_id: string; operation: ImageEdit["operation"]; preset?: string }) => api<ImageEdit>(p(storeId, "/images/edits"), { body }),
+  imageEdit: (id: string) => api<ImageEdit>(p(storeId, `/images/edits/${id}`)),
 });
 
 export type JobEvent =
@@ -135,6 +178,10 @@ export function useJobStream(storeId: string | undefined, jobId: string | null, 
 // useAIEnabled: the AI Builder's entry points show only where it's on for
 // the store (API key set, rollout allow list, kill switches; all server side).
 export function useAIEnabled(storeId: string | undefined) {
+  return !!useAIStatus(storeId)?.enabled;
+}
+
+export function useAIStatus(storeId: string | undefined) {
   const q = useQuery({ queryKey: ["ai", storeId, "status"], queryFn: () => aiApi(storeId!).status(), enabled: !!storeId, staleTime: 60_000, retry: false });
-  return !!q.data?.enabled;
+  return q.data;
 }

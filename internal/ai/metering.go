@@ -18,7 +18,7 @@ import (
 // client IP; one job runs per store at a time.
 
 var (
-	ErrAIOff       = errs.Invalid("ai_unavailable", "The AI builder isn't available for this store right now.")
+	ErrAIOff       = errs.Invalid("ai_unavailable", "AI features aren't available for this store right now.")
 	ErrJobRunning  = errs.Conflict("ai_job_running", "The AI is already working on something in this store. Wait for it to finish, or stop it.")
 	ErrOutOfCredit = errs.Invalid("ai_out_of_credits", "You've used this month's AI credits. They renew on the 1st, or upgrade your plan for more.")
 	ErrDailyCap    = errs.Invalid("ai_daily_cap", "You've used today's AI credits. More are available tomorrow.")

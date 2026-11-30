@@ -6,6 +6,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import type { Policy } from "../../lib/content";
 import { Banner, Button, Card, ErrorState, Field, Input, Page, SaveBar, Skeleton, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import { BackToSettings } from "./Settings";
 
 const RichText = lazy(() => import("../../components/RichText"));
@@ -56,6 +57,8 @@ export function PoliciesSettings() {
             {isOpen ? (
               <div className="space-y-3">
                 <Field label={t("pages.col.title")}><Input value={f.title} onChange={(e) => setForm({ ...form, [k]: { ...f, title: e.target.value } })} /></Field>
+                <div className="flex justify-end"><GenerateButton feature="policy_draft" context={{ policy: f.title || p.title, kind: k, current: f.body_html }}
+                  onUse={(g) => setForm((x) => ({ ...x, [k]: { ...x[k], body_html: String(g.body_html ?? "") } }))} /></div>
                 <Suspense fallback={<div className="min-h-40 rounded-lg border border-stone-300" />}>
                   <RichText label={f.title} value={f.body_html} onChange={(h) => setForm((x) => ({ ...x, [k]: { ...x[k], body_html: h } }))} />
                 </Suspense>

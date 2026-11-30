@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { HelpButton, useHelp } from "./HelpDrawer";
+import { AssistantButton } from "./Assistant";
 import { Bell as BellIcon, ChevronDown, ChevronRight, ChevronsUpDown, ExternalLink, Eye, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -426,6 +427,7 @@ export function StoreLayout() {
           <CommandPalette />
           <LanguageSwitch className="hidden sm:block" />
           {s && <a href={s.storefront_url} target="_blank" rel="noreferrer" className="hidden h-9 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm text-ink hover:bg-subtle lg:flex">{t("nav.view_store")}<ExternalLink className="size-3.5 rtl:-scale-x-100" aria-hidden /></a>}
+          {id && <AssistantButton />}
           <HelpButton />
           {id && <Bell storeId={id} />}
           <UserMenu />

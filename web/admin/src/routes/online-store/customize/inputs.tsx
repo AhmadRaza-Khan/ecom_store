@@ -7,6 +7,7 @@ import { useI18n } from "../../../lib/i18n";
 import { uploadFile, thumbOf } from "../../../lib/upload";
 import { Button, cx, Input, Modal, Select, Skeleton, Textarea } from "../../../components/ui";
 import type { Key } from "../../../locales/en";
+import { GenerateButton } from "../../../components/Generate";
 import type { EditorApi, FileAsset, LinkTarget, Setting } from "./api";
 
 const RichText = lazy(() => import("../../../components/RichText"));
@@ -23,9 +24,17 @@ export function SettingField({ def, value, onChange, ctx, siblings }: {
   if (def.type === "header") return <h3 className="pt-3 text-[13px] font-semibold uppercase tracking-wide text-ink-subtle">{def.content}</h3>;
   if (def.type === "paragraph") return <p className="text-[13px] text-ink-muted">{def.content}</p>;
   const str = typeof value === "string" ? value : value == null ? "" : String(value);
+  // Text settings get "Generate" (specs-v2/54): the section's other text
+  // goes along so the copy fits it.
+  const generate = ["text", "inline_richtext", "textarea", "richtext"].includes(def.type) && (
+    <GenerateButton feature="section_text" context={{ setting: labelOf(def), kind: def.type, current: str, info: def.info ?? "",
+      section_text: Object.fromEntries(Object.entries(siblings ?? {}).filter(([k, v]) => k !== def.id && typeof v === "string" && v.length < 500)) }}
+      onUse={(f) => onChange(String(f.text ?? ""))} />
+  );
   const wrap = (control: React.ReactNode, inline = false) => (
     <div className={cx("space-y-1.5", inline && "flex items-center justify-between gap-3 space-y-0")}>
-      <label htmlFor={id} className="block text-[13px] font-medium text-ink">{labelOf(def)}</label>
+      {generate ? <div className="flex items-center justify-between gap-2"><label htmlFor={id} className="block text-[13px] font-medium text-ink">{labelOf(def)}</label>{generate}</div>
+        : <label htmlFor={id} className="block text-[13px] font-medium text-ink">{labelOf(def)}</label>}
       {control}
       {def.info && !inline && <p className="text-xs text-ink-muted">{def.info}</p>}
     </div>

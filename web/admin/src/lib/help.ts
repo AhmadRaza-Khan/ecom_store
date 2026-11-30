@@ -69,6 +69,7 @@ export const storeHelp: Record<string, string> = {
   "/settings/payment-methods": "payments/payment-methods",
   "/settings/channels": "sales-channels/social",
   "/settings/pos": "sales-channels/point-of-sale",
+  "/settings/ai": "account/ai-features",
   "/settings/checkout": "payments/checkout",
   "/settings/shipping": "shipping/zones-and-rates",
   "/settings/shipping/local-delivery": "shipping/local-delivery",

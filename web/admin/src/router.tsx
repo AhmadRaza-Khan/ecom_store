@@ -74,6 +74,7 @@ const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Paym
 const SalesChannelsSettings = lazyRouteComponent(() => import("./routes/settings/SalesChannels"), "SalesChannelsSettings");
 const WorkflowList = lazyRouteComponent(() => import("./routes/workflows/Workflows"), "WorkflowList");
 const WorkflowEditor = lazyRouteComponent(() => import("./routes/workflows/Workflows"), "WorkflowEditor");
+const AISettings = lazyRouteComponent(() => import("./routes/settings/AI"), "AISettings");
 const PointOfSaleSettings = lazyRouteComponent(() => import("./routes/settings/PointOfSale"), "PointOfSaleSettings");
 const SearchDiscoveryPage = lazyRouteComponent(() => import("./routes/online-store/SearchDiscovery"), "SearchDiscoveryPage");
 const FeaturesPage = lazyRouteComponent(() => import("./routes/online-store/Features"), "FeaturesPage");
@@ -213,6 +214,7 @@ const routeTree = root.addChildren([
       r("/payment-methods", PaymentsSettings, settings),
       r("/channels", SalesChannelsSettings, settings),
       r("/pos", PointOfSaleSettings, settings),
+      r("/ai", AISettings, settings),
       r("/checkout", CheckoutSettingsPage, settings),
       r("/customer-accounts", CustomerAccountsSettings, settings),
       r("/shipping", ShippingSettings, settings),

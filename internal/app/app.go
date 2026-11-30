@@ -109,13 +109,18 @@ type Config struct {
 	DomainsInsecureTLS bool     `env:"DOMAINS_WARMUP_INSECURE" envDefault:"false"`
 	// Search (specs 25). No MEILI_URL: storefront search falls back to the database.
 	// GOOGLE_SAFE_BROWSING_KEY: newly connected domains are looked up (34 T7).
-	SafeBrowsingKey   string `env:"GOOGLE_SAFE_BROWSING_KEY"`
-	MeiliURL          string `env:"MEILI_URL"`
+	SafeBrowsingKey string `env:"GOOGLE_SAFE_BROWSING_KEY"`
+	MeiliURL        string `env:"MEILI_URL"`
+	// SearchEmbedder turns on smart (meaning-based) search: "" or "huggingface" (specs-v2/54).
+	SearchEmbedder    string `env:"SEARCH_EMBEDDER"`
 	MeiliKey          string `env:"MEILI_MASTER_KEY"`
 	MeiliPublicURL    string `env:"MEILI_PUBLIC_URL"`
 	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
 	// DEEPL_API_KEY enables automatic translation (specs 28 §2).
 	DeepLKey string `env:"DEEPL_API_KEY"`
+	// ImageToolsURL is the background-removal service (rembg) the worker
+	// calls for AI image tools; empty turns them off (specs-v2/54).
+	ImageToolsURL string `env:"IMAGE_TOOLS_URL"`
 	// ANTHROPIC_API_KEY turns the AI Builder on (backend only; never sent to
 	// the browser). AI_CONFIG_FILE replaces the embedded model/price/credit
 	// config (internal/ai/aiconfig/ai-models.yaml).
@@ -283,7 +288,7 @@ func Build(c Config, d Deps) *Services {
 	pay.SetAvailability(ctl.PaymentAllowed)
 	st.RegisterStep(dom.ProvisioningStep())
 	srch := search.NewService(search.Config{MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, MeiliPublicURL: c.MeiliPublicURL,
-		IndexPrefix: c.SearchIndexPrefix}, d.Tenant, d.Jobs, d.Log)
+		IndexPrefix: c.SearchIndexPrefix, Embedder: c.SearchEmbedder}, d.Tenant, d.Jobs, d.Log)
 	st.RegisterStep(themes.ProvisioningStep())
 	ord := orders.NewService(orders.Config{StorefrontURL: st.StorefrontURL, AdminURL: c.AdminURL}, d.Tenant, d.Jobs, cat, inv, cust, disc, tx, sh, n, co, d.Log)
 	st.RegisterLaunchCheck("payments", pay.HasPaymentMethod)
@@ -412,9 +417,23 @@ func Build(c Config, d Deps) *Services {
 	co.SetWhatsAppMarketing(waMarketing)
 	ord.SetWhatsAppMarketing(waMarketing)
 	n.AddWhatsAppHandler(wac)
+	aiCfg, err := aiconfig.Load(c.AIConfigFile)
+	var model llm.Client
+	if err != nil {
+		d.Log.Error("ai: config unreadable; AI Builder is off", "error", err)
+		aiCfg = aiconfig.Default()
+	} else if a := llm.NewAnthropic(c.AnthropicKey); a != nil {
+		model = a
+	}
+	// Automatic translation: DeepL, the AI with the store's glossary, or
+	// both (the store's AI settings choose; specs-v2/54).
 	var mt localize.Translator
+	mtRouter := &ai.MT{}
 	if dl := localize.NewDeepL(c.DeepLKey); dl != nil {
-		mt = dl
+		mtRouter.Fallback = dl
+	}
+	if mtRouter.Fallback != nil || model != nil {
+		mt = mtRouter
 	}
 	loc := localize.NewService(d.Tenant, d.Platform, d.Cache, d.Resolver, bill, mt, d.Log)
 	loc.RegisterSeeder(content.SeedTranslations)
@@ -430,17 +449,12 @@ func Build(c Config, d Deps) *Services {
 			has, err := smp.HasSampleData(ctx, id)
 			return !has, err
 		}}, true)
-	aiCfg, err := aiconfig.Load(c.AIConfigFile)
-	var model llm.Client
-	if err != nil {
-		d.Log.Error("ai: config unreadable; AI Builder is off", "error", err)
-		aiCfg = aiconfig.Default()
-	} else if a := llm.NewAnthropic(c.AnthropicKey); a != nil {
-		model = a
-	}
 	aiSvc := ai.NewService(ai.Deps{Tenant: d.Tenant, Cache: d.Cache, Jobs: d.Jobs, Model: model, Config: aiCfg, Themes: themes,
 		Catalog: cat, Content: cont, Localize: loc, Billing: bill, StorefrontURL: st.StorefrontURL, Stores: d.Resolver, Authz: az,
-		Platform: d.Platform, Log: d.Log})
+		Platform: d.Platform, Log: d.Log, Controls: ctl, Media: ms, Analytics: an, ImageTools: c.ImageToolsURL})
+	mtRouter.AI = aiSvc
+	srch.SetSmartSearch(aiSvc.SmartSearchOn)
+	aiSvc.SetSmartSearchAvailable(srch.SmartSearchAvailable)
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
 		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }

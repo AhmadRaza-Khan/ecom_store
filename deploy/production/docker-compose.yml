@@ -126,6 +126,21 @@ services:
     mem_limit: 640m
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 
+  # AI image tools (specs-v2/54): background removal for product photos,
+  # called by the worker only. Off by default: start it with the profile
+  # (`docker compose --profile imagetools up -d imagetools`), pin the image to
+  # the version tested, then set IMAGE_TOOLS_URL=http://imagetools:7000 in
+  # sooquna.env and restart the worker. The model downloads on first use.
+  imagetools:
+    image: danielgatis/rembg:latest
+    profiles: [imagetools]
+    restart: unless-stopped
+    command: ["s", "--host", "0.0.0.0", "--port", "7000"]
+    volumes: ["rembg_models:/root/.u2net"]
+    mem_limit: 1200m
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
 volumes:
   valkey:
   meili_1_55:
+  rembg_models:

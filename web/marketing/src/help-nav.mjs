@@ -158,6 +158,7 @@ export const helpSections = [
       { slug: "account/apps", label: "Apps and API access", ar: "التطبيقات والوصول عبر الواجهة البرمجية" },
       { slug: "account/partners", label: "Partner and agency accounts", ar: "حسابات الشركاء والوكالات" },
       { slug: "account/organizations", label: "Several stores as one organization", ar: "عدة متاجر كمؤسسة واحدة" },
+      { slug: "account/ai-features", label: "AI: drafts, assistant and image tools", ar: "الذكاء الاصطناعي: المسودات والمساعد وأدوات الصور" },
     ] },
   { id: "troubleshooting", label: "Troubleshooting", ar: "حل المشكلات", icon: "life-buoy",
     blurb: "When a domain won't connect, emails don't arrive or payments fail.", blurbAr: "عندما لا يتصل النطاق، أو لا تصل الرسائل، أو تفشل المدفوعات.",

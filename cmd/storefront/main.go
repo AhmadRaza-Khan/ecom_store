@@ -56,6 +56,7 @@ type cfg struct {
 	AdminURL string `env:"ADMIN_URL"`
 	// Search (specs 25); without MEILI_URL search uses the database.
 	MeiliURL          string `env:"MEILI_URL"`
+	SearchEmbedder    string `env:"SEARCH_EMBEDDER"`
 	MeiliKey          string `env:"MEILI_MASTER_KEY"`
 	SearchIndexPrefix string `env:"SEARCH_INDEX_PREFIX"`
 	// Invoice PDFs customers download (specs 15).
@@ -109,7 +110,7 @@ func run() error {
 		platformPool = b.Platform.Pool()
 	}
 	svc := app.Build(app.Config{StorefrontDomain: c.StorefrontDomain, StorefrontPort: c.StorefrontPort, APIURL: c.APIURL,
-		MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, SearchIndexPrefix: c.SearchIndexPrefix, GotenbergURL: c.GotenbergURL}, app.Deps{
+		MeiliURL: c.MeiliURL, MeiliKey: c.MeiliKey, SearchIndexPrefix: c.SearchIndexPrefix, SearchEmbedder: c.SearchEmbedder, GotenbergURL: c.GotenbergURL}, app.Deps{
 		Platform: platformPool, Tenant: b.Tenant, Cache: b.Cache, Jobs: jobClient, Resolver: stores, Storage: storage.New(c.Storage),
 		Argon2: c.Argon2, IPSource: c.ClientIPSource, Keyring: keyring, Log: b.Log})
 

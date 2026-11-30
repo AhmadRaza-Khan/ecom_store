@@ -228,6 +228,11 @@ func (s *Service) Products(ctx context.Context, storeID uuid.UUID, q Query) (Res
 	idx := s.ix.idx(IdxProducts)
 	main := meili.SearchRequest{IndexUID: idx, Q: Normalize(q.Text), Filter: q.filterExcept(storeID, -1), Sort: sorts(q.Sort),
 		Offset: q.Offset, Limit: q.Limit, AttributesToRetrieve: []string{"product_id"}}
+	// Smart search: results by meaning too ("summer dress" finds a linen
+	// abaya), when the store chose it and there are words to search.
+	if main.Q != "" && len(q.Sort) == 0 && s.smartOn(ctx, storeID) {
+		main.Hybrid = &meili.Hybrid{SemanticRatio: 0.5, Embedder: "default"}
+	}
 	// Facets of inactive groups come with the main query; each active list
 	// group asks again without its own selection (disjunctive counts).
 	reqs := []meili.SearchRequest{main}

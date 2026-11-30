@@ -25,6 +25,8 @@ type Indexer struct {
 	tdb    *db.TenantDB
 	jobs   *jobs.Client
 	log    *slog.Logger
+	// embedder: SEARCH_EMBEDDER ("" none).
+	embedder string
 }
 
 func (ix *Indexer) idx(name string) string { return ix.prefix + name }
@@ -83,6 +85,13 @@ func (ix *Indexer) Setup(ctx context.Context) error {
 		}{MaxValuesPerFacet: 200}
 		if err := ix.m.EnsureIndex(ctx, ix.idx(name), "id", s); err != nil {
 			return fmt.Errorf("index %s: %w", name, err)
+		}
+	}
+	// The storefront products' embedder (smart search). Applied without
+	// waiting: Meilisearch embeds the documents in the background.
+	if e := embedderFor(ix.embedder); e != nil {
+		if _, err := ix.m.UpdateSettings(ctx, ix.idx(IdxProducts), meili.Settings{Embedders: map[string]meili.Embedder{"default": *e}}); err != nil {
+			return fmt.Errorf("embedder: %w", err)
 		}
 	}
 	return nil
@@ -562,4 +571,14 @@ func (s *Service) Workers(workers *river.Workers, platform *pgxpool.Pool) {
 	})
 	river.AddWorker(workers, &ReindexWorker{Index: s.ix})
 	river.AddWorker(workers, &DriftWorker{Index: s.ix, Pool: platform})
+}
+
+// embedderFor is the products' embedder for a SEARCH_EMBEDDER value.
+func embedderFor(kind string) *meili.Embedder {
+	if kind == "huggingface" {
+		// Multilingual (Arabic and English share one space), small enough for CPU.
+		return &meili.Embedder{Source: "huggingFace", Model: "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+			DocumentTemplate: "{{doc.t}}. {{doc.product_type}} {{doc.vendor}}. {{doc.tags | join: \", \"}}. {{doc.desc | truncatewords: 40}}"}
+	}
+	return nil
 }

@@ -7,6 +7,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { visibilityOf, type ContentPage } from "../../lib/content";
 import { Badge, Banner, BulkBar, Button, Card, confirmDialog, EmptyState, ErrorState, Field, fieldError, Input, Page, SaveBar, SegmentedViews, Skeleton, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
 import { useDebounced } from "../products/ProductList";
 import { SeoCard, TemplateCard, useSelection, VisibilityCard } from "../content/shared";
 import { SampleBadge, useSampleIds } from "../../components/SampleData";
@@ -144,7 +145,11 @@ export function PageEditor() {
             <div className="space-y-4">
               <Field label={t("pages.col.title")} error={fieldError(err, "title")}><Input value={form.title} onChange={(e) => set({ title: e.target.value })} /></Field>
               <div className="space-y-1">
-                <span className="text-sm font-medium">{t("pages.content")}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">{t("pages.content")}</span>
+                  <GenerateButton feature="page_content" context={{ page_title: form.title, current: form.body_html }}
+                    onUse={(f) => set({ body_html: String(f.body_html ?? "") })} />
+                </div>
                 <Suspense fallback={<div className="min-h-40 rounded-lg border border-stone-300" />}>
                   <RichText label={t("pages.content")} value={form.body_html} onChange={(h) => set({ body_html: h })} />
                 </Suspense>

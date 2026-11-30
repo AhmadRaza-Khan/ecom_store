@@ -181,3 +181,11 @@ func (s *Service) InvalidateCache() {
 	s.flags, s.maintAt, s.kwAt, s.provAt = nil, time.Time{}, time.Time{}, time.Time{}
 	s.mu.Unlock()
 }
+
+// ResetCache drops the cached flags, so the next check reads the console's
+// current values (tests).
+func (s *Service) ResetCache() {
+	s.mu.Lock()
+	s.flags = nil
+	s.mu.Unlock()
+}

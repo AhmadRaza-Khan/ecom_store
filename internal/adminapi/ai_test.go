@@ -326,7 +326,7 @@ func TestAILimitsAndScoping(t *testing.T) {
 	assert.Equal(t, "finished", e.aiWait(session, first)["status"])
 
 	// Conversations are private to their owner; another store can't see them.
-	staff := e.addStaff("writer@example.com", map[string]any{"permissions": []string{"products.view"}})
+	staff := e.addStaff("writer@example.com", map[string]any{"permissions": []string{"products.view", "ai.use"}})
 	status, out = e.do(plain(staff), http.MethodGet, e.store("/ai/sessions/"+session), nil)
 	assert.Equal(t, http.StatusNotFound, status, "%v", out)
 	status, out = send(plain(staff), session, "hi?")

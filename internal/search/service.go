@@ -31,6 +31,10 @@ type Config struct {
 	MeiliKey       string
 	MeiliPublicURL string // where browsers reach Meilisearch with a tenant token ("" = not exposed)
 	IndexPrefix    string // isolates environments and tests sharing an instance
+	// Embedder turns on meaning-based ("smart") storefront search for stores
+	// that choose it (specs-v2/54 §2d): "" off, "huggingface" a multilingual
+	// model run inside Meilisearch.
+	Embedder string
 }
 
 type Service struct {
@@ -44,6 +48,26 @@ type Service struct {
 
 	keyMu sync.Mutex
 	key   *meili.Key
+
+	smart func(ctx context.Context, tx db.TenantTx) bool // the store chose smart search
+}
+
+// SetSmartSearch tells the service which stores chose smart search.
+func (s *Service) SetSmartSearch(fn func(ctx context.Context, tx db.TenantTx) bool) { s.smart = fn }
+
+// SmartSearchAvailable: the platform has an embedder.
+func (s *Service) SmartSearchAvailable() bool { return s.cfg.Embedder != "" }
+
+func (s *Service) smartOn(ctx context.Context, storeID uuid.UUID) bool {
+	if s.cfg.Embedder == "" || s.smart == nil || s.tdb == nil {
+		return false
+	}
+	on := false
+	_ = s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
+		on = s.smart(ctx, tx)
+		return nil
+	})
+	return on
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, jc *jobs.Client, log *slog.Logger) *Service {
@@ -52,7 +76,7 @@ func NewService(cfg Config, tdb *db.TenantDB, jc *jobs.Client, log *slog.Logger)
 
 // NewServiceWith takes an existing client (tests).
 func NewServiceWith(cfg Config, m *meili.Client, tdb *db.TenantDB, jc *jobs.Client, log *slog.Logger) *Service {
-	ix := &Indexer{m: m, prefix: cfg.IndexPrefix, tdb: tdb, jobs: jc, log: log}
+	ix := &Indexer{m: m, prefix: cfg.IndexPrefix, tdb: tdb, jobs: jc, log: log, embedder: cfg.Embedder}
 	return &Service{cfg: cfg, m: m, ix: ix, tdb: tdb, jobs: jc, events: outbox.Emitter{Jobs: jc}, log: log}
 }
 

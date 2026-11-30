@@ -1,3 +1,4 @@
+import { Wand2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, storePath } from "../../lib/api";
@@ -6,13 +7,15 @@ import { useStore } from "../../lib/store";
 import { thumbOf, uploadFile } from "../../lib/upload";
 import type { Media } from "../../lib/catalog";
 import { Button, Card, cx, Field, Input, Modal, Spinner, Textarea, useToast } from "../../components/ui";
+import { GenerateButton } from "../../components/Generate";
+import { ImageToolsModal, useImageTools } from "./ImageTools";
 
 // StagedMedia is media added to a product that isn't saved yet; the editor
 // attaches it right after the first save (media can be added before
 // the product exists).
 export type StagedMedia = { key: string; asset_id?: string; external_url?: string; alt: string; preview?: string };
 
-type Tile = { id: string; kind: string; preview?: string; alt: string; external_url?: string; busy: boolean };
+type Tile = { id: string; kind: string; preview?: string; alt: string; external_url?: string; busy: boolean; asset_id?: string };
 
 export function MediaCard({ productId, media, staged = [], onStage }: {
   productId?: string; media: Media[]; staged?: StagedMedia[]; onStage?: (m: StagedMedia[]) => void;
@@ -25,7 +28,8 @@ export function MediaCard({ productId, media, staged = [], onStage }: {
   const [uploading, setUploading] = useState(0);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState(false);
-  const [modal, setModal] = useState<null | { kind: "video" } | { kind: "alt"; tile: Tile }>(null);
+  const [modal, setModal] = useState<null | { kind: "video" } | { kind: "alt"; tile: Tile } | { kind: "tools"; tile: Tile }>(null);
+  const tools = useImageTools();
   const saved = !!productId;
   const refresh = () => qc.invalidateQueries({ queryKey: ["store", id, "product", productId] });
   const call = async (fn: () => Promise<unknown>) => {
@@ -39,7 +43,8 @@ export function MediaCard({ productId, media, staged = [], onStage }: {
   };
 
   const tiles: Tile[] = saved
-    ? media.map((m) => ({ id: m.id, kind: m.kind, preview: m.preview, alt: m.alt, external_url: m.external_url, busy: m.status === "processing" || m.status === "uploading" }))
+    ? media.map((m) => ({ id: m.id, kind: m.kind, preview: m.preview, alt: m.alt, external_url: m.external_url, busy: m.status === "processing" || m.status === "uploading",
+      asset_id: m.asset_id }))
     : staged.map((m) => ({ id: m.key, kind: m.external_url ? "external_video" : "image", preview: m.preview, alt: m.alt, external_url: m.external_url, busy: false }));
 
   // Staged updates read the latest list through a ref: uploads finish one by one.
@@ -102,6 +107,10 @@ export function MediaCard({ productId, media, staged = [], onStage }: {
               : <div className="flex size-full items-center justify-center text-xs text-stone-500">{m.kind}</div>}
             <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1 bg-black/50 p-1 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
               <button type="button" className="rounded px-1.5 text-xs text-white hover:bg-white/20" onClick={() => setModal({ kind: "alt", tile: m })}>ALT</button>
+              {saved && tools && m.kind === "image" && m.asset_id && !m.busy && (
+                <button type="button" aria-label={t("imgtools.title")} title={t("imgtools.title")} className="rounded px-1.5 text-white hover:bg-white/20"
+                  onClick={() => setModal({ kind: "tools", tile: m })}><Wand2 className="size-3.5" /></button>
+              )}
               <button type="button" aria-label={t("common.remove")} className="rounded px-1.5 text-xs text-white hover:bg-white/20" onClick={() => remove(m)}>✕</button>
             </div>
           </div>
@@ -113,7 +122,10 @@ export function MediaCard({ productId, media, staged = [], onStage }: {
         </button>
       </div>
       {modal?.kind === "video" && <VideoModal onClose={() => setModal(null)} onSave={(u) => { addVideo(u); setModal(null); }} />}
-      {modal?.kind === "alt" && <AltModal tile={modal.tile} onClose={() => setModal(null)} onSave={(a) => { setAlt(modal.tile, a); setModal(null); }} />}
+      {modal?.kind === "alt" && <AltModal tile={modal.tile} productId={saved && modal.tile.kind === "image" ? productId : undefined}
+        onClose={() => setModal(null)} onSave={(a) => { setAlt(modal.tile, a); setModal(null); }} />}
+      {modal?.kind === "tools" && productId && <ImageToolsModal productId={productId} mediaId={modal.tile.id} assetId={modal.tile.asset_id!}
+        preview={modal.tile.preview} onClose={() => setModal(null)} />}
     </Card>
   );
 }
@@ -132,13 +144,15 @@ function VideoModal({ onClose, onSave }: { onClose: () => void; onSave: (url: st
   );
 }
 
-function AltModal({ tile, onClose, onSave }: { tile: Tile; onClose: () => void; onSave: (alt: string) => void }) {
+function AltModal({ tile, productId, onClose, onSave }: { tile: Tile; productId?: string; onClose: () => void; onSave: (alt: string) => void }) {
   const { t } = useI18n();
   const [alt, setAlt] = useState(tile.alt);
   return (
     <Modal open size="sm" title={t("product.media_alt")} onClose={onClose}
       footer={<><Button onClick={onClose}>{t("common.cancel")}</Button><Button variant="primary" onClick={() => onSave(alt.trim())}>{t("common.save")}</Button></>}>
       {tile.preview && <img src={tile.preview} alt="" className="mx-auto max-h-48 rounded-lg object-contain" />}
+      {productId && <div className="flex justify-end"><GenerateButton feature="alt_text" resource_id={productId} media_id={tile.id}
+        onUse={(f) => setAlt(String(f.alt ?? ""))} /></div>}
       <Field label={t("product.media_alt")} hint={t("product.media_alt_hint")}>
         <Textarea autoFocus rows={2} maxLength={512} value={alt} onChange={(e) => setAlt(e.target.value)} />
       </Field>
