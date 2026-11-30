@@ -36,6 +36,8 @@ var tables = map[string]policy{
 	"pos_pairing_codes": {skip: "short-lived pairing codes"}, "pos_devices": {redact: []string{"device_token_hash"}},
 	"pos_staff_pins": {redact: []string{"pin_hash"}}, "pos_sessions": {skip: "short-lived sign-ins"}, "pos_shifts": {}, "pos_cash_movements": {},
 	"pos_offline_sales": {}, "pos_receipt_templates": {},
+	// Flow automation
+	"workflows": {}, "workflow_versions": {}, "workflow_runs": {}, "workflow_run_steps": {skip: logs},
 	// Customers
 	"customers": {}, "customer_addresses": {}, "customer_tags": {}, "customer_events": {}, "customer_marketing_consents": {},
 	"customer_identities": {}, "customer_settings": {}, "segments": {}, "privacy_requests": {}, "wishlist_items": {},

@@ -368,6 +368,13 @@ func (s *Service) Channels(ctx context.Context) ([]ChannelView, error) {
 			if ch == ChannelAmazon {
 				info.OAuth = s.oauth.AppID != ""
 			}
+			// Lists, never null: feed-only channels have no marketplaces or fields.
+			if info.Marketplaces == nil {
+				info.Marketplaces = []Marketplace{}
+			}
+			if info.Fields == nil {
+				info.Fields = []Field{}
+			}
 			v := ChannelView{Info: info}
 			var id uuid.UUID
 			err := tx.QueryRow(ctx, `SELECT id FROM channel_connections WHERE channel = $1 AND status <> 'disconnected'`, ch).Scan(&id)

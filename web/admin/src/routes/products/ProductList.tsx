@@ -14,6 +14,7 @@ import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { ImportDialog, ExportDialog } from "./ImportExport";
 import type { Key } from "../../locales/en";
 import { SampleBadge, useSampleIds } from "../../components/SampleData";
+import { RunWorkflowDialog } from "../../components/RunWorkflow";
 
 const tabs = ["", "active", "draft", "archived"] as const;
 // the product index sorts.
@@ -54,7 +55,7 @@ export function ProductList() {
   const [allMatching, setAllMatching] = useState(false);
   const [aiFor, setAiFor] = useState<string[] | null>(null); // the AI panel, with the picked products
   const aiEnabled = useAIEnabled(id);
-  const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags" | "add_to_collections" | "remove_from_collections">("");
+  const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags" | "add_to_collections" | "remove_from_collections" | "workflow">("");
   useEffect(() => { setSelected(new Set()); setAllMatching(false); }, [f]);
 
   const facets = useQuery({
@@ -184,6 +185,10 @@ export function ProductList() {
                           <div className="my-1 border-t border-stone-100" />
                           {item(t("products.bulk.publish"), () => bulk.mutate({ action: "publish" }))}
                           {item(t("products.bulk.unpublish"), () => bulk.mutate({ action: "unpublish" }))}
+                          {!allMatching && can("automation.manage") && <>
+                            <div className="my-1 border-t border-stone-100" />
+                            {item(t("flows.run_workflow"), () => setDialog("workflow"))}
+                          </>}
                         </>
                       );
                     }}
@@ -242,6 +247,7 @@ export function ProductList() {
         </div>
       </Card>
       {dialog === "import" && <ImportDialog onClose={() => setDialog("")} />}
+      {dialog === "workflow" && <RunWorkflowDialog resource="product" ids={[...selected]} onClose={() => setDialog("")} />}
       {dialog === "export" && <ExportDialog filter={filtered ? f : null} selected={[...selected]} onClose={() => setDialog("")} />}
       {(dialog === "add_tags" || dialog === "remove_tags") && (
         <BulkTagsModal remove={dialog === "remove_tags"} title={t(dialog === "remove_tags" ? "products.bulk.remove_tags_title" : "products.bulk.add_tags_title", { n: count === Infinity ? "…" : count })} suggestions={facets.data?.tags.map((x) => x.tag) ?? []} saving={bulk.isPending}

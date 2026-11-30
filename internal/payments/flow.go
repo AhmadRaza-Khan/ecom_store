@@ -64,6 +64,11 @@ func (s *Service) Methods(ctx context.Context, tx db.TenantTx, in checkout.Metho
 
 // codMethod applies the order limits and works out the fee.
 func codMethod(c CODSettings, in checkout.MethodsInput) (checkout.PaymentMethod, bool) {
+	for _, tag := range c.BlockedTags {
+		if slices.Contains(in.CustomerTags, strings.ToLower(tag)) {
+			return checkout.PaymentMethod{}, false
+		}
+	}
 	if c.MinTotal != "" {
 		if minT, err := amount(c.MinTotal, in.Currency); err == nil && in.Total < minT {
 			return checkout.PaymentMethod{}, false

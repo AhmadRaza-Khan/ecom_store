@@ -331,3 +331,18 @@ func slicesWithout(list []string, v string) []string {
 	}
 	return out
 }
+
+// The Sales channels page maps over each channel's marketplaces and fields:
+// they're lists for every channel, feed-only ones included (never null).
+func TestSalesChannelsListsAreNeverNull(t *testing.T) {
+	e := newEnv(t)
+	status, out := e.do(plain(e.ownerID), http.MethodGet, e.store("/channels"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	chans := out["data"].([]any)
+	require.NotEmpty(t, chans)
+	for _, c := range chans {
+		ch := c.(map[string]any)
+		assert.IsType(t, []any{}, ch["marketplaces"], "%s marketplaces", ch["channel"])
+		assert.IsType(t, []any{}, ch["fields"], "%s fields", ch["channel"])
+	}
+}

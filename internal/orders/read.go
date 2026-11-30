@@ -877,3 +877,6 @@ type BalanceRequest struct {
 	RemindersSent int        `json:"reminders_sent"`
 	PaidAt        *time.Time `json:"paid_at"`
 }
+
+// CustomerID is the order's customer, if it has one.
+func (o Order) CustomerID() *uuid.UUID { return o.customerID }

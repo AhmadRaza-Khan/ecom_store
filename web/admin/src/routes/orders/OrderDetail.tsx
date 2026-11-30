@@ -12,6 +12,7 @@ import { CODBanner, GiftCard, ReturnsCard } from "./OrderFeatures";
 import { GATEWAYS, lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { MenuButton } from "../../components/FilterPill";
+import { RunWorkflowDialog } from "../../components/RunWorkflow";
 import { TagsInput } from "../../components/TagsInput";
 import { AddressForm } from "../../components/AddressForm";
 import { FulfillmentBadge, PaymentBadge } from "./OrderList";
@@ -49,7 +50,7 @@ export function OrderDetail() {
   const shipments = useShipments(orderId);
   const act = useOrderAction(orderId);
   const navigate = useNavigate();
-  const [modal, setModal] = useState<"" | "cancel" | "note" | "contact" | "shipping_address">("");
+  const [modal, setModal] = useState<"" | "cancel" | "note" | "contact" | "shipping_address" | "workflow">("");
   const back = <Link to="/store/$handle/orders" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-stone-200" aria-label={t("ord.title")}>←</Link>;
   if (q.isError) return <Page title={t("ord.title")} back={back}><ErrorState error={q.error} retry={() => q.refetch()} /></Page>;
   if (!q.data) return <Page title="…" back={back}><Card><Skeleton lines={8} /></Card></Page>;
@@ -74,6 +75,7 @@ export function OrderDetail() {
             {can("orders.create") && item(t("ord.duplicate"), () => void duplicate())}
             {item(t("ord.print_slip"), () => printPackingSlip(o, t))}
             {o.status_url && item(t("ord.view_status_page"), () => window.open(o.status_url, "_blank", "noopener"))}
+            {can("automation.manage") && item(t("flows.run_workflow"), () => setModal("workflow"))}
             {can("orders.edit") && !cancelled && item(o.state === "archived" ? t("ord.unarchive") : t("ord.archive"),
               () => act.mutate({ path: o.state === "archived" ? "/reopen" : "/close", done: o.state === "archived" ? t("ord.unarchived") : t("ord.archived") }))}
             {can("orders.cancel") && !cancelled && item(t("ord.cancel"), () => setModal("cancel"), true)}
@@ -139,6 +141,7 @@ export function OrderDetail() {
           )}
         </div>
       </div>
+      {modal === "workflow" && <RunWorkflowDialog resource="order" ids={[o.id]} onClose={() => setModal("")} />}
       {modal === "cancel" && <CancelModal o={o} onClose={() => setModal("")} />}
       {modal === "note" && <NoteModal o={o} onClose={() => setModal("")} />}
       {modal === "contact" && <ContactModal o={o} onClose={() => setModal("")} />}

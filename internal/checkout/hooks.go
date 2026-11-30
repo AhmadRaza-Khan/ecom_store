@@ -25,6 +25,7 @@ type MethodsInput struct {
 	Country          string
 	DeliveryMethod   string
 	RequiresShipping bool
+	CustomerTags     []string // the buyer's tags, lower case (known by id, email or phone)
 }
 
 type PaymentMethod struct {

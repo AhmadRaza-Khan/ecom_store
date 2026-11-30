@@ -209,6 +209,9 @@ type CODSettings struct {
 	MinTotal     string `json:"min_total"`
 	MaxTotal     string `json:"max_total"`
 	Instructions string `json:"instructions"`
+	// BlockedTags: customers with any of these tags aren't offered cash on
+	// delivery (e.g. "cod-refused", set by a workflow, specs-v2/55).
+	BlockedTags []string `json:"blocked_tags"`
 }
 
 // ManualSettings: bank transfer (the account details) and a custom manual
@@ -288,6 +291,9 @@ func (s *Service) view(ctx context.Context, name string, p provider) ProviderVie
 	case ProviderCOD:
 		c := CODSettings{FeeType: "none"}
 		_ = json.Unmarshal(p.Settings, &c)
+		if c.BlockedTags == nil {
+			c.BlockedTags = []string{}
+		}
 		v.COD = &c
 	case ProviderBank, ProviderManual:
 		m := ManualSettings{}
@@ -594,6 +600,21 @@ func (s *Service) UpdateCOD(ctx context.Context, in CODInput) (ProviderView, err
 	if utf8.RuneCountInString(in.Instructions) > 500 {
 		return ProviderView{}, fieldErr("instructions", "too_long", "Keep instructions under 500 characters.")
 	}
+	tags := []string{}
+	for _, tag := range in.BlockedTags {
+		tag = strings.TrimSpace(tag)
+		if tag == "" || slices.ContainsFunc(tags, func(x string) bool { return strings.EqualFold(x, tag) }) {
+			continue
+		}
+		if utf8.RuneCountInString(tag) > 255 {
+			return ProviderView{}, fieldErr("blocked_tags", "too_long", "Keep each tag under 255 characters.")
+		}
+		tags = append(tags, tag)
+	}
+	if len(tags) > 20 {
+		return ProviderView{}, fieldErr("blocked_tags", "too_many", "Use 20 tags at most.")
+	}
+	in.BlockedTags = tags
 	var out ProviderView
 	err = s.inStore(ctx, func(tx db.TenantTx) error {
 		ps, err := loadProviders(ctx, tx)

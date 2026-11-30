@@ -8,6 +8,7 @@ import { useStore } from "../../lib/store";
 import { initials, placeOf, useSegments, type Customer } from "../../lib/customers";
 import type { Page as PageT } from "../../lib/catalog";
 import { Badge, BulkBar, Button, Card, confirmDialog, cx, EmptyState, ErrorState, Input, Page, SegmentedViews, Skeleton, useToast } from "../../components/ui";
+import { RunWorkflowDialog } from "../../components/RunWorkflow";
 import { FilterPill, MenuButton } from "../../components/FilterPill";
 import { BulkTagsModal, useDebounced } from "../products/ProductList";
 import { CustomerExportDialog, CustomerImportDialog } from "./ImportExport";
@@ -49,7 +50,7 @@ export function CustomerList() {
   const q = useDebounced(text);
   useEffect(() => setF((x) => ({ ...x, q })), [q]);
   useEffect(() => setF((x) => ({ ...x, segment_id: search.segment ?? "" })), [search.segment]);
-  const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags">("");
+  const [dialog, setDialog] = useState<"" | "import" | "export" | "add_tags" | "remove_tags" | "workflow">("");
   const qc = useQueryClient();
   const toast = useToast();
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -92,6 +93,7 @@ export function CustomerList() {
   );
   const dialogs = (
     <>
+      {dialog === "workflow" && <RunWorkflowDialog resource="customer" ids={[...selected]} onClose={() => setDialog("")} />}
       {dialog === "import" && <CustomerImportDialog onClose={() => setDialog("")} />}
       {dialog === "export" && <CustomerExportDialog filter={filtered ? f : null} count={count.data} onClose={() => setDialog("")} />}
       {(dialog === "add_tags" || dialog === "remove_tags") && (
@@ -162,6 +164,7 @@ export function CustomerList() {
             <BulkBar label={t("products.selected", { n: selected.size })} onClear={() => setSelected(new Set())}>
               <Button disabled={bulk.isPending} onClick={() => setDialog("add_tags")}>{t("products.bulk.add_tags")}</Button>
               <Button disabled={bulk.isPending} onClick={() => setDialog("remove_tags")}>{t("products.bulk.remove_tags")}</Button>
+              {can("automation.manage") && <Button onClick={() => setDialog("workflow")}>{t("flows.run_workflow")}</Button>}
               {can("customers.delete") && (
                 <Button variant="critical" disabled={bulk.isPending} onClick={async () => {
                   if (await confirmDialog({ title: t("cust.bulk.delete_title", { n: selected.size }), body: t("cust.bulk.delete_body"), confirmLabel: t("common.delete"), tone: "critical" })) bulk.mutate({ action: "delete" });

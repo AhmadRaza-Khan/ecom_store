@@ -5,10 +5,11 @@ import { api, ApiError, requireStepUp, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
+import { TagsInput } from "../../components/TagsInput";
 import { BackToSettings } from "./Settings";
 import type { Key } from "../../locales/en";
 
-type COD = { fee_type: "none" | "fixed" | "percent"; fee: string; min_total: string; max_total: string; instructions: string };
+type COD = { fee_type: "none" | "fixed" | "percent"; fee: string; min_total: string; max_total: string; instructions: string; blocked_tags?: string[] | null };
 type Manual = { name?: string; instructions: string };
 type GatewayField = { key: string; secret: boolean; required: boolean; options?: string[] };
 type Gateway = {
@@ -243,7 +244,7 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
   const toast = useToast();
   const cur = summary.data?.currency ?? "QAR";
   const c = p.cod ?? { fee_type: "none", fee: "", min_total: "", max_total: "", instructions: "" };
-  const [f, setF] = useState({ ...c });
+  const [f, setF] = useState({ ...c, blocked_tags: c.blocked_tags ?? [] });
   const save = useMutation({
     mutationFn: (enabled: boolean) => api<Provider>(storePath(id!, "/payments/providers/cod"), { method: "PUT", body: { ...f, enabled, version: p.version } }),
     onSuccess: () => { toast(t("common.saved")); qc.invalidateQueries({ queryKey: ["store", id, "payments"] }); onClose(); },
@@ -280,6 +281,9 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
       </div>
       <Field label={t("pay.instructions")} optional hint={t("pay.instructions_hint")} error={fieldError(err, "instructions")}>
         <Textarea rows={2} maxLength={500} value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} />
+      </Field>
+      <Field label={t("pay.cod_blocked_tags")} optional hint={t("pay.cod_blocked_tags_hint")} error={fieldError(err, "blocked_tags")}>
+        <TagsInput value={f.blocked_tags} onChange={(v) => setF({ ...f, blocked_tags: v })} />
       </Field>
     </Modal>
   );

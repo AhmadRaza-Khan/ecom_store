@@ -224,5 +224,9 @@
   "order_action_code.footer": "You received this email from {store}.",
   "order_cancelled_by_customer.title": "Order {order} was cancelled by the customer",
   "order_changed_by_customer.title": "Order {order} was changed by the customer",
-  "order_customer_refund.title": "Order {order}: refund {amount} to the customer in {provider}"
+  "order_customer_refund.title": "Order {order}: refund {amount} to the customer in {provider}",
+  "store_message.subject": "{subject}",
+  "store_message.body": "{body}",
+  "store_message.action": "{action}",
+  "store_message.footer": "You received this email from {store}."
 }

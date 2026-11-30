@@ -1,0 +1,67 @@
+---
+title: Workflows
+description: Automate the store's routine work. When something happens, check what you need, then tag, hold, notify, email or call another service, with a step-by-step log of every run.
+updated: 2026-11-30
+related: [marketing/automations, orders/process-orders, account/team]
+---
+
+A workflow is **when this happens, if these are true, do this**. It runs on its own every time, so routine checks no longer depend on someone remembering them: holding large cash-on-delivery orders until staff call the customer, tagging big spenders, warning staff when stock runs low, or posting each new order to your team's chat.
+
+Workflows are in **Growth › Workflows**. The owner, admins and store managers can use them; a custom role needs the `automation.manage` permission.
+
+## Start from a template
+
+Under **Templates**, choose one to open it as a draft:
+
+- **Tag big spenders as VIP**: a paid order of 1,000 or more tags the order and the customer.
+- **Hold large cash-on-delivery orders**: holds fulfillment and asks staff to confirm by phone.
+- **Low stock alert**, **Hide sold-out products**, **Archive delivered orders**, **Tag customers who refuse COD**, **Tag customers by city**, **Post new orders to a chat**.
+
+Change anything you like (the amounts, the tags, who is notified), then **Save** and turn it **On**.
+
+## Build your own
+
+1. Choose **Create workflow** and give it a name.
+2. **When this happens**: choose the trigger. Orders (created, paid, fulfilled, cancelled, refunded, shipment updated, return requested), products (created, updated, stock changed), customers (created, updated), an abandoned checkout, **On a schedule** (every hour, day or week, in your store's time zone), or **Run manually** on orders, products or customers you select.
+3. **Add step** as many times as you need:
+   - **Condition**: rules such as *Order › Total is at least 500* or *Order › Payment method is cod*. Match **all** or **any** of the rules. Steps under **Then** run when it matches; steps under **Otherwise** when it doesn't. For a list (an order's items, tags), check whether any, every or no item matches, e.g. *any item where SKU starts with GIFT*.
+   - **Action**: tag or untag an order, customer or product; add an order note; hold or release fulfillment; cancel or archive an order; publish or unpublish a product, or add it to a collection; set a custom field; adjust stock; notify staff; email the customer; create a single-use discount code; create a draft order; send an HTTP request; write to the run log.
+   - **Wait**: for minutes, hours or days (up to 90), or until a time of day. After a wait the record is loaded again, so later steps see what changed meanwhile, for example whether the order has been paid.
+   - **For each**: repeat steps for each item in a list, such as each line of an order (up to 100).
+4. In any text, choose **Insert value** to use the record's details, such as `{{order.name}}` or `{{customer.first_name}}`. Values from earlier steps are available too: a discount code step's code is `{{steps.a3.code}}` (the step's id is shown next to its name).
+5. **Save**, then turn the workflow **On**. It's checked first: an action that needs an order can't follow a product trigger, for example.
+
+Editing a workflow makes a new version. Runs already waiting finish on the version they started with.
+
+## Test before turning it on
+
+**Test** runs the workflow on a real order, product or customer that you choose. It shows which conditions matched and what each action would do, with the exact values, but **nothing is changed** and waits are skipped.
+
+## Run history
+
+Open **Run history** to see the last 30 days of runs: succeeded, failed or waiting. Open a run to see every step with its inputs and outputs, and the error if one failed. A waiting run can be cancelled.
+
+Changes made by a workflow show in the order timeline and the activity log as **Workflow: its name**.
+
+## Run on selected records
+
+Create a workflow with the trigger **Run manually** and turn it on. Then:
+
+- **Products** or **Customers**: select rows, then choose **Run workflow** (for products it's under **More actions**).
+- **Orders**: open the order, then **More actions › Run workflow**.
+
+Up to 250 records at a time.
+
+## Calling other services
+
+**Send HTTP request** posts to a public `https://` address, such as a Slack incoming webhook or a Zapier hook. The body is sent as JSON when it's valid JSON. Add a **Signing secret** and each request carries `X-Sooquna-Signature: sha256=<HMAC-SHA256 of the body>`, so the receiver can check it came from your store. Requests also carry `X-Sooquna-Workflow` and `X-Sooquna-Run`.
+
+## Safety limits
+
+- A workflow acts with the permissions of the staff member who turned it on. If they leave the store or lose the `automation.manage` permission, its runs fail until someone turns it on again.
+- If a workflow keeps starting itself through its own changes (for example tagging a product on *Product updated*), the chain stops after 3 rounds and the workflow is turned off. If it runs more than 100 times in a minute, it's turned off too. Either way, staff are notified.
+- Your plan sets how many workflows can be on at once and how many runs a month are included. When the month's runs are used up, workflows wait for the next month and staff are told.
+
+:::tip
+To recover abandoned checkouts with emails and a discount, use **Marketing › Automations**, which tracks the sales they bring back. Workflows are for everything else.
+:::

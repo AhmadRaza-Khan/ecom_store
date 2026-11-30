@@ -45,6 +45,7 @@ export const modules: NavModule[] = [
     ] },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },
     { to: "/launchpad", label: "nav.launchpad", icon: "automations", perm: "launchpad.manage" },
+    { to: "/workflows", label: "nav.workflows", icon: "automations", perm: "automation.manage" },
     { to: "/reviews", label: "nav.reviews", icon: "reviews", perm: "reviews.view" },
   ] },
   { id: "storefront", label: "nav.module.storefront", icon: "storefront", items: [

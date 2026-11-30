@@ -76,8 +76,10 @@ const (
 	PosCashManage       Permission = "pos.cash_manage"
 	PosViewShiftReports Permission = "pos.view_shift_reports"
 	PosManage           Permission = "pos.manage"
-	OnlineContent       Permission = "online_store.content"
-	DomainsManage       Permission = "domains.manage"
+	// AutomationManage: workflows that act on the store's events (specs-v2/55).
+	AutomationManage Permission = "automation.manage"
+	OnlineContent    Permission = "online_store.content"
+	DomainsManage    Permission = "domains.manage"
 
 	SettingsGeneral       Permission = "settings.general"
 	SettingsPayments      Permission = "settings.payments"
@@ -127,6 +129,7 @@ var Catalog = []Group{
 	{"staff", []Permission{StaffView, StaffManage}},
 	{"billing", []Permission{BillingView, BillingManage}},
 	{"channels", []Permission{ChannelsManage}},
+	{"automation", []Permission{AutomationManage}},
 	{"pos", []Permission{PosAccess, PosDiscountApply, PosPriceOverride, PosRefund, PosCashManage, PosViewShiftReports, PosManage}},
 	{"apps", []Permission{AppsManage}},
 	{"inbox", []Permission{InboxView, InboxReply}},

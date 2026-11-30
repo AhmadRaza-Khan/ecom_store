@@ -186,8 +186,14 @@ var Before = map[string]Prereq{
 	"pos_pairing_codes":         locationPrereq,
 	"pos_devices":               locationPrereq,
 	"pos_receipt_templates":     locationPrereq,
-	"pos_sessions":              posDevicePrereq,
-	"pos_shifts":                posDevicePrereq,
+	"workflow_versions":         workflowPrereq,
+	"workflow_runs":             workflowPrereq,
+	"workflow_run_steps": func(s uuid.UUID, n int) []Row {
+		return append(workflowPrereq(s, n), Row{"workflow_runs", map[string]any{"store_id": s, "id": fixedID(s, n, "wfrun"),
+			"workflow_id": fixedID(s, n, "workflow"), "workflow_version_id": uuid.New(), "trigger_key": "manual"}})
+	},
+	"pos_sessions": posDevicePrereq,
+	"pos_shifts":   posDevicePrereq,
 	"pos_cash_movements": func(s uuid.UUID, n int) []Row {
 		return append(posDevicePrereq(s, n), Row{"pos_shifts", map[string]any{"store_id": s, "id": fixedID(s, n, "posshift"), "number": 1000 + n,
 			"device_id": fixedID(s, n, "posdevice"), "location_id": fixedID(s, n, "location"), "currency": "QAR", "opened_by": fixedID(s, n, "user")}})
@@ -265,11 +271,28 @@ func posDevicePrereq(s uuid.UUID, n int) []Row {
 		"location_id": fixedID(s, n, "location"), "name": "Till", "device_token_hash": []byte(fixedID(s, n, "posdevtoken").String())}})
 }
 
+func workflowPrereq(s uuid.UUID, n int) []Row {
+	return []Row{{"workflows", map[string]any{"store_id": s, "id": fixedID(s, n, "workflow"), "name": fmt.Sprintf("Workflow %d", n)}}}
+}
+
 func locationPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"locations", map[string]any{"store_id": s, "id": fixedID(s, n, "location"), "name": fmt.Sprintf("Location %d", n)}}}
 }
 
 var Rows = map[string]RowFunc{
+	"workflows": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Flow %d", n)}
+	},
+	"workflow_versions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "workflow_id": fixedID(s, n, "workflow"), "number": 100 + n, "definition": "{}"}
+	},
+	"workflow_runs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "workflow_id": fixedID(s, n, "workflow"), "workflow_version_id": uuid.New(),
+			"trigger_key": "manual"}
+	},
+	"workflow_run_steps": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "run_id": fixedID(s, n, "wfrun"), "seq": 100 + n, "step_id": "a1", "kind": "action", "status": "succeeded"}
+	},
 	"pos_pairing_codes": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "location_id": fixedID(s, n, "location"), "name": "Till",
 			"code_hash": []byte(uuid.New().String()), "expires_at": "2030-01-01T00:00:00Z"}

@@ -26,6 +26,7 @@ import (
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/engage"
 	"github.com/sooquna/sooquna/internal/features"
+	"github.com/sooquna/sooquna/internal/flows"
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/inbox"
@@ -103,6 +104,7 @@ type Deps struct {
 	Marketplaces *marketplaces.Service
 	Orgs         *orgs.Service
 	POS          *pos.Service
+	Flows        *flows.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -265,6 +267,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.POS != nil {
 		d.POS.StoreRoutes(store) // devices, PINs, receipts, shift reports (specs-v2/39)
+	}
+	if d.Flows != nil {
+		d.Flows.StoreRoutes(store) // workflows (specs-v2/55)
 	}
 	if d.Preorders != nil {
 		d.Preorders.StoreRoutes(store)

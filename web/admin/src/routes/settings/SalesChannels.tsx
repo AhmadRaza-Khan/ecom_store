@@ -62,7 +62,7 @@ export function SalesChannelsSettings() {
                   <span className="flex size-10 items-center justify-center rounded-lg bg-subtle"><Store className="size-5" /></span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{c.name}</p>
-                    <p className="text-sm text-ink-muted">{c.marketplaces.map((m) => m.name).join(" · ")}</p>
+                    <p className="text-sm text-ink-muted">{(c.marketplaces ?? []).map((m) => m.name).join(" · ")}</p>
                     {isCatalog(c.channel) && c.available && <p className="text-sm text-ink-muted">{t(`ch.blurb.${c.channel}` as Key)}</p>}
                     {!c.available && <p className="mt-2 text-sm text-ink-muted">{t(`ch.unavailable.${c.unavailable ?? "partnership"}` as Key, { name: c.name })}</p>}
                   </div>
@@ -159,7 +159,7 @@ function ConnectModal({ channel, onClose }: { channel: Channel; onClose: () => v
         {err && !(err instanceof ApiError && err.errors.length) && <Banner tone="critical">{(err as Error).message}</Banner>}
         {!catalog && <Field label={t("ch.where")} error={fieldError(err, "marketplace_ids")}>
           <div className="flex flex-wrap gap-4">
-            {channel.marketplaces.map((m) => (
+            {(channel.marketplaces ?? []).map((m) => (
               <label key={m.id} className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={mkts.includes(m.id)} onChange={(e) => setMkts(e.target.checked ? [...mkts, m.id] : mkts.filter((x) => x !== m.id))} />
                 {m.name} ({m.currency})
@@ -180,7 +180,7 @@ function ConnectModal({ channel, onClose }: { channel: Channel; onClose: () => v
             {t("ch.docs")}<ExternalLink className="size-3.5" /></a>
         </section>
         <div className="grid gap-3 sm:grid-cols-2">
-          {channel.fields.map((f) => (
+          {(channel.fields ?? []).map((f) => (
             <Field key={f.key} label={t(`ch.field.${f.key}` as Key)} error={fieldError(err, `credentials.${f.key}`)}>
               {f.key === "service_account_json"
                 ? <Textarea dir="ltr" rows={5} className="font-mono text-xs" value={creds[f.key] ?? ""} onChange={(e) => setCreds({ ...creds, [f.key]: e.target.value })} />
@@ -243,7 +243,7 @@ function ConnectionPanel({ channel, conn }: { channel: Channel; conn: Connection
               <dt className="text-ink-muted">{t("ch.catalog_for")}</dt><dd dir="ltr">{conn.settings.language} · {conn.settings.country}</dd>
             </> : <>
               <dt className="text-ink-muted">{t("ch.seller")}</dt><dd dir="ltr">{conn.credentials.seller_id}</dd>
-              <dt className="text-ink-muted">{t("ch.selling_on")}</dt><dd>{conn.marketplaces.map((m) => m.name).join(", ")}</dd>
+              <dt className="text-ink-muted">{t("ch.selling_on")}</dt><dd>{(conn.marketplaces ?? []).map((m) => m.name).join(", ")}</dd>
               <dt className="text-ink-muted">{t("ch.last_orders")}</dt><dd>{when(conn.last_order_sync_at)}</dd>
             </>}
             <dt className="text-ink-muted">{t("ch.last_stock")}</dt><dd>{when(conn.last_stock_sync_at)}</dd>
@@ -267,7 +267,7 @@ function ConnectionPanel({ channel, conn }: { channel: Channel; conn: Connection
         <div className="space-y-4">
           <Field label={t("ch.where")}>
             <div className="flex flex-wrap gap-4">
-              {channel.marketplaces.map((m) => (
+              {(channel.marketplaces ?? []).map((m) => (
                 <label key={m.id} className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={mkts.includes(m.id)} onChange={(e) => setMkts(e.target.checked ? [...mkts, m.id] : mkts.filter((x) => x !== m.id))} />
                   {m.name} ({m.currency})

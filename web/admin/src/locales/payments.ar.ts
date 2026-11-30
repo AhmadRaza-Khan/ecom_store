@@ -34,6 +34,8 @@ const paymentsAr: Record<keyof typeof paymentsEn, string> = {
   "pay.min_total": "الحد الأدنى للطلب ({cur})",
   "pay.max_total": "الحد الأقصى للطلب ({cur})",
   "pay.max_total_hint": "الطلبات الأكبر يجب دفعها إلكترونياً.",
+  "pay.cod_blocked_tags": "ليس للعملاء الموسومين بـ",
+  "pay.cod_blocked_tags_hint": "العملاء الذين لديهم أي من هذه الوسوم يدفعون إلكترونياً، بمطابقة الحساب أو البريد أو الهاتف. مثل cod-refused الذي يمكن لسير عمل إضافته عندما يرفض العميل الاستلام.",
   "pay.instructions": "تعليمات الدفع",
   "pay.instructions_hint": "تظهر عند إتمام الطلب، مثل «جهّز المبلغ المطلوب بالضبط».",
   "pay.bank": "تحويل بنكي",

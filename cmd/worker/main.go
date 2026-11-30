@@ -29,6 +29,7 @@ import (
 	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/engage"
+	"github.com/sooquna/sooquna/internal/flows"
 	"github.com/sooquna/sooquna/internal/giftcards"
 	"github.com/sooquna/sooquna/internal/idempotency"
 	"github.com/sooquna/sooquna/internal/identity"
@@ -189,6 +190,7 @@ func run() error {
 	svc.Preorders.Subscribe(bus)            // pre-orders: release on restock, cancellations (specs-v2/52)
 	svc.Marketplaces.Subscribe(bus)         // marketplaces: stock and price pushes, shipment confirmations (specs-v2/62)
 	svc.Orgs.Subscribe(bus)                 // organizations: product sync from a source store (specs-v2/65)
+	svc.Flows.Subscribe(bus)                // flow automation: workflows on the store's events (specs-v2/55)
 	svc.Engage.Subscribe(bus)               // store features: COD confirmation, review requests, back in stock
 	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
@@ -232,6 +234,8 @@ func run() error {
 	river.AddWorker(workers, &marketplaces.ImportWorker{Marketplaces: svc.Marketplaces, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &marketplaces.ReconcileWorker{Marketplaces: svc.Marketplaces})
 	river.AddWorker(workers, &orgs.SyncWorker{Orgs: svc.Orgs, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &flows.SweepWorker{Flows: svc.Flows})
+	svc.Flows.Register(workers)
 	river.AddWorker(workers, &analytics.RollupWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RetentionWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.ScheduleWorker{Analytics: svc.Analytics, Notify: svc.Notify, Pool: b.Platform.Pool()})
@@ -303,6 +307,7 @@ func run() error {
 			marketplaces.ImportJob(),
 			marketplaces.ReconcileJob(),
 			orgs.SyncJob(),
+			flows.SweepJob(),
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),

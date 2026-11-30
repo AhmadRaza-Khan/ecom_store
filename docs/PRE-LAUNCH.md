@@ -19,14 +19,19 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Company details on the website: registered address and CR number
       (`web/marketing/src/content/site.ts`), and a lawyer's review of the legal pages.
 - [ ] Optional: Google Safe Browsing API key (`GOOGLE_SAFE_BROWSING_KEY`).
-- [ ] Reserved IP on the droplet before merchants connect their own domains (then update DNS).
+- [x] Reserved IP on the droplet before merchants connect their own domains (then update DNS). Done 2026-11-29:
+      64.225.87.212; DNS on the three domains updated. Left: the ops desktop app's Server setting, and the
+      deploy host in GitHub secrets if it still holds the old address.
 - [ ] Hardware security keys (FIDO2, e.g. YubiKey; two, one spare) for the ops console, then switch off the
       interim software keys (`deploy/ops/README.md` > "Switching to security keys").
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 - [ ] **Help center support inbox**: set up a helpdesk (Help Scout, Freshdesk or Crisp) and put its address
       in `SUPPORT_INBOX` (`/etc/sooquna/sooquna.env`); until then "Contact support" goes to `CONTACT_INBOX`.
-- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 55 articles,
+- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 66 articles,
       each marked `NEEDS NATIVE REVIEW`), with the rest of the Arabic site.
+
+- [ ] **Workflows (55): plan limits.** Confirm the active workflows per plan (Starter 5, Basic 10, Grow 50,
+      Advanced 200) and the runs a month (1,000 / 5,000 / 50,000 / 500,000), set in the `workflows` migration.
 
 - [ ] **Push notifications (44)**: `go run ./cmd/vapidkeys`, put `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` in
       `/etc/sooquna/sooquna.env` (api and worker), restart. Keep the pair forever (subscriptions depend on it).

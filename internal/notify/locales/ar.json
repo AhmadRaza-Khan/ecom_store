@@ -224,5 +224,9 @@
   "order_action_code.footer": "وصلتك هذه الرسالة من {store}.",
   "order_cancelled_by_customer.title": "ألغى العميل الطلب {order}",
   "order_changed_by_customer.title": "عدّل العميل الطلب {order}",
-  "order_customer_refund.title": "الطلب {order}: أعد {amount} إلى العميل عبر {provider}"
+  "order_customer_refund.title": "الطلب {order}: أعد {amount} إلى العميل عبر {provider}",
+  "store_message.subject": "{subject}",
+  "store_message.body": "{body}",
+  "store_message.action": "{action}",
+  "store_message.footer": "وصلتك هذه الرسالة من {store}."
 }

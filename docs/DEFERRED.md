@@ -96,6 +96,12 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Merchant app monorepo (44 → 39)**: the shared `apps/merchant` + `apps/pos` layout with `packages/api-client`,
   `auth`, `i18n`, `ui`, `scanner` and `upload`, plus a generated API client. It waits for POS (39). The seams are the
   app's `src/lib/*` modules and `components/Scanner.tsx`, which map one to one onto those packages.
+- **Marketing automations onto the workflow engine (27 → 55)**: the recipes become workflow templates and sends
+  keep their attribution. Today the two engines run side by side. The seam is `flows.Templates` plus an
+  `email_marketing` action that records sends like `marketing` does.
+- **Workflow actions waiting on other modules (55)**: *capture payment* (a gateway with separate authorization and
+  capture), *hold if risk is high* (a risk score), a *dispute opened* trigger (disputes), and WhatsApp to staff or a
+  customer WhatsApp template (58). The seam is `flows.Actions` / `flows.Triggers` and `act()`.
 - **Ops console org view (65 → 31)**: an organization's stores, members and sync state for support.
 - **Org notifications (65 → 23)**, such as a digest of product sync conflicts.
 
@@ -118,5 +124,11 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Merchant app (44)**: saved order views, editing an order's items and handling returns from the phone. Today these
   are web admin only, and the app links to the full admin.
 - **Cross-store inventory and customer reports (65)**. Customers stay per store for privacy.
+- **Workflow run queue per store (55)**: a concurrency limit per store, so one busy store can't delay others'
+  runs. Today run jobs share the default queue (3 attempts). The seam is `flows.RunArgs.InsertOpts`.
+- **"Run workflow" on the order list (55)**: the list has no row selection yet; it's on the order page. The dialog
+  is `components/RunWorkflow.tsx`.
+- **A canvas view of a workflow (55)**: the editor is a step tree. A canvas (React Flow) can draw the same
+  definition.
 - **A staged search index swapped at a launch event's start** (57). Today search follows within seconds
   through the outbox.

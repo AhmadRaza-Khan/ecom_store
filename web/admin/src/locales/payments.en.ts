@@ -32,6 +32,8 @@ const paymentsEn = {
   "pay.min_total": "Minimum order ({cur})",
   "pay.max_total": "Maximum order ({cur})",
   "pay.max_total_hint": "Larger orders must pay online.",
+  "pay.cod_blocked_tags": "Not for customers tagged",
+  "pay.cod_blocked_tags_hint": "Customers with any of these tags pay online, matched by account, email or phone. For example cod-refused, which a workflow can add when a customer refuses a delivery.",
   "pay.instructions": "Payment instructions",
   "pay.instructions_hint": "Shown at checkout, e.g. \"Have the exact amount ready.\"",
   "pay.bank": "Bank transfer",

@@ -436,8 +436,12 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 	}
 	applyGiftCards(&v.Pricing, c.GiftCards, balances)
 	if s.payments != nil && len(v.Pricing.Lines) > 0 && v.Pricing.TotalDue > 0 {
+		tags, err := buyerTags(ctx, tx, c)
+		if err != nil {
+			return v, err
+		}
 		if v.PaymentMethods, err = s.payments.Methods(ctx, tx, MethodsInput{Currency: c.Currency, Total: v.Pricing.TotalDue, Country: in.Country,
-			DeliveryMethod: c.DeliveryMethod, RequiresShipping: v.Pricing.RequiresShipping}); err != nil {
+			DeliveryMethod: c.DeliveryMethod, RequiresShipping: v.Pricing.RequiresShipping, CustomerTags: tags}); err != nil {
 			return v, err
 		}
 	}
@@ -1162,4 +1166,18 @@ func billingOf(c *Checkout) *address.Address {
 		return c.BillingAddress
 	}
 	return c.ShippingAddress
+}
+
+// buyerTags: the tags of the customer buying, known by account, email or
+// phone (a guest who refused cash on delivery before is still known).
+func buyerTags(ctx context.Context, tx db.TenantTx, c *Checkout) ([]string, error) {
+	if c.CustomerID == nil && c.Email == "" && c.Phone == "" {
+		return nil, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT DISTINCT lower(t.tag) FROM customer_tags t JOIN customers cu ON cu.store_id = t.store_id AND cu.id = t.customer_id
+		WHERE cu.id = $1 OR ($2 <> '' AND cu.email = $2::citext) OR ($3 <> '' AND cu.phone = $3)`, c.CustomerID, c.Email, c.Phone)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }

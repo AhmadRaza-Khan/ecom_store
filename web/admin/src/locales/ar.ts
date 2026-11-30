@@ -28,6 +28,7 @@ import analyticsAr from "./analytics.ar";
 import marketingAr from "./marketing.ar";
 import launchpadAr from "./launchpad.ar";
 import orgsAr from "./orgs.ar";
+import flowsAr from "./flows.ar";
 import channelsAr from "./channels.ar";
 import giftCardsAr from "./giftcards.ar";
 import appsAr from "./apps.ar";
@@ -61,6 +62,7 @@ const ar: Record<Key, string> = {
   ...marketingAr,
   ...launchpadAr,
   ...orgsAr,
+  ...flowsAr,
   ...channelsAr,
   ...giftCardsAr,
   ...ordersAr,
