@@ -4,8 +4,8 @@
     {
       "src": "/checkout-assets/checkout.js",
       "file": "static/checkout.js",
-      "purpose": "Checkout form: contact, address, delivery and payment choice; redirects to the payment provider's hosted page.",
-      "sha256": "37a4aedbb22d031de241ca99e443756e40531893ccbb90e6d0433a42b47e1992"
+      "purpose": "Checkout form: contact, address, delivery and payment choice; redirects to the payment provider's hosted page; spends rewards points on a reward code (specs-v2/50).",
+      "sha256": "135142e5a837ace82a5aaeedecf4f53c96b036237cf281608859c3a43848799b"
     }
   ]
 }

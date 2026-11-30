@@ -113,6 +113,9 @@ type NavItem struct {
 	Feature string // shown while this store feature is on
 	Label   string // message key
 	Href    string
+	// Show decides instead of Feature (a module's own setting, e.g. the
+	// rewards program being on).
+	Show func(ctx context.Context) bool
 }
 
 // AddNav adds a link to the account navigation.
@@ -311,7 +314,7 @@ func (s *Service) basePage(r *http.Request, title string) page {
 		return nil
 	})
 	for _, n := range s.nav {
-		if p.Features[n.Feature] {
+		if (n.Feature != "" && p.Features[n.Feature]) || (n.Show != nil && n.Show(ctx)) {
 			p.Nav = append(p.Nav, n)
 		}
 	}

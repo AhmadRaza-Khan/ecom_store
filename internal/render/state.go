@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/sooquna/sooquna/internal/content"
@@ -30,16 +31,20 @@ import (
 // state is one page render: the theme, the request, data access and limits.
 // Templates reach it through the hidden __state binding (it prints as "").
 type state struct {
-	r        *Renderer
-	ctx      context.Context
-	tx       db.TenantTx
-	req      *http.Request
-	c        *compiled
-	l        *loader
-	filters  []search.FilterSpec // storefront filters (search.go), loaded once
-	captured map[string]bool     // text produced by {% capture %} in this render
-	sc       tenancy.StoreContext
-	role     string // the theme's role (main / unpublished)
+	r *Renderer
+	// The signed-in customer (set by customerObj) and the rewards
+	// launcher for content_for_header (specs-v2/50).
+	customerID  *uuid.UUID
+	loyaltyHead string
+	ctx         context.Context
+	tx          db.TenantTx
+	req         *http.Request
+	c           *compiled
+	l           *loader
+	filters     []search.FilterSpec // storefront filters (search.go), loaded once
+	captured    map[string]bool     // text produced by {% capture %} in this render
+	sc          tenancy.StoreContext
+	role        string // the theme's role (main / unpublished)
 	// A launch preview (specs-v2/57): its changes live in this savepoint,
 	// rolled back by close.
 	launchSP   pgx.Tx
@@ -463,6 +468,9 @@ func (st *state) header() string {
 		b.WriteString(st.verificationTags())
 	}
 	b.WriteString(st.analyticsTags())
+	if !st.design {
+		b.WriteString(st.loyaltyHead)
+	}
 	b.WriteString(st.languageSuggestion())
 	if st.design {
 		b.WriteString(st.designBridge())

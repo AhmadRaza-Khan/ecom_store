@@ -220,6 +220,11 @@ var Topics = []Topic{
 	{Name: "locations/update", Resource: "locations", events: []string{"location.updated"}, path: byID("/locations")},
 	{Name: "locations/delete", Resource: "locations", events: []string{"location.deleted"}, payload: deleted},
 	{Name: "customers/create", Resource: "customers", events: []string{"customer.created"}, path: byID("/customers")},
+	// Rewards program (specs-v2/50): every points change, tier changes, referrals.
+	{Name: "loyalty_transactions/create", Resource: "loyalty", events: []string{"loyalty.transaction_created"}, payload: eventData},
+	{Name: "loyalty_accounts/tier_changed", Resource: "loyalty", events: []string{"loyalty.tier_changed"}, payload: eventData},
+	{Name: "referrals/create", Resource: "loyalty", events: []string{"referral.created"}, payload: eventData},
+	{Name: "referrals/update", Resource: "loyalty", events: []string{"referral.updated"}, payload: eventData},
 	{Name: "customers/update", Resource: "customers", events: []string{"customer.updated"}, path: byID("/customers")},
 	{Name: "customers/delete", Resource: "customers", events: []string{"customer.deleted"}, payload: deleted},
 	{Name: "customers/redact", Resource: "customers", events: []string{"customer.erased"}, payload: eventData},

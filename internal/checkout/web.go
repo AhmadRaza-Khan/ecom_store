@@ -449,6 +449,9 @@ func (s *Service) httpCartHandoff(w http.ResponseWriter, r *http.Request) {
 
 // ---------- checkout page ----------
 
+// ReturnTo brings a buyer who signs in back to this checkout.
+func (p page) ReturnTo() string { return url.QueryEscape("/checkouts/" + p.Token) }
+
 func (s *Service) checkoutPage(r *http.Request, token string) (page, error) {
 	var p page
 	ctx := r.Context()

@@ -1,4 +1,7 @@
 {
+ "loyalty.balance": "You have {points} {name}",
+ "loyalty.sign_in": "Sign in to use your rewards points",
+ "loyalty.earn": "You'll earn {points} {name} with this order",
  "address.company": "Company",
  "address.country": "Country/Region",
  "address.first_name": "First name",

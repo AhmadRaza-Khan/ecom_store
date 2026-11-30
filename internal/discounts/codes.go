@@ -492,3 +492,77 @@ func (s *Service) IssueCode(ctx context.Context, tx db.TenantTx, key, title stri
 	}
 	return "", errors.New("discounts: no free code")
 }
+
+// RewardInput is a reward a customer redeemed points for (specs-v2/50): a
+// discount template kept per reward (Key), and a single-use code for them.
+type RewardInput struct {
+	Key        string    // the reward ("loyalty:<id>"): its discount is shared by every code
+	Title      string    // shown at checkout
+	Type       string    // order | shipping | product
+	Input      Input     // value, applies_to, min_requirement, combines_with
+	CustomerID uuid.UUID // the only customer who can use the code
+	TTL        time.Duration
+	Prefix     string
+}
+
+// CheckReward validates a reward's discount (the loyalty program's save).
+func (s *Service) CheckReward(ctx context.Context, tx db.TenantTx, typ string, in Input) error {
+	_, err := s.check(ctx, tx, typ, &in)
+	return err
+}
+
+// IssueReward makes a single-use code bound to the customer and returns it.
+func (s *Service) IssueReward(ctx context.Context, tx db.TenantTx, r RewardInput) (string, error) {
+	in := r.Input
+	in.Title = r.Title
+	st, err := s.check(ctx, tx, r.Type, &in)
+	if err != nil {
+		return "", err
+	}
+	var id uuid.UUID
+	err = tx.QueryRow(ctx, `INSERT INTO discounts (store_id, id, title, method, type, value_type, value, applies_to, prerequisites, shipping,
+		customer_eligibility, min_requirement, combines_with, starts_at, created_by, system_key)
+		VALUES ($1, $2, $3, 'code', $4, $5, $6, $7, $8, $9, $10, $11, $12, now() - interval '1 day', 'Sooquna', $13)
+		ON CONFLICT (store_id, system_key) WHERE system_key IS NOT NULL DO UPDATE SET title = excluded.title, type = excluded.type,
+		  value_type = excluded.value_type, value = excluded.value, applies_to = excluded.applies_to, shipping = excluded.shipping,
+		  min_requirement = excluded.min_requirement, combines_with = excluded.combines_with, ends_at = NULL
+		RETURNING id`, tx.StoreID(), ids.New(), st.title, r.Type, st.valueType, st.value, st.appliesTo, st.prerequisites, st.shipping,
+		st.eligibility, st.minReq, st.combo, r.Key).Scan(&id)
+	if err != nil {
+		return "", err
+	}
+	for range 5 {
+		code := randomCode(r.Prefix, 8)
+		tag, err := tx.Exec(ctx, `INSERT INTO discount_codes (store_id, id, discount_id, code, expires_at, max_uses, customer_id)
+			VALUES ($1, $2, $3, $4, $5, 1, $6) ON CONFLICT (store_id, code) DO NOTHING`, tx.StoreID(), ids.New(), id, code, time.Now().Add(r.TTL), r.CustomerID)
+		if err != nil {
+			return "", err
+		}
+		if tag.RowsAffected() == 1 {
+			return code, nil
+		}
+	}
+	return "", errors.New("discounts: no free code")
+}
+
+// CodeUsed says whether codes were used (a customer's reward list).
+func (s *Service) CodeUsed(ctx context.Context, tx db.TenantTx, codes []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(codes) == 0 {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT code::text, usage_count > 0 OR (expires_at IS NOT NULL AND expires_at < now()) FROM discount_codes WHERE code = ANY($1::citext[])`, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var c string
+		var used bool
+		if err := rows.Scan(&c, &used); err != nil {
+			return nil, err
+		}
+		out[strings.ToUpper(c)] = used
+	}
+	return out, rows.Err()
+}

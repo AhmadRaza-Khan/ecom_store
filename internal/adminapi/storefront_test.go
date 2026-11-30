@@ -40,6 +40,7 @@ func (e *env) storefront() *shopper {
 	rd.SetFeatures(e.svc.Features)
 	rd.SetAnalytics(e.svc.Analytics)
 	rd.SetLaunchPreview(e.svc.Launchpad)
+	rd.SetLoyalty(e.svc.Loyalty)
 	r := chi.NewRouter()
 	r.Use(render.LocaleMiddleware)
 	r.Group(func(r chi.Router) {
@@ -59,6 +60,7 @@ func (e *env) storefront() *shopper {
 		e.svc.Analytics.StorefrontRoutes(r)
 		e.svc.Marketing.StorefrontRoutes(r)
 		e.svc.GiftCards.StorefrontRoutes(r)
+		e.svc.Loyalty.StorefrontRoutes(r)
 		rd.Routes(r)
 	})
 	// Mounted like cmd/storefront: chi then routes on its own path copy.

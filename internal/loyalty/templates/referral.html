@@ -1,0 +1,20 @@
+{{define "referral.html"}}{{$d := .Data}}
+<section class="card">
+  {{if $d.Code}}
+  <h2>{{.T "referral.got_it"}}</h2>
+  <p>{{.T "referral.code_body" "friend" $d.Friend}}{{with $d.MinOrder}} {{$.T "referral.min_order" "amount" .}}{{end}}</p>
+  <p class="rewards-code" dir="ltr">{{$d.Code}}</p>
+  <p class="muted">{{.T "referral.code_email" "email" $d.Email}}</p>
+  <p><a class="primary" href="/">{{.T "referral.shop"}}</a></p>
+  {{else}}
+  <p>{{if $d.Referrer}}{{.T "referral.body" "name" $d.Referrer "friend" $d.Friend}}{{else}}{{.T "referral.body_anon" "friend" $d.Friend}}{{end}}{{with $d.MinOrder}} {{$.T "referral.min_order" "amount" .}}{{end}}</p>
+  {{with $d.Error}}<div class="error banner" role="alert">{{$.T .}}</div>{{end}}
+  <form method="post" class="stack">
+    <div class="field"><input id="email" name="email" type="email" required placeholder=" " dir="ltr" autocomplete="email" value="{{$d.Email}}"><label for="email">{{.T "referral.email"}}</label></div>
+    <div hidden aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button class="primary" type="submit">{{.T "referral.get_code"}}</button>
+  </form>
+  <p class="muted">{{.T "referral.note"}}</p>
+  {{end}}
+</section>
+{{end}}

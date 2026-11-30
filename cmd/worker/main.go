@@ -38,6 +38,7 @@ import (
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/leads"
+	"github.com/sooquna/sooquna/internal/loyalty"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/marketplaces"
 	"github.com/sooquna/sooquna/internal/media"
@@ -191,6 +192,7 @@ func run() error {
 	svc.Marketplaces.Subscribe(bus)         // marketplaces: stock and price pushes, shipment confirmations (specs-v2/62)
 	svc.Orgs.Subscribe(bus)                 // organizations: product sync from a source store (specs-v2/65)
 	svc.Flows.Subscribe(bus)                // flow automation: workflows on the store's events (specs-v2/55)
+	svc.Loyalty.Subscribe(bus)              // rewards: points on orders, refunds and reviews (specs-v2/50)
 	svc.Engage.Subscribe(bus)               // store features: COD confirmation, review requests, back in stock
 	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
@@ -235,6 +237,7 @@ func run() error {
 	river.AddWorker(workers, &marketplaces.ReconcileWorker{Marketplaces: svc.Marketplaces})
 	river.AddWorker(workers, &orgs.SyncWorker{Orgs: svc.Orgs, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &flows.SweepWorker{Flows: svc.Flows})
+	river.AddWorker(workers, &loyalty.SweepWorker{Loyalty: svc.Loyalty})
 	svc.Flows.Register(workers)
 	river.AddWorker(workers, &analytics.RollupWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &analytics.RetentionWorker{Analytics: svc.Analytics, Pool: b.Platform.Pool()})
@@ -308,6 +311,7 @@ func run() error {
 			marketplaces.ReconcileJob(),
 			orgs.SyncJob(),
 			flows.SweepJob(),
+			loyalty.SweepJob(),
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),

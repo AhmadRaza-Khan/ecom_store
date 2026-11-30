@@ -313,6 +313,9 @@ type View struct {
 	Settings          Settings   `json:"settings"`
 	OrderID           *uuid.UUID `json:"order_id,omitempty"`
 	Blockers          []string   `json:"blockers"` // what still stops "Pay now"
+	// Loyalty: the buyer's points and rewards (specs-v2/50), when the store
+	// runs a rewards program.
+	Loyalty *LoyaltyView `json:"loyalty,omitempty"`
 }
 
 type TipOption struct {
@@ -448,6 +451,11 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 	if v.PaymentMethods == nil {
 		v.PaymentMethods = []PaymentMethod{}
 	}
+	if s.loyalty != nil {
+		if v.Loyalty, err = s.loyalty.CheckoutView(ctx, tx, c.CustomerID, v.Pricing.Subtotal-v.Pricing.OrderDiscount, c.Currency, c.Locale); err != nil {
+			return v, err
+		}
+	}
 	// The chosen method (or the first, preselected) may carry a fee.
 	if len(v.PaymentMethods) > 0 {
 		chosen := v.PaymentMethods[0]
@@ -581,6 +589,7 @@ type UpdateCheckout struct {
 	Gift            *bool            `json:"gift"`
 	GiftMessage     *string          `json:"gift_message"`
 	PaymentMethod   *string          `json:"payment_method"`
+	RedeemReward    *string          `json:"redeem_reward"` // spend points on a reward (specs-v2/50)
 }
 
 var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
@@ -673,6 +682,19 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 				}
 				c.DiscountCodes = append(c.DiscountCodes, added)
 			}
+		}
+		if in.RedeemReward != nil {
+			if s.loyalty == nil || c.CustomerID == nil {
+				return fieldErr("redeem_reward", "sign_in", "Sign in to use your points.")
+			}
+			if len(c.DiscountCodes) >= 5 {
+				return fieldErr("redeem_reward", "too_many", "You can use up to 5 codes.")
+			}
+			code, err := s.loyalty.RedeemAtCheckout(ctx, tx, *c.CustomerID, *in.RedeemReward)
+			if err != nil {
+				return err
+			}
+			c.DiscountCodes = append(c.DiscountCodes, code)
 		}
 		if in.Note != nil {
 			c.Note = truncate(*in.Note, 5000)

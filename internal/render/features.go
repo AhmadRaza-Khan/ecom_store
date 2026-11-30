@@ -274,3 +274,27 @@ func (st *state) verificationTags() string {
 	}
 	return b.String()
 }
+
+// Loyalty is the rewards program on the storefront (specs-v2/50): the
+// Liquid objects loyalty and customer.loyalty, and the rewards button.
+type Loyalty interface {
+	Liquid(ctx context.Context, tx db.TenantTx, customerID *uuid.UUID, lang string) (global, customer map[string]any, head string)
+}
+
+// SetLoyalty connects the rewards program.
+func (r *Renderer) SetLoyalty(l Loyalty) { r.loyalty = l }
+
+func (st *state) loyaltyGlobals(g map[string]any) {
+	if st.r.loyalty == nil {
+		return
+	}
+	global, cust, head := st.r.loyalty.Liquid(st.ctx, st.tx, st.customerID, st.lang)
+	if global == nil {
+		return
+	}
+	g["loyalty"] = global
+	st.loyaltyHead = head
+	if c, ok := g["customer"].(*Obj); ok && c != nil && cust != nil {
+		c.fields["loyalty"] = cust
+	}
+}

@@ -156,8 +156,24 @@ func (s *Service) Evaluate(ctx context.Context, tx db.TenantTx, in EvalInput) (p
 		// One-off codes (recovery reminders, campaigns) expire and are used once.
 		var expires *time.Time
 		var maxUses *int32
-		if err := tx.QueryRow(ctx, `SELECT expires_at, max_uses FROM discount_codes WHERE id = $1`, c.ID).Scan(&expires, &maxUses); err != nil {
+		var owner *uuid.UUID
+		if err := tx.QueryRow(ctx, `SELECT expires_at, max_uses, customer_id FROM discount_codes WHERE id = $1`, c.ID).Scan(&expires, &maxUses, &owner); err != nil {
 			return pricing.Result{}, err
+		}
+		// A reward code (specs-v2/50) is its customer's alone: signed in, or
+		// checking out with their email.
+		if owner != nil && (in.Customer.ID == nil || *in.Customer.ID != *owner) {
+			var mine bool
+			if in.Customer.Email != "" {
+				if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM customers WHERE id = $1 AND email = $2::citext)`, *owner,
+					in.Customer.Email).Scan(&mine); err != nil {
+					return pricing.Result{}, err
+				}
+			}
+			if !mine {
+				rejected = append(rejected, pricing.Rejection{DiscountID: c.DiscountID, Code: c.Code, Reason: pricing.ReasonNotEligibleCustomer})
+				continue
+			}
 		}
 		at := in.At
 		if at.IsZero() {

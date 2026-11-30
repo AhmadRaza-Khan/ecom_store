@@ -72,6 +72,7 @@ const AbandonedCheckoutList = lazyRouteComponent(() => import("./routes/orders/A
 const AbandonedCheckoutDetail = lazyRouteComponent(() => import("./routes/orders/AbandonedCheckouts"), "AbandonedCheckoutDetail");
 const PaymentsSettings = lazyRouteComponent(() => import("./routes/settings/Payments"), "PaymentsSettings");
 const SalesChannelsSettings = lazyRouteComponent(() => import("./routes/settings/SalesChannels"), "SalesChannelsSettings");
+const LoyaltyPage = lazyRouteComponent(() => import("./routes/marketing/Loyalty"), "LoyaltyPage");
 const WorkflowList = lazyRouteComponent(() => import("./routes/workflows/Workflows"), "WorkflowList");
 const WorkflowEditor = lazyRouteComponent(() => import("./routes/workflows/Workflows"), "WorkflowEditor");
 const AISettings = lazyRouteComponent(() => import("./routes/settings/AI"), "AISettings");
@@ -284,6 +285,7 @@ const routeTree = root.addChildren([
     r("/marketing/offers/new", OfferEditor, store),
     r("/marketing/offers/$offerId", OfferEditor, store),
     r("/workflows", WorkflowList, store),
+    r("/loyalty", LoyaltyPage, store),
     r("/workflows/$workflowId", WorkflowEditor, store),
     r("/launchpad", LaunchList, store),
     r("/launchpad/new", LaunchEditor, store),

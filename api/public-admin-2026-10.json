@@ -2428,6 +2428,183 @@
         "x-sooquna-scope": "read_customers"
       }
     },
+    "/customers/{id}/loyalty": {
+      "get": {
+        "description": "Needs the read_loyalty scope (write_ includes read_).",
+        "operationId": "get_customers_by_id_loyalty",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /customers/{id}/loyalty",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "read_loyalty"
+      }
+    },
+    "/customers/{id}/loyalty/adjust": {
+      "post": {
+        "description": "Needs the write_loyalty scope (write_ includes read_).",
+        "operationId": "post_customers_by_id_loyalty_adjust",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /customers/{id}/loyalty/adjust",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "write_loyalty"
+      }
+    },
+    "/customers/{id}/loyalty/redeem": {
+      "post": {
+        "description": "Needs the write_loyalty scope (write_ includes read_).",
+        "operationId": "post_customers_by_id_loyalty_redeem",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /customers/{id}/loyalty/redeem",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "write_loyalty"
+      }
+    },
     "/customers/{id}/marketing": {
       "put": {
         "description": "Needs the write_customers scope (write_ includes read_).",
@@ -6936,6 +7113,266 @@
           "locations"
         ],
         "x-sooquna-scope": "write_locations"
+      }
+    },
+    "/loyalty/members": {
+      "get": {
+        "description": "Needs the read_loyalty scope (write_ includes read_).",
+        "operationId": "get_loyalty_members",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /loyalty/members",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "read_loyalty"
+      }
+    },
+    "/loyalty/program": {
+      "get": {
+        "description": "Needs the read_loyalty scope (write_ includes read_).",
+        "operationId": "get_loyalty_program",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /loyalty/program",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "read_loyalty"
+      },
+      "put": {
+        "description": "Needs the write_loyalty scope (write_ includes read_).",
+        "operationId": "put_loyalty_program",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "PUT /loyalty/program",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "write_loyalty"
+      }
+    },
+    "/loyalty/referrals/{id}/approve": {
+      "post": {
+        "description": "Needs the write_loyalty scope (write_ includes read_).",
+        "operationId": "post_loyalty_referrals_by_id_approve",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /loyalty/referrals/{id}/approve",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "write_loyalty"
+      }
+    },
+    "/loyalty/referrals/{id}/reject": {
+      "post": {
+        "description": "Needs the write_loyalty scope (write_ includes read_).",
+        "operationId": "post_loyalty_referrals_by_id_reject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /loyalty/referrals/{id}/reject",
+        "tags": [
+          "loyalty"
+        ],
+        "x-sooquna-scope": "write_loyalty"
       }
     },
     "/menus": {
@@ -16091,6 +16528,10 @@
       "name": "locations"
     },
     {
+      "description": "The rewards program: settings, members' points and history, adjustments, reward codes and referrals.",
+      "name": "loyalty"
+    },
+    {
       "description": "Metafields, their definitions, and metaobjects.",
       "name": "metaobjects"
     },
@@ -16138,6 +16579,8 @@
     "write_locations",
     "read_customers",
     "write_customers",
+    "read_loyalty",
+    "write_loyalty",
     "read_orders",
     "write_orders",
     "read_draft_orders",
@@ -16189,6 +16632,10 @@
     "locations/update",
     "locations/delete",
     "customers/create",
+    "loyalty_transactions/create",
+    "loyalty_accounts/tier_changed",
+    "referrals/create",
+    "referrals/update",
     "customers/update",
     "customers/delete",
     "customers/redact",

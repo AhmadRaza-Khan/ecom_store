@@ -66,6 +66,7 @@ type Renderer struct {
 	gates     gates
 	features  FeatureSource
 	analytics Analytics
+	loyalty   Loyalty // rewards program (specs-v2/50)
 	cache     themeCache
 	launch    LaunchPreviewer // launch event previews (specs-v2/57)
 	log       *slog.Logger
@@ -662,6 +663,7 @@ func (st *state) finishGlobals() {
 	g["features"] = st.featuresObj()
 	g["recently_viewed"] = st.recentlyViewedObj()
 	g["customer"] = st.customerObj()
+	st.loyaltyGlobals(g)
 	g["theme"] = map[string]any{"id": st.c.id.String(), "name": st.c.name, "role": st.role}
 	g["template"] = newObj("template", st.templateName, map[string]any{"name": st.templateName, "suffix": nilIfEmpty(st.templateSuffix),
 		"directory": nil})
@@ -769,6 +771,7 @@ func (st *state) customerObj() any {
 		return nil
 	}
 	name := strings.TrimSpace(first + " " + last)
+	st.customerID = &sess.CustomerID
 	return newObj("customer", name, map[string]any{"id": sess.CustomerID.String(), "first_name": first, "last_name": last, "name": name,
 		"email": email, "orders_count": orders, "has_account": true})
 }

@@ -29,6 +29,7 @@ import launchpadEn from "./launchpad.en";
 import orgsEn from "./orgs.en";
 import flowsEn from "./flows.en";
 import aiFeatEn from "./aifeat.en";
+import loyaltyEn from "./loyalty.en";
 import channelsEn from "./channels.en";
 import giftCardsEn from "./giftcards.en";
 import appsEn from "./apps.en";
@@ -64,6 +65,7 @@ const en = {
   ...orgsEn,
   ...flowsEn,
   ...aiFeatEn,
+  ...loyaltyEn,
   ...channelsEn,
   ...giftCardsEn,
   ...ordersEn,

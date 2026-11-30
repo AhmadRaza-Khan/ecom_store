@@ -361,6 +361,8 @@ var rules = []rule{
 	{prefix: "/themes/{id}/errors"}, {prefix: "/themes/{id}/editor"}, {prefix: "/translations/auto"}, {prefix: "/translations/export"},
 	{prefix: "/translations/import"}, {prefix: "/redirects/export"}, {prefix: "/redirects/import"}, {prefix: "/segments/preview"},
 	{prefix: "/discounts/preview"}, {prefix: "/files/storage"}, {prefix: "/analytics/reports/{key}/export"},
+	{prefix: "/customers/{id}/loyalty", resource: "loyalty"}, {prefix: "/loyalty/program", resource: "loyalty"},
+	{prefix: "/loyalty/members", resource: "loyalty"}, {prefix: "/loyalty/referrals", resource: "loyalty"},
 	{prefix: "/customers/{id}/comments"}, {prefix: "/customers/{id}/timeline"}, {prefix: "/customers/{id}/duplicates"},
 	{prefix: "/customers/{id}/merge-preview"}, {prefix: "/customers/{id}/merge"}, {prefix: "/customers/{id}/erase"},
 	// Product media are set with the product (media on create and update).

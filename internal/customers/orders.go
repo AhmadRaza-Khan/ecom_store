@@ -142,6 +142,25 @@ func (s *Service) NewsletterSignup(ctx context.Context, tx db.TenantTx, email st
 	return err
 }
 
+// EnsureByEmail returns the customer with this email, adding one (no
+// marketing consent) if there's none: a referred friend (specs-v2/50).
+func (s *Service) EnsureByEmail(ctx context.Context, tx db.TenantTx, email, source string) (uuid.UUID, bool, error) {
+	e, _, err := contact(ctx, strPtr(email), nil)
+	if err != nil || e == nil {
+		return uuid.Nil, false, fieldErr("email", "invalid", "Enter a valid email address.")
+	}
+	q := customersdb.New(tx)
+	c, err := q.CustomerByEmail(ctx, e)
+	if err == nil {
+		return c.ID, false, nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, false, err
+	}
+	out, err := s.create(ctx, tx, q, CustomerInput{Email: e, Source: source})
+	return out.ID, err == nil, err
+}
+
 // UnsubscribeEmail records an email marketing unsubscribe (campaign links,
 // one-click List-Unsubscribe).
 func (s *Service) UnsubscribeEmail(ctx context.Context, tx db.TenantTx, customerID uuid.UUID) error {

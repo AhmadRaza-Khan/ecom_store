@@ -340,6 +340,9 @@ var buyerEmails = map[string]bool{
 	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
 	"back_in_stock": true, "review_request": true, "review_reward": true, "preorder_date_changed": true, "balance_due": true, "order_edited": true, "order_action_code": true,
 	"store_message": true, // a workflow's email to a customer (specs-v2/55)
+	// the rewards program (specs-v2/50)
+	"loyalty_points_available": true, "loyalty_tier_upgraded": true, "loyalty_points_expiring": true, "loyalty_referral_reward": true,
+	"loyalty_birthday": true,
 }
 
 // Render builds the localized message. A missing template is an error the

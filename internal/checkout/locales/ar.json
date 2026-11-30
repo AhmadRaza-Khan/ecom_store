@@ -1,4 +1,7 @@
 {
+ "loyalty.balance": "لديك {points} {name}",
+ "loyalty.sign_in": "سجّل الدخول لاستخدام نقاط المكافآت",
+ "loyalty.earn": "ستحصل على {points} {name} مع هذا الطلب",
  "address.company": "الشركة",
  "address.country": "الدولة/المنطقة",
  "address.first_name": "الاسم الأول",

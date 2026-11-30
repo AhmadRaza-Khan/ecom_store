@@ -508,6 +508,45 @@ PUT /segments/{id}:
   run: true
 DELETE /segments/{id}: { summary: Delete a segment, params: { id: $segment.id }, run: true }
 
+# ---------- rewards ----------
+GET /loyalty/program: { summary: Get the rewards program, run: true, save: program }
+PUT /loyalty/program:
+  summary: Update the rewards program
+  description: "Send the whole program as read, with its version. Rewards become single-use codes bound to the customer."
+  body:
+    enabled: true
+    name: Noora Rewards
+    earn: { points_name: points, points_name_ar: نقاط, points_per_unit: 1, rounding: floor, release_after: fulfilled, return_days: 14, signup_bonus: 100, first_order_bonus: 50, birthday_bonus: 100, review_bonus: 25, social: {} }
+    rewards:
+      - { id: r1, title: QAR 25 off, kind: fixed_amount, points: 500, value: "25.00", expires_days: 90, combines: false, enabled: true }
+      - { id: ship, title: Free delivery, kind: free_shipping, points: 300, expires_days: 60, combines: true, enabled: true }
+    tiers: [{ key: gold, name: Gold, threshold: "2000.00", multiplier: 150, perks: 1.5× points and early access to sales, free_shipping: false }]
+    tier_rules: { basis: spend, period_months: 12 }
+    expiry: { inactive_months: 12, reminder_days: 14 }
+    referral: { enabled: true, friend_kind: percentage, friend_value: "10", referrer_points: 250, monthly_cap: 10 }
+    launcher: { enabled: true, position: end }
+    version: $program.version
+  run: true
+POST /customers/{id}/loyalty/adjust:
+  summary: Adjust a customer's points
+  description: "A negative number removes points. The note is kept in their history."
+  params: { id: $customer.id }
+  body: { points: 600, note: Welcome gift for a returning customer }
+  run: true
+GET /customers/{id}/loyalty: { summary: Get a customer's points and history, params: { id: $customer.id }, run: true }
+POST /customers/{id}/loyalty/redeem:
+  summary: Redeem a reward for a customer
+  description: The response has a single-use code only this customer can use.
+  params: { id: $customer.id }
+  body: { reward_id: r1 }
+  run: true
+GET /loyalty/members: { summary: List rewards members, query: { tier: "", limit: 20 }, run: true }
+POST /loyalty/referrals/{id}/approve:
+  summary: Approve a held referral
+  description: The referrer gets their points once the friend's order is past its return window.
+  params: { id: 01a2b3c4-0000-7000-8000-000000000001 }
+POST /loyalty/referrals/{id}/reject: { summary: Reject a held referral, params: { id: 01a2b3c4-0000-7000-8000-000000000001 } }
+
 # ---------- orders ----------
 POST /draft-orders/calculate:
   summary: Price a draft order without saving it

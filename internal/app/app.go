@@ -42,6 +42,7 @@ import (
 	"github.com/sooquna/sooquna/internal/invoices"
 	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/localize"
+	"github.com/sooquna/sooquna/internal/loyalty"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/marketplaces"
 	"github.com/sooquna/sooquna/internal/media"
@@ -201,6 +202,7 @@ type Services struct {
 	Orgs          *orgs.Service         // multi-store organizations (specs-v2/65)
 	POS           *pos.Service          // point of sale (specs-v2/39)
 	Flows         *flows.Service        // flow automation (specs-v2/55)
+	Loyalty       *loyalty.Service      // rewards and referrals (specs-v2/50)
 	Analytics     *analytics.Service
 	Marketing     *marketing.Service
 	GiftCards     *giftcards.Service
@@ -386,6 +388,9 @@ func Build(c Config, d Deps) *Services {
 		d.Resolver, d.Keyring, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	co.SetGiftCards(gc)
 	ord.SetGiftCards(gc)
+	loy := loyalty.NewService(loyalty.Config{StorefrontURL: st.StorefrontURL, ClientIPSource: d.IPSource}, d.Tenant, d.Platform, d.Resolver, disc, cust,
+		cat, n, acct, d.Jobs, ratelimit.New(d.Cache), d.Log)
+	co.SetLoyalty(loy)
 	apiURL := c.APIURL
 	if apiURL == "" {
 		apiURL = c.AdminURL
@@ -456,7 +461,7 @@ func Build(c Config, d Deps) *Services {
 	srch.SetSmartSearch(aiSvc.SmartSearchOn)
 	aiSvc.SetSmartSearchAvailable(srch.SmartSearchAvailable)
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

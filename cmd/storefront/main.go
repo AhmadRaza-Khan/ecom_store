@@ -127,6 +127,7 @@ func run() error {
 	renderer.SetFeatures(svc.Features)
 	renderer.SetAnalytics(svc.Analytics)
 	renderer.SetLaunchPreview(svc.Launchpad) // launch event previews (specs-v2/57)
+	renderer.SetLoyalty(svc.Loyalty)         // rewards button and Liquid objects (specs-v2/50)
 	go svc.Analytics.Run(ctx)                // buffered event writes; flushes on shutdown
 
 	shop := chi.NewRouter()
@@ -149,6 +150,7 @@ func run() error {
 		svc.Analytics.StorefrontRoutes(r)
 		svc.Marketing.StorefrontRoutes(r)
 		svc.GiftCards.StorefrontRoutes(r)
+		svc.Loyalty.StorefrontRoutes(r)
 		// The theme renders everything else (module 18): mounted last.
 		renderer.Routes(r)
 	})

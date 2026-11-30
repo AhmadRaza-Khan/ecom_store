@@ -89,6 +89,13 @@ var fields = map[string]fieldDef{
 		label: [2]string{"Language", "اللغة"}, ex: "customer_language = 'ar'"},
 	"customer_email_domain": {kind: kText, ops: eqOps, available: true,
 		label: [2]string{"Email domain", "نطاق البريد"}, ex: "customer_email_domain = 'gmail.com'"},
+	// The rewards program (specs-v2/50).
+	"loyalty_points": {kind: kInt, ops: numOps, available: true,
+		sql:   "coalesce((SELECT la.points_available FROM loyalty_accounts la WHERE la.store_id = c.store_id AND la.customer_id = c.id), 0)",
+		label: [2]string{"Rewards points", "نقاط المكافآت"}, desc: [2]string{"Points available to spend.", "النقاط المتاحة للاستبدال."}, ex: "loyalty_points >= 500"},
+	"loyalty_tier": {kind: kText, ops: eqOps, available: true,
+		sql:   "coalesce((SELECT la.tier FROM loyalty_accounts la WHERE la.store_id = c.store_id AND la.customer_id = c.id), '')",
+		label: [2]string{"Rewards tier", "مستوى المكافآت"}, desc: [2]string{"The tier's key, as in the rewards settings.", "مفتاح المستوى كما في إعدادات المكافآت."}, ex: "loyalty_tier = 'gold'"},
 	"tax_exempt": {kind: kBool, ops: eqOps, sql: "c.tax_exempt", available: true,
 		label: [2]string{"Tax exempt", "معفى من الضريبة"}, ex: "tax_exempt = true"},
 }

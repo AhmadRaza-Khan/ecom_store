@@ -35,6 +35,7 @@ import (
 	"github.com/sooquna/sooquna/internal/launchpad"
 	"github.com/sooquna/sooquna/internal/leads"
 	"github.com/sooquna/sooquna/internal/localize"
+	"github.com/sooquna/sooquna/internal/loyalty"
 	"github.com/sooquna/sooquna/internal/marketing"
 	"github.com/sooquna/sooquna/internal/marketplaces"
 	"github.com/sooquna/sooquna/internal/media"
@@ -105,6 +106,7 @@ type Deps struct {
 	Orgs         *orgs.Service
 	POS          *pos.Service
 	Flows        *flows.Service
+	Loyalty      *loyalty.Service
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
@@ -270,6 +272,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Flows != nil {
 		d.Flows.StoreRoutes(store) // workflows (specs-v2/55)
+	}
+	if d.Loyalty != nil {
+		d.Loyalty.StoreRoutes(store) // rewards program (specs-v2/50)
 	}
 	if d.Preorders != nil {
 		d.Preorders.StoreRoutes(store)

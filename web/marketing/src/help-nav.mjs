@@ -136,6 +136,7 @@ export const helpSections = [
       { slug: "marketing/post-purchase-offers", label: "Post-purchase offers", ar: "عروض ما بعد الشراء" },
       { slug: "marketing/launchpad", label: "Launchpad", ar: "منصة الإطلاق" },
       { slug: "marketing/workflows", label: "Workflows", ar: "سير العمل" },
+      { slug: "marketing/loyalty", label: "Rewards and referrals", ar: "المكافآت ودعوات الأصدقاء" },
       { slug: "marketing/reviews", label: "Product reviews", ar: "تقييمات المنتجات" },
       { slug: "marketing/product-feeds", label: "Google and Meta product feeds", ar: "خلاصات المنتجات لجوجل وميتا" },
       { slug: "marketing/seo", label: "Get found on Google (SEO)", ar: "الظهور في جوجل (SEO)" },

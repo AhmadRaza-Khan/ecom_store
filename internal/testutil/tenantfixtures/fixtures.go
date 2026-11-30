@@ -190,6 +190,9 @@ var Before = map[string]Prereq{
 	"pos_devices":               locationPrereq,
 	"pos_receipt_templates":     locationPrereq,
 	"workflow_versions":         workflowPrereq,
+	"loyalty_accounts":          customerPrereq,
+	"loyalty_transactions":      loyaltyPrereq,
+	"referrals":                 loyaltyPrereq,
 	"workflow_runs":             workflowPrereq,
 	"workflow_run_steps": func(s uuid.UUID, n int) []Row {
 		return append(workflowPrereq(s, n), Row{"workflow_runs", map[string]any{"store_id": s, "id": fixedID(s, n, "wfrun"),
@@ -274,6 +277,11 @@ func posDevicePrereq(s uuid.UUID, n int) []Row {
 		"location_id": fixedID(s, n, "location"), "name": "Till", "device_token_hash": []byte(fixedID(s, n, "posdevtoken").String())}})
 }
 
+func loyaltyPrereq(s uuid.UUID, n int) []Row {
+	return append(customerPrereq(s, n), Row{"loyalty_accounts", map[string]any{"store_id": s, "customer_id": fixedID(s, n, "customer"),
+		"referral_code": fmt.Sprintf("PRE%05d", n)}})
+}
+
 func workflowPrereq(s uuid.UUID, n int) []Row {
 	return []Row{{"workflows", map[string]any{"store_id": s, "id": fixedID(s, n, "workflow"), "name": fmt.Sprintf("Workflow %d", n)}}}
 }
@@ -283,6 +291,16 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
+	"loyalty_programs": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"loyalty_accounts": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "customer_id": fixedID(s, n, "customer"), "referral_code": fmt.Sprintf("FIX%05d", n)}
+	},
+	"loyalty_transactions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "customer_id": fixedID(s, n, "customer"), "kind": "earn", "bucket": "available", "points": 10}
+	},
+	"referrals": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "referrer_customer_id": fixedID(s, n, "customer")}
+	},
 	"workflows": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "name": fmt.Sprintf("Flow %d", n)}
 	},

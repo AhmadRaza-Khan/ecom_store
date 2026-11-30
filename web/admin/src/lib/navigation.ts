@@ -44,6 +44,7 @@ export const modules: NavModule[] = [
       { to: "/marketing/feeds", label: "nav.feeds", icon: "feeds", perm: "marketing.view" },
     ] },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },
+    { to: "/loyalty", label: "nav.loyalty", icon: "loyalty", perm: "customers.view" },
     { to: "/launchpad", label: "nav.launchpad", icon: "automations", perm: "launchpad.manage" },
     { to: "/workflows", label: "nav.workflows", icon: "automations", perm: "automation.manage" },
     { to: "/reviews", label: "nav.reviews", icon: "reviews", perm: "reviews.view" },

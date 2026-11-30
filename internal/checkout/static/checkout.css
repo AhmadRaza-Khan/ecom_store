@@ -211,3 +211,9 @@ body.simple { background: var(--panel); }
 .offer-decline { inline-size: 100%; margin-block-start: 10px; border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .offer-decline:hover { background: none; color: var(--text); }
 @media (max-width: 520px) { .offer-image { inline-size: 84px; block-size: 84px; } }
+
+/* Rewards program (specs-v2/50) */
+.loyalty { border-block-start: 1px solid #e5e5e5; padding-block: 10px; margin-block-end: 6px; }
+.loyalty p { margin: 0 0 6px; }
+.loyalty-rewards { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 6px; }
+.loyalty-rewards button { font-size: 12.5px; padding: 6px 10px; }

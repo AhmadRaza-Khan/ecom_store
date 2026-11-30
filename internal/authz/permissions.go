@@ -81,7 +81,10 @@ const (
 	// AIUse: the AI features: drafts, the assistant, image tools, the AI
 	// builder (specs-v2/54). Each result is still saved with the field's own
 	// permission.
-	AIUse         Permission = "ai.use"
+	AIUse Permission = "ai.use"
+	// LoyaltyManage: the rewards program, points adjustments and referrals
+	// (specs-v2/50). Seeing a customer's points needs customers.view.
+	LoyaltyManage Permission = "loyalty.manage"
 	OnlineContent Permission = "online_store.content"
 	DomainsManage Permission = "domains.manage"
 
@@ -135,6 +138,7 @@ var Catalog = []Group{
 	{"channels", []Permission{ChannelsManage}},
 	{"automation", []Permission{AutomationManage}},
 	{"ai", []Permission{AIUse}},
+	{"loyalty", []Permission{LoyaltyManage}},
 	{"pos", []Permission{PosAccess, PosDiscountApply, PosPriceOverride, PosRefund, PosCashManage, PosViewShiftReports, PosManage}},
 	{"apps", []Permission{AppsManage}},
 	{"inbox", []Permission{InboxView, InboxReply}},
@@ -203,7 +207,7 @@ var SystemRoles = func() map[string]SystemRole {
 		{"product_manager", []Permission{HomeView, ProductsView, ProductsEdit, ProductsDelete, ProductsCostView, InventoryView,
 			InventoryAdjust, SettingsFiles, OnlineContent, ReviewsView, ReviewsModerate, AIUse}},
 		{"marketing", []Permission{HomeView, MarketingView, MarketingManage, DiscountsView, DiscountsManage, AnalyticsView,
-			CustomersView, ProductsView, OnlineContent, ReviewsView, ReviewsModerate, AIUse}},
+			CustomersView, ProductsView, OnlineContent, ReviewsView, ReviewsModerate, AIUse, LoyaltyManage}},
 		{"support", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersEdit, ReturnsManage, CustomersView, CustomersEdit,
 			CustomersViewPII, ProductsView, GiftCardsView, InboxView, InboxReply, ReviewsView, ReviewsModerate}},
 		{"accountant", []Permission{HomeView, OrdersView, OrdersViewAll, OrdersExport, ReportsFinancial, AnalyticsView,
@@ -243,6 +247,8 @@ var APIScopes = []APIScope{
 		Description: "Warehouses, shops and pickup points."},
 	{Key: "customers", Read: []Permission{CustomersView}, Write: []Permission{CustomersEdit, CustomersDelete},
 		Description: "Customers, their addresses, custom fields and segments (contact details need read_customer_pii)."},
+	{Key: "loyalty", Read: []Permission{CustomersView}, Write: []Permission{LoyaltyManage},
+		Description: "The rewards program: settings, members' points and history, adjustments, reward codes and referrals."},
 	{Key: "orders", Read: []Permission{OrdersView, OrdersViewAll}, Write: []Permission{OrdersCreate, OrdersEdit, OrdersCancel, OrdersRefund},
 		Description: "Orders (create, change and edit their items), payments and transactions, refunds and abandoned checkouts (the last 60 days without read_all_orders)."},
 	{Key: "draft_orders", Read: []Permission{OrdersView}, Write: []Permission{OrdersCreate},

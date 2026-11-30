@@ -148,6 +148,7 @@
     - { name: email, type: string, summary: Email. }
     - { name: orders_count, type: number, summary: Number of orders. }
     - { name: has_account, type: boolean, summary: Always true when signed in. }
+    - { name: loyalty, type: object, summary: "Their rewards when the store runs a program: points, pending, tier, tier_name, referral_code (nil before they earn)." }
   examples: [{ liquid: "{% if customer %}Hi {{ customer.first_name }}{% else %}<a href=\"{{ routes.account_login_url }}\">Sign in</a>{% endif %}" }]
   since: "1.0"
   compat: { status: partial, note: "No orders, addresses or tags: customer account pages are drawn by Sooquna, not by templates/customers." }
@@ -219,6 +220,21 @@
   examples: [{ liquid: "{% if features.wishlist %}<a href=\"/wishlist\">Saved</a>{% endif %}" }]
   since: "1.0"
   compat: { status: sooquna, note: "Sooquna's built-in storefront features; other platforms use apps." }
+
+- name: loyalty
+  category: global
+  summary: The store's rewards program, nil when it's off.
+  access: Every template.
+  properties:
+    - { name: enabled, type: boolean, summary: Always true when present. }
+    - { name: name, type: string, summary: The program's name. }
+    - { name: points_name, type: string, summary: What points are called, in the page's language. }
+    - { name: points_per_unit, type: number, summary: Points per unit of the store currency spent. }
+    - { name: unit, type: number, summary: "Minor units in one unit of the currency (100 for QAR): earn = price / unit × points_per_unit." }
+    - { name: url, type: string, summary: The customer's rewards page. }
+  examples: [{ liquid: "{% if loyalty %}Earn {{ product.price | divided_by: loyalty.unit | times: loyalty.points_per_unit }} {{ loyalty.points_name }}{% endif %}" }]
+  since: "1.0"
+  compat: { status: sooquna, note: "Sooquna only." }
 
 - name: recently_viewed
   category: global

@@ -1,0 +1,50 @@
+---
+title: Rewards and referrals
+description: Give customers points for orders and actions, let them redeem rewards in their account or at checkout, reward your best customers with VIP tiers, and grow through referrals.
+updated: 2026-11-30
+related: [marketing/discounts, customers/segments, account/ai-features]
+---
+
+A rewards program brings customers back: they earn points on every order and spend them on rewards. Set it up in **Growth › Rewards › Program**, then turn it **on**.
+
+## How customers earn
+
+- **Orders**: points for every unit of your currency spent (for example 1 point per QAR 1). Choose whether shipping and tax earn too, and how points are rounded.
+- **Bonuses**: joining (the first time they open Rewards in their account), their first order, their birthday (they add it in their account), and a published product review.
+- **Following you**: points for following your Instagram, TikTok, X, Facebook, Snapchat or YouTube, once per network. It's honour-based: we can't check the follow.
+
+Points from an order are **pending** until the order is fulfilled (or delivered, if you choose) and your return window has passed. Then they become available, and the customer gets an email. If you refund part of an order, that share of its points is taken back; a cancelled order takes back all of them.
+
+## Rewards
+
+Add rewards in the **Rewards** list: an amount off, a percentage off, free shipping, or a free product. Each has a points price, an optional minimum order, how long the code is valid, and whether it combines with other discounts. You can keep a reward for a tier and above.
+
+Customers redeem in **Rewards** in their account, or straight from checkout when they're signed in. Either way they get a single-use discount code that only works for them.
+
+## VIP tiers
+
+Tiers are measured by amount spent or points earned, over the last 12 months or all time. A customer moves up as soon as they qualify and keeps the tier for a year while they still qualify. Each tier can earn more points (for example 2× for Gold) and show its perks.
+
+To give a tier exclusive discounts or free shipping, create a [segment](/help/customers/segments) such as `loyalty_tier = 'gold'` and limit a discount to it. Segments can also use `loyalty_points`.
+
+## Points expiry
+
+Points can expire after a number of months without activity (an order, a redemption). Customers get a reminder email before.
+
+## Referrals
+
+Each member gets a link in Rewards in their account, with a WhatsApp share button. A friend who opens it enters their email and gets a discount on their first order. Once that order is complete (past the return window), the member gets the points you set.
+
+Referrals are **held for review** when the friend's order has the member's own email, phone or address, or when the member has passed the monthly limit you set. Review them in **Growth › Rewards › Referrals**: **Approve** pays the member, **Reject** doesn't.
+
+## Members
+
+**Growth › Rewards** lists members with their points and tier, and shows the points outstanding and what they're worth (the points liability). On a customer's page, the **Rewards** card shows their balance and history; you can **adjust points** (with a reason, kept in the history) or **redeem a reward** for them, for example on the phone.
+
+Reports: *Rewards members by tier*, *Rewards points over time*, *Rewards points liability* (finance), *Sales from rewards members* and *Referrals*.
+
+## On your storefront
+
+A **Rewards** button in a bottom corner shows the customer's points and opens their rewards. Turn it off or move it in **Storefront button**. Themes can also use `loyalty` and `customer.loyalty` in Liquid.
+
+Apps can read and change points through the Admin API (the `loyalty` scope) and get webhooks for points changes, tier changes and referrals.

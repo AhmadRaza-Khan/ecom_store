@@ -174,6 +174,19 @@
     if (tip) { ev.preventDefault(); queue({ tip_percent: parseInt(tip.dataset.tipPercent, 10) }); return; }
     const rm = ev.target.closest("[data-remove-code]");
     if (rm) { ev.preventDefault(); queue({ remove_code: rm.dataset.removeCode }); return; }
+    const rw = ev.target.closest("[data-redeem-reward]");
+    if (rw) {
+      ev.preventDefault();
+      rw.disabled = true;
+      flush().then(() => call("PATCH", api, { redeem_reward: rw.dataset.redeemReward })).then((res) => {
+        if (res.ok) { swap(res.data); return; }
+        rw.disabled = false;
+        const slot = $('[data-error-for="redeem_reward"]');
+        const err = (res.data.errors || [])[0];
+        if (slot) { slot.textContent = (err && err.message) || res.data.detail || body.dataset.msgError; slot.hidden = false; }
+      });
+      return;
+    }
     const rg = ev.target.closest("[data-remove-gift-card]");
     if (rg) { ev.preventDefault(); queue({ remove_gift_card: rg.dataset.removeGiftCard }); }
   });

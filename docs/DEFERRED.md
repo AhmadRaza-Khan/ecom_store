@@ -92,7 +92,10 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Invoice series per POS location (39 → 15)**: one series per store today (`invoices` numbering).
 - **Discount codes at the till, and the `pos` channel in discount eligibility (39 → 16)**. Staff apply discounts
   directly today.
-- **Loyalty at the till (39 → 50)**.
+- **Loyalty at the till (39 → 50)**: earning works for POS orders; redeeming waits for discount codes at the till. Staff
+  redeem on the customer page meanwhile. The seam is `loyalty.RedeemFor` and the POS cart pricing.
+- **Loyalty messages on WhatsApp (50 → 58)**: points available, tier, expiry, referral and birthday messages are email
+  only. The seam is `loyalty.email` (notify's `Phone`).
 - **Merchant app monorepo (44 → 39)**: the shared `apps/merchant` + `apps/pos` layout with `packages/api-client`,
   `auth`, `i18n`, `ui`, `scanner` and `upload`, plus a generated API client. It waits for POS (39). The seams are the
   app's `src/lib/*` modules and `components/Scanner.tsx`, which map one to one onto those packages.
@@ -131,6 +134,12 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   `ai.ImageProvider` and `editImage`.
 - **Streaming assistant answers (54)**: answers arrive whole. The seam is the builder's job stream (`useJobStream`).
 - **Assistant help search by meaning (54)**: word overlap over the embedded articles today (`searchHelp`).
+- **Loyalty: other currencies (50)**: orders in a currency other than the store's don't earn points yet. The seam is
+  `loyalty.earnOrder` (needs the order's store-currency value).
+- **Loyalty: card and device fraud signals (50)**: referral checks use email, phone and address. The seam is
+  `referralOrdered`.
+- **Loyalty: an "earn X points" theme block (50)**: themes can use the `loyalty` Liquid object; the Sahil theme doesn't
+  ship a block for it yet.
 - **Workflow run queue per store (55)**: a concurrency limit per store, so one busy store can't delay others'
   runs. Today run jobs share the default queue (3 attempts). The seam is `flows.RunArgs.InsertOpts`.
 - **"Run workflow" on the order list (55)**: the list has no row selection yet; it's on the order page. The dialog

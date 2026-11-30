@@ -50,6 +50,20 @@
     {{range .View.Pricing.GiftCards}}<span class="chip gift" dir="ltr">•••• {{.Last4}}<button type="button" aria-label="{{$.T "summary.remove_gift_card"}}" data-remove-gift-card="{{.ID}}">×</button></span>{{end}}
   </div>
   {{end}}
+  {{with .View.Loyalty}}
+  <div class="loyalty">
+    {{if .Member}}
+    <p class="loyalty-head"><strong>{{.Name}}</strong> · {{$.T "loyalty.balance" "points" (printf "%d" .Points) "name" .PointsName}}</p>
+    {{if .Rewards}}<div class="loyalty-rewards">
+      {{range .Rewards}}<button type="button" class="secondary small" data-redeem-reward="{{.ID}}"{{if not .Affordable}} disabled{{end}}>{{.Title}} · {{printf "%d" .Points}}</button>{{end}}
+    </div>{{end}}
+    <p class="error" data-error-for="redeem_reward" hidden></p>
+    {{else if not .SignedIn}}
+    <p class="loyalty-head muted small"><a href="/account/login?return_to={{$.ReturnTo}}">{{$.T "loyalty.sign_in"}}</a></p>
+    {{end}}
+    {{if gt .Earn 0}}<p class="muted small">{{$.T "loyalty.earn" "points" (printf "%d" .Earn) "name" .PointsName}}</p>{{end}}
+  </div>
+  {{end}}
   {{end}}
 
   <dl class="totals">

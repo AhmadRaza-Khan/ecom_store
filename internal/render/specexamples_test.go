@@ -76,6 +76,8 @@ func sampleGlobals(st *state) map[string]any {
 		"template": newObj("template", "product", map[string]any{"name": "product"}),
 		"features": map[string]any{"wishlist": true},
 		"robots":   map[string]any{"sitemap": "https://layla.sooquna.store/sitemap.xml"},
+		"loyalty": map[string]any{"enabled": true, "name": "Layla Rewards", "points_name": "points", "points_per_unit": 1, "unit": 100,
+			"url": "/account/rewards"},
 		"section": newObj("section", "", map[string]any{"id": "main", "settings": map[string]any{"heading": "New in"}, "blocks": []any{
 			newObj("block", "", map[string]any{"id": "b1", "type": "text", "settings": map[string]any{"text": "Free delivery in Doha"},
 				"sooquna_attributes": html(`data-block-id="b1"`)})}}),

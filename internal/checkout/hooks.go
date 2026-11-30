@@ -230,3 +230,28 @@ type OfferAddedLine struct {
 	Quantity int64
 	Amount   int64
 }
+
+// Loyalty is the rewards program at checkout (specs-v2/50): a signed-in
+// buyer sees their points and spends them on a reward, which becomes a
+// discount code on this checkout.
+type Loyalty interface {
+	CheckoutView(ctx context.Context, tx db.TenantTx, customer *uuid.UUID, earnBase int64, currency, lang string) (*LoyaltyView, error)
+	RedeemAtCheckout(ctx context.Context, tx db.TenantTx, customer uuid.UUID, rewardID string) (string, error)
+}
+
+type LoyaltyView struct {
+	Name       string          `json:"name"`
+	PointsName string          `json:"points_name"`
+	SignedIn   bool            `json:"signed_in"`
+	Member     bool            `json:"member"`
+	Points     int64           `json:"points"`
+	Earn       int64           `json:"earn"` // what this order earns
+	Rewards    []LoyaltyReward `json:"rewards"`
+}
+
+type LoyaltyReward struct {
+	ID         string `json:"id"`
+	Title      string `json:"title"`
+	Points     int64  `json:"points"`
+	Affordable bool   `json:"affordable"`
+}

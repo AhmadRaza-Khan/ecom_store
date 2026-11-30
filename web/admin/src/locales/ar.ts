@@ -30,6 +30,7 @@ import launchpadAr from "./launchpad.ar";
 import orgsAr from "./orgs.ar";
 import flowsAr from "./flows.ar";
 import aiFeatAr from "./aifeat.ar";
+import loyaltyAr from "./loyalty.ar";
 import channelsAr from "./channels.ar";
 import giftCardsAr from "./giftcards.ar";
 import appsAr from "./apps.ar";
@@ -65,6 +66,7 @@ const ar: Record<Key, string> = {
   ...orgsAr,
   ...flowsAr,
   ...aiFeatAr,
+  ...loyaltyAr,
   ...channelsAr,
   ...giftCardsAr,
   ...ordersAr,

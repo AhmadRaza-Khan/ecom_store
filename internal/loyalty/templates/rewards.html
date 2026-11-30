@@ -1,0 +1,74 @@
+{{define "rewards.html"}}{{$d := .Data}}
+{{if $d.NewCode}}<section class="card panel panel--success" id="codes" role="status">
+  <h2>{{.T "rewards.code_ready"}}</h2>
+  <p>{{.T "rewards.code_ready_body"}}</p>
+  <p class="rewards-code" dir="ltr">{{$d.NewCode}}</p>
+</section>{{end}}
+{{with $d.Error}}<div class="card notice notice--warning" role="alert">{{$.T (printf "rewards.error.%s" .)}}</div>{{end}}
+
+<section class="card rewards-balance">
+  <p class="muted">{{.T "rewards.balance_label"}}</p>
+  <p class="rewards-points"><strong>{{$d.Account.Available}}</strong> {{$d.PointsName}}</p>
+  {{if gt $d.Account.Pending 0}}<p class="muted">{{.T "rewards.pending" "points" $d.Account.Pending "name" $d.PointsName}}</p>{{end}}
+  {{if $d.TierName}}<p><span class="status status--delivered">{{$d.TierName}}</span>{{if $d.TierPerks}} <span class="muted">{{$d.TierPerks}}</span>{{end}}</p>{{end}}
+  {{if $d.NextTier}}<p class="muted">{{.T "rewards.next_tier" "need" $d.NextNeed "tier" $d.NextTier}}</p>{{end}}
+</section>
+
+<section class="card">
+  <h2>{{.T "rewards.rewards"}}</h2>
+  {{if $d.Rewards}}<ul class="rewards-list">
+    {{range $d.Rewards}}<li>
+      <div><strong>{{.Title}}</strong>{{if .Detail}}<br><span class="muted">{{.Detail}}</span>{{end}}</div>
+      <form method="post" class="inline-form">
+        <input type="hidden" name="action" value="redeem"><input type="hidden" name="reward" value="{{.ID}}">
+        <button class="{{if .Affordable}}primary{{else}}secondary{{end}} small-btn" type="submit"{{if not .Affordable}} disabled{{end}}>{{$.T "rewards.redeem" "points" .Points "name" $d.PointsName}}</button>
+      </form>
+    </li>{{end}}
+  </ul>{{else}}<p class="muted">{{.T "rewards.no_rewards"}}</p>{{end}}
+</section>
+
+{{if $d.Codes}}<section class="card" id="codes">
+  <h2>{{.T "rewards.your_codes"}}</h2>
+  <ul class="rewards-list">
+    {{range $d.Codes}}<li>
+      <div><strong dir="ltr">{{.Code}}</strong><br><span class="muted">{{.Reward}}</span></div>
+      <span class="status {{if .Used}}status--cancelled{{else}}status--shipped{{end}}">{{if .Used}}{{$.T "rewards.code_used"}}{{else}}{{$.T "rewards.code_expires" "date" (.Expires.Format "2 Jan 2006")}}{{end}}</span>
+    </li>{{end}}
+  </ul>
+  <p class="muted">{{.T "rewards.codes_hint"}}</p>
+</section>{{end}}
+
+<section class="card">
+  <h2>{{.T "rewards.ways"}}</h2>
+  <ul class="rewards-list">
+    {{range $d.Earn}}<li>
+      <div>{{if eq .Key "orders"}}{{$.T "rewards.way.orders" "points" .Points "name" $d.PointsName "amount" .Value}}
+        {{else if eq .Key "signup"}}{{$.T "rewards.way.signup" "points" .Points "name" $d.PointsName}}
+        {{else if eq .Key "first_order"}}{{$.T "rewards.way.first_order" "points" .Points "name" $d.PointsName}}
+        {{else if eq .Key "birthday"}}{{$.T "rewards.way.birthday" "points" .Points "name" $d.PointsName}}
+        {{else if eq .Key "review"}}{{$.T "rewards.way.review" "points" .Points "name" $d.PointsName}}
+        {{else}}{{$.T (printf "rewards.way.%s" .Key) "points" .Points "name" $d.PointsName}}{{end}}</div>
+      {{if .Done}}<span class="status status--delivered">{{$.T "rewards.done"}}</span>
+      {{else if .URL}}<form method="post" class="inline-form" target="_blank"><input type="hidden" name="action" value="social"><input type="hidden" name="network" value="{{slice .Key 7}}"><button class="secondary small-btn" type="submit">{{$.T "rewards.follow"}}</button></form>
+      {{else if eq .Key "birthday"}}{{if $d.Birthday}}<span class="muted" dir="ltr">{{$d.Birthday}}</span>{{else}}<form method="post" class="inline-form rewards-birthday"><input type="hidden" name="action" value="birthday"><input type="date" name="birthday" required aria-label="{{$.T "rewards.birthday"}}"><button class="secondary small-btn" type="submit">{{$.T "rewards.save"}}</button></form>{{end}}{{end}}
+    </li>{{end}}
+  </ul>
+</section>
+
+{{if $d.ReferralURL}}<section class="card">
+  <h2>{{.T "rewards.refer"}}</h2>
+  <p>{{.T "rewards.refer_body" "friend" $d.Friend "points" $d.Program.Referral.ReferrerPoints "name" $d.PointsName}}</p>
+  <p class="rewards-code" dir="ltr">{{$d.ReferralURL}}</p>
+  <p><a class="primary small-btn" href="{{$d.ShareURL}}" target="_blank" rel="noopener">{{.T "rewards.share_whatsapp"}}</a></p>
+</section>{{end}}
+
+<section class="card">
+  <h2>{{.T "rewards.history"}}</h2>
+  {{if $d.History}}<ul class="rewards-list">
+    {{range $d.History}}<li>
+      <div>{{$.T (printf "rewards.kind.%s" .Kind)}}{{if .Note}} · {{.Note}}{{end}}<br><span class="muted">{{.CreatedAt.Format "2 Jan 2006"}}{{if eq .Bucket "pending"}} · {{$.T "rewards.pending_label"}}{{end}}</span></div>
+      <strong dir="ltr" class="{{if neg .Points}}rewards-minus{{end}}">{{if not (neg .Points)}}+{{end}}{{.Points}}</strong>
+    </li>{{end}}
+  </ul>{{else}}<p class="muted">{{.T "rewards.no_history"}}</p>{{end}}
+</section>
+{{end}}

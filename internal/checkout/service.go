@@ -61,6 +61,7 @@ type Service struct {
 	orders    Orders
 	drafts    DraftInvoices // draft orders' payment links (13)
 	giftCards GiftCards
+	loyalty   Loyalty       // rewards program (specs-v2/50)
 	offers    PostPurchase  // post-purchase offers (specs-v2/61)
 	preorders PreorderRules // pre-orders (specs-v2/52)
 	invoices  func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
@@ -150,7 +151,10 @@ func (s *Service) SetPayments(p Payments) { s.payments = p }
 
 // SetGiftCards lets buyers pay with gift cards (16 §4).
 func (s *Service) SetGiftCards(g GiftCards) { s.giftCards = g }
-func (s *Service) SetOrders(o Orders)       { s.orders = o }
+
+// SetLoyalty connects the rewards program (specs-v2/50).
+func (s *Service) SetLoyalty(l Loyalty) { s.loyalty = l }
+func (s *Service) SetOrders(o Orders)   { s.orders = o }
 
 // SetPostPurchase shows offers after payment (specs-v2/61).
 func (s *Service) SetPostPurchase(p PostPurchase) { s.offers = p }

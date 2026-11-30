@@ -20,6 +20,7 @@ import { AddressForm } from "../../components/AddressForm";
 import { draftOf, metaKey, MetafieldsCard, toValue, type MetaDrafts } from "../products/MetafieldsCard";
 import { Avatar, SubscriptionBadge } from "./CustomerList";
 import { MergeDialog } from "./Merge";
+import { LoyaltyCard } from "./LoyaltyCard";
 import { FulfillmentBadge, PaymentBadge } from "../orders/OrderList";
 import type { OrderSummary } from "../../lib/orders";
 import type { Key } from "../../locales/en";
@@ -236,6 +237,7 @@ function ExistingCustomer({ id: customerId }: { id: string }) {
             </div>
           </Card>
 
+          <LoyaltyCard customerId={c.id} />
           <Card title={t("cust.tags")}>
             {edit ? <TagsInput value={c.tags} onChange={(tags) => patch.mutate({ tags })} /> : <div className="flex flex-wrap gap-1">{c.tags.map((x) => <Badge key={x}>{x}</Badge>)}</div>}
           </Card>
