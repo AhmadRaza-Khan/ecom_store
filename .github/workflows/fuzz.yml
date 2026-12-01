@@ -33,13 +33,13 @@ jobs:
           - { pkg: ./internal/platform/address, target: FuzzAddress }
           - { pkg: ./internal/payments, target: FuzzWebhookSignatures }
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y libvips-dev
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - run: go test ${{ matrix.pkg }} -run '^$' -fuzz '^${{ matrix.target }}$' -fuzztime ${{ inputs.fuzztime || '5m' }}
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: crasher-${{ matrix.target }}
           path: "**/testdata/fuzz/${{ matrix.target }}/*"
