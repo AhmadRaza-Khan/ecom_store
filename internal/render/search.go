@@ -41,7 +41,7 @@ func nonNilSpecs(xs []search.FilterSpec) []search.FilterSpec {
 
 func (st *state) productQuery(text string, collection *uuid.UUID, sortBy string) search.Query {
 	return search.Query{Text: text, CollectionID: collection, Params: st.req.URL.Query(), Sort: sortBy, Filters: st.filterSpecs(),
-		Decimals: decimals(st.sc.Currency)}
+		Decimals: decimals(st.sc.Currency), Families: st.familyDisplay(collection)}
 }
 
 // meiliProducts runs a product query and loads the page's products.

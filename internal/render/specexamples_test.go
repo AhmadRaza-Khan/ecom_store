@@ -42,6 +42,11 @@ func sampleGlobals(st *state) map[string]any {
 		"url": "/products/embroidered-linen-abaya", "description": html("<p>Soft <strong>linen</strong>, hand-embroidered in Doha.</p>"),
 		"vendor": "Layla", "type": "Abayas", "tags": []any{"linen", "new", "summer"}, "price": int64(45000), "compare_at_price": int64(52000),
 		"available": true, "featured_image": featured, "images": []any{featured}, "variants": variants, "metafields": map[string]any{}})
+	product.Set("combined_listing", newObj("combined_listing", "Color", map[string]any{"role": "child", "option_name": "Color",
+		"selected_value": "Sand", "available": true, "children": []any{
+			map[string]any{"title": title, "url": "/products/embroidered-linen-abaya", "option_value": "Sand", "selected": true, "available": true},
+			map[string]any{"title": "Embroidered linen abaya – Black", "url": "/products/embroidered-linen-abaya-black", "option_value": "Black",
+				"selected": false, "available": true}}}))
 	second := newObj("product", "Royal oud gift set", map[string]any{"id": "p2", "title": "Royal oud gift set", "handle": "royal-oud-gift-set",
 		"url": "/products/royal-oud-gift-set", "price": int64(32000), "available": true})
 	collection := newObj("collection", "Abayas", map[string]any{"id": "c1", "title": "Abayas", "handle": "abayas", "url": "/collections/abayas",

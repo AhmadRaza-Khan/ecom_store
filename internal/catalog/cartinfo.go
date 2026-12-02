@@ -45,7 +45,9 @@ func (s *Service) CartVariants(ctx context.Context, tx db.TenantTx, variantIDs [
 		       coalesce((SELECT array_agg(cp.collection_id) FROM collection_products cp
 		                 WHERE cp.store_id = v.store_id AND cp.product_id = v.product_id), '{}'),
 		       p.status = 'active' AND EXISTS (SELECT 1 FROM publications pub WHERE pub.store_id = p.store_id
-		         AND pub.resource_type = 'product' AND pub.resource_id = p.id AND pub.channel = 'online_store'),
+		         AND pub.resource_type = 'product' AND pub.resource_id = p.id AND pub.channel = 'online_store')
+		         -- a combined listing's parent is never sold (specs-v2/64)
+		         AND p.combined_listing_role IS DISTINCT FROM 'parent',
 		       -- the variant's image, else the product's first
 		       coalesce((SELECT pm.asset_id FROM product_media pm WHERE pm.store_id = v.store_id AND pm.id = v.image_media_id),
 		                (SELECT pm.asset_id FROM product_media pm WHERE pm.store_id = p.store_id AND pm.product_id = p.id AND pm.asset_id IS NOT NULL

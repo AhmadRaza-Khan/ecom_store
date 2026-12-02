@@ -119,6 +119,9 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   are extended.
 - **Photos in review imports** (48). Links in a CSV aren't fetched (hotlinking, unchecked).
 - **A bundle component option picker** (51). The `bundle_components.option_mapping` column is ready.
+- **The family's option in `product.options_with_values` (64)**: values with a `product_url`, as an opt-in for custom
+  themes. First-party themes use `product.combined_listing`; the seam is `render.loader.combinedObj`.
+- **Swatch images in the admin family editor (64)**: the API takes `swatch_asset_id`; the card sets colours only.
 - **Several items per post-purchase offer** (61). `items` is stored as a list, with one entry today.
 - **More org templates (65)**: shipping, tax and notification templates. Today it's policies only;
   `org_settings_templates.kind` is ready for more kinds.

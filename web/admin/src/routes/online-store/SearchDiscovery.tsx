@@ -6,6 +6,7 @@ import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { Banner, Button, Card, confirmDialog, ErrorState, Input, Modal, Page, SaveBar, SegmentedViews, Select, Skeleton, useToast } from "../../components/ui";
 import { GenerateButton } from "../../components/Generate";
+import { FamilyDisplayCard } from "../products/CombinedCard";
 import type { Key } from "../../locales/en";
 
 type Filter = { kind: string; key: string; label: string };
@@ -27,7 +28,7 @@ export function SearchDiscoveryPage() {
       {overview.data && !overview.data.enabled && <Banner tone="warning">{t("sd.disabled")}</Banner>}
       <SegmentedViews label={t("sd.title")} value={tab} onChange={setTab}
         items={(["filters", "synonyms", "searches"] as const).map((k) => ({ value: k, label: t(`sd.tab.${k}`) }))} />
-      {tab === "filters" && <Filters />}
+      {tab === "filters" && <><Filters /><FamilyDisplayCard path="/search/combined-display" field="search_display" permission="online_store.content" hint={t("combined.display_search_hint")} /></>}
       {tab === "synonyms" && <Synonyms />}
       {tab === "searches" && <Searches data={overview.data} loading={overview.isPending} enabled={!!overview.data?.enabled} />}
     </Page>

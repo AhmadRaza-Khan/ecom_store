@@ -191,9 +191,16 @@ var Before = map[string]Prereq{
 	"pos_receipt_templates":     locationPrereq,
 	"workflow_versions":         workflowPrereq,
 	"loyalty_accounts":          customerPrereq,
-	"loyalty_transactions":      loyaltyPrereq,
-	"referrals":                 loyaltyPrereq,
-	"workflow_runs":             workflowPrereq,
+	"combined_listings": func(s uuid.UUID, n int) []Row {
+		return []Row{{"products", map[string]any{"store_id": s, "id": fixedID(s, n, "product_cl"), "title": "Family", "handle": fmt.Sprintf("family-%d", n)}}}
+	},
+	"combined_listing_children": func(s uuid.UUID, n int) []Row {
+		return append(append(productPrereq(s, n), variantPrereq(s, n)...), Row{"combined_listings", map[string]any{"store_id": s,
+			"parent_product_id": fixedID(s, n, "product"), "option_name": "Color"}})
+	},
+	"loyalty_transactions": loyaltyPrereq,
+	"referrals":            loyaltyPrereq,
+	"workflow_runs":        workflowPrereq,
 	"workflow_run_steps": func(s uuid.UUID, n int) []Row {
 		return append(workflowPrereq(s, n), Row{"workflow_runs", map[string]any{"store_id": s, "id": fixedID(s, n, "wfrun"),
 			"workflow_id": fixedID(s, n, "workflow"), "workflow_version_id": uuid.New(), "trigger_key": "manual"}})
@@ -291,7 +298,15 @@ func locationPrereq(s uuid.UUID, n int) []Row {
 }
 
 var Rows = map[string]RowFunc{
-	"loyalty_programs": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"loyalty_programs":          func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"combined_listing_settings": func(s uuid.UUID, n int) map[string]any { return map[string]any{"store_id": s} },
+	"combined_listings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "parent_product_id": fixedID(s, n, "product_cl"), "option_name": "Color"}
+	},
+	"combined_listing_children": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "parent_product_id": fixedID(s, n, "product"), "child_product_id": fixedID(s, n, "product_v"),
+			"option_value": fmt.Sprintf("Shade %d", n)}
+	},
 	"loyalty_accounts": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "customer_id": fixedID(s, n, "customer"), "referral_code": fmt.Sprintf("FIX%05d", n)}
 	},

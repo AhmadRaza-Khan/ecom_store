@@ -480,6 +480,8 @@ card-add.is-busy .card-add__add { cursor: progress; }
 .pill:hover { box-shadow: inset 0 0 0 1.5px var(--fg); }
 .pill:active { transform: scale(.95); }
 .pills input:checked + .pill { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+.pills .pill.is-selected { background: var(--accent); color: var(--accent-fg); box-shadow: none; }
+.variant-picker--family .pill { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; }
 .pills input:focus-visible + .pill { outline: 3px solid var(--accent); outline-offset: 2px; }
 .pill.is-unavailable { color: var(--muted); text-decoration: line-through; }
 .pills--swatch .pill { min-width: 0; width: 2.5rem; height: 2.5rem; padding: .2rem; border-radius: 50%; }
@@ -845,3 +847,8 @@ body:has(.sticky-cart:not([hidden])) .whatsapp-float { inset-block-end: 5.5rem; 
 
 /* Pre-orders (specs-v2/52) */
 .product__preorder { margin: .5rem 0 0; font-size: .9rem; opacity: .8; }
+
+/* Combined listing families on cards (specs-v2/64) */
+.card__family { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; list-style: none; padding: 0; margin: .45rem 0 0; }
+.card__swatch { display: block; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px var(--line); }
+.card__family-more { font-size: .75rem; opacity: .7; }

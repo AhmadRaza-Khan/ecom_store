@@ -372,6 +372,7 @@
     - { name: bestseller, type: boolean, summary: "One of the store's top sellers (product_badges feature)." }
     - { name: kind, type: string, summary: "standard, bundle or mix_match (bundles)." }
     - { name: bundle, type: bundle, summary: "The bundle or mix-and-match box; nil for a standard product." }
+    - { name: combined_listing, type: object, summary: "The product's family when it's part of a combined listing (nil otherwise): role (parent or child), option_name, selected_value, available, and children, each with product, title, url, option_value, swatch (color, image), available, selected, price and featured_image. Selecting a child goes to its own page." }
   examples:
     - liquid: "{{ product.title }} – {{ product.price | money }}{% if product.compare_at_price > product.price %} (was {{ product.compare_at_price | money }}){% endif %}"
     - title: Arabic page
@@ -868,6 +869,20 @@
     - { name: items_property, type: string, summary: "The cart line property listing the chosen variant ids, comma-separated (_items)." }
   since: "1.1"
   compat: { status: sooquna, note: "Sooquna's built-in bundles (specs-v2/51)." }
+
+- name: combined_listing
+  category: resource
+  summary: "A family of separate products shown as one (each colour its own product and page), with a swatch for each."
+  access: product.combined_listing.
+  properties:
+    - { name: role, type: string, summary: "parent (the family, never sold: its page goes to a child) or child." }
+    - { name: option_name, type: string, summary: "The option that tells the products apart, e.g. Color." }
+    - { name: selected_value, type: string, summary: "This product's value (empty on the parent)." }
+    - { name: available, type: boolean, summary: "Any product in the family is available." }
+    - { name: children, type: array, summary: "The family's products in order: product, title, url, option_value, swatch (color, image), available, selected, price, featured_image." }
+  examples: [{ liquid: "{% for c in product.combined_listing.children %}<a href=\"{{ c.url }}\">{{ c.option_value }}</a> {% endfor %}" }]
+  since: "1.2"
+  compat: { status: sooquna, note: "Sooquna's combined listings (specs-v2/64)." }
 
 # ---------- theme ----------
 - name: section

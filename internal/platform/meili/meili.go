@@ -244,6 +244,7 @@ type SearchRequest struct {
 	MatchingStrategy     string   `json:"matchingStrategy,omitempty"`
 	AttributesToSearchOn []string `json:"attributesToSearchOn,omitempty"`
 	Hybrid               *Hybrid  `json:"hybrid,omitempty"`
+	Distinct             string   `json:"distinct,omitempty"` // one hit per value of this attribute
 }
 
 type SearchResponse struct {

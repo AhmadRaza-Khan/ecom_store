@@ -52,6 +52,16 @@
     {%- endif -%}
     <div class="card__foot">
       {% render 'price', product: product, show_from: true %}
+    {%- assign family = product.combined_listing -%}
+    {%- if family and family.children.size > 1 -%}
+      <ul class="card__family" aria-label="{{ family.option_name }}">
+        {%- for child in family.children limit: 6 -%}
+          {%- if child.swatch.color -%}{%- assign swatch = child.swatch.color -%}{%- else -%}{%- assign swatch = child.option_value | handle -%}{%- endif -%}
+          <li><a href="{{ child.url }}" class="card__swatch" title="{{ child.option_value }}" style="--swatch: {{ swatch }}"><span class="visually-hidden">{{ child.option_value }}</span></a></li>
+        {%- endfor -%}
+        {%- if family.children.size > 6 -%}<li class="card__family-more">+{{ family.children.size | minus: 6 }}</li>{%- endif -%}
+      </ul>
+    {%- endif -%}
       {%- if settings.card_quick_add and product.available -%}
         {%- if product.has_only_default_variant -%}
           {% render 'card-add', product: product, variant: variant %}

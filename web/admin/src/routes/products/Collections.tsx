@@ -10,6 +10,7 @@ import { Badge, Banner, Button, Card, confirmDialog, cx, EmptyState, ErrorState,
 import { GenerateButton } from "../../components/Generate";
 import { useDebounced } from "./ProductList";
 import { CategoryPicker } from "./CategoryPicker";
+import { FamilyDisplayCard } from "./CombinedCard";
 import type { Key } from "../../locales/en";
 import { SampleBadge, useSampleIds } from "../../components/SampleData";
 import { AIDrawer } from "../../components/AIPanel";
@@ -235,6 +236,7 @@ export function CollectionEditor() {
               {sortOrders.filter((s) => form.kind === "manual" || s !== "manual").map((s) => <option key={s} value={s}>{t(`collections.sort.${s}` as Key)}</option>)}
             </Select>
           </Card>
+          {!isNew && <FamilyDisplayCard path={`/collections/${collectionId}/combined-display`} field="combined_display" permission="products.edit" hint={t("combined.display_collection_hint")} />}
           <Card title={t("product.media")}>
             <input ref={imageInput} type="file" accept="image/*" hidden onChange={(e) => uploadImage(e.target.files?.[0])} />
             {col.data?.image_url && form.image_asset_id === col.data.image_asset_id ? <img src={col.data.image_url} alt="" className="mb-2 aspect-video w-full rounded-lg object-cover" /> : form.image_asset_id && <p className="mb-2 text-xs text-stone-500">✓</p>}

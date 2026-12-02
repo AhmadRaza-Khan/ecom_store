@@ -26,6 +26,7 @@ import (
 	"github.com/sooquna/sooquna/internal/bundles"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/combined"
 	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/controls"
 	"github.com/sooquna/sooquna/internal/couriers"
@@ -196,6 +197,7 @@ type Services struct {
 	OrderChanges  *orderchanges.Service // customers change or cancel their orders (specs-v2/60)
 	Upsell        *upsell.Service       // post-purchase offers (specs-v2/61)
 	Bundles       *bundles.Service      // bundles and mix-and-match boxes (specs-v2/51)
+	Combined      *combined.Service     // combined listings (specs-v2/64)
 	Preorders     *preorders.Service    // pre-orders and deposits (specs-v2/52)
 	Launchpad     *launchpad.Service    // timed sale events and scheduled theme publishing (specs-v2/57)
 	Marketplaces  *marketplaces.Service // Amazon (and noon) listings and orders (specs-v2/62)
@@ -268,6 +270,7 @@ func Build(c Config, d Deps) *Services {
 	// Bundles and mix-and-match boxes (specs-v2/51): expanded into their
 	// components right after the base prices, before discounts.
 	bnd := bundles.NewService(d.Tenant, cat, outbox.Emitter{Jobs: d.Jobs}, d.Log)
+	cmb := combined.NewService(d.Tenant, outbox.Emitter{Jobs: d.Jobs}, d.Log)
 	if err := co.InsertPricingStage("lines", bnd.Stage(inv)); err != nil {
 		panic(err)
 	}
@@ -461,7 +464,7 @@ func Build(c Config, d Deps) *Services {
 	srch.SetSmartSearch(aiSvc.SmartSearchOn)
 	aiSvc.SetSmartSearchAvailable(srch.SmartSearchAvailable)
 	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Combined: cmb, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

@@ -40,7 +40,7 @@ func indexSettings() map[string]meili.Settings {
 		IdxProducts: {
 			SearchableAttributes: []string{"t", "tags_n", "vendor_n", "type_n", "sku", "barcode", "desc", "kw"},
 			FilterableAttributes: []string{"store_id", "published", "collection_ids", "vendor", "product_type", "tags", "category", "available",
-				"price_min", "price_max", "opts", "mfs", "rv", "product_id"},
+				"price_min", "price_max", "opts", "mfs", "rv", "product_id", "family_id"},
 			SortableAttributes: []string{"price_min", "price_max", "created_at", "published_at", "best_selling", "title"},
 			// In-stock first and merchant boosts after relevance (§2).
 			RankingRules: append(append([]string{}, rank...), "avail:desc", "boost:desc"),

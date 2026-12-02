@@ -547,3 +547,42 @@
     }
   });
 })();
+
+// Combined listings (specs-v2/64): the family's swatches switch to another
+// product without a full reload (the section is fetched and swapped, and the
+// address follows); any failure falls back to a normal page load.
+(() => {
+  if (customElements.get('combined-listing')) return;
+  class CombinedListing extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener('click', (e) => {
+        const a = e.target.closest('a[data-family-link]');
+        if (!a || e.metaKey || e.ctrlKey || e.shiftKey || a.getAttribute('aria-current') === 'page') return;
+        e.preventDefault();
+        swapTo(a.href, this.dataset.section, true);
+      });
+    }
+  }
+  async function swapTo(url, sectionId, push) {
+    const wrap = document.getElementById(`sooquna-section-${sectionId}`);
+    if (!wrap) { location.href = url; return; }
+    try {
+      const u = new URL(url, location.href);
+      u.searchParams.set('section_id', sectionId);
+      const res = await fetch(u, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(String(res.status));
+      const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+      const fresh = doc.getElementById(`sooquna-section-${sectionId}`);
+      if (!fresh) throw new Error('section');
+      wrap.replaceWith(fresh);
+      if (push) history.pushState({ family: sectionId }, '', url);
+      document.dispatchEvent(new CustomEvent('product:swapped', { detail: { url } }));
+    } catch {
+      location.href = url;
+    }
+  }
+  window.addEventListener('popstate', (e) => {
+    if (e.state && e.state.family) swapTo(location.href, e.state.family, false);
+  });
+  customElements.define('combined-listing', CombinedListing);
+})();

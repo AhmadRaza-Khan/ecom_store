@@ -203,6 +203,37 @@ POST /products/bulk:
   run: true
 DELETE /products/{id}: { summary: Delete a product, description: "Its images go with it, unless something else (another product, a collection, the theme) still uses the file.", params: { id: $copy.id }, run: true }
 
+# ---------- combined listings ----------
+POST /products__family:
+  summary: Create a product
+  body: { title: Linen kaftan, status: active, options: [{ name: Size, values: [{ value: S }, { value: M }] }], variants: [{ options: [S], price: "380.00" }, { options: [M], price: "380.00" }] }
+  run: true
+  save: family
+POST /products__sand:
+  summary: Create a product
+  body: { title: Linen kaftan – Sand, status: active, options: [{ name: Size, values: [{ value: S }, { value: M }] }], variants: [{ options: [S], price: "380.00", sku: KFT-SND-S }, { options: [M], price: "380.00", sku: KFT-SND-M }] }
+  run: true
+  save: sand
+POST /products__olive:
+  summary: Create a product
+  body: { title: Linen kaftan – Olive, status: active, options: [{ name: Size, values: [{ value: S }, { value: M }] }], variants: [{ options: [S], price: "380.00", sku: KFT-OLV-S }, { options: [M], price: "380.00", sku: KFT-OLV-M }] }
+  run: true
+  save: olive
+PUT /products/{id}/combined-listing:
+  summary: Make a product a family of other products
+  description: "The product becomes the family's parent: its page sends shoppers to a child, and it can't be bought or listed. Each child is a separate product with its own variants, shown as one value of option_name (with a swatch colour or image). A child can't have its own option with that name, nor be in another family. Send the full list of children; version is the family's version you read (0 for a new one)."
+  params: { id: $family.id }
+  body:
+    option_name: Color
+    children:
+      - { product_id: $sand.id, option_value: Sand, swatch_color: "#d8c3a5" }
+      - { product_id: $olive.id, option_value: Olive, swatch_color: "#708238" }
+    version: 0
+  run: true
+  save: combined
+GET /products/{id}/combined-listing: { summary: "Get a product's family (from the parent or any child)", params: { id: $sand.id }, run: true }
+DELETE /products/{id}/combined-listing: { summary: Break up a family, description: The children become ordinary products again., params: { id: $family.id } }
+
 # ---------- collections ----------
 POST /collections:
   summary: Create a collection
@@ -238,6 +269,13 @@ PUT /collections/{id}/metafields/{metafield_id}:
   body: { value: Eid 2027 }
   run: true
 DELETE /collections/{id}/metafields/{metafield_id}: { summary: Delete a collection custom field, params: { id: $collection.id, metafield_id: $collection_field.id }, run: true }
+GET /collections/{id}/combined-display: { summary: How a collection shows product families, params: { id: $collection.id }, run: true }
+PUT /collections/{id}/combined-display:
+  summary: Show one card per family in a collection
+  description: "children lists each child product on its own; family shows one card per family (the first child in the collection), with the family's swatches."
+  params: { id: $collection.id }
+  body: { combined_display: family }
+  run: true
 POST /collections/{id}/products:
   summary: Add products to a manual collection
   params: { id: $collection.id }

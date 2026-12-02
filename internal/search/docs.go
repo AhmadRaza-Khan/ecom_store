@@ -50,9 +50,10 @@ type productDoc struct {
 	Desc          string   `json:"desc"`
 	SKU           []string `json:"sku"`
 	Barcode       []string `json:"barcode"`
-	Opts          []string `json:"opts"` // "size:M", "color:Red" (filters)
-	MF            []string `json:"mfs"`  // "custom.material:linen" (metafield filters)
-	KW            string   `json:"kw"`   // synonyms of words in the product
+	Opts          []string `json:"opts"`      // "size:M", "color:Red" (filters)
+	MF            []string `json:"mfs"`       // "custom.material:linen" (metafield filters)
+	KW            string   `json:"kw"`        // synonyms of words in the product
+	FamilyID      string   `json:"family_id"` // combined listing family (its parent), else the product (specs-v2/64)
 	PriceMin      int64    `json:"price_min"`
 	PriceMax      int64    `json:"price_max"`
 	CompareAtMin  int64    `json:"compare_at_min"`
@@ -95,7 +96,11 @@ const productDocSQL = `SELECT p.id, p.title, p.handle, p.body_html, p.status::te
 	coalesce((SELECT sum(ol.quantity - ol.refunded_quantity) FROM order_lines ol JOIN orders o ON o.store_id = ol.store_id AND o.id = ol.order_id
 	  WHERE ol.store_id = p.store_id AND ol.product_id = p.id AND o.created_at > now() - interval '90 days' AND o.cancelled_at IS NULL), 0),
 	coalesce((SELECT a.storage_key FROM product_media pm JOIN assets a ON a.store_id = pm.store_id AND a.id = pm.asset_id
-	  WHERE pm.store_id = p.store_id AND pm.product_id = p.id ORDER BY pm.position LIMIT 1), '')
+	  WHERE pm.store_id = p.store_id AND pm.product_id = p.id ORDER BY pm.position LIMIT 1), ''),
+	-- Combined listings (specs-v2/64): the family, and whether this is a
+	-- family's parent (never shown itself).
+	coalesce((SELECT c.parent_product_id::text FROM combined_listing_children c WHERE c.store_id = p.store_id AND c.child_product_id = p.id), p.id::text),
+	coalesce(p.combined_listing_role, '') = 'parent'
 	FROM products p WHERE p.id = ANY($1)`
 
 type variantRow struct {
@@ -129,8 +134,9 @@ func (ix *Indexer) buildProducts(ctx context.Context, tx db.TenantTx, ids []uuid
 		var deleted, online bool
 		var sold int64
 		var image string
+		var familyParent bool
 		if err := rows.Scan(&id, &d.Title, &d.Handle, &body, &d.Status, &d.ProductType, &d.Vendor, &category, &publishedAt, &created, &updated,
-			&deleted, &online, &d.Tags, &d.CollectionIDs, &d.Category, &sold, &image); err != nil {
+			&deleted, &online, &d.Tags, &d.CollectionIDs, &d.Category, &sold, &image, &d.FamilyID, &familyParent); err != nil {
 			rows.Close()
 			return nil, nil, err
 		}
@@ -139,7 +145,7 @@ func (ix *Indexer) buildProducts(ctx context.Context, tx db.TenantTx, ids []uuid
 			continue
 		}
 		d.ID, d.StoreID, d.ProductID, d.Locale = docID(store, id), store.String(), id.String(), locale
-		d.Published = online && d.Status == "active"
+		d.Published = online && d.Status == "active" && !familyParent
 		d.T, d.VendorN, d.TypeN, d.TagsN = Normalize(d.Title), Normalize(d.Vendor), Normalize(d.ProductType), normAll(d.Tags)
 		d.Desc = truncate(Normalize(stripHTML(body)), 2000)
 		if publishedAt != nil {

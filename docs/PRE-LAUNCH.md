@@ -27,7 +27,7 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 - [ ] **Help center support inbox**: set up a helpdesk (Help Scout, Freshdesk or Crisp) and put its address
       in `SUPPORT_INBOX` (`/etc/sooquna/sooquna.env`); until then "Contact support" goes to `CONTACT_INBOX`.
-- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 68 articles,
+- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 69 articles,
       each marked `NEEDS NATIVE REVIEW`), with the rest of the Arabic site.
 
 - [ ] **AI features (54): background removal.** Pin `danielgatis/rembg` to a tested version in

@@ -454,18 +454,27 @@ func (l *loader) collectionPage(collection *uuid.UUID, sortBy string, offset, li
 	var err error
 	var total int
 	if collection != nil {
+		where := publishedProduct + notFamilyParent
+		if l.st.familyDisplay(collection) {
+			where += familyFilter
+		}
+		// nosemgrep: sql-string-concat -- fixed filters and a fixed sort order
 		if err := l.tx.QueryRow(l.ctx, `SELECT count(*) FROM collection_products cp JOIN products p ON p.store_id = cp.store_id AND p.id = cp.product_id
-			WHERE cp.collection_id = $1 AND `+publishedProduct, *collection).Scan(&total); err != nil {
+			WHERE cp.collection_id = $1 AND `+where, *collection).Scan(&total); err != nil {
 			return nil, 0, err
 		}
+		// nosemgrep: sql-string-concat -- fixed filters and a fixed sort order
 		rows, err = l.tx.Query(l.ctx, `SELECT p.id FROM collection_products cp JOIN products p ON p.store_id = cp.store_id AND p.id = cp.product_id
-			WHERE cp.collection_id = $1 AND `+publishedProduct+` ORDER BY `+order+` OFFSET $2 LIMIT $3`, *collection, offset, limit)
+			WHERE cp.collection_id = $1 AND `+where+` ORDER BY `+order+` OFFSET $2 LIMIT $3`, *collection, offset, limit)
 	} else {
 		order = strings.ReplaceAll(order, "cp.position, ", "")
-		if err := l.tx.QueryRow(l.ctx, `SELECT count(*) FROM products p WHERE `+publishedProduct).Scan(&total); err != nil {
+		// nosemgrep: sql-string-concat -- fixed filters and a fixed sort order
+		if err := l.tx.QueryRow(l.ctx, `SELECT count(*) FROM products p WHERE `+publishedProduct+notFamilyParent).Scan(&total); err != nil {
 			return nil, 0, err
 		}
-		rows, err = l.tx.Query(l.ctx, `SELECT p.id FROM products p WHERE `+publishedProduct+` ORDER BY `+order+` OFFSET $1 LIMIT $2`, offset, limit)
+		// nosemgrep: sql-string-concat -- fixed filters and a fixed sort order
+		rows, err = l.tx.Query(l.ctx, `SELECT p.id FROM products p WHERE `+publishedProduct+notFamilyParent+` ORDER BY `+order+` OFFSET $1 LIMIT $2`,
+			offset, limit)
 	}
 	if err != nil {
 		return nil, 0, err

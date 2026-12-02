@@ -1,4 +1,24 @@
 {%- assign product = closest.product | default: product -%}
+{%- assign family = product.combined_listing -%}
+{%- if family and family.children.size > 1 -%}
+<combined-listing class="variant-picker variant-picker--family" data-section="{{ section.id }}" {{ block.sooquna_attributes }}>
+  <fieldset class="variant-picker__option">
+    <legend><span>{{ family.option_name }}: <span class="variant-picker__value">{{ family.selected_value }}</span></span></legend>
+    <div class="pills pills--swatch">
+      {%- for child in family.children -%}
+        <a href="{{ child.url }}" class="pill{% if child.selected %} is-selected{% endif %}{% unless child.available %} is-unavailable{% endunless %}" title="{{ child.option_value }}" data-family-link{% if child.selected %} aria-current="page"{% endif %}>
+          {%- if child.swatch.image -%}
+            <span class="swatch swatch--image">{{ child.swatch.image | image_url: width: 72 | image_tag: loading: 'lazy', alt: '' }}</span>
+          {%- else -%}
+            {%- if child.swatch.color -%}{%- assign swatch = child.swatch.color -%}{%- else -%}{%- assign swatch = child.option_value | handle -%}{%- endif -%}
+            <span class="swatch" style="--swatch: {{ swatch }}"></span>
+          {%- endif -%}<span class="visually-hidden">{{ child.option_value }}</span>
+        </a>
+      {%- endfor -%}
+    </div>
+  </fieldset>
+</combined-listing>
+{%- endif -%}
 {%- unless product.has_only_default_variant -%}
 <variant-picker class="variant-picker" data-style="{{ block.settings.style }}" {{ block.sooquna_attributes }}>
   {%- for option in product.options_with_values -%}

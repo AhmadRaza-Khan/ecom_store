@@ -17,6 +17,7 @@ import (
 	"github.com/sooquna/sooquna/internal/bundles"
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/checkout"
+	"github.com/sooquna/sooquna/internal/combined"
 	"github.com/sooquna/sooquna/internal/content"
 	"github.com/sooquna/sooquna/internal/controls"
 	"github.com/sooquna/sooquna/internal/couriers"
@@ -100,6 +101,7 @@ type Deps struct {
 	Engage       *engage.Service
 	Upsell       *upsell.Service
 	Bundles      *bundles.Service
+	Combined     *combined.Service
 	Preorders    *preorders.Service
 	Launchpad    *launchpad.Service
 	Marketplaces *marketplaces.Service
@@ -260,6 +262,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.Bundles != nil {
 		d.Bundles.StoreRoutes(store)
+	}
+	if d.Combined != nil {
+		d.Combined.StoreRoutes(store) // combined listings (specs-v2/64)
 	}
 	if d.Launchpad != nil {
 		d.Launchpad.StoreRoutes(store, d.Store.StorefrontURL)

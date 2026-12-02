@@ -181,6 +181,9 @@ type Product struct {
 	CreatedAt      time.Time       `json:"created_at"`
 	UpdatedAt      time.Time       `json:"updated_at"`
 	Version        int32           `json:"version"`
+	// CombinedListingRole: parent or child of a combined listing family
+	// (specs-v2/64; the family is at /products/{id}/combined-listing).
+	CombinedListingRole *string `json:"combined_listing_role"`
 }
 
 // ---------- validation ----------
@@ -789,7 +792,7 @@ func (s *Service) load(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries
 	out := Product{ID: p.ID, Title: p.Title, Handle: p.Handle, BodyHTML: p.BodyHtml, Status: string(p.Status), ProductType: p.ProductType,
 		Vendor: p.Vendor, CategoryID: p.CategoryID, TemplateSuffix: p.TemplateSuffix, SEOTitle: p.SeoTitle, SEODescription: p.SeoDescription,
 		Published: p.PublishedAt != nil, PublishedAt: p.PublishedAt, PublishAt: p.PublishAt, UnpublishAt: p.UnpublishAt, GiftCard: p.GiftCard, Currency: currency,
-		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Version: p.Version,
+		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Version: p.Version, CombinedListingRole: p.CombinedListingRole,
 		Tags: []string{}, Options: []OptionView{}, Variants: []VariantView{}, Media: []MediaView{}, Collections: []CollectionRef{}, Channels: []string{}}
 	var err error
 	if out.Tags, err = q.ProductTags(ctx, p.ID); err != nil {

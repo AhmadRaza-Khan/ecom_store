@@ -810,6 +810,13 @@ func (r *Renderer) prepProduct(st *state, w http.ResponseWriter) (int, error) {
 	if p == nil {
 		return r.prep404(st, w)
 	}
+	// A combined listing's parent isn't sold: show its first child.
+	if id, err := uuid.Parse(p.Str("id")); err == nil {
+		if to := st.l.familyEntry(id); to != "" {
+			http.Redirect(w, st.req, st.rootURL()+to, http.StatusFound)
+			return 0, errHandled
+		}
+	}
 	st.globals["product"] = p
 	st.templateSuffix = p.Str("template_suffix")
 	if v := st.query("view"); v != "" && snippetName.MatchString(v) {

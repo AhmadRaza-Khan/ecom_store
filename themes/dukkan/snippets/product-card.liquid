@@ -44,6 +44,16 @@
     {%- if product.rating and settings.card_show_rating -%}{% render 'stars', rating: product.rating, count: product.rating_count %}{%- endif -%}
     {%- if settings.card_spec_lines > 0 -%}{% render 'key-specs', product: product, limit: settings.card_spec_lines %}{%- endif -%}
     {% render 'price', product: product, show_from: true %}
+    {%- assign family = product.combined_listing -%}
+    {%- if family and family.children.size > 1 -%}
+      <ul class="card__family" aria-label="{{ family.option_name }}">
+        {%- for child in family.children limit: 6 -%}
+          {%- if child.swatch.color -%}{%- assign swatch = child.swatch.color -%}{%- else -%}{%- assign swatch = child.option_value | handle -%}{%- endif -%}
+          <li><a href="{{ child.url }}" class="card__swatch" title="{{ child.option_value }}" style="--swatch: {{ swatch }}"><span class="visually-hidden">{{ child.option_value }}</span></a></li>
+        {%- endfor -%}
+        {%- if family.children.size > 6 -%}<li class="card__family-more">+{{ family.children.size | minus: 6 }}</li>{%- endif -%}
+      </ul>
+    {%- endif -%}
     {%- if settings.card_show_availability -%}
       {%- if product.available -%}<p class="card__avail card__avail--in">{{ 'dukkan.card.in_stock' | t }}</p>
       {%- else -%}<p class="card__avail card__avail--out">{{ 'products.product.sold_out' | t }}</p>{%- endif -%}

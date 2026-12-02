@@ -220,6 +220,8 @@ func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, option
 			return p.SalesRank != nil && l.st.featureOn(features.ProductBadges), true
 		case "reviews":
 			return l.st.reviewsObj(p.ID, p.RatingCount), true
+		case "combined_listing":
+			return l.combinedObj(p.ID), true
 		case "kind", "bundle":
 			b := l.bundleObj(p.ID)
 			if k == "kind" {

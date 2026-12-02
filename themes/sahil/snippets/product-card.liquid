@@ -42,6 +42,16 @@
     {%- endif -%}
     {%- if product.rating and settings.card_show_rating -%}{% render 'stars', rating: product.rating, count: product.rating_count %}{%- endif -%}
     {% render 'price', product: product, show_from: true %}
+    {%- assign family = product.combined_listing -%}
+    {%- if family and family.children.size > 1 -%}
+      <ul class="card__family" aria-label="{{ family.option_name }}">
+        {%- for child in family.children limit: 6 -%}
+          {%- if child.swatch.color -%}{%- assign swatch = child.swatch.color -%}{%- else -%}{%- assign swatch = child.option_value | handle -%}{%- endif -%}
+          <li><a href="{{ child.url }}" class="card__swatch" title="{{ child.option_value }}" style="--swatch: {{ swatch }}"><span class="visually-hidden">{{ child.option_value }}</span></a></li>
+        {%- endfor -%}
+        {%- if family.children.size > 6 -%}<li class="card__family-more">+{{ family.children.size | minus: 6 }}</li>{%- endif -%}
+      </ul>
+    {%- endif -%}
     {%- if features.stock_status and settings.card_stock_status -%}
       {%- if product.available == false -%}<p class="card__stock card__stock--out">{{ 'products.product.sold_out' | t }}</p>
       {%- elsif variant.inventory_management and variant.inventory_policy != 'continue' and variant.inventory_quantity > 0 and variant.inventory_quantity <= settings.low_stock_threshold -%}

@@ -90,6 +90,8 @@ type Query struct {
 	Limit        int
 	Filters      []FilterSpec
 	Decimals     int // currency minor units
+	// Families: one result per combined listing family (specs-v2/64).
+	Families bool
 }
 
 type FacetValue struct {
@@ -230,6 +232,9 @@ func (s *Service) Products(ctx context.Context, storeID uuid.UUID, q Query) (Res
 		Offset: q.Offset, Limit: q.Limit, AttributesToRetrieve: []string{"product_id"}}
 	// Smart search: results by meaning too ("summer dress" finds a linen
 	// abaya), when the store chose it and there are words to search.
+	if q.Families {
+		main.Distinct = "family_id"
+	}
 	if main.Q != "" && len(q.Sort) == 0 && s.smartOn(ctx, storeID) {
 		main.Hybrid = &meili.Hybrid{SemanticRatio: 0.5, Embedder: "default"}
 	}
