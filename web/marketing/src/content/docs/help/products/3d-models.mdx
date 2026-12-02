@@ -1,0 +1,39 @@
+---
+title: 3D models and AR
+description: Add a 3D model to a product so shoppers can turn it around and see it in their room with their phone.
+updated: 2026-12-03
+related: [products/photos, products/add-a-product]
+---
+
+A 3D model sits among a product's photos. Shoppers drag to turn it and pinch to zoom, and on a phone **View in your space** places it in their room at its real size: with Google's Scene Viewer on Android and Quick Look on iPhone and iPad.
+
+## Add a model
+
+1. Export the model from your 3D software as a single **.glb** file (glTF 2.0, everything in one file, textures included). It can be up to 50 MB.
+2. Open the product. In **Media**, choose **Add images, videos or 3D models** (or drop the file) and pick the .glb.
+3. Wait a moment while it's checked. Then choose **3D** on the model to preview it and see its size.
+
+When the model is ready it's prepared for phones: a smaller copy is made (lighter geometry, textures at most 2048 px), a picture of it is rendered to show while it loads, and a USDZ file is made for iPhone and iPad.
+
+## Check the size
+
+AR shows the model at its real size, so a chair should measure like the chair. **3D › Real size** shows its width, height and depth. If it's far off (a 300 m chair, a 2 mm sofa), export again in metres, which is what glTF uses.
+
+## iPhone and iPad
+
+iPhones and iPads show AR from a USDZ file. You don't need one: it's made from your model. If you have your own (for example exported from Reality Composer), drop the **.usdz** onto **Media** after the .glb, or choose **3D › Add a USDZ file**. **Use one made from the model** goes back to the one made for you.
+
+## On your store
+
+- The model shows its picture first and loads only when shoppers scroll to it or touch it, so product pages stay fast. Pages without models load none of it.
+- To show the model first, choose the star on it in **Media** (or drag it to the front).
+- Thumbnails show a cube on models and a play button on videos.
+- Product videos you upload play in the store's own player and load nothing until played.
+
+## When a model is refused
+
+The reason shows on the file. The usual ones:
+
+- **It loads files from outside the .glb**: export again with textures embedded (a single .glb, not .gltf with separate files).
+- **It needs an extension browsers don't support**: export without that option.
+- **Too many vertices**: simplify the model; around 500,000 vertices or fewer loads quickly on phones.

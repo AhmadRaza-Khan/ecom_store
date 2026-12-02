@@ -238,7 +238,7 @@ func (q *Queries) DefinitionFor(ctx context.Context, arg DefinitionForParams) (M
 }
 
 const deleteCollection = `-- name: DeleteCollection :one
-DELETE FROM collections WHERE id = $1 RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample
+DELETE FROM collections WHERE id = $1 RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display
 `
 
 func (q *Queries) DeleteCollection(ctx context.Context, id uuid.UUID) (Collection, error) {
@@ -264,6 +264,7 @@ func (q *Queries) DeleteCollection(ctx context.Context, id uuid.UUID) (Collectio
 		&i.UpdatedAt,
 		&i.Version,
 		&i.IsSample,
+		&i.CombinedDisplay,
 	)
 	return i, err
 }
@@ -381,7 +382,7 @@ func (q *Queries) DeleteOwnerMetafields(ctx context.Context, arg DeleteOwnerMeta
 }
 
 const deleteProductMedia = `-- name: DeleteProductMedia :one
-DELETE FROM product_media WHERE id = $1 AND product_id = $2 RETURNING store_id, id, product_id, asset_id, kind, external_url, alt, position
+DELETE FROM product_media WHERE id = $1 AND product_id = $2 RETURNING store_id, id, product_id, asset_id, kind, external_url, alt, position, sources
 `
 
 type DeleteProductMediaParams struct {
@@ -401,6 +402,7 @@ func (q *Queries) DeleteProductMedia(ctx context.Context, arg DeleteProductMedia
 		&i.ExternalUrl,
 		&i.Alt,
 		&i.Position,
+		&i.Sources,
 	)
 	return i, err
 }
@@ -516,7 +518,7 @@ func (q *Queries) FirstMediaOfProducts(ctx context.Context, ids []uuid.UUID) ([]
 }
 
 const getCollection = `-- name: GetCollection :one
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections WHERE id = $1
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display FROM collections WHERE id = $1
 `
 
 func (q *Queries) GetCollection(ctx context.Context, id uuid.UUID) (Collection, error) {
@@ -542,12 +544,13 @@ func (q *Queries) GetCollection(ctx context.Context, id uuid.UUID) (Collection, 
 		&i.UpdatedAt,
 		&i.Version,
 		&i.IsSample,
+		&i.CombinedDisplay,
 	)
 	return i, err
 }
 
 const getCollectionForUpdate = `-- name: GetCollectionForUpdate :one
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections WHERE id = $1 FOR UPDATE
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display FROM collections WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetCollectionForUpdate(ctx context.Context, id uuid.UUID) (Collection, error) {
@@ -573,6 +576,7 @@ func (q *Queries) GetCollectionForUpdate(ctx context.Context, id uuid.UUID) (Col
 		&i.UpdatedAt,
 		&i.Version,
 		&i.IsSample,
+		&i.CombinedDisplay,
 	)
 	return i, err
 }
@@ -866,7 +870,7 @@ const insertCollection = `-- name: InsertCollection :one
 INSERT INTO collections (store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive,
   template_suffix, seo_title, seo_description, published_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample
+RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display
 `
 
 type InsertCollectionParams struct {
@@ -925,6 +929,7 @@ func (q *Queries) InsertCollection(ctx context.Context, arg InsertCollectionPara
 		&i.UpdatedAt,
 		&i.Version,
 		&i.IsSample,
+		&i.CombinedDisplay,
 	)
 	return i, err
 }
@@ -1207,7 +1212,7 @@ func (q *Queries) InsertProduct(ctx context.Context, arg InsertProductParams) (P
 const insertProductMedia = `-- name: InsertProductMedia :one
 INSERT INTO product_media (store_id, id, product_id, asset_id, kind, external_url, alt, position)
 VALUES ($1, $2, $3, $4, $5, $6, $7, (SELECT coalesce(max(position), 0) + 1 FROM product_media WHERE product_id = $3))
-RETURNING store_id, id, product_id, asset_id, kind, external_url, alt, position
+RETURNING store_id, id, product_id, asset_id, kind, external_url, alt, position, sources
 `
 
 type InsertProductMediaParams struct {
@@ -1240,6 +1245,7 @@ func (q *Queries) InsertProductMedia(ctx context.Context, arg InsertProductMedia
 		&i.ExternalUrl,
 		&i.Alt,
 		&i.Position,
+		&i.Sources,
 	)
 	return i, err
 }
@@ -1337,7 +1343,7 @@ func (q *Queries) InsertVariant(ctx context.Context, arg InsertVariantParams) (V
 }
 
 const listCollections = `-- name: ListCollections :many
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display FROM collections
 WHERE ($1::text IS NULL OR lower(title) LIKE '%' || lower($1) || '%')
   AND ($2::collection_kind IS NULL OR kind = $2)
   AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3, $4::uuid))
@@ -1388,6 +1394,7 @@ func (q *Queries) ListCollections(ctx context.Context, arg ListCollectionsParams
 			&i.UpdatedAt,
 			&i.Version,
 			&i.IsSample,
+			&i.CombinedDisplay,
 		); err != nil {
 			return nil, err
 		}
@@ -1570,7 +1577,7 @@ func (q *Queries) OwnerMetafields(ctx context.Context, arg OwnerMetafieldsParams
 
 const productMedia = `-- name: ProductMedia :many
 
-SELECT store_id, id, product_id, asset_id, kind, external_url, alt, position FROM product_media WHERE product_id = $1 ORDER BY position
+SELECT store_id, id, product_id, asset_id, kind, external_url, alt, position, sources FROM product_media WHERE product_id = $1 ORDER BY position
 `
 
 // ---------- media ----------
@@ -1592,6 +1599,7 @@ func (q *Queries) ProductMedia(ctx context.Context, productID uuid.UUID) ([]Prod
 			&i.ExternalUrl,
 			&i.Alt,
 			&i.Position,
+			&i.Sources,
 		); err != nil {
 			return nil, err
 		}
@@ -2013,7 +2021,7 @@ func (q *Queries) SetVariantInventoryItem(ctx context.Context, arg SetVariantInv
 }
 
 const smartCollections = `-- name: SmartCollections :many
-SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample FROM collections WHERE kind = 'smart' ORDER BY id
+SELECT store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display FROM collections WHERE kind = 'smart' ORDER BY id
 `
 
 func (q *Queries) SmartCollections(ctx context.Context) ([]Collection, error) {
@@ -2045,6 +2053,7 @@ func (q *Queries) SmartCollections(ctx context.Context) ([]Collection, error) {
 			&i.UpdatedAt,
 			&i.Version,
 			&i.IsSample,
+			&i.CombinedDisplay,
 		); err != nil {
 			return nil, err
 		}
@@ -2263,7 +2272,7 @@ const updateCollection = `-- name: UpdateCollection :one
 UPDATE collections SET title = $2, handle = $3, body_html = $4, image_asset_id = $5, sort_order = $6, rules = $7,
   disjunctive = $8, template_suffix = $9, seo_title = $10, seo_description = $11, published_at = $12, version = version + 1
 WHERE id = $1 AND version = $13
-RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample
+RETURNING store_id, id, kind, title, handle, body_html, image_asset_id, sort_order, rules, disjunctive, template_suffix, seo_title, seo_description, published_at, products_count, created_at, updated_at, version, is_sample, combined_display
 `
 
 type UpdateCollectionParams struct {
@@ -2319,6 +2328,7 @@ func (q *Queries) UpdateCollection(ctx context.Context, arg UpdateCollectionPara
 		&i.UpdatedAt,
 		&i.Version,
 		&i.IsSample,
+		&i.CombinedDisplay,
 	)
 	return i, err
 }
@@ -2534,7 +2544,7 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (P
 }
 
 const updateProductMedia = `-- name: UpdateProductMedia :one
-UPDATE product_media SET alt = $3 WHERE id = $1 AND product_id = $2 RETURNING store_id, id, product_id, asset_id, kind, external_url, alt, position
+UPDATE product_media SET alt = $3 WHERE id = $1 AND product_id = $2 RETURNING store_id, id, product_id, asset_id, kind, external_url, alt, position, sources
 `
 
 type UpdateProductMediaParams struct {
@@ -2555,6 +2565,7 @@ func (q *Queries) UpdateProductMedia(ctx context.Context, arg UpdateProductMedia
 		&i.ExternalUrl,
 		&i.Alt,
 		&i.Position,
+		&i.Sources,
 	)
 	return i, err
 }

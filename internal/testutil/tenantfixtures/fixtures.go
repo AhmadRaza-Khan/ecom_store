@@ -239,6 +239,10 @@ var Before = map[string]Prereq{
 		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
 			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}}}
 	},
+	"model_metadata": func(s uuid.UUID, n int) []Row {
+		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "model"), "kind": "model3d", "purpose": "product_media",
+			"filename": "m.glb", "content_type": "model/gltf-binary", "size_bytes": 1, "public": true, "status": "ready"}}}
+	},
 }
 
 func profilePrereq(s uuid.UUID, n int) []Row {
@@ -947,6 +951,9 @@ var Rows = map[string]RowFunc{
 	},
 	"asset_references": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "asset_id": fixedID(s, n, "asset"), "ref_type": "product", "ref_id": fmt.Sprintf("p%d", n)}
+	},
+	"model_metadata": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "asset_id": fixedID(s, n, "model"), "file_size": 1, "vertices": 8}
 	},
 	"storage_usage": func(s uuid.UUID, _ int) map[string]any {
 		return map[string]any{"store_id": s, "bytes_used": 1}

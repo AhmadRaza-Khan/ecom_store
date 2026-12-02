@@ -46,6 +46,9 @@ type Processor struct {
 	RC      redis.Cmdable
 	Fetcher *netsafe.Client
 	Log     *slog.Logger
+	// Model3DURL is the 3D model service (deploy/model3d): optimizes GLBs,
+	// renders posters, converts to USDZ. Optional (specs-v2/68).
+	Model3DURL string
 }
 
 // Register adds the media workers.
@@ -113,6 +116,8 @@ func extFor(contentType string) string {
 		return "mov"
 	case "model/gltf-binary":
 		return "glb"
+	case "model/vnd.usdz+zip":
+		return "usdz"
 	case "application/pdf":
 		return "pdf"
 	case "text/plain":
@@ -159,6 +164,8 @@ func (p *Processor) process(ctx context.Context, storeID, assetID uuid.UUID) err
 		err = p.storeImage(ctx, gen, src, &res)
 	case a.Kind == mediadb.AssetKindVideo:
 		err = p.storeVideo(ctx, gen, a, src, &res)
+	case a.Kind == mediadb.AssetKindModel3d:
+		err = p.storeModel(ctx, gen, a, src, &res)
 	default:
 		err = p.storeFile(ctx, gen, a, src, &res)
 	}
@@ -192,6 +199,7 @@ type result struct {
 	checksum      string
 	variants      []media.Variant
 	avif          bool
+	model         *modelResult
 }
 
 func (p *Processor) finish(ctx context.Context, storeID uuid.UUID, a mediadb.Asset, res result) error {
@@ -215,6 +223,11 @@ func (p *Processor) finish(ctx context.Context, storeID uuid.UUID, a mediadb.Ass
 		// Usage: the stored original may differ in size from the upload (sanitized).
 		if err := q.AddUsage(ctx, mediadb.AddUsageParams{StoreID: storeID, Delta: res.size - a.SizeBytes + extra}); err != nil {
 			return err
+		}
+		if res.model != nil {
+			if err := saveModelMetadata(ctx, tx, a.ID, res.model); err != nil {
+				return err
+			}
 		}
 		if res.avif {
 			_, err := jobs.InsertForStore(ctx, p.Jobs, tx, media.AVIFArgs{Store: jobs.Store{ID: storeID}, AssetID: a.ID}, nil)

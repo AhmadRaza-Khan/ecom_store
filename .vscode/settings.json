@@ -1,0 +1,27 @@
+{
+  // Generated and downloaded folders: not watched, searched or shown in Git.
+  // Keeps VS Code quiet while builds and tests write thousands of files.
+  "files.watcherExclude": {
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/.astro/**": true,
+    "**/.expo/**": true,
+    "web/marketing/build/**": true,
+    "ops-desktop/target/**": true,
+    "tmp/**": true,
+    "bin/**": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/.astro": true,
+    "**/.expo": true,
+    "web/marketing/build": true,
+    "ops-desktop/target": true,
+    "tmp": true,
+    "bin": true
+  },
+  "search.followSymlinks": false
+}

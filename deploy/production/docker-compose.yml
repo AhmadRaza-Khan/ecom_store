@@ -140,6 +140,23 @@ services:
     mem_limit: 1200m
     logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
 
+  # 3D models (specs-v2/68): optimizes GLBs, renders their posters and
+  # converts them to USDZ for iOS AR, called by the worker only. Off by
+  # default (models are then shown as uploaded, with the product photo as
+  # poster and the USDZ built on the phone): start it with the profile
+  # (`docker compose --profile model3d up -d model3d`), then set
+  # MODEL3D_URL=http://model3d:7100 in sooquna.env and restart the worker.
+  model3d:
+    image: ${SOOQUNA_IMAGE_PREFIX}/sooquna-model3d:${SOOQUNA_VERSION}
+    profiles: [model3d]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp:size=512m"]
+    environment:
+      HOME: /tmp
+    mem_limit: 1g
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
+
 volumes:
   valkey:
   meili_1_55:

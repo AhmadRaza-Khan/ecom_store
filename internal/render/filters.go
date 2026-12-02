@@ -281,7 +281,7 @@ func (st *state) imageTag(src string, img any, kw map[string]any) string {
 	if preload || str(kw["fetchpriority"]) == "high" {
 		b.WriteString(` fetchpriority="high"`)
 	}
-	for _, k := range []string{"sizes", "class", "id", "style", "data-media-id"} {
+	for _, k := range []string{"sizes", "class", "id", "style", "data-media-id", "slot"} {
 		if v, ok := kw[k]; ok {
 			b.WriteString(` ` + k + `="` + esc(str(v)) + `"`)
 		}
@@ -304,6 +304,7 @@ func addFilters(e *liquid.Engine) {
 		registeredFilters.Store(name, true)
 		e.RegisterFilter(name, wrapFilter(fn))
 	}
+	addMediaFilters(reg)
 
 	// --- translations ---
 	reg("t", func(key any, st *state, args ...any) any {

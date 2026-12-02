@@ -141,6 +141,9 @@ func (s *Service) CreateUpload(ctx context.Context, in UploadRequest) (UploadTic
 	if strings.Contains(declared, "html") || strings.Contains(declared, "javascript") {
 		return UploadTicket{}, errs.Invalid("type_not_allowed", "This file type is not allowed.")
 	}
+	if declared == "" || declared == "application/octet-stream" {
+		declared = typeByExtension(in.Filename) // browsers send no type for .glb and .usdz
+	}
 	kind := KindOf(declared)
 	if !p.Kinds[kind] {
 		return UploadTicket{}, errs.Invalid("type_not_allowed", "This file type is not allowed here.")
@@ -416,6 +419,7 @@ type Variant struct {
 
 type VariantView struct {
 	Width  int    `json:"width"`
+	Height int    `json:"height,omitempty"`
 	Format string `json:"format"`
 	URL    string `json:"url"`
 }
@@ -455,7 +459,7 @@ func (s *Service) view(a mediadb.Asset) Asset {
 		var vars []Variant
 		_ = json.Unmarshal(a.Variants, &vars)
 		for _, x := range vars {
-			v.Variants = append(v.Variants, VariantView{Width: x.Width, Format: x.Format, URL: s.store.PublicURL(x.Key)})
+			v.Variants = append(v.Variants, VariantView{Width: x.Width, Height: x.Height, Format: x.Format, URL: s.store.PublicURL(x.Key)})
 		}
 	}
 	return v

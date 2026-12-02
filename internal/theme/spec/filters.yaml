@@ -827,6 +827,74 @@
   since: "1.0"
   compat: { status: same }
 
+- name: media_tag
+  category: media
+  summary: Any product media, shown the right way.
+  description: "Images become a responsive <img> (image_tag), 3D models a viewer (model_viewer_tag), video files a <video> (video_tag), YouTube and Vimeo links an embed (external_video_tag). Use it in a loop over product.media."
+  syntax: "media | media_tag: image_size: 1440"
+  returns: html
+  params:
+    - { name: image_size, type: number, description: Width of images and posters (default 1440). }
+  examples: [{ liquid: "{% for media in product.media limit: 1 %}{{ media | media_tag: image_size: 720, sizes: '50vw' }}{% endfor %}" }]
+  related: [model_viewer_tag, video_tag, external_video_tag, image_tag]
+  since: "1.3"
+  compat: { status: same }
+
+- name: model_viewer_tag
+  category: media
+  summary: An interactive 3D viewer with AR for a model.
+  description: "A <model-viewer> that shows the model's picture first, then loads the viewer when the model is about to be seen or is touched (pages without models load nothing). Shoppers drag to turn the model and pinch to zoom; View in your space opens AR on Android (Scene Viewer) and iPhone (Quick Look, with the model's USDZ). Also takes class, id, style, data-* and aria-* attributes."
+  syntax: "media | model_viewer_tag: image_size: 1440, ar: true"
+  returns: html
+  params:
+    - { name: image_size, type: number, description: Width of the poster image (default 1440). }
+    - { name: ar, type: boolean, description: "Show the AR button (default true)." }
+    - { name: auto_rotate, type: boolean, description: Turn the model slowly until touched. }
+    - { name: preload, type: boolean, description: "The poster is the page's main image (eager, fetchpriority high)." }
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'model' %}{{ media | model_viewer_tag: image_size: 720, class: 'gallery__model' }}{% endif %}{% endfor %}" }]
+  related: [media_tag]
+  since: "1.3"
+  compat: { status: partial, note: "Attributes other than ar, auto_rotate and HTML attributes aren't passed to the viewer." }
+
+- name: video_tag
+  category: media
+  summary: A <video> for a video file.
+  description: "Shows the video's poster and loads nothing until played. Controls are on unless controls: false; autoplay needs muted: true in browsers."
+  syntax: "media | video_tag: autoplay: true, muted: true, loop: true"
+  returns: html
+  params:
+    - { name: autoplay, type: boolean, description: Start playing (with muted). }
+    - { name: loop, type: boolean, description: Play again from the start. }
+    - { name: muted, type: boolean, description: No sound. }
+    - { name: controls, type: boolean, description: "Player controls (default true)." }
+    - { name: image_size, type: number, description: Width of the poster (default 1440). }
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'video' %}{{ media | video_tag: muted: true, loop: true }}{% endif %}{% endfor %}" }]
+  related: [media_tag]
+  since: "1.3"
+  compat: { status: same }
+
+- name: external_video_url
+  category: media
+  summary: The embed URL of a YouTube or Vimeo video.
+  description: "YouTube embeds use youtube-nocookie.com and Vimeo embeds don't track viewers. Takes player options: autoplay, loop, muted, controls, rel, start."
+  syntax: "media | external_video_url: autoplay: true"
+  returns: string
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'external_video' %}{{ media | external_video_url: autoplay: true }}{% endif %}{% endfor %}" }]
+  related: [external_video_tag]
+  since: "1.3"
+  compat: { status: partial, note: "Uses youtube-nocookie.com." }
+
+- name: external_video_tag
+  category: media
+  summary: An embedded YouTube or Vimeo player.
+  description: "A lazy-loaded <iframe> for the video (external_video_url's options apply), titled with its alt text."
+  syntax: "media | external_video_tag: class: 'video'"
+  returns: html
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'external_video' %}{{ media | external_video_tag }}{% endif %}{% endfor %}" }]
+  related: [external_video_url, media_tag]
+  since: "1.3"
+  compat: { status: same }
+
 - name: img_url
   category: media
   summary: Image URL at a size ('400x', '400x300', 'master').

@@ -25,6 +25,7 @@ var tables = map[string]policy{
 	"product_sales_ranks": {skip: derived},
 	"assets":              {redact: []string{"staging_key"}},
 	"asset_references":    {},
+	"model_metadata":      {},
 	"uploads":             {skip: transient},
 	"storage_usage":       {skip: derived},
 	// Inventory and purchasing

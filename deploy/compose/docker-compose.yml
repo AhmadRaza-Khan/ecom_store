@@ -74,6 +74,17 @@ services:
         aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket sooquna-private --cors-configuration \
           '{"CORSRules":[{"AllowedOrigins":["https://admin.sooquna.test:8443"],"AllowedMethods":["PUT","GET","HEAD"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]}' ||
           echo "warning: CORS not applied"
+        # Storefront 3D viewers fetch models from the public bucket (specs-v2/68).
+        aws --endpoint-url http://s3:8333 s3api put-bucket-cors --bucket sooquna-assets --cors-configuration \
+          '{"CORSRules":[{"AllowedOrigins":["*"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]}' ||
+          echo "warning: CORS not applied"
+
+  # 3D model service (specs-v2/68), when working on models:
+  # docker compose --profile model3d up -d model3d, then MODEL3D_URL=http://localhost:57100.
+  model3d:
+    build: ../model3d
+    profiles: [model3d]
+    ports: ["57100:7100"]
 
   gotenberg:
     image: gotenberg/gotenberg:8

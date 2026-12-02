@@ -349,9 +349,9 @@
     - { name: compare_at_price_max, type: number, summary: Highest compare-at price. }
     - { name: available, type: boolean, summary: A variant can be bought. }
     - { name: featured_image, type: image, summary: First image. }
-    - { name: featured_media, type: image, summary: First media. }
+    - { name: featured_media, type: image, summary: "First media (an image, video, model or external_video)." }
     - { name: images, type: array of image, summary: Images. }
-    - { name: media, type: array, summary: "Images and external videos." }
+    - { name: media, type: array, summary: "Images, videos, 3D models and YouTube or Vimeo videos, in order (media_type tells them apart; media_tag shows any of them)." }
     - { name: options, type: array, summary: Option names. }
     - { name: options_with_values, type: array of product_option, summary: Options with values. }
     - { name: variants, type: array of variant, summary: Variants. }
@@ -681,6 +681,7 @@
 - name: external_video
   category: resource
   summary: A YouTube or Vimeo video among a product's media.
+  description: Pass it to external_video_tag for a privacy-friendly embed (youtube-nocookie, Vimeo without tracking), or to external_video_url for the URL.
   access: product.media.
   properties:
     - { name: id, type: string, summary: ID. }
@@ -689,7 +690,69 @@
     - { name: external_id, type: string, summary: Video ID on the host. }
     - { name: alt, type: string, summary: Alt text. }
     - { name: position, type: number, summary: Position. }
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'external_video' %}{{ media.host }}: {{ media.external_id }}{% endif %}{% endfor %}" }]
+  related: [external_video_tag, external_video_url, media_tag]
   since: "1.0"
+  compat: { status: same }
+
+- name: model
+  category: resource
+  summary: A 3D model among a product's media, shown with AR on phones.
+  description: "Pass it to model_viewer_tag (or media_tag) for an interactive viewer: drag to turn it, pinch to zoom, and View in your space on Android (Scene Viewer) and iPhone (Quick Look). The viewer's code loads only when the model is about to be seen; until then, and on pages without models, it costs nothing."
+  access: product.media.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: media_type, type: string, summary: "model." }
+    - { name: alt, type: string, summary: Alt text. }
+    - { name: position, type: number, summary: Position among the product's media. }
+    - { name: sources, type: array of model_source, summary: "The files: a GLB (format glb, optimized when it could be) and, for iOS, a USDZ (format usdz)." }
+    - { name: preview_image, type: image, summary: "A picture of the model (rendered from it), else the product's first photo." }
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'model' %}{{ media.alt }}: {% for s in media.sources %}{{ s.format }} {% endfor %}{% endif %}{% endfor %}" }]
+  related: [model_viewer_tag, media_tag]
+  since: "1.3"
+  compat: { status: same }
+
+- name: model_source
+  category: resource
+  summary: One file of a 3D model.
+  access: model.sources.
+  properties:
+    - { name: url, type: string, summary: URL. }
+    - { name: format, type: string, summary: "glb or usdz." }
+    - { name: mime_type, type: string, summary: "model/gltf-binary or model/vnd.usdz+zip." }
+  since: "1.3"
+  compat: { status: same }
+
+- name: video
+  category: resource
+  summary: A video file among a product's media.
+  description: Pass it to video_tag (or media_tag) for a <video> that loads nothing until it plays.
+  access: product.media.
+  properties:
+    - { name: id, type: string, summary: ID. }
+    - { name: media_type, type: string, summary: "video." }
+    - { name: alt, type: string, summary: Alt text. }
+    - { name: position, type: number, summary: Position among the product's media. }
+    - { name: duration, type: number, summary: Length in milliseconds. }
+    - { name: aspect_ratio, type: number, summary: Width ÷ height. }
+    - { name: sources, type: array of video_source, summary: The video files. }
+    - { name: preview_image, type: image, summary: "A frame of the video, else the product's first photo." }
+  examples: [{ liquid: "{% for media in product.media %}{% if media.media_type == 'video' %}{{ media.alt }} ({{ media.duration | divided_by: 1000 }}s){% endif %}{% endfor %}" }]
+  related: [video_tag, media_tag]
+  since: "1.3"
+  compat: { status: same }
+
+- name: video_source
+  category: resource
+  summary: One file of a video.
+  access: video.sources.
+  properties:
+    - { name: url, type: string, summary: URL. }
+    - { name: format, type: string, summary: "mp4, webm or quicktime." }
+    - { name: mime_type, type: string, summary: Content type. }
+    - { name: width, type: number, summary: Width. }
+    - { name: height, type: number, summary: Height. }
+  since: "1.3"
   compat: { status: same }
 
 - name: filter

@@ -36,6 +36,7 @@ type state struct {
 	// launcher for content_for_header (specs-v2/50).
 	customerID  *uuid.UUID
 	loyaltyHead string
+	modelLoader bool // the <model-viewer> loader is on the page (specs-v2/68)
 	ctx         context.Context
 	tx          db.TenantTx
 	req         *http.Request

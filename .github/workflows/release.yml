@@ -50,6 +50,8 @@ jobs:
           - { bin: sooqunactl, target: static }
           - { bin: storefront, target: vips, cgo: "1" }
           - { bin: worker, target: vips, cgo: "1" }
+          # The 3D model service (specs-v2/68): its own Dockerfile.
+          - { bin: model3d, file: deploy/model3d/Dockerfile, context: deploy/model3d }
     steps:
       - uses: actions/checkout@v5
         with: { ref: "${{ env.VERSION }}" }
@@ -61,8 +63,8 @@ jobs:
       - uses: docker/build-push-action@v6
         id: build
         with:
-          context: .
-          file: deploy/docker/Dockerfile
+          context: ${{ matrix.context || '.' }}
+          file: ${{ matrix.file || 'deploy/docker/Dockerfile' }}
           target: ${{ matrix.target }}
           build-args: |
             BIN=${{ matrix.bin }}

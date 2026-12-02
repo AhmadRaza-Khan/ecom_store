@@ -34,6 +34,7 @@ export const helpSections = [
       { slug: "products/gift-cards", label: "Sell gift cards", ar: "بِع بطاقات الهدايا" },
       { slug: "products/bundles", label: "Bundles and build-your-own boxes", ar: "الباقات وصناديق الاختيار الحر" },
       { slug: "products/combined-listings", label: "Combined listings (product families)", ar: "القوائم المدمجة (عائلات المنتجات)" },
+      { slug: "products/3d-models", label: "3D models and AR", ar: "النماذج ثلاثية الأبعاد والواقع المعزز" },
       { slug: "products/preorders", label: "Pre-orders and deposits", ar: "الطلبات المسبقة والعربون" },
     ] },
   { id: "inventory", label: "Inventory", ar: "المخزون", icon: "warehouse",

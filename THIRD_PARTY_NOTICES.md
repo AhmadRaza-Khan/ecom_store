@@ -30,3 +30,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## 3D model viewer and decoders
+
+The storefront serves these files from `internal/render/static/model-viewer/`
+(the admin's 3D preview copies the decoders to `web/admin/public/model-viewer/`
+and bundles model-viewer from npm):
+
+- `model-viewer.min.js`: `<model-viewer>` 4.4.0 (https://github.com/google/model-viewer),
+  Copyright Google LLC, Apache License 2.0 (`LICENSE-model-viewer`). It bundles
+  three.js (https://github.com/mrdoob/three.js), Copyright © 2010-2025 three.js
+  authors, MIT License (`LICENSE-three`).
+- `draco/`: the Draco mesh decoder (https://github.com/google/draco), as shipped
+  with three.js r183, Copyright Google LLC, Apache License 2.0.
+- `basis/`: the Basis Universal transcoder
+  (https://github.com/BinomialLLC/basis_universal), as shipped with three.js r183,
+  Copyright Binomial LLC, Apache License 2.0.
+
+The 3D model service (`deploy/model3d`) uses glTF Transform (MIT), meshoptimizer
+(MIT), the Draco decoder (Apache 2.0), sharp (Apache 2.0), Puppeteer (Apache 2.0),
+three.js (MIT) and Chromium, installed from npm and Debian at build time.

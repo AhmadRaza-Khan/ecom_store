@@ -87,6 +87,9 @@ type cfg struct {
 	// The worker has no public listener; health, metrics and pprof are internal.
 	OpsAddr    string `env:"WORKER_OPS_ADDR" envDefault:"127.0.0.1:9082"`
 	MaxWorkers int    `env:"WORKER_MAX_WORKERS" envDefault:"50"`
+	// MODEL3D_URL: the 3D model service (deploy/model3d) that optimizes GLBs,
+	// renders their posters and converts them to USDZ. Optional (specs-v2/68).
+	Model3DURL string `env:"MODEL3D_URL"`
 	// SMTP2GO_MARKETING_API_KEY: a separate sub-account for campaigns and
 	// automations (27 §3); order email's key when empty.
 	MarketingSMTP2GOKey string `env:"SMTP2GO_MARKETING_API_KEY"`
@@ -142,7 +145,8 @@ func run() error {
 	}
 	objects := storage.New(c.Storage)
 	b.Health.Add("storage", objects.Ping)
-	processor := &mediaproc.Processor{TDB: b.Tenant, Store: objects, RC: b.Cache, Fetcher: netsafe.New(netsafe.Options{}), Log: b.Log}
+	processor := &mediaproc.Processor{TDB: b.Tenant, Store: objects, RC: b.Cache, Fetcher: netsafe.New(netsafe.Options{}), Log: b.Log,
+		Model3DURL: c.Model3DURL}
 	processor.Register(workers)
 	river.AddWorker(workers, &mediaproc.CleanupWorker{Pool: b.Platform.Pool(), Store: objects, Log: b.Log})
 	river.AddWorker(workers, &mediaproc.PurgeWorker{Pool: b.Platform.Pool(), Store: objects, Log: b.Log})

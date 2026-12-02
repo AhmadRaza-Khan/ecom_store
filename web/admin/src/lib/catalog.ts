@@ -10,7 +10,16 @@ export type Variant = {
   inventory_quantities?: { location_id: string; available: number }[];
 };
 
-export type Media = { id: string; kind: string; asset_id?: string; external_url?: string; alt: string; position: number; url?: string; preview?: string; status?: string };
+export type Media = {
+  id: string; kind: string; asset_id?: string; external_url?: string; alt: string; position: number; url?: string; preview?: string; status?: string;
+  model?: ModelInfo;
+};
+
+// A 3D model's files and what the pipeline learned about it (specs-v2/68).
+export type ModelInfo = {
+  glb_url: string; usdz_url?: string; usdz_asset_id?: string; poster_url?: string; vertices: number; triangles: number;
+  file_size: number; optimized_size?: number; dimensions?: { x: number; y: number; z: number }; warnings: string[];
+};
 
 export type Product = {
   id: string; title: string; handle: string; body_html: string; status: string; product_type: string; vendor: string;

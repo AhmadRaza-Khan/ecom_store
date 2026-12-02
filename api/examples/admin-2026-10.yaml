@@ -101,7 +101,7 @@ PUT /products/{id}/bundle:
       allow_duplicates: true
 PUT /products/{id}:
   summary: Update a product
-  description: "Send the whole product with the version you read: variants left out are deleted, and a stale version gets 409. To change images, send media: the full list in order (existing ones by id, new ones by url, asset_id or external_url); media left out are removed. Without media, images stay as they are."
+  description: "Send the whole product with the version you read: variants left out are deleted, and a stale version gets 409. To change images, send media: the full list in order (existing ones by id, new ones by url, asset_id or external_url); media left out are removed. Without media, images stay as they are. A 3D model is an asset_id of a .glb file; usdz_asset_id adds your own .usdz for iOS AR (else one is made from the model). Each model in the product's media has model: the file viewers load, the USDZ, the poster, vertices and real-world dimensions in metres."
   params: { id: $product.id }
   body:
     title: Embroidered linen abaya
@@ -926,7 +926,7 @@ PUT /translations:
 # ---------- files ----------
 POST /files/uploads:
   summary: Start a file upload
-  description: Returns a signed URL; PUT the file there, then complete the upload.
+  description: "Returns a signed URL; PUT the file there, then complete the upload. Product media takes images, videos and 3D models: a .glb (checked, measured, optimized and given a poster in the background) and, for iPhone and iPad AR, an optional .usdz to attach to it."
   body: { filename: abaya-front.jpg, content_type: image/jpeg, size: 482113, purpose: product_media }
 POST /files/uploads/{id}/complete: { summary: Finish a file upload }
 POST /files/imports: { summary: Import a file from a URL, body: { url: "https://cdn.example.com/abaya-front.jpg", purpose: product_media } }

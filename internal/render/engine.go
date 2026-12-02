@@ -220,7 +220,8 @@ var (
 // contextFilters take the render state as their first argument.
 var contextFilters = []string{"t", "asset_url", "asset_img_url", "file_url", "file_img_url", "image_url", "img_url", "money", "money_with_currency",
 	"money_without_currency", "money_without_trailing_zeros", "date", "time_tag", "structured_data", "font_face", "font_url",
-	"product_img_url", "format_address", "global_asset_url", "sooquna_asset_url", "within", "link_to_type", "link_to_vendor"}
+	"product_img_url", "format_address", "global_asset_url", "sooquna_asset_url", "within", "link_to_type", "link_to_vendor",
+	"media_tag", "model_viewer_tag", "video_tag"}
 
 // Parse compiles a theme file. The Liquid library panics on some input
 // (an identifier with a character like "³", found by FuzzParse): that is a

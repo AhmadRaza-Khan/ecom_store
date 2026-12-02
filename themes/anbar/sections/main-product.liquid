@@ -4,12 +4,16 @@
     <media-gallery class="product__media gallery" data-section="{{ section.id }}">
       <ul class="gallery__list" role="list" data-gallery>
         {%- for media in product.media -%}
-          <li class="gallery__item{% if media.media_type == 'external_video' %} gallery__item--video{% endif %}" data-media-id="{{ media.id }}" id="Media-{{ section.id }}-{{ media.id }}">
+          <li class="gallery__item{% if media.media_type == 'external_video' or media.media_type == 'video' %} gallery__item--video{% elsif media.media_type == 'model' %} gallery__item--model{% endif %}" data-media-id="{{ media.id }}" id="Media-{{ section.id }}-{{ media.id }}">
             {%- if media.media_type == 'external_video' -%}
-              <lazy-video class="lazy-video ratio-square" data-src="https://www.youtube-nocookie.com/embed/{{ media.external_id | split: '=' | last | split: '/' | last }}?autoplay=1">
+              <lazy-video class="lazy-video ratio-square" data-src="{{ media | external_video_url: autoplay: true }}">
                 {{ 'image' | placeholder_svg_tag: 'placeholder' }}
                 <button type="button" class="lazy-video__play" aria-label="{{ 'sections.video.play' | t }}">{% render 'icon', name: 'play' %}</button>
               </lazy-video>
+            {%- elsif media.media_type == 'video' -%}
+              {{ media | video_tag: image_size: 1440, class: 'gallery__video' }}
+            {%- elsif media.media_type == 'model' -%}
+              {{ media | model_viewer_tag: image_size: 1440, sizes: '(min-width: 990px) 55vw, 100vw', preload: forloop.first, class: 'gallery__model' }}
             {%- else -%}
               {%- assign loading = 'lazy' -%}{%- if forloop.first -%}{%- assign loading = 'eager' -%}{%- endif -%}
               {%- assign image_alt = media.alt | default: product.title -%}
@@ -30,7 +34,9 @@
         <ul class="gallery__thumbs" role="list">
           {%- for media in product.media -%}
             <li><button type="button" data-thumb="{{ media.id }}" aria-label="{{ 'products.product.media' | t: index: forloop.index }}"{% if forloop.first %} aria-current="true"{% endif %}>
-              {%- if media.media_type == 'image' -%}{{ media | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}{%- else -%}{% render 'icon', name: 'play' %}{%- endif -%}
+              {%- if media.media_type == 'image' -%}{{ media | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}
+              {%- elsif media.preview_image -%}<span class="gallery__thumb-media">{{ media.preview_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '' }}{% if media.media_type == 'model' %}{% render 'icon', name: 'cube' %}{% else %}{% render 'icon', name: 'play' %}{% endif %}</span>
+              {%- elsif media.media_type == 'model' -%}{% render 'icon', name: 'cube' %}{%- else -%}{% render 'icon', name: 'play' %}{%- endif -%}
             </button></li>
           {%- endfor -%}
         </ul>

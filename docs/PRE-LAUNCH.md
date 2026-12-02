@@ -16,6 +16,13 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] **Two-factor authentication** on every provider account: DigitalOcean, both Cloudflare accounts,
       GitHub, Google, SMTP2GO, Hostinger.
 - [ ] R2 `sooquna-private` lifecycle rule: delete `exports/` after 7 days.
+- [ ] R2 `sooquna-assets` CORS rule: GET and HEAD from any origin, so storefront 3D viewers can load models
+      (specs-v2/68; `[{"AllowedOrigins":["*"],"AllowedMethods":["GET","HEAD"],"AllowedHeaders":["*"],"MaxAgeSeconds":86400}]`).
+- [ ] Optional: switch on the 3D model service (`docker compose --profile model3d up -d model3d`, then
+      `MODEL3D_URL=http://model3d:7100` in `sooquna.env`) for optimized models, posters and USDZ. Needs about 1 GB of RAM
+      while it works.
+- [ ] 3D/AR device check (specs-v2/68): a few real merchant models (30 MB GLBs should come out under 8 MB without
+      visible loss), then **View in your space** on an iPhone (Quick Look) and an Android phone (Scene Viewer).
 - [ ] Company details on the website: registered address and CR number
       (`web/marketing/src/content/site.ts`), and a lawyer's review of the legal pages.
 - [ ] Optional: Google Safe Browsing API key (`GOOGLE_SAFE_BROWSING_KEY`).
@@ -27,7 +34,7 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 - [ ] **Help center support inbox**: set up a helpdesk (Help Scout, Freshdesk or Crisp) and put its address
       in `SUPPORT_INBOX` (`/etc/sooquna/sooquna.env`); until then "Contact support" goes to `CONTACT_INBOX`.
-- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 69 articles,
+- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 70 articles,
       each marked `NEEDS NATIVE REVIEW`), with the rest of the Arabic site.
 
 - [ ] **AI features (54): background removal.** Pin `danielgatis/rembg` to a tested version in

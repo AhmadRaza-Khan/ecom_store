@@ -146,6 +146,7 @@ type mediaRow struct {
 	External      *string
 	Alt           string
 	Position      int
+	Sources       []byte // product_media.sources (a 3D model's USDZ)
 }
 
 // buildProducts makes product objects with their variants, options and
@@ -199,14 +200,14 @@ func (l *loader) buildProducts(list []productRow) ([]*Obj, error) {
 		}
 	}
 	variants := variants0
-	rows, err = l.tx.Query(l.ctx, `SELECT id, product_id, asset_id, kind::text, external_url, alt, position FROM product_media
+	rows, err = l.tx.Query(l.ctx, `SELECT id, product_id, asset_id, kind::text, external_url, alt, position, sources FROM product_media
 		WHERE product_id = ANY($1) ORDER BY position`, ids)
 	if err != nil {
 		return nil, err
 	}
 	medias, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (mediaRow, error) {
 		var m mediaRow
-		return m, r.Scan(&m.ID, &m.ProductID, &m.Asset, &m.Kind, &m.External, &m.Alt, &m.Position)
+		return m, r.Scan(&m.ID, &m.ProductID, &m.Asset, &m.Kind, &m.External, &m.Alt, &m.Position, &m.Sources)
 	})
 	if err != nil {
 		return nil, err

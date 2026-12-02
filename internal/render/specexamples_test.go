@@ -47,6 +47,17 @@ func sampleGlobals(st *state) map[string]any {
 			map[string]any{"title": title, "url": "/products/embroidered-linen-abaya", "option_value": "Sand", "selected": true, "available": true},
 			map[string]any{"title": "Embroidered linen abaya – Black", "url": "/products/embroidered-linen-abaya-black", "option_value": "Black",
 				"selected": false, "available": true}}}))
+	model := newObj("model", "https://assets.sooquna.store/s/sample/abaya.glb", map[string]any{"id": "m2", "media_type": "model",
+		"alt": "Linen abaya in 3D", "position": 2, "preview_image": featured, "sources": []any{
+			map[string]any{"url": "https://assets.sooquna.store/s/sample/abaya.glb", "mime_type": "model/gltf-binary", "format": "glb"},
+			map[string]any{"url": "https://assets.sooquna.store/s/sample/abaya.usdz", "mime_type": "model/vnd.usdz+zip", "format": "usdz"}}})
+	video := newObj("video", "https://assets.sooquna.store/s/sample/abaya.mp4", map[string]any{"id": "m3", "media_type": "video",
+		"alt": "The abaya in motion", "position": 3, "duration": 12000, "aspect_ratio": 0.5625, "preview_image": featured, "sources": []any{
+			map[string]any{"url": "https://assets.sooquna.store/s/sample/abaya.mp4", "mime_type": "video/mp4", "format": "mp4", "width": 1080, "height": 1920}}})
+	external := newObj("external_video", "https://www.youtube.com/watch?v=dQw4w9WgXcQ", map[string]any{"id": "m4", "media_type": "external_video",
+		"host": "youtube", "external_id": "dQw4w9WgXcQ", "alt": "Styling the abaya", "position": 4})
+	product.Set("media", []any{featured, model, video, external})
+	product.Set("featured_media", featured)
 	second := newObj("product", "Royal oud gift set", map[string]any{"id": "p2", "title": "Royal oud gift set", "handle": "royal-oud-gift-set",
 		"url": "/products/royal-oud-gift-set", "price": int64(32000), "available": true})
 	collection := newObj("collection", "Abayas", map[string]any{"id": "c1", "title": "Abayas", "handle": "abayas", "url": "/collections/abayas",

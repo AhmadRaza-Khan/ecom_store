@@ -21,6 +21,11 @@ func (l *loader) imageObj(id uuid.UUID, alt string, position int) *Obj {
 	if !ok {
 		return nil
 	}
+	return l.imageObjFrom(a, alt, position)
+}
+
+func (l *loader) imageObjFrom(a media.Asset, alt string, position int) *Obj {
+	id := a.ID
 	if alt == "" {
 		alt = a.Alt
 	}
@@ -71,7 +76,24 @@ func (l *loader) productObj(p productRow, vs []variantRow, ms []mediaRow, option
 			byMedia[m.ID] = img
 		case m.External != nil:
 			medias = append(medias, newObj("external_video", *m.External, map[string]any{"id": m.ID.String(), "media_type": "external_video",
-				"host": videoHost(*m.External), "external_id": *m.External, "alt": m.Alt, "position": m.Position}))
+				"host": videoHost(*m.External), "external_id": externalVideoID(*m.External), "alt": m.Alt, "position": m.Position}))
+		case m.Asset != nil && m.Kind == "model3d":
+			if mo := l.modelObj(m, nil); mo != nil {
+				medias = append(medias, mo)
+			}
+		case m.Asset != nil && m.Kind == "video":
+			if vo := l.videoObj(m, nil); vo != nil {
+				medias = append(medias, vo)
+			}
+		}
+	}
+	// Models and videos without a poster of their own show the product's
+	// first photo until they load.
+	if len(images) > 0 {
+		for _, md := range medias {
+			if mo, ok := md.(*Obj); ok && (mo.kind == "model" || mo.kind == "video") && mo.Get("preview_image") == nil {
+				mo.Set("preview_image", images[0])
+			}
 		}
 	}
 	o.Set("images", nonNil(images))

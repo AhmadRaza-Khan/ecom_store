@@ -122,6 +122,14 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **The family's option in `product.options_with_values` (64)**: values with a `product_url`, as an opt-in for custom
   themes. First-party themes use `product.combined_listing`; the seam is `render.loader.combinedObj`.
 - **Swatch images in the admin family editor (64)**: the API takes `swatch_asset_id`; the card sets colours only.
+- **Reprocessing a 3D model (68)**: a model uploaded while the model service was off keeps no optimized copy, poster
+  or USDZ. A "Prepare again" action can queue `media.ProcessArgs` for it once more; today the merchant uploads it again.
+- **3D models in the visual editor's media picker and metafields (68)**: models are product media only. The Files
+  library lists them; `file_reference` metafields of kind model are a small step from `render.modelObj`.
+- **HLS for long product videos (68)**: video files play as uploaded (progressive MP4). Transcoding to HLS is the
+  existing phase 2 item in specs 24.
+- **KTX2 textures from the model service (68)**: textures are WebP; KTX2 (Basis) would need the `toktx` binary in
+  the image. The storefront already decodes KTX2 in uploaded models.
 - **Several items per post-purchase offer** (61). `items` is stored as a list, with one entry today.
 - **More org templates (65)**: shipping, tax and notification templates. Today it's policies only;
   `org_settings_templates.kind` is ready for more kinds.

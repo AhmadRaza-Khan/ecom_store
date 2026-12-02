@@ -107,7 +107,9 @@ admin.{$PLATFORM_DOMAIN} {
 	# editor and map inject <style> elements. Frames: the theme preview, on the
 	# store's own domain (any domain a merchant connects), and help articles
 	# (sooquna.com/help-embed, specs-v2/59). connect-src: the help index too.
-	header Content-Security-Policy "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://{$PLATFORM_DOMAIN} https://api.{$PLATFORM_DOMAIN} https://accounts.{$PLATFORM_DOMAIN} https://*.r2.cloudflarestorage.com; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.{$PLATFORM_DOMAIN}; frame-ancestors 'none'; upgrade-insecure-requests"
+	# The 3D model preview (specs-v2/68) loads models from the assets domain
+	# and compiles its decoders (WebAssembly only: 'wasm-unsafe-eval').
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https://{$PLATFORM_DOMAIN} https://api.{$PLATFORM_DOMAIN} https://accounts.{$PLATFORM_DOMAIN} https://*.r2.cloudflarestorage.com https://assets.{$STORE_DOMAIN}; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https://accounts.{$PLATFORM_DOMAIN}; frame-ancestors 'none'; upgrade-insecure-requests"
 	# The BFF (OAuth code flow + refresh-token cookie) lives in the api binary.
 	handle /bff/* {
 		reverse_proxy 127.0.0.1:8081 {

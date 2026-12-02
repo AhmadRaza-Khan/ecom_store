@@ -337,11 +337,9 @@ func (s *Service) httpUpdateMedia(w http.ResponseWriter, r *http.Request) {
 		respond(w, r, 0, nil, err)
 		return
 	}
-	in, err := decode[struct {
-		Alt string `json:"alt"`
-	}](w, r)
+	in, err := decode[MediaUpdate](w, r)
 	if err == nil {
-		err = s.UpdateMedia(r.Context(), pid, mid, in.Alt)
+		err = s.UpdateMedia(r.Context(), pid, mid, in)
 	}
 	respond(w, r, 0, nil, err)
 }

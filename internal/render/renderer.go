@@ -116,6 +116,7 @@ func (r *Renderer) Routes(rt chi.Router) {
 	rt.Post("/contact", r.httpContact)
 	rt.Post("/localization", r.httpLocalization)
 	rt.Get("/cdn/shop/t/{theme}/assets/{file}", r.httpAsset)
+	rt.Get("/cdn/sooquna/3d/{version}/*", r.httpModelViewer)
 	r.seoRoutes(rt)
 	rt.NotFound(r.page("404", r.prep404))
 }

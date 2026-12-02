@@ -145,6 +145,7 @@ type MediaView struct {
 	URL         string     `json:"url,omitempty"`     // original / poster
 	Preview     string     `json:"preview,omitempty"` // small rendition for lists
 	Status      string     `json:"status,omitempty"`  // processing | ready | failed
+	Model       *ModelView `json:"model,omitempty"`   // 3D models (specs-v2/68)
 }
 
 type CollectionRef struct {
@@ -960,7 +961,11 @@ func (s *Service) Duplicate(ctx context.Context, id uuid.UUID, in DuplicateInput
 	}
 	for _, m := range src.Media {
 		if m.AssetID != nil {
-			if _, err := s.AttachMedia(ctx, dup.ID, MediaInput{AssetID: m.AssetID, Alt: m.Alt}); err != nil {
+			in := MediaInput{AssetID: m.AssetID, Alt: m.Alt}
+			if m.Model != nil {
+				in.USDZAssetID = m.Model.USDZAssetID
+			}
+			if _, err := s.AttachMedia(ctx, dup.ID, in); err != nil {
 				return dup, err
 			}
 		} else if m.ExternalURL != nil {

@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -29,6 +30,9 @@ type MediaInput struct {
 	AssetID     *uuid.UUID `json:"asset_id"`
 	ExternalURL string     `json:"external_url"`
 	Alt         string     `json:"alt"`
+	// USDZAssetID: for a 3D model, the merchant's own USDZ for iPhone and
+	// iPad AR (specs-v2/68). Without one, a USDZ is made from the model.
+	USDZAssetID *uuid.UUID `json:"usdz_asset_id,omitempty"`
 }
 
 var videoHosts = map[string]bool{"youtube.com": true, "www.youtube.com": true, "youtu.be": true, "vimeo.com": true, "player.vimeo.com": true}
@@ -43,6 +47,7 @@ type ProductMediaInput struct {
 	AssetID     *uuid.UUID `json:"asset_id,omitempty"`
 	ExternalURL string     `json:"external_url,omitempty"`
 	Alt         string     `json:"alt"`
+	USDZAssetID *uuid.UUID `json:"usdz_asset_id,omitempty"` // 3D models: the merchant's own USDZ
 }
 
 // syncMedia makes the product's media exactly items, in that order, and
@@ -85,10 +90,15 @@ func (s *Service) syncMedia(ctx context.Context, tx db.TenantTx, q *catalogdb.Qu
 					return nil, err
 				}
 			}
+			if it.USDZAssetID != nil {
+				if err := s.setUSDZ(ctx, tx, productID, *it.ID, it.USDZAssetID); err != nil {
+					return nil, fieldErr(field+".usdz_asset_id", "invalid", errs.As(err).Message)
+				}
+			}
 			order = append(order, *it.ID)
 			continue
 		}
-		in := MediaInput{AssetID: it.AssetID, ExternalURL: it.ExternalURL, Alt: it.Alt}
+		in := MediaInput{AssetID: it.AssetID, ExternalURL: it.ExternalURL, Alt: it.Alt, USDZAssetID: it.USDZAssetID}
 		if u := strings.TrimSpace(it.URL); u != "" {
 			a, err := s.media.ImportURLTx(ctx, tx, u, "product_media")
 			if err != nil {
@@ -106,6 +116,11 @@ func (s *Service) syncMedia(ctx context.Context, tx db.TenantTx, q *catalogdb.Qu
 		m, err := q.InsertProductMedia(ctx, p)
 		if err != nil {
 			return nil, err
+		}
+		if in.USDZAssetID != nil {
+			if err := s.setUSDZ(ctx, tx, productID, m.ID, in.USDZAssetID); err != nil {
+				return nil, fieldErr(field+".usdz_asset_id", "invalid", errs.As(err).Message)
+			}
 		}
 		order = append(order, m.ID)
 	}
@@ -135,6 +150,9 @@ func (s *Service) syncMedia(ctx context.Context, tx db.TenantTx, q *catalogdb.Qu
 		if m.AssetID != nil {
 			assets = append(assets, *m.AssetID)
 		}
+		if u := usdzOf(m.Sources); u != nil {
+			assets = append(assets, *u)
+		}
 	}
 	return order, media.SetReferences(ctx, tx, resourceProduct, productID.String(), map[string][]uuid.UUID{"media": assets})
 }
@@ -154,7 +172,12 @@ func (s *Service) newMediaRow(ctx context.Context, tx db.TenantTx, productID uui
 			return p, errs.Invalid("asset_not_found", "That file doesn't exist in this store.")
 		}
 		switch a.Kind {
-		case "image", "video", "model3d":
+		case "model3d":
+			if a.ContentType == usdzType {
+				return p, errs.Invalid("usdz_needs_model", "Add the 3D model as a .glb file; a USDZ goes with it, for iPhone and iPad.")
+			}
+			p.Kind = catalogdb.ProductMediaKind(a.Kind)
+		case "image", "video":
 			p.Kind = catalogdb.ProductMediaKind(a.Kind)
 		default:
 			return p, errs.Invalid("unsupported_media", "Only images, videos and 3D models can be product media.")
@@ -202,6 +225,11 @@ func (s *Service) AttachMedia(ctx context.Context, productID uuid.UUID, in Media
 		if err != nil {
 			return err
 		}
+		if in.USDZAssetID != nil {
+			if err := s.setUSDZ(ctx, tx, productID, m.ID, in.USDZAssetID); err != nil {
+				return err
+			}
+		}
 		if err := s.afterMediaChange(ctx, tx, q, productID, "product.media_added", m.ID); err != nil {
 			return err
 		}
@@ -216,17 +244,37 @@ func (s *Service) AttachMedia(ctx context.Context, productID uuid.UUID, in Media
 	return out, err
 }
 
-func (s *Service) UpdateMedia(ctx context.Context, productID, mediaID uuid.UUID, alt string) error {
+// MediaUpdate changes a media's alt text and, for a 3D model, its USDZ
+// (usdz_asset_id: an id sets it, "" removes it, left out keeps it).
+type MediaUpdate struct {
+	Alt         string  `json:"alt"`
+	USDZAssetID *string `json:"usdz_asset_id,omitempty"`
+}
+
+func (s *Service) UpdateMedia(ctx context.Context, productID, mediaID uuid.UUID, in MediaUpdate) error {
 	if err := authz.Require(ctx, authz.ProductsEdit); err != nil {
 		return err
 	}
 	return s.inStore(ctx, func(tx db.TenantTx, q *catalogdb.Queries) error {
-		_, err := q.UpdateProductMedia(ctx, catalogdb.UpdateProductMediaParams{ID: mediaID, ProductID: productID, Alt: clean(alt, 512)})
+		_, err := q.UpdateProductMedia(ctx, catalogdb.UpdateProductMediaParams{ID: mediaID, ProductID: productID, Alt: clean(in.Alt, 512)})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrMediaNotFound
 		}
 		if err != nil {
 			return err
+		}
+		if in.USDZAssetID != nil {
+			var u *uuid.UUID
+			if *in.USDZAssetID != "" {
+				id, err := uuid.Parse(*in.USDZAssetID)
+				if err != nil {
+					return fieldErr("usdz_asset_id", "invalid", "Not a file id.")
+				}
+				u = &id
+			}
+			if err := s.setUSDZ(ctx, tx, productID, mediaID, u); err != nil {
+				return err
+			}
 		}
 		return s.afterMediaChange(ctx, tx, q, productID, "product.media_updated", mediaID)
 	})
@@ -286,17 +334,7 @@ func (s *Service) RemoveMedia(ctx context.Context, productID, mediaID uuid.UUID)
 // afterMediaChange keeps asset references, the product version (caches) and
 // the audit log and events in step with media edits.
 func (s *Service) afterMediaChange(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries, productID uuid.UUID, action string, mediaID uuid.UUID) error {
-	ms, err := q.ProductMedia(ctx, productID)
-	if err != nil {
-		return err
-	}
-	var assets []uuid.UUID
-	for _, m := range ms {
-		if m.AssetID != nil {
-			assets = append(assets, *m.AssetID)
-		}
-	}
-	if err := media.SetReferences(ctx, tx, resourceProduct, productID.String(), map[string][]uuid.UUID{"media": assets}); err != nil {
+	if err := s.refreshMediaRefs(ctx, tx, q, productID); err != nil {
 		return err
 	}
 	if err := q.TouchProduct(ctx, productID); err != nil {
@@ -323,7 +361,20 @@ func (s *Service) mediaViews(ctx context.Context, tx db.TenantTx, q *catalogdb.Q
 			assetIDs = append(assetIDs, *m.AssetID)
 		}
 	}
+	var modelIDs []uuid.UUID
+	for _, m := range ms {
+		if m.Kind == catalogdb.ProductMediaKindModel3d && m.AssetID != nil {
+			modelIDs = append(modelIDs, *m.AssetID)
+			if u := usdzOf(m.Sources); u != nil {
+				assetIDs = append(assetIDs, *u)
+			}
+		}
+	}
 	assets, err := s.media.Views(ctx, tx, assetIDs)
+	if err != nil {
+		return nil, err
+	}
+	models, err := s.modelViews(ctx, tx, modelIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -336,6 +387,24 @@ func (s *Service) mediaViews(ctx context.Context, tx db.TenantTx, q *catalogdb.Q
 				v.Status = "missing"
 			} else {
 				v.Status, v.URL, v.Preview = a.Status, a.URL, preview(a)
+			}
+			if ok && m.Kind == catalogdb.ProductMediaKindModel3d {
+				mv := models[a.ID]
+				if mv.Warnings == nil {
+					mv.Warnings = []string{}
+				}
+				var usdz *media.Asset
+				if u := usdzOf(m.Sources); u != nil {
+					mv.USDZAssetID = u
+					if x, ok := assets[*u]; ok {
+						usdz = &x
+					}
+				}
+				mv.GLBURL, mv.USDZURL, mv.PosterURL = ModelSources(a, usdz)
+				if v.Preview == a.URL {
+					v.Preview = mv.PosterURL // a model has no image until it's rendered
+				}
+				v.Model = &mv
 			}
 		} else {
 			v.Status = "ready"
@@ -361,4 +430,124 @@ func preview(a media.Asset) string {
 		return a.URL
 	}
 	return best
+}
+
+// ---------- 3D models (specs-v2/68) ----------
+
+const usdzType = "model/vnd.usdz+zip"
+
+// setUSDZ sets (or, with nil, removes) a 3D model media's own USDZ.
+func (s *Service) setUSDZ(ctx context.Context, tx db.TenantTx, productID, mediaID uuid.UUID, assetID *uuid.UUID) error {
+	var kind string
+	err := tx.QueryRow(ctx, `SELECT kind::text FROM product_media WHERE id = $1 AND product_id = $2`, mediaID, productID).Scan(&kind)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrMediaNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if assetID == nil {
+		_, err = tx.Exec(ctx, `UPDATE product_media SET sources = sources - 'usdz_asset_id' WHERE id = $1`, mediaID)
+		return err
+	}
+	if kind != "model3d" {
+		return errs.Invalid("usdz_needs_model", "A USDZ file goes with a 3D model.", errs.FieldError{Field: "usdz_asset_id", Code: "invalid", Message: "Only 3D models take a USDZ file."})
+	}
+	views, err := s.media.Views(ctx, tx, []uuid.UUID{*assetID})
+	if err != nil {
+		return err
+	}
+	a, ok := views[*assetID]
+	if !ok || a.ContentType != usdzType {
+		return errs.Invalid("usdz_invalid", "Choose a .usdz file from this store.", errs.FieldError{Field: "usdz_asset_id", Code: "invalid", Message: "Choose a .usdz file."})
+	}
+	_, err = tx.Exec(ctx, `UPDATE product_media SET sources = sources || jsonb_build_object('usdz_asset_id', $2::text) WHERE id = $1`, mediaID, assetID.String())
+	return err
+}
+
+func (s *Service) refreshMediaRefs(ctx context.Context, tx db.TenantTx, q *catalogdb.Queries, productID uuid.UUID) error {
+	ms, err := q.ProductMedia(ctx, productID)
+	if err != nil {
+		return err
+	}
+	var assets []uuid.UUID
+	for _, m := range ms {
+		if m.AssetID != nil {
+			assets = append(assets, *m.AssetID)
+		}
+		if u := usdzOf(m.Sources); u != nil {
+			assets = append(assets, *u)
+		}
+	}
+	return media.SetReferences(ctx, tx, resourceProduct, productID.String(), map[string][]uuid.UUID{"media": assets})
+}
+
+func usdzOf(sources []byte) *uuid.UUID {
+	var src struct {
+		USDZ *uuid.UUID `json:"usdz_asset_id"`
+	}
+	_ = json.Unmarshal(sources, &src)
+	return src.USDZ
+}
+
+// ModelView is what a product's 3D model media carries in the API.
+type ModelView struct {
+	GLBURL        string             `json:"glb_url"`            // what viewers load (optimized when it could be)
+	USDZURL       string             `json:"usdz_url,omitempty"` // iOS Quick Look: the merchant's, else the converted one
+	USDZAssetID   *uuid.UUID         `json:"usdz_asset_id,omitempty"`
+	PosterURL     string             `json:"poster_url,omitempty"`
+	Vertices      int64              `json:"vertices"`
+	Triangles     int64              `json:"triangles"`
+	FileSize      int64              `json:"file_size"`
+	OptimizedSize *int64             `json:"optimized_size,omitempty"`
+	Dimensions    map[string]float64 `json:"dimensions,omitempty"` // metres
+	Warnings      []string           `json:"warnings"`
+}
+
+func (s *Service) modelViews(ctx context.Context, tx db.TenantTx, ids []uuid.UUID) (map[uuid.UUID]ModelView, error) {
+	out := map[uuid.UUID]ModelView{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := tx.Query(ctx, `SELECT asset_id, vertices, triangles, file_size, optimized_size, dimensions, validation_report->'warnings'
+		FROM model_metadata WHERE asset_id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id uuid.UUID
+		var v ModelView
+		var dims, warns []byte
+		if err := rows.Scan(&id, &v.Vertices, &v.Triangles, &v.FileSize, &v.OptimizedSize, &dims, &warns); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(dims, &v.Dimensions)
+		_ = json.Unmarshal(warns, &v.Warnings)
+		out[id] = v
+	}
+	return out, rows.Err()
+}
+
+// ModelSources picks a model asset's URLs: the optimized GLB when there is
+// one, the USDZ (the merchant's own first), the largest poster.
+func ModelSources(a media.Asset, usdz *media.Asset) (glb, usdzURL, poster string) {
+	glb = a.URL
+	best := 0
+	for _, v := range a.Variants {
+		switch v.Format {
+		case "glb":
+			glb = v.URL
+		case "usdz":
+			usdzURL = v.URL
+		case "poster":
+			if v.Width >= best {
+				poster, best = v.URL, v.Width
+			}
+		}
+	}
+	if usdz != nil && usdz.URL != "" {
+		usdzURL = usdz.URL
+	}
+	return glb, usdzURL, poster
 }

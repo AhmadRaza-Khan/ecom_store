@@ -67,10 +67,22 @@ func (h *TransformHandler) serve(w http.ResponseWriter, r *http.Request) {
 		a, err = mediadb.New(tx).GetAsset(ctx, assetID)
 		return err
 	})
-	if err != nil || !a.Public || a.Status != mediadb.AssetStatusReady || a.Kind != mediadb.AssetKindImage ||
-		a.StorageKey == nil || a.ContentType == "image/svg+xml" || a.ContentType == "image/gif" {
+	if err != nil || !a.Public || a.Status != mediadb.AssetStatusReady || a.StorageKey == nil ||
+		a.ContentType == "image/svg+xml" || a.ContentType == "image/gif" {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
+	}
+	// A 3D model or video is resized from its poster (specs-v2/68).
+	srcKey := *a.StorageKey
+	if a.Kind != mediadb.AssetKindImage {
+		var vars []media.Variant
+		_ = json.Unmarshal(a.Variants, &vars)
+		i := slices.IndexFunc(vars, func(v media.Variant) bool { return v.Format == "poster" })
+		if i < 0 || (a.Kind != mediadb.AssetKindModel3d && a.Kind != mediadb.AssetKindVideo) {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		srcKey = vars[i].Key
 	}
 
 	// Plain widths that already exist are served from the pre-generated renditions.
@@ -84,7 +96,7 @@ func (h *TransformHandler) serve(w http.ResponseWriter, r *http.Request) {
 	}
 
 	key := path.Dir(*a.StorageKey) + "/derived/" + t.String() + "." + t.Format
-	data, err, _ := h.group.Do(key, func() (any, error) { return h.render(ctx, *a.StorageKey, key, t) })
+	data, err, _ := h.group.Do(key, func() (any, error) { return h.render(ctx, srcKey, key, t) })
 	if err != nil {
 		http.Error(w, "could not render image", http.StatusUnprocessableEntity)
 		return

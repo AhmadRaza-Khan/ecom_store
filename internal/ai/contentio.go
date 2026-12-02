@@ -274,7 +274,7 @@ func (s *Service) writeFields(ctx context.Context, resource, id, locale string, 
 		if err != nil {
 			return err
 		}
-		return s.Catalog.UpdateMedia(ctx, pid, mid, values["alt"])
+		return s.Catalog.UpdateMedia(ctx, pid, mid, catalog.MediaUpdate{Alt: values["alt"]})
 	}
 	return fmt.Errorf("ai: unknown resource %q", resource)
 }

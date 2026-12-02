@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"path"
 	"strings"
 	"unicode/utf8"
 
@@ -28,7 +29,7 @@ const mb = 1 << 20
 var (
 	imageTypes = []string{"image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "image/heic", "image/svg+xml"}
 	videoTypes = []string{"video/mp4", "video/webm", "video/quicktime"}
-	modelTypes = []string{"model/gltf-binary"}
+	modelTypes = []string{"model/gltf-binary", "model/vnd.usdz+zip"} // GLB; USDZ for iOS Quick Look (specs-v2/68)
 	docTypes   = []string{"application/pdf", "text/plain", "text/csv", "application/zip"}
 	audioTypes = []string{"audio/mpeg"}
 	sheetTypes = []string{"text/csv", "application/zip"} // .xlsx is a zip
@@ -102,6 +103,9 @@ func Sniff(head []byte) string {
 	case has("%PDF-"):
 		return "application/pdf"
 	case has("PK\x03\x04"):
+		if isUSDZ(b) {
+			return "model/vnd.usdz+zip"
+		}
 		return "application/zip"
 	case has("glTF"):
 		return "model/gltf-binary"
@@ -109,6 +113,20 @@ func Sniff(head []byte) string {
 		return "audio/mpeg"
 	}
 	return sniffText(b)
+}
+
+// isUSDZ: a zip whose first entry is a USD layer (USDZ, the format iOS
+// Quick Look shows in AR). The first local header's name starts at byte 30.
+func isUSDZ(b []byte) bool {
+	if len(b) < 30 {
+		return false
+	}
+	n := int(b[26]) | int(b[27])<<8
+	if n == 0 || len(b) < 30+n {
+		return false
+	}
+	name := strings.ToLower(string(b[30 : 30+n]))
+	return strings.HasSuffix(name, ".usdc") || strings.HasSuffix(name, ".usda") || strings.HasSuffix(name, ".usd")
 }
 
 // sniffText accepts UTF-8 text without NULs; SVG and HTML are told apart and
@@ -155,6 +173,18 @@ func sniffText(b []byte) string {
 	return "text/plain"
 }
 
+// typeByExtension is the type of a file the browser didn't name (3D models).
+// The content is still sniffed when the upload completes.
+func typeByExtension(filename string) string {
+	switch strings.ToLower(path.Ext(filename)) {
+	case ".glb":
+		return "model/gltf-binary"
+	case ".usdz":
+		return "model/vnd.usdz+zip"
+	}
+	return ""
+}
+
 // KindOf maps a sniffed type to an asset kind.
 func KindOf(contentType string) mediadb.AssetKind {
 	switch {
@@ -177,14 +207,15 @@ func compatible(declared, sniffed string) bool {
 		return true
 	}
 	aliases := map[string][]string{
-		"image/jpeg":      {"image/jpg", "image/pjpeg"},
-		"text/csv":        {"text/plain", "application/vnd.ms-excel", "application/csv"},
-		"text/plain":      {"text/csv"},
-		"application/zip": {"application/x-zip-compressed", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
-		"image/heic":      {"image/heif"},
-		"video/quicktime": {"video/mp4"},
-		"video/mp4":       {"video/quicktime", "video/x-m4v"},
-		"audio/mpeg":      {"audio/mp3"},
+		"image/jpeg":         {"image/jpg", "image/pjpeg"},
+		"text/csv":           {"text/plain", "application/vnd.ms-excel", "application/csv"},
+		"text/plain":         {"text/csv"},
+		"application/zip":    {"application/x-zip-compressed", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
+		"image/heic":         {"image/heif"},
+		"video/quicktime":    {"video/mp4"},
+		"video/mp4":          {"video/quicktime", "video/x-m4v"},
+		"audio/mpeg":         {"audio/mp3"},
+		"model/vnd.usdz+zip": {"model/usd", "model/vnd.pixar.usd", "application/zip"},
 	}
 	for _, a := range aliases[sniffed] {
 		if declared == a {

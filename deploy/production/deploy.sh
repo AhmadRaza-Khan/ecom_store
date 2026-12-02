@@ -59,6 +59,11 @@ if ! dc run --rm sooqunactl keys list | grep -q '^sign'; then
   dc run --rm sooqunactl keys rotate
 fi
 dc up -d api storefront worker
+# The 3D model service runs only where it was switched on (its profile):
+# keep it at this release's version.
+if dc --profile model3d ps --status running --services 2>/dev/null | grep -qx model3d; then
+  dc --profile model3d pull -q model3d && dc --profile model3d up -d model3d
+fi
 
 if ! ready; then
   echo "== $version isn't healthy" >&2
