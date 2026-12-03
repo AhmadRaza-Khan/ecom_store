@@ -139,7 +139,16 @@ api_version = "2026-10"
 		}
 	}
 	require.NotNil(t, check)
-	assert.Equal(t, "pass", check["status"], "%v", check)
+	// The check also times each function on a sample cart and warns over
+	// 5ms: under -race and coverage that can happen, so only a timing
+	// warning is accepted.
+	if check["status"] == "warn" {
+		for _, w := range strings.Split(strings.TrimSuffix(check["detail"].(string), "."), "; ") {
+			assert.Regexp(t, `: took .+ on a sample cart \(aim for under `, w, "%v", check)
+		}
+	} else {
+		assert.Equal(t, "pass", check["status"], "%v", check)
+	}
 	v1ID := v1["id"].(string)
 	// "slow" turns into an infinite loop after its checks (as if it only
 	// looped on some carts).
