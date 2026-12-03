@@ -3,8 +3,12 @@ package adminapi
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/go-chi/chi/v5"
 
@@ -32,6 +36,9 @@ func mountPublicAPI(r chi.Router, d Deps) {
 		r.Group(func(r chi.Router) {
 			r.Use(d.Apps.Middleware)
 			publicRoutes(r, d, d.Registry)
+			if d.Tenant != nil {
+				graphqlRoutes(d.Registry.Router(r, APIPrefix, d.Identity, d.Log), d) // specs-v2/56
+			}
 		})
 	})
 }
@@ -43,6 +50,45 @@ func publicRoutes(r chi.Router, d Deps, reg *authz.Registry) {
 
 func notFoundJSON(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteError(w, r, errs.NotFound("not_found", "No such endpoint in this API version. See openapi.json for the ones there are."))
+}
+
+// PublicCall runs a public Admin API route in-process as the caller in the
+// context (GraphQL mutations): same validation, audit, events. A POST gets
+// an idempotency key of its own.
+func PublicCall(d Deps) func(ctx context.Context, method, path string, body any) (int, []byte, error) {
+	h := chi.NewRouter()
+	h.Route(APIPrefix, func(r chi.Router) {
+		publicRoutes(r, d, authz.NewRegistry())
+	})
+	return func(ctx context.Context, method, path string, body any) (int, []byte, error) {
+		var rd io.Reader
+		if body != nil {
+			b, err := json.Marshal(body)
+			if err != nil {
+				return 0, nil, err
+			}
+			rd = bytes.NewReader(b)
+		}
+		version := apps.CurrentVersion
+		if c, ok := apps.CallerFrom(ctx); ok && c.APIVersion != "" {
+			version = c.APIVersion
+		}
+		// A fresh route context: the caller's (the GraphQL request's) isn't this route's.
+		ctx = context.WithValue(ctx, chi.RouteCtxKey, (*chi.Context)(nil))
+		req, err := http.NewRequestWithContext(ctx, method, "/admin/api/"+version+"/"+strings.TrimPrefix(path, "/"), rd)
+		if err != nil {
+			return 0, nil, err
+		}
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		if method == http.MethodPost {
+			req.Header.Set("Idempotency-Key", uuid.NewString())
+		}
+		rec := &recorder{header: http.Header{}, status: http.StatusOK}
+		h.ServeHTTP(rec, req)
+		return rec.status, rec.body.Bytes(), nil
+	}
 }
 
 // PublicResources reads public API resources in-process (webhook payloads,
@@ -94,6 +140,6 @@ func ServiceDeps(svc *app.Services) Deps {
 	return Deps{Authz: svc.Authz, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax,
 		Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers,
 		Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Upsell: svc.Upsell, Bundles: svc.Bundles, Combined: svc.Combined, Preorders: svc.Preorders, Launchpad: svc.Launchpad, Marketplaces: svc.Marketplaces, Orgs: svc.Orgs, POS: svc.POS, Flows: svc.Flows, Loyalty: svc.Loyalty, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards,
-		Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing,
-		Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample}
+		Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, ThemeGit: svc.ThemeGit, ThemeStore: svc.ThemeStore, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing,
+		Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample, Tenant: svc.Tenant, Cache: svc.Cache}
 }

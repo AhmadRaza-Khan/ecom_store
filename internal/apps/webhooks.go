@@ -64,6 +64,7 @@ const (
 
 // Topic is a webhook topic and the domain events behind it.
 type Topic struct {
+	ownApp   bool   // only the app named in the event's app_id gets it
 	Name     string `json:"name"`
 	Resource string `json:"resource"` // scope an app needs to subscribe ("" = none)
 	events   []string
@@ -203,6 +204,8 @@ func (s *Service) links(ctx context.Context) storelinks.Links {
 var Topics = []Topic{
 	{Name: "app/uninstalled", events: []string{"app.uninstalled"}, payload: eventData},
 	{Name: "shop/update", events: []string{"shop.updated"}, path: func(outbox.Event) string { return "/shop" }},
+	// Only to the app that started the bulk operation (specs-v2/56).
+	{Name: "bulk_operations/finish", events: []string{"bulk_operation.finished"}, payload: eventData, ownApp: true},
 	{Name: "products/create", Resource: "products", events: []string{"product.created"}, path: byID("/products")},
 	{Name: "products/update", Resource: "products", events: []string{"product.updated", "product.published"}, path: byID("/products")},
 	{Name: "products/delete", Resource: "products", events: []string{"product.deleted"}, payload: deleted},
@@ -307,6 +310,8 @@ type Subscription struct {
 	AppName             string     `json:"app_name,omitempty"`
 	Topic               string     `json:"topic"`
 	Endpoint            string     `json:"endpoint"`
+	DestinationType     string     `json:"destination_type"`       // https, eventbridge or pubsub (specs-v2/67)
+	AWSRoleARN          string     `json:"aws_role_arn,omitempty"` // EventBridge: the role we assume
 	APIVersion          string     `json:"api_version"`
 	Fields              []string   `json:"fields"`
 	MetafieldNamespaces []string   `json:"metafield_namespaces"`
@@ -319,31 +324,60 @@ type Subscription struct {
 }
 
 type SubscriptionInput struct {
-	AppID               *uuid.UUID `json:"app_id"` // admin: an app's subscription; nil: the store's own
-	Topic               string     `json:"topic"`
-	Endpoint            string     `json:"endpoint"`
-	APIVersion          string     `json:"api_version"`
-	Fields              []string   `json:"fields"`
-	MetafieldNamespaces []string   `json:"metafield_namespaces"`
-	Version             int        `json:"version"`
+	AppID *uuid.UUID `json:"app_id"` // admin: an app's subscription; nil: the store's own
+	Topic string     `json:"topic"`
+	// Endpoint is an https:// URL, an EventBridge event bus ARN or
+	// pubsub://{project}:{topic} (specs-v2/67).
+	Endpoint            string   `json:"endpoint"`
+	AWSRoleARN          string   `json:"aws_role_arn,omitempty"` // EventBridge: the IAM role we assume to send events
+	APIVersion          string   `json:"api_version"`
+	Fields              []string `json:"fields"`
+	MetafieldNamespaces []string `json:"metafield_namespaces"`
+	Version             int      `json:"version"`
 }
 
-const subCols = `w.id, w.app_id, coalesce(a.name, ''), w.topic, w.endpoint, w.api_version, w.fields, w.metafield_namespaces, w.status,
-	w.failure_since, w.disabled_at, w.created_at, w.updated_at, w.version`
+const subCols = `w.id, w.app_id, coalesce(a.name, ''), w.topic, w.endpoint, w.destination_type, w.api_version, w.fields, w.metafield_namespaces, w.status,
+	w.failure_since, w.disabled_at, w.created_at, w.updated_at, w.version, w.destination_config_enc`
 
 const subFrom = ` FROM webhook_subscriptions w LEFT JOIN apps a ON a.store_id = w.store_id AND a.id = w.app_id`
 
-func scanSub(r pgx.CollectableRow) (Subscription, error) {
+func (s *Service) scanSub(r pgx.CollectableRow) (Subscription, error) {
 	var w Subscription
-	err := r.Scan(&w.ID, &w.AppID, &w.AppName, &w.Topic, &w.Endpoint, &w.APIVersion, &w.Fields, &w.MetafieldNamespaces, &w.Status, &w.FailureSince,
-		&w.DisabledAt, &w.CreatedAt, &w.UpdatedAt, &w.Version)
+	var enc []byte
+	err := r.Scan(&w.ID, &w.AppID, &w.AppName, &w.Topic, &w.Endpoint, &w.DestinationType, &w.APIVersion, &w.Fields, &w.MetafieldNamespaces, &w.Status,
+		&w.FailureSince, &w.DisabledAt, &w.CreatedAt, &w.UpdatedAt, &w.Version, &enc)
+	if err == nil && enc != nil {
+		if c, err := s.openDest(enc, w.ID); err == nil {
+			w.AWSRoleARN = c.RoleARN
+		}
+	}
 	return w, err
+}
+
+func (s *Service) sealDest(c destConfig, sub uuid.UUID) ([]byte, error) {
+	if c == (destConfig{}) {
+		return nil, nil
+	}
+	b, _ := json.Marshal(c)
+	return s.seal(string(b), sub)
+}
+
+func (s *Service) openDest(enc []byte, sub uuid.UUID) (destConfig, error) {
+	var c destConfig
+	if enc == nil {
+		return c, nil
+	}
+	b, err := s.open(enc, sub)
+	if err != nil {
+		return c, err
+	}
+	return c, json.Unmarshal([]byte(b), &c)
 }
 
 // subscriber decides whose subscriptions a call manages: an app through the
 // public API manages its own; staff manage the store's and its apps'.
 func (s *Service) subscriber(ctx context.Context, appID *uuid.UUID) (*uuid.UUID, bool, error) {
-	if c, ok := CallerFrom(ctx); ok {
+	if c, ok := CallerFrom(ctx); ok && c.AppID != uuid.Nil { // staff in the GraphQL explorer have no app
 		return &c.AppID, true, nil
 	}
 	if err := authz.Require(ctx, authz.SettingsNotifications); err != nil {
@@ -354,11 +388,18 @@ func (s *Service) subscriber(ctx context.Context, appID *uuid.UUID) (*uuid.UUID,
 	return appID, false, nil
 }
 
-func (in *SubscriptionInput) validate(s *Service) error {
+func (in *SubscriptionInput) validate(ctx context.Context, s *Service) error {
 	in.Endpoint = strings.TrimSpace(in.Endpoint)
 	if _, ok := TopicOf(in.Topic); !ok {
 		return fieldErr("topic", "invalid", "Unknown topic.")
 	}
+	if destinationType(in.Endpoint) != destHTTPS {
+		if err := s.validateDestination(ctx, in); err != nil {
+			return err
+		}
+		return in.validateRest()
+	}
+	in.AWSRoleARN = ""
 	u, err := url.Parse(in.Endpoint)
 	if err != nil || u.Scheme != "https" || u.Host == "" || len(in.Endpoint) > 2048 {
 		return fieldErr("endpoint", "invalid", "Use an https:// address.")
@@ -373,6 +414,10 @@ func (in *SubscriptionInput) validate(s *Service) error {
 	if ip, err := netip.ParseAddr(host); err == nil && !netsafe.Allowed(ip) && (!s.allowPrivate || !ip.IsLoopback()) {
 		return fieldErr("endpoint", "not_allowed", "Private and reserved network addresses can't receive webhooks.")
 	}
+	return in.validateRest()
+}
+
+func (in *SubscriptionInput) validateRest() error {
 	if in.APIVersion == "" {
 		in.APIVersion = CurrentVersion
 	}
@@ -409,7 +454,7 @@ func (s *Service) Subscriptions(ctx context.Context, appID *uuid.UUID) ([]Subscr
 		if err != nil {
 			return err
 		}
-		out, err = pgx.CollectRows(rows, scanSub)
+		out, err = pgx.CollectRows(rows, s.scanSub)
 		return err
 	})
 	if out == nil {
@@ -423,7 +468,7 @@ func (s *Service) subIn(ctx context.Context, tx db.TenantTx, id uuid.UUID, app *
 	if err != nil {
 		return Subscription{}, err
 	}
-	w, err := pgx.CollectExactlyOneRow(rows, scanSub)
+	w, err := pgx.CollectExactlyOneRow(rows, s.scanSub)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && self && (w.AppID == nil || *w.AppID != *app)) {
 		return w, errs.NotFound("webhook_not_found", "Webhook subscription not found.")
 	}
@@ -486,7 +531,7 @@ func (s *Service) CreateSubscription(ctx context.Context, in SubscriptionInput) 
 	if err != nil {
 		return Subscription{}, err
 	}
-	if err := in.validate(s); err != nil {
+	if err := in.validate(ctx, s); err != nil {
 		return Subscription{}, err
 	}
 	var w Subscription
@@ -522,8 +567,17 @@ func (s *Service) CreateSubscription(ctx context.Context, in SubscriptionInput) 
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `INSERT INTO webhook_subscriptions (store_id, id, app_id, topic, endpoint, api_version, fields, metafield_namespaces)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, tx.StoreID(), id, app, in.Topic, in.Endpoint, in.APIVersion, in.Fields, in.MetafieldNamespaces)
+		enc, err := s.sealDest(destConfig{RoleARN: in.AWSRoleARN}, id)
+		if err != nil {
+			return err
+		}
+		if err := s.probe(ctx, tx, id, app, in); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO webhook_subscriptions (store_id, id, app_id, topic, endpoint, api_version, fields, metafield_namespaces,
+			destination_type, destination_config_enc)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, tx.StoreID(), id, app, in.Topic, in.Endpoint, in.APIVersion, in.Fields, in.MetafieldNamespaces,
+			destinationType(in.Endpoint), enc)
 		if err != nil {
 			if isUniqueViolation(err) {
 				return fieldErr("endpoint", "taken", "This endpoint already gets this topic.")
@@ -555,14 +609,24 @@ func (s *Service) UpdateSubscription(ctx context.Context, id uuid.UUID, in Subsc
 			return errs.NotFound("webhook_not_found", "Webhook subscription not found.")
 		}
 		in.Topic = cur.Topic
-		if err := in.validate(s); err != nil {
+		if err := in.validate(ctx, s); err != nil {
 			return err
 		}
 		if in.Version != 0 && in.Version != cur.Version {
 			return ErrVersion
 		}
+		if in.Endpoint != cur.Endpoint || in.AWSRoleARN != cur.AWSRoleARN {
+			if err := s.probe(ctx, tx, id, cur.AppID, in); err != nil {
+				return err
+			}
+		}
+		enc, err := s.sealDest(destConfig{RoleARN: in.AWSRoleARN}, id)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE webhook_subscriptions SET endpoint = $2, api_version = $3, fields = $4, metafield_namespaces = $5,
-			version = version + 1 WHERE id = $1`, id, in.Endpoint, in.APIVersion, in.Fields, in.MetafieldNamespaces); err != nil {
+			destination_type = $6, destination_config_enc = $7, version = version + 1 WHERE id = $1`, id, in.Endpoint, in.APIVersion, in.Fields,
+			in.MetafieldNamespaces, destinationType(in.Endpoint), enc); err != nil {
 			if isUniqueViolation(err) {
 				return fieldErr("endpoint", "taken", "This endpoint already gets this topic.")
 			}
@@ -726,7 +790,16 @@ func (s *Service) dispatch(ctx context.Context, tx db.TenantTx, t Topic, e outbo
 		return err
 	}
 	cache := map[string][]byte{} // per scope set: one fetch serves subscriptions that see the same thing
+	var owner struct {
+		AppID *uuid.UUID `json:"app_id"`
+	}
+	if t.ownApp {
+		_ = json.Unmarshal(e.Data, &owner)
+	}
 	for _, sub := range subs {
+		if t.ownApp && (owner.AppID == nil || sub.AppID == nil || *sub.AppID != *owner.AppID) {
+			continue
+		}
 		if sub.AppID != nil && t.Resource != "" && !authz.HasScope(sub.Scopes, t.Resource, false) {
 			continue
 		}
@@ -738,7 +811,7 @@ func (s *Service) dispatch(ctx context.Context, tx db.TenantTx, t Topic, e outbo
 			continue // not visible to this subscriber (gone, or out of its scopes)
 		}
 		if _, err := jobs.InsertForStore(ctx, s.jobs, tx, DeliverArgs{Store: jobs.Store{ID: tx.StoreID()}, SubscriptionID: sub.ID,
-			EventID: e.ID, WebhookID: ids.New(), Topic: t.Name, Body: string(body), TriggeredAt: e.OccurredAt}, nil); err != nil {
+			EventID: e.ID, WebhookID: ids.New(), Topic: t.Name, Body: string(body), TriggeredAt: e.OccurredAt, ResourceID: e.Resource.ID}, nil); err != nil {
 			return err
 		}
 	}
@@ -880,6 +953,7 @@ type DeliverArgs struct {
 	Body           string    `json:"body"`
 	TriggeredAt    time.Time `json:"triggered_at"`
 	Manual         bool      `json:"manual,omitempty"`
+	ResourceID     string    `json:"resource_id,omitempty"` // Pub/Sub ordering key (specs-v2/67)
 }
 
 func (DeliverArgs) Kind() string { return "apps.webhook" }
@@ -919,6 +993,7 @@ func failKey(sub uuid.UUID) string    { return "wh:fails:" + sub.String() }
 
 type target struct {
 	endpoint, version, status string
+	roleARN, externalID       string // EventBridge (specs-v2/67)
 	failureSince              *time.Time
 	appID                     *uuid.UUID
 	secret                    []byte
@@ -930,12 +1005,23 @@ func (s *Service) target(ctx context.Context, tx db.TenantTx, subID uuid.UUID) (
 	var t target
 	var appSecret []byte
 	var partnerApp *uuid.UUID
+	var destEnc []byte
 	err := tx.QueryRow(ctx, `SELECT w.endpoint, w.api_version, w.status, w.failure_since, w.app_id, a.client_secret_enc, a.partner_app_id,
-		coalesce(a.developer_email::text, ''), coalesce(a.name, '')
+		coalesce(a.developer_email::text, ''), coalesce(a.name, ''), w.destination_config_enc
 		FROM webhook_subscriptions w LEFT JOIN apps a ON a.store_id = w.store_id AND a.id = w.app_id WHERE w.id = $1`, subID).
-		Scan(&t.endpoint, &t.version, &t.status, &t.failureSince, &t.appID, &appSecret, &partnerApp, &t.developer, &t.appName)
+		Scan(&t.endpoint, &t.version, &t.status, &t.failureSince, &t.appID, &appSecret, &partnerApp, &t.developer, &t.appName, &destEnc)
 	if err != nil {
 		return t, err
+	}
+	if destinationType(t.endpoint) == destEventBridge {
+		c, err := s.openDest(destEnc, subID)
+		if err != nil {
+			return t, err
+		}
+		t.roleARN = c.RoleARN
+		if t.externalID, err = s.externalID(ctx, tx); err != nil {
+			return t, err
+		}
 	}
 	var secret string
 	switch {
@@ -979,13 +1065,16 @@ func (s *Service) deliver(ctx context.Context, a DeliverArgs, attempt int) error
 	if ttl, err := s.rc.PTTL(ctx, breakerKey(a.SubscriptionID)).Result(); err == nil && ttl > 0 && !a.Manual {
 		return river.JobSnooze(ttl)
 	}
-	host := endpointHost(t.endpoint)
+	host, limit := endpointHost(t.endpoint), int64(endpointConcurrent)
+	if destinationType(t.endpoint) != destHTTPS {
+		host, limit = t.endpoint, cloudConcurrent // a bus or topic takes far more than a web server
+	}
 	slot := "wh:conc:" + host
 	n, err := s.rc.Incr(ctx, slot).Result()
 	if err == nil {
 		s.rc.Expire(ctx, slot, time.Minute)
 		defer s.rc.Decr(context.WithoutCancel(ctx), slot)
-		if n > endpointConcurrent {
+		if n > limit {
 			return river.JobSnooze(time.Duration(1000+rand.IntN(2000)) * time.Millisecond) //nolint:gosec // jitter
 		}
 	}
@@ -1029,6 +1118,16 @@ func endpointHost(raw string) string {
 }
 
 func (s *Service) post(ctx context.Context, t target, a DeliverArgs) result {
+	r := s.send(ctx, t, a)
+	outcome := "success"
+	if !r.ok {
+		outcome = "failure"
+	}
+	deliveriesByDestination.WithLabelValues(destinationType(t.endpoint), outcome).Inc()
+	return r
+}
+
+func (s *Service) send(ctx context.Context, t target, a DeliverArgs) result {
 	body := []byte(a.Body)
 	sc := current(ctx)
 	headers := map[string]string{
@@ -1042,6 +1141,12 @@ func (s *Service) post(ctx context.Context, t target, a DeliverArgs) result {
 		"X-Sooquna-Api-Version":  t.version,
 		"X-Sooquna-Triggered-At": a.TriggeredAt.UTC().Format(time.RFC3339Nano),
 		"X-Sooquna-Hmac-Sha256":  Sign(t.secret, body),
+	}
+	if destinationType(t.endpoint) != destHTTPS {
+		if s.dest == nil {
+			return result{headers: headers, sentBody: a.Body, startedAt: s.now(), err: "cloud event destinations aren't set up on this platform"}
+		}
+		return s.sendCloud(ctx, t, a, headers)
 	}
 	r := result{headers: headers, sentBody: a.Body, startedAt: s.now()}
 	cctx, cancel := context.WithTimeout(ctx, deliveryTimeout)
@@ -1379,4 +1484,37 @@ func (w *MaintenanceWorker) Work(ctx context.Context, _ *river.Job[MaintenanceAr
 func MaintenanceJob() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(6*time.Hour),
 		func() (river.JobArgs, *river.InsertOpts) { return MaintenanceArgs{}, nil }, &river.PeriodicJobOpts{RunOnStart: true})
+}
+
+// probe sends a test event to a cloud destination before it's saved, so a
+// misconfigured role, grant or topic is reported right away (specs-v2/67).
+func (s *Service) probe(ctx context.Context, tx db.TenantTx, subID uuid.UUID, app *uuid.UUID, in SubscriptionInput) error {
+	if destinationType(in.Endpoint) == destHTTPS {
+		return nil
+	}
+	t := target{endpoint: in.Endpoint, version: in.APIVersion, status: "active", appID: app, roleARN: in.AWSRoleARN}
+	if t.appID == nil {
+		k, err := s.signingKey(ctx, tx)
+		if err != nil {
+			return err
+		}
+		t.secret = []byte(k.Key)
+	}
+	if destinationType(in.Endpoint) == destEventBridge {
+		var err error
+		if t.externalID, err = s.externalID(ctx, tx); err != nil {
+			return err
+		}
+	}
+	body, _ := json.Marshal(map[string]any{"id": ids.New(), "test": true, "topic": in.Topic, "store_id": tx.StoreID(), "updated_at": s.now().UTC()})
+	r := s.post(ctx, t, DeliverArgs{Store: jobs.Store{ID: tx.StoreID()}, SubscriptionID: subID, EventID: ids.New(), WebhookID: ids.New(),
+		Topic: in.Topic, Body: string(body), TriggeredAt: s.now().UTC(), Manual: true})
+	if !r.ok {
+		field := "endpoint"
+		if strings.Contains(r.err, "assume the role") || strings.Contains(r.err, "the role ") {
+			field = "aws_role_arn"
+		}
+		return fieldErr(field, "destination_failed", "The test event didn't arrive: "+r.err+".")
+	}
+	return nil
 }

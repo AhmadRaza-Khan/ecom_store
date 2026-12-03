@@ -7,12 +7,16 @@
 package storefrontapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -56,6 +60,9 @@ type Service struct {
 	stores    *tenancy.Resolver
 	limiter   *ratelimit.Limiter
 	log       *slog.Logger
+	graphql   http.Handler // Storefront GraphQL (specs-v2/56)
+	innerOnce sync.Once
+	inner     http.Handler
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, a *apps.Service, co *checkout.Service, cust *customers.Service, srch *search.Service, ms *media.Service,
@@ -87,6 +94,81 @@ func (s *Service) Routes(r chi.Router) {
 	r.Group(func(r chi.Router) {
 		r.Use(s.middleware)
 		r.NotFound(func(w http.ResponseWriter, r *http.Request) { httpx.WriteError(w, r, errNotFound) })
+		if s.graphql != nil { // specs-v2/56
+			r.Handle("/graphql.json", s.graphql)
+		}
+		s.resourceRoutes(r)
+	})
+}
+
+// SetGraphQL mounts the Storefront GraphQL endpoint (behind the token).
+func (s *Service) SetGraphQL(h http.Handler) { s.graphql = h }
+
+// Call runs a Storefront API route in-process for the request's store
+// (GraphQL): customerToken is the X-Sooquna-Customer-Access-Token.
+func (s *Service) Call(ctx context.Context, method, path string, body any, customerToken string) (int, []byte, error) {
+	s.innerOnce.Do(func() {
+		h := chi.NewRouter()
+		h.Route(Prefix, func(r chi.Router) {
+			r.NotFound(func(w http.ResponseWriter, r *http.Request) { httpx.WriteError(w, r, errNotFound) })
+			s.resourceRoutes(r)
+		})
+		s.inner = h
+	})
+	var rd io.Reader
+	if body != nil {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return 0, nil, err
+		}
+		rd = bytes.NewReader(b)
+	}
+	ctx = context.WithValue(ctx, chi.RouteCtxKey, (*chi.Context)(nil))
+	req, err := http.NewRequestWithContext(ctx, method, "/api/storefront/"+apps.CurrentVersion+"/"+strings.TrimPrefix(path, "/"), rd)
+	if err != nil {
+		return 0, nil, err
+	}
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	if customerToken != "" {
+		req.Header.Set("X-Sooquna-Customer-Access-Token", customerToken)
+	}
+	if lang, ok := ctx.Value(localeKey{}).(string); ok && lang != "" {
+		req.Header.Set("Accept-Language", lang)
+	}
+	rec := &recorder{header: http.Header{}, status: http.StatusOK}
+	s.inner.ServeHTTP(rec, req)
+	return rec.status, rec.body.Bytes(), nil
+}
+
+type recorder struct {
+	header http.Header
+	body   bytes.Buffer
+	status int
+	wrote  bool
+}
+
+func (r *recorder) Header() http.Header { return r.header }
+func (r *recorder) WriteHeader(code int) {
+	if !r.wrote {
+		r.status, r.wrote = code, true
+	}
+}
+func (r *recorder) Write(b []byte) (int, error) {
+	r.wrote = true
+	return r.body.Write(b)
+}
+
+type localeKey struct{}
+
+// WithLocale carries a GraphQL request's language to its calls.
+func WithLocale(ctx context.Context, lang string) context.Context {
+	return context.WithValue(ctx, localeKey{}, lang)
+}
+
+func (s *Service) resourceRoutes(r chi.Router) {
+	{
 		r.Get("/shop", s.httpShop)
 		r.Get("/localization", s.httpLocalization)
 		r.Get("/products", s.httpProducts)
@@ -109,7 +191,7 @@ func (s *Service) Routes(r chi.Router) {
 		r.Delete("/customer/token", s.httpLogout)
 		r.Get("/customer", s.httpCustomer)
 		r.Get("/customer/orders", s.httpCustomerOrders)
-	})
+	}
 }
 
 // cors: the token is public and meant for any origin.

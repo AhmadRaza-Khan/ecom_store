@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as yaml from "js-yaml"; // the ES build has named exports only
 import { apiReference } from "./docs-api.mjs";
+import { graphqlReference } from "./docs-graphql.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const specDir = join(root, "../../internal/theme/spec");
@@ -246,10 +247,12 @@ export async function generate() {
   out.set("deprecations.md", deprecationsPage(spec));
   const api = await apiReference(root);
   for (const [p, body] of api.pages) out.set(p, body);
+  const graphql = await graphqlReference(root);
+  for (const [p, body] of graphql.pages) out.set(p, body);
 
   // Replace the generated folders wholesale (renamed entries leave nothing behind).
   await rm(join(docs, "api/admin.md"), { force: true }); // the one-page reference before per-resource pages
-  for (const d of ["liquid/tags", "liquid/filters", "liquid/objects", "settings/input-settings", "api/admin"]) await rm(join(docs, d), { recursive: true, force: true });
+  for (const d of ["liquid/tags", "liquid/filters", "liquid/objects", "settings/input-settings", "api/admin", "api/graphql"]) await rm(join(docs, d), { recursive: true, force: true });
   for (const [p, body] of out) {
     await mkdir(dirname(join(docs, p)), { recursive: true });
     await writeFile(join(docs, p), body);
@@ -259,8 +262,10 @@ export async function generate() {
   await writeFile(join(root, "public/docs/liquid/spec.json"), JSON.stringify(json));
   await mkdir(join(root, "public/docs/api"), { recursive: true });
   await writeFile(join(root, `public/docs/api/admin-${api.version}.json`), api.openapi);
+  await mkdir(join(root, "public/docs/api/graphql"), { recursive: true });
+  for (const [p, sdl] of graphql.files) await writeFile(join(root, "public", p), sdl);
   await mkdir(join(root, "src/generated"), { recursive: true });
-  const groups = { ...sidebar(spec), api: api.sidebar };
+  const groups = { ...sidebar(spec), api: api.sidebar, graphql: graphql.sidebar };
   await writeFile(join(root, "src/generated/docs-sidebar.json"), JSON.stringify(groups, null, 2));
   return { pages: out.size, spec, sidebar: groups };
 }

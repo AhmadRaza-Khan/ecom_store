@@ -680,7 +680,7 @@ func (s *Service) httpPage(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var out Page
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
-		list, _, err := s.pages(ctx, tx, " AND g.handle = $1", []any{chi.URLParam(r, "handle")}, s.locale(ctx, r), 1, 0)
+		list, _, err := s.pages(ctx, tx, " AND (g.handle = $1 OR g.id::text = $1)", []any{chi.URLParam(r, "handle")}, s.locale(ctx, r), 1, 0)
 		if err != nil {
 			return err
 		}

@@ -182,6 +182,16 @@ var Before = map[string]Prereq{
 		return []Row{{"launch_events", map[string]any{"store_id": s, "id": fixedID(s, n, "launch"), "name": "Sale", "starts_at": "2030-01-01T00:00:00Z"}}}
 	},
 	"theme_publish_schedules": themePrereq,
+	"theme_git_connections": func(s uuid.UUID, n int) []Row {
+		return append(themePrereq(s, n), Row{"github_installations", map[string]any{"store_id": s, "installation_id": 1000 + n, "account_login": "acme"}})
+	},
+	"theme_git_files": func(s uuid.UUID, n int) []Row {
+		// Its own theme: theme_git_connections' fixture connects the shared one.
+		return []Row{{"themes", map[string]any{"store_id": s, "id": fixedID(s, n, "gittheme"), "name": "G", "role": "unpublished", "source": "github"}},
+			{"github_installations", map[string]any{"store_id": s, "installation_id": 1000 + n, "account_login": "acme"}},
+			{"theme_git_connections", map[string]any{"store_id": s, "id": fixedID(s, n, "gitconn"), "theme_id": fixedID(s, n, "gittheme"),
+				"installation_id": 1000 + n, "repo": "acme/theme", "branch": fmt.Sprintf("b%d", n)}}}
+	},
 	"channel_listings": func(s uuid.UUID, n int) []Row {
 		return append(variantPrereq(s, n), connPrereq(s, n)...)
 	},
@@ -951,6 +961,23 @@ var Rows = map[string]RowFunc{
 	},
 	"asset_references": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "asset_id": fixedID(s, n, "asset"), "ref_type": "product", "ref_id": fmt.Sprintf("p%d", n)}
+	},
+	"github_installations": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "installation_id": 5000 + n, "account_login": fmt.Sprintf("acct%d", n)}
+	},
+	"theme_git_connections": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "theme_id": fixedID(s, n, "theme"), "installation_id": 1000 + n,
+			"repo": "acme/theme", "branch": fmt.Sprintf("main%d", n)}
+	},
+	"theme_licenses": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "listing_id": "01a2a000-0000-7000-8000-000000000001", "theme_key": fmt.Sprintf("t%d", n),
+			"price_minor": 0, "currency": "QAR"}
+	},
+	"theme_git_files": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "connection_id": fixedID(s, n, "gitconn"), "path": "layout/theme.liquid", "git_sha": "a", "theme_sha": "b"}
+	},
+	"event_destination_settings": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "aws_external_id": fmt.Sprintf("sooquna-test-%d", n)}
 	},
 	"model_metadata": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "asset_id": fixedID(s, n, "model"), "file_size": 1, "vertices": 8}

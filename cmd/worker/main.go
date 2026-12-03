@@ -69,6 +69,8 @@ import (
 	"github.com/sooquna/sooquna/internal/support"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/themegit"
+	"github.com/sooquna/sooquna/internal/themestore"
 	"github.com/sooquna/sooquna/internal/upsell"
 	"github.com/sooquna/sooquna/internal/wacommerce"
 )
@@ -197,6 +199,7 @@ func run() error {
 	svc.Orgs.Subscribe(bus)                 // organizations: product sync from a source store (specs-v2/65)
 	svc.Flows.Subscribe(bus)                // flow automation: workflows on the store's events (specs-v2/55)
 	svc.Loyalty.Subscribe(bus)              // rewards: points on orders, refunds and reviews (specs-v2/50)
+	svc.ThemeGit.Subscribe(bus)             // GitHub sync: admin theme changes committed back (specs-v2/47)
 	svc.Engage.Subscribe(bus)               // store features: COD confirmation, review requests, back in stock
 	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
@@ -204,6 +207,7 @@ func run() error {
 	svc.GiftCards.Subscribe(bus)            // cards for paid gift card orders
 	svc.Apps.Subscribe(bus)                 // webhooks (every event that has a topic)
 	svc.Apps.SetFetcher(adminapi.PublicResources(adminapi.ServiceDeps(svc)))
+	adminapi.SetupGraphQLBulk(adminapi.ServiceDeps(svc)) // GraphQL bulk queries (specs-v2/56)
 	svc.Search.Workers(workers, b.Platform.Pool())
 	svc.AI.Register(workers) // AI Builder: batch results, retention
 	if err := svc.Search.Indexer().Setup(ctx); err != nil {
@@ -232,6 +236,9 @@ func run() error {
 	river.AddWorker(workers, &content.PublishWorker{Content: svc.Content, Pool: b.Platform.Pool(), Log: b.Log})
 	svc.Domains.Workers(workers)
 	river.AddWorker(workers, &theme.SnapshotWorker{Themes: svc.Themes, Pool: b.Platform.Pool()})
+	river.AddWorker(workers, &themegit.SyncWorker{Git: svc.ThemeGit})
+	river.AddWorker(workers, &themegit.SweepWorker{Git: svc.ThemeGit})
+	river.AddWorker(workers, &themestore.InstallWorker{Store: svc.ThemeStore})
 	river.AddWorker(workers, &engage.SweepWorker{Engage: svc.Engage, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &upsell.SweepWorker{Upsell: svc.Upsell, Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &preorders.SweepWorker{Preorders: svc.Preorders, Pool: b.Platform.Pool()})
@@ -306,6 +313,7 @@ func run() error {
 			domains.MonitorJob(),
 			search.DriftJob(),
 			theme.SnapshotJob(),
+			themegit.SweepJob(),
 			engage.SweepJob(),
 			upsell.SweepJob(),
 			preorders.SweepJob(),

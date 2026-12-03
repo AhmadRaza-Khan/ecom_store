@@ -23,6 +23,7 @@ const UsersSettings = lazyRouteComponent(() => import("./routes/settings/Users")
 const AppsSettings = lazyRouteComponent(() => import("./routes/settings/Apps"), "AppsSettings");
 const AppDetail = lazyRouteComponent(() => import("./routes/settings/Apps"), "AppDetail");
 const AppInstall = lazyRouteComponent(() => import("./routes/settings/Apps"), "AppInstall");
+const GraphQLExplorer = lazyRouteComponent(() => import("./routes/settings/GraphQLExplorer"), "GraphQLExplorer");
 const InstallChooser = lazyRouteComponent(() => import("./routes/settings/Apps"), "InstallChooser");
 const NotificationSettings = lazyRouteComponent(() => import("./routes/settings/Notifications"), "NotificationSettings");
 const FilesSettings = lazyRouteComponent(() => import("./routes/settings/Files"), "FilesSettings");
@@ -60,6 +61,8 @@ const ShippingProfileEditor = lazyRouteComponent(() => import("./routes/settings
 const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/LocalDelivery"), "LocalDeliveryEditor");
 const CheckoutSettingsPage = lazyRouteComponent(() => import("./routes/settings/CheckoutSettings"), "CheckoutSettingsPage");
 const ThemesPage = lazyRouteComponent(() => import("./routes/online-store/Themes"), "ThemesPage");
+const ThemeStorePage = lazyRouteComponent(() => import("./routes/online-store/ThemeStore"), "ThemeStorePage");
+const ThemeStoreListingPage = lazyRouteComponent(() => import("./routes/online-store/ThemeStore"), "ThemeStoreListingPage");
 const CodeEditorPage = lazyRouteComponent(() => import("./routes/online-store/code/CodeEditor"), "CodeEditorPage");
 const CustomizePage = lazyRouteComponent(() => import("./routes/online-store/customize/Customize"), "CustomizePage");
 const OrderList = lazyRouteComponent(() => import("./routes/orders/OrderList"), "OrderList");
@@ -229,6 +232,7 @@ const routeTree = root.addChildren([
       r("/domains", DomainsSettings, settings),
       r("/apps", AppsSettings, settings),
       createRoute({ getParentRoute: () => settings, path: "/apps/install", component: AppInstall, validateSearch: installSearch }),
+      r("/apps/graphql", GraphQLExplorer, settings),
       createRoute({ getParentRoute: () => settings, path: "/apps/$appId", component: AppDetail,
         validateSearch: (s: Record<string, unknown>): { tab?: "overview" | "configuration" | "credentials" | "webhooks" } =>
           (typeof s.tab === "string" && ["overview", "configuration", "credentials", "webhooks"].includes(s.tab) ? { tab: s.tab as "overview" } : {}) }),
@@ -256,6 +260,8 @@ const routeTree = root.addChildren([
     createRoute({ getParentRoute: () => store, path: "/customers", component: CustomerList,
       validateSearch: (s: Record<string, unknown>): { segment?: string } => (typeof s.segment === "string" ? { segment: s.segment } : {}) }),
     r("/storefront/themes", ThemesPage, store),
+    r("/storefront/themes/store", ThemeStorePage, store),
+    r("/storefront/themes/store/$themeHandle", ThemeStoreListingPage, store),
     // The theme editors open in their own tab, outside the admin shell.
     createRoute({ getParentRoute: () => store, path: "/storefront/themes/$themeId/code", beforeLoad: ({ params }) => {
       throw redirect({ to: "/editor/$handle/themes/$themeId/code", params: params as never, replace: true });

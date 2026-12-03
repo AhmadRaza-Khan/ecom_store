@@ -1,0 +1,24 @@
+# Storefront API GraphQL (specs-v2/56): `go generate ./internal/gql/...`
+schema:
+  - ../../../api/graphql/storefront-2026-10.graphql
+exec:
+  filename: generated.go
+  package: storefront
+model:
+  filename: models_gen.go
+  package: storefront
+resolver:
+  layout: follow-schema
+  dir: .
+  package: storefront
+  filename_template: "schema.resolvers.go"
+autobind:
+  - github.com/sooquna/sooquna/internal/gql/storefront
+skip_mod_tidy: true
+models:
+  ID:
+    model: github.com/99designs/gqlgen/graphql.ID
+  DateTime:
+    model: github.com/99designs/gqlgen/graphql.Time
+  Decimal:
+    model: github.com/99designs/gqlgen/graphql.String

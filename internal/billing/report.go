@@ -258,9 +258,9 @@ func (s *Service) StoreStatement(ctx context.Context, storeID uuid.UUID) (Statem
 	q(&out.Payments, `SELECT pp.id, pp.kind, pp.status, pp.gateway, pp.ref, pp.amount_minor, pp.currency, pp.card_brand, pp.card_last4,
 		pp.failure_reason, pp.recurring_ref, i.number AS invoice, pp.created_by, pp.created_at
 		FROM platform_payments pp LEFT JOIN platform_invoices i ON i.id = pp.invoice_id WHERE pp.store_id = $1 ORDER BY pp.created_at DESC LIMIT 200`)
-	q(&out.Checkouts, `SELECT c.id, c.kind, c.status, p.name AS plan, c.amount_minor, c.first_amount_minor, c.credit_minor, c.promo_code::text AS promo_code,
+	q(&out.Checkouts, `SELECT c.id, c.kind, c.status, coalesce(p.name, c.purpose) AS plan, c.amount_minor, c.first_amount_minor, c.credit_minor, c.promo_code::text AS promo_code,
 		c.gateway_ref, c.replaces_ref, c.replaced_cancelled_at, c.failure_reason, c.created_at, c.completed_at
-		FROM billing_checkouts c JOIN plans p ON p.id = c.plan_id WHERE c.store_id = $1 ORDER BY c.created_at DESC LIMIT 50`)
+		FROM billing_checkouts c LEFT JOIN plans p ON p.id = c.plan_id WHERE c.store_id = $1 ORDER BY c.created_at DESC LIMIT 50`)
 	q(&out.Credits, `SELECT c.id, c.amount_minor, c.used_minor, c.currency, c.reason, c.expires_at, c.created_by, c.created_at
 		FROM billing_credits c JOIN stores st ON st.org_id = c.org_id WHERE st.id = $1 AND (c.store_id IS NULL OR c.store_id = $1) ORDER BY c.created_at DESC`)
 	q(&out.Events, `SELECT kind, data, actor, created_at FROM billing_events WHERE store_id = $1 ORDER BY created_at DESC LIMIT 200`)

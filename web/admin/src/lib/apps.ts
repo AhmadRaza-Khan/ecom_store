@@ -21,6 +21,7 @@ export type Catalog = {
 
 export type Subscription = {
   id: string; app_id: string | null; app_name?: string; topic: string; endpoint: string; api_version: string; fields: string[];
+  destination_type: "https" | "eventbridge" | "pubsub"; aws_role_arn?: string;
   metafield_namespaces: string[]; status: "active" | "disabled"; failure_since: string | null; disabled_at: string | null;
   created_at: string; updated_at: string; version: number;
 };
@@ -80,3 +81,12 @@ export const topicGroup = (tp: Topic) => tp.resource || "store";
 
 // Every topic has a label ("orders/create" → "wh.t.orders/create").
 export const topicKey = (name: string) => `wh.t.${name}`;
+
+// DestinationSetup: what a merchant needs for cloud event destinations
+// (specs-v2/67): our AWS account and the store's external id, and our
+// Google service account.
+export type DestinationSetup = {
+  eventbridge: { available: boolean; account_id?: string; external_id?: string };
+  pubsub: { available: boolean; service_account?: string };
+  plan_allows: boolean;
+};

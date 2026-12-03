@@ -618,6 +618,14 @@ const en = {
       docs: "Read the Dukkan docs",
       shot: "Dukkan's home page on a computer and a phone",
     },
+    store: {
+      eyebrow: "Theme store",
+      title: "More themes from Sooquna partners",
+      text: "Partner themes are checked for speed, accessibility and Arabic before they're listed. Paid themes are bought once per store, updates are free, and you can get a refund within 14 days if you never publish one.",
+      all: "All", free: "Free", paid: "Paid", freeLabel: "Free", by: "by {partner}", preview: "View live preview", reviews: "{n} reviews",
+      loading: "Loading themes…", error: "The theme store couldn't be loaded. Try again later.", empty: "No themes here yet.",
+      get: "Add it from your admin", partners: "Build themes for the theme store",
+    },
   },
   help: {
     eyebrow: "Questions",

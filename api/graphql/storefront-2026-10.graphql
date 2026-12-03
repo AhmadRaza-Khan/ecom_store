@@ -1,0 +1,379 @@
+# Sooquna Storefront API, GraphQL (specs-v2/56). The public storefront token
+# reads published products, collections and pages and manages carts; a
+# customer access token adds the customer's account. Checkout stays on the
+# store's hosted checkout (cart.checkoutUrl).
+
+"An ISO 8601 date and time in UTC."
+scalar DateTime
+"A decimal amount, as a string (\"450.00\")."
+scalar Decimal
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type MoneyV2 {
+  amount: Decimal!
+  currencyCode: String!
+}
+
+type Image {
+  url(width: Int): String!
+  altText: String
+  width: Int
+  height: Int
+}
+
+type SEO {
+  title: String
+  description: String
+}
+
+type UserError {
+  field: [String!]
+  code: String
+  message: String!
+}
+
+type Shop {
+  name: String!
+  primaryDomain: Domain!
+  currencyCode: String!
+  countryCode: String
+  primaryLocale: String!
+  locales: [String!]!
+  contactEmail: String
+  phone: String
+  policies: [ShopPolicy!]!
+}
+
+type Domain {
+  host: String!
+  url: String!
+}
+
+type ShopPolicy {
+  kind: String!
+  title: String!
+  url: String!
+}
+
+type Product implements Node {
+  id: ID!
+  handle: String!
+  title: String!
+  descriptionHtml: String!
+  description: String!
+  vendor: String!
+  productType: String!
+  tags: [String!]!
+  availableForSale: Boolean!
+  isGiftCard: Boolean!
+  priceRange: ProductPriceRange!
+  options: [ProductOption!]!
+  variants(first: Int, after: String): ProductVariantConnection!
+  images(first: Int, after: String): ImageConnection!
+  featuredImage: Image
+  "Average review rating (1–5), when there are reviews."
+  rating: Float
+  ratingCount: Int!
+  seo: SEO!
+  onlineStoreUrl: String!
+  updatedAt: DateTime!
+}
+
+type ProductPriceRange {
+  minVariantPrice: MoneyV2!
+  maxVariantPrice: MoneyV2!
+}
+
+type ProductOption {
+  name: String!
+  values: [String!]!
+}
+
+type SelectedOption {
+  name: String!
+  value: String!
+}
+
+type ProductVariant implements Node {
+  id: ID!
+  title: String!
+  sku: String
+  barcode: String
+  price: MoneyV2!
+  compareAtPrice: MoneyV2
+  availableForSale: Boolean!
+  "Units in stock (tracked variants only)."
+  quantityAvailable: Int
+  requiresShipping: Boolean!
+  selectedOptions: [SelectedOption!]!
+  image: Image
+}
+
+type Collection implements Node {
+  id: ID!
+  handle: String!
+  title: String!
+  descriptionHtml: String!
+  image: Image
+  productsCount: Int!
+  seo: SEO!
+  onlineStoreUrl: String!
+  products(first: Int, after: String): ProductConnection!
+}
+
+type Page implements Node {
+  id: ID!
+  handle: String!
+  title: String!
+  body: String!
+  seo: SEO!
+  onlineStoreUrl: String!
+  updatedAt: DateTime!
+}
+
+type Menu {
+  handle: String!
+  title: String!
+  items: [MenuItem!]!
+}
+
+type MenuItem {
+  title: String!
+  "collection, product, page, blog, url…"
+  type: String!
+  url: String
+  items: [MenuItem!]!
+}
+
+type PredictiveSearchResult {
+  products: [Product!]!
+  collections: [Collection!]!
+  pages: [Page!]!
+}
+
+# ---------- cart ----------
+
+type Cart implements Node {
+  "gid://sooquna/Cart/{token}"
+  id: ID!
+  checkoutUrl: String!
+  totalQuantity: Int!
+  note: String
+  attributes: [Attribute!]!
+  discountCodes: [CartDiscountCode!]!
+  lines(first: Int, after: String): CartLineConnection!
+  cost: CartCost!
+  "Lines that changed (sold out, less stock) since they were added."
+  warnings: [CartWarning!]!
+  updatedAt: DateTime!
+}
+
+type Attribute {
+  key: String!
+  value: String
+}
+
+type CartDiscountCode {
+  code: String!
+  applicable: Boolean!
+}
+
+type CartCost {
+  subtotalAmount: MoneyV2!
+  totalAmount: MoneyV2!
+  totalTaxAmount: MoneyV2
+  discountAmount: MoneyV2!
+}
+
+type CartWarning {
+  code: String!
+  message: String!
+  target: ID
+}
+
+type CartLine implements Node {
+  "The line's key."
+  id: ID!
+  quantity: Int!
+  merchandise: ProductVariant
+  productTitle: String!
+  variantTitle: String!
+  attributes: [Attribute!]!
+  cost: CartLineCost!
+}
+
+type CartLineCost {
+  amountPerQuantity: MoneyV2!
+  compareAtAmountPerQuantity: MoneyV2
+  subtotalAmount: MoneyV2!
+  totalAmount: MoneyV2!
+}
+
+input CartLineInput {
+  merchandiseId: ID!
+  quantity: Int = 1
+  attributes: [AttributeInput!]
+}
+
+input CartLineUpdateInput {
+  id: ID!
+  quantity: Int!
+}
+
+input AttributeInput {
+  key: String!
+  value: String!
+}
+
+input CartInput {
+  lines: [CartLineInput!]
+  note: String
+  attributes: [AttributeInput!]
+  discountCodes: [String!]
+}
+
+type CartPayload {
+  cart: Cart
+  userErrors: [UserError!]!
+}
+
+# ---------- customers ----------
+
+type Customer {
+  id: ID!
+  firstName: String
+  lastName: String
+  displayName: String!
+  email: String
+  phone: String
+  acceptsMarketing: Boolean!
+  numberOfOrders: Int!
+  addresses: [MailingAddress!]!
+  orders(first: Int, after: String): OrderConnection!
+}
+
+type MailingAddress {
+  firstName: String
+  lastName: String
+  company: String
+  address1: String
+  address2: String
+  city: String
+  provinceCode: String
+  zip: String
+  countryCode: String
+  phone: String
+}
+
+type Order implements Node {
+  id: ID!
+  name: String!
+  processedAt: DateTime!
+  totalPrice: MoneyV2!
+  financialStatus: String!
+  fulfillmentStatus: String!
+  canceled: Boolean!
+  statusUrl: String!
+}
+
+type CustomerAccessToken {
+  accessToken: String!
+  expiresAt: DateTime!
+}
+
+input CustomerAccessTokenCreateInput {
+  email: String!
+  password: String!
+}
+
+input CustomerCreateInput {
+  email: String!
+  password: String!
+  firstName: String
+  lastName: String
+  acceptsMarketing: Boolean
+}
+
+type CustomerAccessTokenCreatePayload {
+  customerAccessToken: CustomerAccessToken
+  userErrors: [UserError!]!
+}
+
+type CustomerAccessTokenDeletePayload {
+  deletedAccessToken: String
+  userErrors: [UserError!]!
+}
+
+type CustomerCreatePayload {
+  customerAccessToken: CustomerAccessToken
+  "The account needs activating from an email first."
+  activationEmailSent: Boolean!
+  userErrors: [UserError!]!
+}
+
+# ---------- connections ----------
+
+type ProductConnection { edges: [ProductEdge!]! nodes: [Product!]! pageInfo: PageInfo! }
+type ProductEdge { cursor: String! node: Product! }
+type ProductVariantConnection { edges: [ProductVariantEdge!]! nodes: [ProductVariant!]! pageInfo: PageInfo! }
+type ProductVariantEdge { cursor: String! node: ProductVariant! }
+type ImageConnection { edges: [ImageEdge!]! nodes: [Image!]! pageInfo: PageInfo! }
+type ImageEdge { cursor: String! node: Image! }
+type CollectionConnection { edges: [CollectionEdge!]! nodes: [Collection!]! pageInfo: PageInfo! }
+type CollectionEdge { cursor: String! node: Collection! }
+type PageConnection { edges: [PageEdge!]! nodes: [Page!]! pageInfo: PageInfo! }
+type PageEdge { cursor: String! node: Page! }
+type CartLineConnection { edges: [CartLineEdge!]! nodes: [CartLine!]! pageInfo: PageInfo! }
+type CartLineEdge { cursor: String! node: CartLine! }
+type OrderConnection { edges: [OrderEdge!]! nodes: [Order!]! pageInfo: PageInfo! }
+type OrderEdge { cursor: String! node: Order! }
+
+enum ProductSortKeys {
+  RELEVANCE
+  TITLE
+  PRICE
+  CREATED_AT
+  BEST_SELLING
+}
+
+type Query {
+  shop: Shop!
+  product(id: ID, handle: String): Product
+  "query: free text, like the store's search."
+  products(first: Int, after: String, query: String, sortKey: ProductSortKeys, reverse: Boolean): ProductConnection!
+  collection(id: ID, handle: String): Collection
+  collections(first: Int, after: String): CollectionConnection!
+  "Products matching the words, ranked like the store's search."
+  search(query: String!, first: Int, after: String): ProductConnection!
+  "As-you-type results: products, collections and pages."
+  predictiveSearch(query: String!, limit: Int = 10): PredictiveSearchResult!
+  page(id: ID, handle: String): Page
+  pages(first: Int, after: String): PageConnection!
+  menu(handle: String!): Menu
+  cart(id: ID!): Cart
+  "The signed-in customer (from customerAccessTokenCreate)."
+  customer(customerAccessToken: String!): Customer
+}
+
+type Mutation {
+  cartCreate(input: CartInput, buyerCustomerAccessToken: String): CartPayload!
+  cartLinesAdd(cartId: ID!, lines: [CartLineInput!]!): CartPayload!
+  cartLinesUpdate(cartId: ID!, lines: [CartLineUpdateInput!]!): CartPayload!
+  cartLinesRemove(cartId: ID!, lineIds: [ID!]!): CartPayload!
+  cartDiscountCodesUpdate(cartId: ID!, discountCodes: [String!]!): CartPayload!
+  cartNoteUpdate(cartId: ID!, note: String!): CartPayload!
+  cartAttributesUpdate(cartId: ID!, attributes: [AttributeInput!]!): CartPayload!
+  customerAccessTokenCreate(input: CustomerAccessTokenCreateInput!): CustomerAccessTokenCreatePayload!
+  customerAccessTokenDelete(customerAccessToken: String!): CustomerAccessTokenDeletePayload!
+  customerCreate(input: CustomerCreateInput!): CustomerCreatePayload!
+}

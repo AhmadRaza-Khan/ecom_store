@@ -88,6 +88,9 @@ type env struct {
 	bus       *outbox.Bus
 	tdb       *db.TenantDB
 	plat      *pgxpool.Pool // sooquna_platform
+	jobs      *jobs.Client
+	resolver  *tenancy.Resolver
+	log       *slog.Logger
 	owner     *pgx.Conn
 	storeID   uuid.UUID
 	ownerID   uuid.UUID
@@ -98,7 +101,7 @@ func newEnv(t *testing.T) *env {
 	t.Helper()
 	ctx := context.Background()
 	tdb := pgtest.New(t)
-	app, err := db.Connect(ctx, tdb.AppURL, db.Options{})
+	app, err := db.Connect(ctx, tdb.AppURL, db.Options{Tracer: queryCounter})
 	require.NoError(t, err)
 	t.Cleanup(app.Close)
 	plat, err := db.Connect(ctx, tdb.PlatformURL, db.Options{})
@@ -125,11 +128,11 @@ func newEnv(t *testing.T) *env {
 		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Upsell: svc.Upsell, Bundles: svc.Bundles, Combined: svc.Combined, Preorders: svc.Preorders, Launchpad: svc.Launchpad, Marketplaces: svc.Marketplaces, Orgs: svc.Orgs, POS: svc.POS, Flows: svc.Flows, Loyalty: svc.Loyalty, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Upsell: svc.Upsell, Bundles: svc.Bundles, Combined: svc.Combined, Preorders: svc.Preorders, Launchpad: svc.Launchpad, Marketplaces: svc.Marketplaces, Orgs: svc.Orgs, POS: svc.POS, Flows: svc.Flows, Loyalty: svc.Loyalty, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, ThemeGit: svc.ThemeGit, ThemeStore: svc.ThemeStore, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI,
 		Billing: svc.Billing, Notify: svc.Notify, Inbox: svc.Inbox, WACommerce: svc.WACommerce, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample, StoreExport: svc.StoreExport, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Leads:        leads.NewService(leads.Config{Inbox: "sales@sooquna.test", IPSource: httpx.IPFromRemoteAddr}, jc, ratelimit.New(rc), nil, log),
 		DocsFeedback: docsfeedback.NewService(plat, ratelimit.New(rc), httpx.IPFromRemoteAddr),
-		Registry:     reg, IPSource: httpx.IPFromRemoteAddr, Log: log})
+		Registry:     reg, IPSource: httpx.IPFromRemoteAddr, Log: log, Tenant: svc.Tenant, Cache: svc.Cache})
 	bus := outbox.NewBus()
 	svc.Catalog.Subscribe(bus, resolver)
 	svc.Customers.Subscribe(bus)
@@ -146,9 +149,11 @@ func newEnv(t *testing.T) *env {
 	svc.GiftCards.Subscribe(bus)
 	svc.Apps.Subscribe(bus)
 	svc.Apps.SetFetcher(PublicResources(ServiceDeps(svc)))
+	SetupGraphQLBulk(ServiceDeps(svc))
 	render.Subscribe(bus, rc) // storefront page cache purge
 
-	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app), plat: plat}
+	e := &env{t: t, router: r, reg: reg, ids: idsvc, az: az, svc: svc, rc: rc, owner: owner, logs: logs, bus: bus, tdb: db.NewTenantDB(app), plat: plat,
+		jobs: jc, resolver: resolver, log: log}
 	// Every mutating route must write an audit row (or declare NoAudit).
 	t.Cleanup(func() {
 		assert.NotContains(t, logs.String(), "mutating admin route succeeded without an audit event")

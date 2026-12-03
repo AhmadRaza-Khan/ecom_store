@@ -88,6 +88,20 @@ elif [[ -d /srv/sooquna/admin/releases/$version ]]; then
   ln -sfn "/srv/sooquna/admin/releases/$version" /srv/sooquna/admin/current
 fi
 
+# The sooquna CLI of this version (specs-v2/47), served at sooquna.com/cli/:
+# /cli/<version>/ stays, /cli/latest/ and /cli/install.sh follow new
+# releases (a rollback doesn't move them back: the CLI talks to the API by
+# its stable routes).
+cli=/opt/sooquna/incoming/cli-$version.tgz
+if [[ -f "$cli" && -z "${rolling_back:-}" ]]; then
+  rel=/srv/sooquna/cli/$version
+  mkdir -p "$rel" && tar -xzf "$cli" -C "$rel"
+  ln -sfn "$version" /srv/sooquna/cli/latest.next
+  mv -T /srv/sooquna/cli/latest.next /srv/sooquna/cli/latest
+  cp "$rel/install.sh" /srv/sooquna/cli/install.sh
+  find /opt/sooquna/incoming -name 'cli-*.tgz' -mtime +14 -delete
+fi
+
 if [[ -z "${rolling_back:-}" ]]; then
   echo "$version" >> "$state"
 else

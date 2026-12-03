@@ -45,6 +45,9 @@ linters:
     rules:
       - path: _test\.go
         linters: [gosec, unparam, prealloc]
+      # gqlgen writes the resolvers' signatures from the schema's names (lineIds).
+      - path: internal/gql/.*/schema\.resolvers\.go
+        linters: [revive]
 
 formatters:
   enable:

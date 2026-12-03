@@ -7,6 +7,10 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/redis/go-redis/v9"
+
+	"github.com/sooquna/sooquna/internal/platform/db"
+
 	"github.com/go-chi/chi/v5"
 
 	"github.com/sooquna/sooquna/internal/ai"
@@ -60,6 +64,8 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/themegit"
+	"github.com/sooquna/sooquna/internal/themestore"
 	"github.com/sooquna/sooquna/internal/upsell"
 	"github.com/sooquna/sooquna/internal/wacommerce"
 )
@@ -118,6 +124,8 @@ type Deps struct {
 	StoreExport  *storeexport.Service // nil: not mounted
 	Orders       *orders.Service
 	Themes       *theme.Service
+	ThemeGit     *themegit.Service   // GitHub sync (specs-v2/47); nil = not wired
+	ThemeStore   *themestore.Service // the theme store (specs-v2/47); nil = not wired
 	Content      *content.Service
 	Domains      *domains.Service
 	Search       *search.Service
@@ -133,6 +141,11 @@ type Deps struct {
 	Registry     *authz.Registry
 	IPSource     httpx.ClientIPSource
 	Log          *slog.Logger
+	// OAuth is the authorization server (CLI devices, specs-v2/47); nil: not mounted.
+	OAuth *oauth.Server
+	// The tenant database and cache (GraphQL, specs-v2/56).
+	Tenant *db.TenantDB
+	Cache  redis.Cmdable
 }
 
 func NewRouter(d Deps) chi.Router {
@@ -155,6 +168,12 @@ func NewRouter(d Deps) chi.Router {
 		public.Get("/app/version", authz.Decl{Public: true}, d.Notify.AppVersionHandler) // the merchant app's forced updates
 		if d.Marketplaces != nil {
 			d.Marketplaces.PublicRoutes(public) // Amazon's authorization callback (specs-v2/62)
+		}
+		if d.ThemeGit != nil {
+			d.ThemeGit.PublicRoutes(public) // GitHub's callback and webhooks (specs-v2/47)
+		}
+		if d.ThemeStore != nil {
+			d.ThemeStore.PublicRoutes(public) // the theme store on the marketing site (specs-v2/47)
 		}
 		if d.Leads != nil {
 			public.Post("/leads", authz.Decl{Public: true, NoAudit: true,
@@ -194,6 +213,9 @@ func authenticated(r chi.Router, d Deps) {
 	user := d.Registry.Router(r, Prefix, d.Identity, d.Log)
 	user.Get("/me", authz.Decl{Authenticated: true}, me(d.Identity))
 	user.Get("/me/step-up", authz.Decl{Authenticated: true}, stepUp(d.Identity))
+	if d.OAuth != nil {
+		cliDeviceRoutes(user, d.OAuth)
+	}
 	d.Authz.UserRoutes(user)
 	d.Store.UserRoutes(user)
 	d.Partner.UserRoutes(user, d.IPSource)
@@ -203,10 +225,17 @@ func authenticated(r chi.Router, d Deps) {
 
 	r.Route("/stores/{store_id}", func(r chi.Router) {
 		r.Use(tenancy.AdminMiddleware(d.Stores, d.Authz), d.Authz.Load)
-		storeRoutes(d.Registry.Router(r, StorePrefix, d.Identity, d.Log), d)
+		store := d.Registry.Router(r, StorePrefix, d.Identity, d.Log)
+		storeRoutes(store, d)
+		if d.Apps != nil && d.Tenant != nil {
+			explorerRoutes(store, d) // the admin's GraphQL explorer (specs-v2/56)
+		}
 	})
 	if d.Apps != nil {
 		d.Apps.UserRoutes(user)
+	}
+	if d.ThemeStore != nil {
+		d.ThemeStore.UserRoutes(user) // partners' themes (specs-v2/47)
 	}
 }
 
@@ -247,6 +276,12 @@ func storeRoutes(store *authz.Router, d Deps) {
 		d.Invoices.StoreRoutes(store)
 	}
 	d.Themes.StoreRoutes(store, d.Store.StorefrontURL)
+	if d.ThemeStore != nil {
+		d.ThemeStore.StoreRoutes(store)
+	}
+	if d.ThemeGit != nil {
+		d.ThemeGit.StoreRoutes(store)
+	}
 	d.Content.StoreRoutes(store)
 	d.Domains.StoreRoutes(store)
 	d.Search.StoreRoutes(store)

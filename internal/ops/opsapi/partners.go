@@ -143,7 +143,8 @@ func (s *Service) httpGeneratePayouts(_ http.ResponseWriter, r *http.Request, _ 
 	err := pgx.BeginFunc(ctx, s.d.Platform, func(tx pgx.Tx) error {
 		rows, err := tx.Query(ctx, `SELECT partner_org_id, currency, sum(amount_minor) FROM partner_earnings
 			WHERE status IN ('accrued', 'payable') AND payout_id IS NULL AND created_at < $1
-			GROUP BY partner_org_id, currency HAVING sum(amount_minor) > 0`, end)
+			AND (payable_after IS NULL OR payable_after <= $2)
+			GROUP BY partner_org_id, currency HAVING sum(amount_minor) > 0`, end, s.now())
 		if err != nil {
 			return err
 		}
@@ -166,8 +167,8 @@ func (s *Service) httpGeneratePayouts(_ http.ResponseWriter, r *http.Request, _ 
 				return err
 			}
 			if _, err := tx.Exec(ctx, `UPDATE partner_earnings SET payout_id = $1, status = 'payable'
-				WHERE partner_org_id = $2 AND currency = $3 AND status IN ('accrued', 'payable') AND payout_id IS NULL AND created_at < $4`,
-				id, g.org, g.currency, end); err != nil {
+				WHERE partner_org_id = $2 AND currency = $3 AND status IN ('accrued', 'payable') AND payout_id IS NULL AND created_at < $4
+				AND (payable_after IS NULL OR payable_after <= $5)`, id, g.org, g.currency, end, s.now()); err != nil {
 				return err
 			}
 			created++

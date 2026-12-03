@@ -110,7 +110,11 @@ lint-rls: .env ## Check every tenant table has ENABLE+FORCE RLS and tenant_isola
 migrate-down: .env ## Roll back the latest migration (local only)
 	go run ./cmd/migrate down
 
-.PHONY: sqlc
+.PHONY: sqlc graphql
+graphql: ## Regenerate the GraphQL APIs' code from api/graphql (specs-v2/56)
+	cd internal/gql/admin && go run github.com/99designs/gqlgen generate --config gqlgen.yml
+	cd internal/gql/storefront && go run github.com/99designs/gqlgen generate --config gqlgen.yml
+
 sqlc: ## Regenerate type-safe query code from db/queries (sqlc in Docker)
 	docker run --rm -u $$(id -u):$$(id -g) -v $(CURDIR):/src -w /src sqlc/sqlc:1.31.1 generate
 
@@ -153,6 +157,16 @@ VIPS_BINS   := storefront worker seed
 build: ## Build all binaries into ./bin (storefront/worker need libvips-dev)
 	@for b in $(STATIC_BINS); do CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$$b ./cmd/$$b || exit 1; done
 	@for b in $(VIPS_BINS); do CGO_ENABLED=1 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$$b ./cmd/$$b || exit 1; done
+
+CLI_TARGETS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
+
+.PHONY: cli
+cli: ## Build the sooquna CLI for every platform into dist/cli (archives, SHA256SUMS, install.sh; specs-v2/47)
+	@for t in $(CLI_TARGETS); do os=$${t%/*}; arch=$${t#*/}; n=sooquna_$${os}_$${arch}; ext=; [ $$os = windows ] && ext=.exe; \
+	  mkdir -p dist/cli/build/$$n && CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags "$(LDFLAGS)" -o dist/cli/build/$$n/sooquna$$ext ./cmd/sooquna || exit 1; \
+	  if [ $$os = windows ]; then (cd dist/cli/build/$$n && zip -qo ../../$$n.zip sooquna.exe); else tar -czf dist/cli/$$n.tar.gz -C dist/cli/build/$$n sooquna; fi; done
+	@cp deploy/cli/install.sh dist/cli/ && echo $(VERSION) > dist/cli/VERSION
+	@cd dist/cli && sha256sum sooquna_*.tar.gz sooquna_*.zip > SHA256SUMS && cat SHA256SUMS
 
 .PHONY: images
 images: ## Build distroless images for all binaries

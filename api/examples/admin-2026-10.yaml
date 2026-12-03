@@ -959,6 +959,14 @@ POST /themes/{id}/publish: { summary: Publish a theme }
 DELETE /themes/{id}: { summary: Delete a theme }
 GET /themes/{id}/download: { summary: Download a theme as a .zip, download: sahil.zip }
 GET /themes/{id}/files: { summary: List a theme's files, params: { id: $theme.id }, run: true }
+POST /themes/{id}/files/batch:
+  summary: Write up to 50 files at once
+  description: "Each file is checked with the theme around it: a file with errors isn't saved and says why (status failed), the others are. Images and fonts go as content_base64; delete removes a file. Used by the sooquna CLI."
+  params: { id: $theme.id }
+  body: { files: [ { path: snippets/eid-banner.liquid, content: "<p class=\"eid\">Eid Mubarak</p>" }, { path: snippets/old-banner.liquid, delete: true } ] }
+  run: true
+GET /themes/{id}/files/raw: { summary: Download one theme file as bytes, description: Any file, images and fonts included., params: { id: $theme.id }, query: { path: assets/base.css } }
+POST /themes/development: { summary: Upload a development theme (.zip), description: "A developer's working copy: previewable, never published (the CLI's theme dev). Send the .zip as the body; name in the query.", query: { name: Development (laptop) }, file: { name: my-theme.zip, content_type: application/zip } }
 GET /themes/{id}/file: { summary: Read a theme file, params: { id: $theme.id }, query: { path: templates/index.json } }
 PUT /themes/{id}/file: { summary: Write a theme file, body: { path: snippets/eid-banner.liquid, content: "<p class=\"eid\">{{ 'eid.banner' | t }}</p>" } }
 GET /themes/{id}/code/file: { summary: Open a file in the code editor, query: { path: sections/header.liquid } }
@@ -1028,8 +1036,13 @@ GET /theme-schedules: { summary: List scheduled theme publishes, run: true }
 DELETE /theme-schedules/{id}: { summary: "Cancel a scheduled publish (or the switch back of one already live)", params: { id: $theme_schedule.id }, run: true }
 
 # ---------- webhooks ----------
+GET /webhooks/destinations:
+  summary: Set up cloud event destinations
+  description: "Amazon EventBridge and Google Cloud Pub/Sub receive webhooks into your own cloud (Advanced plan). For EventBridge, create an IAM role that trusts account_id with external_id as the sts:ExternalId condition and may events:PutEvents on your bus. For Pub/Sub, grant service_account the Pub/Sub Publisher role (roles/pubsub.publisher) on your topic."
+  run: true
 POST /webhooks:
   summary: Subscribe to a webhook topic
+  description: "endpoint is an https:// URL, an Amazon EventBridge event bus ARN (arn:aws:events:{region}:{account}:event-bus/{name}, with aws_role_arn: the role we assume) or pubsub://{project-id}:{topic-id}. A cloud destination gets a test event when it's saved; a missing grant is reported with what to fix. Cloud destinations get the same payload, with the headers as message attributes (Pub/Sub, ordered by the resource id) or detail.metadata (EventBridge, detail-type is the topic)."
   body: { topic: orders/create, endpoint: "https://erp.example.com/sooquna/orders", api_version: "2026-10" }
   run: true
   save: webhook

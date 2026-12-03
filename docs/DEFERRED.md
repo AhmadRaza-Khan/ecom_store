@@ -78,6 +78,33 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Holding a card authorization for weeks** (52's "pay later, authorize only"). None of our gateways
   supports long authorizations, so it's "nothing now, all later" instead.
 
+### Theme CLI (47)
+
+- [ ] **Package managers for the CLI (47)**: Homebrew tap, Scoop bucket and an npm wrapper (`npx sooquna`) need
+      a public GitHub organisation/repository for the tap and bucket and an npm account for the `sooquna` package.
+      The seam is `make cli` (archives + `SHA256SUMS` in `dist/cli`); each wrapper only downloads from
+      `sooquna.com/cli/<version>/`.
+- [ ] **Signed macOS and Windows binaries (47)**: Apple Developer ID notarization and a Windows code-signing
+      certificate. Until then macOS asks to allow the binary once (or use the install script, which isn't quarantined).
+
+### Theme store (47)
+
+- [ ] **Automated Lighthouse and axe runs (47)**: the reviewer runs them on the demo stores and records the scores
+      in the decision. The seam is `themestore.Decision` (`lighthouse_mobile`, `axe_serious`); a headless-Chrome
+      runner (like the model service) can fill them before review.
+- [ ] **Emails for theme store events (47)**: version approved/rejected to the partner, new version available to
+      stores that have the theme, purchase receipt beyond the invoice. Today the dashboard, the Themes page badge and
+      the invoice show them. The seam is `themestore.Decide` and the `purchased` hook (notify templates).
+- [ ] **Automatic purchase refunds (47 → 29)**: SkipCash has no refund API; ops pays back in the portal and marks the
+      refund paid. The seam is `billing.RefundPurchase` / `MarkRefundPaid`.
+- [ ] **A themes.sooquna.com subdomain (47)**: the theme store is a section of /themes on the marketing site with no
+      page per theme (themes are opened in the admin). The seam is the public `/public/v1/theme-store/listings/{handle}`.
+- [ ] **License on a development store's transfer (47)**: a development store that installed a paid theme free and
+      is transferred to a client must buy a license before publishing it; the transfer flow doesn't prompt for it yet.
+      The seam is `licenseCheck` (`StoreContext.Development`).
+- [ ] **Theme screenshots for partner listings (47)**: listing cards use the generic theme art; the partner uploads
+      no screenshots yet. The seam is `ThemeArt` and listing media in `theme_store_listings`.
+
 ## Waiting on another module
 
 - **App functions (43)** extending bundles (`cart.transform`) and other pricing stages. The seam is the
@@ -108,6 +135,13 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **Ops console org view (65 → 31)**: an organization's stores, members and sync state for support.
 - **Org notifications (65 → 23)**, such as a digest of product sync conflicts.
 
+- **GitLab and Bitbucket sync (47)**: only GitHub is connected. The seam is `themegit`'s use of `github.App`
+  (Head, Files, Blob, Archive, Commit, MoveBranch, CreateBranch, PullRequest): another host implements the same calls.
+- **Very large repositories (47)**: a repository whose tree GitHub truncates can't be connected. Reading the theme's
+  folder tree by tree (non-recursive) would lift that; the seam is `github.App.Files`.
+- **`sooquna app …` commands (47 → 43)**: reserved; the CLI answers that they come with the app platform. The seam is
+  `cli.Run`'s `app` case.
+
 ## Later phases in the specs (phase 2b)
 
 - Reviews (48): **Q&A**.
@@ -122,6 +156,20 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - **The family's option in `product.options_with_values` (64)**: values with a `product_url`, as an opt-in for custom
   themes. First-party themes use `product.combined_listing`; the seam is `render.loader.combinedObj`.
 - **Swatch images in the admin family editor (64)**: the API takes `swatch_asset_id`; the card sets colours only.
+- **More GraphQL resources (56)**: the Admin GraphQL schema covers products, variants, inventory, collections,
+  customers, orders (with lines), locations, metafields, webhooks and bulk operations. Draft orders, fulfillments,
+  refunds, returns, discounts, gift cards, themes and the rest stay REST-only for now; add a loader next to
+  `internal/gql/admin/loaders.go` and a type to `api/graphql/admin-2026-10.graphql`.
+- **Paging nested connections in bulk queries (56)**: a bulk query pages through its top-level connection; nested
+  connections return their first page (up to their `first`, 250 at most).
+- **A persisted-query allowlist for the Storefront API (56)**: persisted queries are registered on first use; an
+  allowlist mode (only known hashes) is the seam in `gql.PersistedCache`.
+- **EventBridge partner event sources (67)**: `aws.partner/sooquna.com/...` sources need AWS Partner registration.
+  Today merchants give their own bus and a role (the spec's alternative). The seam is `apps.destinations.putEvent`.
+- **Azure Service Bus / Event Grid and Kafka (67)**: later in the spec. Add a case to `destinationType` and a
+  sender next to `putEvent` / `publish`.
+- **Batched publishing (67)**: each delivery is its own PutEvents / publish call (one job per webhook, like HTTPS).
+  Batching per bus or topic would raise the ceiling past the webhook workers' rate.
 - **Reprocessing a 3D model (68)**: a model uploaded while the model service was off keeps no optimized copy, poster
   or USDZ. A "Prepare again" action can queue `media.ProcessArgs` for it once more; today the merchant uploads it again.
 - **3D models in the visual editor's media picker and metafields (68)**: models are product media only. The Files

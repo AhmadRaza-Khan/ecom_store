@@ -77,7 +77,8 @@ export function AppsSettings() {
     ? <a href={catalog.data.docs_url} target="_blank" rel="noreferrer"><Button><BookOpen className="size-4" />{t("apps.docs")}</Button></a> : null;
   const open = (a: App) => void navigate({ to: "/store/$handle/settings/apps/$appId", params: { handle, appId: a.id } });
   return (
-    <Page title={t("apps.title")} description={t("apps.description")} back={<BackToSettings />} actions={<>{docs}{apps.length > 0 && create}</>}>
+    <Page title={t("apps.title")} description={t("apps.description")} back={<BackToSettings />} actions={<>{docs}
+      <Link to="/store/$handle/settings/apps/graphql" params={{ handle }}><Button>{t("gql.title")}</Button></Link>{apps.length > 0 && create}</>}>
       {list.isError ? <ErrorState error={list.error} retry={() => list.refetch()} /> : list.isPending ? <Card><Skeleton lines={4} /></Card> : apps.length === 0 ? (
         <Card><EmptyState icon={<Plug />} title={t("apps.empty")} body={t("apps.empty_body")} action={create} /></Card>
       ) : (

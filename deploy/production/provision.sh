@@ -146,6 +146,8 @@ for site in admin marketing marketing-qa; do
   # deploy.sh switches /srv/sooquna/<site>/current, so deploy owns the site folder too.
   install -d -m 755 -o deploy -g deploy "/srv/sooquna/$site" "/srv/sooquna/$site/releases"
 done
+# The sooquna CLI's downloads (sooquna.com/cli/, specs-v2/47).
+install -d -m 755 -o deploy -g deploy /srv/sooquna/cli
 install -m 644 -o deploy -g deploy "$here/docker-compose.yml" /opt/sooquna/docker-compose.yml
 install -m 755 -o deploy -g deploy "$here/deploy.sh" "$here/db-bootstrap.sh" "$here/backup.sh" "$here/restore-drill.sh" /opt/sooquna/
 install -d -m 750 -o root -g deploy /etc/sooquna

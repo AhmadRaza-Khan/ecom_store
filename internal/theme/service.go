@@ -64,6 +64,7 @@ type Service struct {
 	// features: which store features are on (specs 39); the editor hides
 	// sections, blocks and settings of features that are off.
 	features func(ctx context.Context, tx db.TenantTx) (map[string]bool, error)
+	license  LicenseCheck // theme store licenses (specs-v2/47)
 }
 
 // SetFeatures connects store features to the editor.
@@ -173,7 +174,7 @@ func (s *Service) Library(ctx context.Context) ([]LibraryTheme, error) {
 	out := []LibraryTheme{}
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		rows, err := tx.Query(ctx, `SELECT key, name, version, coalesce(manifest->>'description', ''), coalesce(manifest->>'author', ''), is_default
-			FROM library_themes WHERE latest ORDER BY is_default DESC, name`)
+			FROM library_themes WHERE latest AND partner_org_id IS NULL ORDER BY is_default DESC, name`)
 		if err != nil {
 			return err
 		}
@@ -206,12 +207,15 @@ func (s *Service) install(ctx context.Context, tx db.TenantTx, key, role string)
 	q := `SELECT key, name, version FROM library_themes WHERE latest AND key = $1`
 	args := []any{key}
 	if key == "" {
-		q, args = `SELECT key, name, version FROM library_themes WHERE latest ORDER BY is_default DESC, key LIMIT 1`, nil
+		q, args = `SELECT key, name, version FROM library_themes WHERE latest AND partner_org_id IS NULL ORDER BY is_default DESC, key LIMIT 1`, nil
 	}
 	if err := tx.QueryRow(ctx, q, args...).Scan(&key, &name, &version); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return uuid.Nil, ErrNoLibrary
 		}
+		return uuid.Nil, err
+	}
+	if err := s.checkLicense(ctx, tx, key, role == "main"); err != nil {
 		return uuid.Nil, err
 	}
 	id := ids.New()
@@ -314,6 +318,9 @@ func (s *Service) PublishIn(ctx context.Context, tx db.TenantTx, id uuid.UUID) (
 	}
 	if cur.Role == "development" {
 		return Theme{}, ErrDevTheme
+	}
+	if err := s.checkLicense(ctx, tx, cur.LibraryKey, true); err != nil {
+		return Theme{}, err
 	}
 	files, err := s.files(ctx, tx, id, true)
 	if err != nil {
@@ -675,18 +682,37 @@ func (s *Service) Upload(ctx context.Context, data []byte) (Theme, error) {
 	var m themepkg.Manifest
 	if json.Unmarshal(files["theme.json"], &m) == nil && strings.TrimSpace(m.Name) != "" {
 		name = strings.TrimSpace(m.Name)
-		if utf8.RuneCountInString(name) > 100 {
-			name = string([]rune(name)[:100])
-		}
+	}
+	return s.create(ctx, name, "upload", "theme.uploaded", files)
+}
+
+// Import makes an unpublished theme from files read elsewhere (a GitHub
+// branch, specs-v2/47), checked like an upload.
+func (s *Service) Import(ctx context.Context, name string, files themepkg.Files) (Theme, error) {
+	if err := authz.Require(ctx, authz.ThemesPublish); err != nil {
+		return Theme{}, err
+	}
+	if e := themepkg.Errors(themepkg.Check(files)); len(e) > 0 {
+		return Theme{}, InvalidTheme(e)
+	}
+	return s.create(ctx, name, "github", "theme.imported", files)
+}
+
+func (s *Service) create(ctx context.Context, name, source, action string, files themepkg.Files) (Theme, error) {
+	if name = strings.TrimSpace(name); name == "" {
+		name = "Theme"
+	}
+	if utf8.RuneCountInString(name) > 100 {
+		name = string([]rune(name)[:100])
 	}
 	var t Theme
-	err = s.inStore(ctx, func(tx db.TenantTx) error {
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		if err := s.count(ctx, tx); err != nil {
 			return err
 		}
 		id := ids.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO themes (store_id, id, name, role, source) VALUES ($1, $2, $3, 'unpublished', 'upload')`,
-			tx.StoreID(), id, name); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO themes (store_id, id, name, role, source) VALUES ($1, $2, $3, 'unpublished', $4)`,
+			tx.StoreID(), id, name, source); err != nil {
 			return err
 		}
 		for _, p := range files.Paths() {
@@ -698,10 +724,57 @@ func (s *Service) Upload(ctx context.Context, data []byte) (Theme, error) {
 		if t, err = getTheme(ctx, tx, id, false); err != nil {
 			return err
 		}
-		return audit.Write(ctx, tx, audit.Entry{Action: "theme.uploaded", ResourceType: "theme", ResourceID: id.String(),
+		return audit.Write(ctx, tx, audit.Entry{Action: action, ResourceType: "theme", ResourceID: id.String(),
 			Metadata: map[string]any{"name": name, "files": len(files)}})
 	})
 	return t, err
+}
+
+// FileShas is a theme's files (path → sha256) and its version, for sync
+// tools to see what changed without reading content.
+func (s *Service) FileShas(ctx context.Context, id uuid.UUID) (map[string]string, Theme, error) {
+	if err := authz.Require(ctx, authz.ThemesView); err != nil {
+		return nil, Theme{}, err
+	}
+	out := map[string]string{}
+	var t Theme
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		var err error
+		if t, err = getTheme(ctx, tx, id, false); err != nil {
+			return err
+		}
+		rows, err := tx.Query(ctx, `SELECT path, sha FROM theme_files WHERE theme_id = $1`, id)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var p, sha string
+			if err := rows.Scan(&p, &sha); err != nil {
+				return err
+			}
+			out[p] = sha
+		}
+		return rows.Err()
+	})
+	return out, t, err
+}
+
+// AllFiles is every file of a theme with its content.
+func (s *Service) AllFiles(ctx context.Context, id uuid.UUID) (themepkg.Files, error) {
+	if err := authz.Require(ctx, authz.ThemesView); err != nil {
+		return nil, err
+	}
+	var out themepkg.Files
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		if _, err := getTheme(ctx, tx, id, false); err != nil {
+			return err
+		}
+		var err error
+		out, err = s.files(ctx, tx, id, true)
+		return err
+	})
+	return out, err
 }
 
 // Download packs a theme as a .zip.

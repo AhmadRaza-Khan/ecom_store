@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/exaring/otelpgx"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prometheus/client_golang/prometheus"
@@ -19,6 +21,20 @@ type Options struct {
 	MaxConns         int32
 	// RuntimeParams are extra session settings (e.g. lock_timeout for migrations).
 	RuntimeParams map[string]string
+	// Tracer also sees every query (tests count them).
+	Tracer pgx.QueryTracer
+}
+
+// bothTracers runs the OpenTelemetry tracer and an extra one.
+type bothTracers struct{ a, b pgx.QueryTracer }
+
+func (t bothTracers) TraceQueryStart(ctx context.Context, c *pgx.Conn, d pgx.TraceQueryStartData) context.Context {
+	return t.b.TraceQueryStart(t.a.TraceQueryStart(ctx, c, d), c, d)
+}
+
+func (t bothTracers) TraceQueryEnd(ctx context.Context, c *pgx.Conn, d pgx.TraceQueryEndData) {
+	t.a.TraceQueryEnd(ctx, c, d)
+	t.b.TraceQueryEnd(ctx, c, d)
 }
 
 // Connect opens a traced pgx pool and verifies connectivity.
@@ -28,6 +44,9 @@ func Connect(ctx context.Context, url string, o Options) (*pgxpool.Pool, error) 
 		return nil, fmt.Errorf("db: parse url: %w", err)
 	}
 	cfg.ConnConfig.Tracer = otelpgx.NewTracer()
+	if o.Tracer != nil {
+		cfg.ConnConfig.Tracer = bothTracers{cfg.ConnConfig.Tracer, o.Tracer}
+	}
 	cfg.MaxConnLifetime = 30 * time.Minute
 	cfg.MaxConnLifetimeJitter = 5 * time.Minute
 	cfg.MaxConnIdleTime = 5 * time.Minute

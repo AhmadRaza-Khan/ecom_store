@@ -23,6 +23,7 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
@@ -88,7 +89,7 @@ func (s *Service) scanBulk(ctx context.Context) func(r pgx.CollectableRow) (Bulk
 
 // caller is who's asking: an app, or staff in admin (their own exports).
 func appOf(ctx context.Context) *uuid.UUID {
-	if c, ok := CallerFrom(ctx); ok {
+	if c, ok := CallerFrom(ctx); ok && c.AppID != uuid.Nil {
 		return &c.AppID
 	}
 	return nil
@@ -100,7 +101,7 @@ func (s *Service) StartBulk(ctx context.Context, in BulkInput) (BulkOperation, e
 		return BulkOperation{}, fieldErr("resource", "invalid", "Unknown resource.")
 	}
 	c, isApp := CallerFrom(ctx)
-	if !isApp {
+	if !isApp || c.AppID == uuid.Nil {
 		return BulkOperation{}, errs.Forbidden("apps_only", "Bulk operations are for apps.")
 	}
 	if !authz.HasScope(c.Scopes, res.scope, false) {
@@ -113,6 +114,10 @@ func (s *Service) StartBulk(ctx context.Context, in BulkInput) (BulkOperation, e
 		}
 		query[k] = v
 	}
+	return s.startBulk(ctx, c, in.Resource, query)
+}
+
+func (s *Service) startBulk(ctx context.Context, c Caller, resource string, query map[string]string) (BulkOperation, error) {
 	var op BulkOperation
 	err := s.inStore(ctx, func(tx db.TenantTx) error {
 		var running bool
@@ -125,14 +130,14 @@ func (s *Service) StartBulk(ctx context.Context, in BulkInput) (BulkOperation, e
 		}
 		id := ids.New()
 		if _, err := tx.Exec(ctx, `INSERT INTO bulk_operations (store_id, id, app_id, resource, query) VALUES ($1, $2, $3, $4, $5)`,
-			tx.StoreID(), id, c.AppID, in.Resource, query); err != nil {
+			tx.StoreID(), id, c.AppID, resource, query); err != nil {
 			return err
 		}
 		if _, err := jobs.InsertForStore(ctx, s.jobs, tx, BulkArgs{Store: jobs.Store{ID: tx.StoreID()}, OperationID: id}, nil); err != nil {
 			return err
 		}
 		if err := audit.Write(ctx, tx, audit.Entry{Action: "bulk_operation.created", ResourceType: "bulk_operation", ResourceID: id.String(),
-			Metadata: map[string]any{"resource": in.Resource}}); err != nil {
+			Metadata: map[string]any{"resource": resource}}); err != nil {
 			return err
 		}
 		rows, err := tx.Query(ctx, `SELECT `+bulkCols+` FROM bulk_operations WHERE id = $1`, id)
@@ -143,6 +148,36 @@ func (s *Service) StartBulk(ctx context.Context, in BulkInput) (BulkOperation, e
 		return err
 	})
 	return op, err
+}
+
+// GraphQL bulk operations (specs-v2/56): the query is checked and run by
+// the GraphQL package (SetGraphQLBulk), one at a time per app like exports.
+type graphqlBulk struct {
+	validate func(query string) error
+	run      func(ctx context.Context, query string, emit func(line []byte) error) (int, error)
+}
+
+// SetGraphQLBulk connects the Admin GraphQL schema's bulk runner.
+func (s *Service) SetGraphQLBulk(validate func(string) error, run func(context.Context, string, func([]byte) error) (int, error)) {
+	s.gqlBulk = &graphqlBulk{validate: validate, run: run}
+}
+
+// StartGraphQLBulk queues a bulk query (bulkOperationRunQuery).
+func (s *Service) StartGraphQLBulk(ctx context.Context, query string) (BulkOperation, error) {
+	c, isApp := CallerFrom(ctx)
+	if !isApp || c.AppID == uuid.Nil {
+		return BulkOperation{}, errs.Forbidden("apps_only", "Bulk operations are for apps.")
+	}
+	if s.gqlBulk == nil {
+		return BulkOperation{}, errs.Unavailable("bulk_unavailable", "Bulk queries aren't available.", nil)
+	}
+	if len(query) > 20_000 {
+		return BulkOperation{}, fieldErr("query", "too_long", "The query is too long.")
+	}
+	if err := s.gqlBulk.validate(query); err != nil {
+		return BulkOperation{}, err
+	}
+	return s.startBulk(ctx, c, "graphql", map[string]string{"graphql": query})
 }
 
 func (s *Service) BulkOperations(ctx context.Context) ([]BulkOperation, error) {
@@ -227,9 +262,13 @@ func (w *BulkWorker) Work(ctx context.Context, j *river.Job[BulkArgs]) error {
 	runErr := s.runBulk(ctx, j.Args.ID, j.Args.OperationID)
 	if runErr != nil {
 		_ = s.tdb.WithStore(ctx, j.Args.ID, func(tx db.TenantTx) error {
-			_, err := tx.Exec(ctx, `UPDATE bulk_operations SET status = 'failed', error = $2, completed_at = now() WHERE id = $1 AND status = 'running'`,
-				j.Args.OperationID, runErr.Error())
-			return err
+			var app *uuid.UUID
+			err := tx.QueryRow(ctx, `UPDATE bulk_operations SET status = 'failed', error = $2, completed_at = now() WHERE id = $1 AND status = 'running'
+				RETURNING app_id`, j.Args.OperationID, runErr.Error()).Scan(&app)
+			if err != nil {
+				return err
+			}
+			return s.bulkFinished(ctx, tx, j.Args.OperationID, app, "failed", runErr.Error())
 		})
 	}
 	return nil
@@ -269,7 +308,28 @@ func (s *Service) runBulk(ctx context.Context, storeID, opID uuid.UUID) error {
 	defer f.Close()
 	bw := bufio.NewWriter(f)
 	count, cursor := 0, ""
-	for page := 0; page < 100000; page++ {
+	if resource == "graphql" {
+		if s.gqlBulk == nil {
+			return errors.New("bulk queries aren't configured")
+		}
+		gctx := authz.WithEffective(ctx, eff)
+		gctx = audit.WithActor(gctx, audit.Actor{Type: "api_client", ID: appID.String(), Name: c.AppName})
+		lines := 0
+		count, err = s.gqlBulk.run(gctx, query["graphql"], func(line []byte) error {
+			if lines++; lines%5000 == 0 && s.canceled(ctx, storeID, opID) {
+				return errBulkCanceled
+			}
+			_, err := bw.Write(append(line, '\n'))
+			return err
+		})
+		if errors.Is(err, errBulkCanceled) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+	for page := 0; page < 100000 && resource != "graphql"; page++ {
 		if page%20 == 0 && s.canceled(ctx, storeID, opID) {
 			return nil
 		}
@@ -323,10 +383,26 @@ func (s *Service) runBulk(ctx context.Context, storeID, opID uuid.UUID) error {
 		return err
 	}
 	return s.tdb.WithStore(ctx, storeID, func(tx db.TenantTx) error {
-		_, err := tx.Exec(ctx, `UPDATE bulk_operations SET status = 'completed', object_count = $2, file_key = $3, file_size = $4, completed_at = now()
+		tag, err := tx.Exec(ctx, `UPDATE bulk_operations SET status = 'completed', object_count = $2, file_key = $3, file_size = $4, completed_at = now()
 			WHERE id = $1 AND status = 'running'`, opID, count, key, size)
-		return err
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return s.bulkFinished(ctx, tx, opID, &appID, "completed", "")
 	})
+}
+
+var errBulkCanceled = errors.New("canceled")
+
+// bulkFinished emits bulk_operation.finished (the bulk_operations/finish
+// webhook, sent only to the app that started it).
+func (s *Service) bulkFinished(ctx context.Context, tx db.TenantTx, opID uuid.UUID, app *uuid.UUID, status, errText string) error {
+	data := map[string]any{"admin_graphql_api_id": "gid://sooquna/BulkOperation/" + opID.String(), "status": status,
+		"completed_at": s.now().UTC(), "app_id": app}
+	if errText != "" {
+		data["error_code"] = "INTERNAL_SERVER_ERROR"
+	}
+	return s.events.Emit(ctx, tx, "bulk_operation.finished", outbox.Resource{Type: "bulk_operation", ID: opID.String()}, data)
 }
 
 var errSkip = errors.New("skip")

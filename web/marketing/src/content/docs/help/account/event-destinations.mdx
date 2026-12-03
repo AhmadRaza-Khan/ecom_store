@@ -1,0 +1,37 @@
+---
+title: Webhooks into your cloud (EventBridge and Pub/Sub)
+description: Send your store's webhooks into Amazon EventBridge or Google Cloud Pub/Sub instead of a web address.
+updated: 2026-12-03
+related: [account/apps, marketing/workflows]
+---
+
+Webhooks tell your systems when something happens in your store: an order is placed, stock changes, a customer signs up. Besides sending them to a web address, the **Advanced plan** can send them straight into your own cloud: **Amazon EventBridge** or **Google Cloud Pub/Sub**. Your team then needs no public server, and busy moments (a sale, an import) queue up on your side instead of being lost.
+
+You set this up in **Settings › Notifications › Webhooks** (the store's own webhooks) or in an app's page (**Settings › Apps**). Choose **Add webhook**, pick the topic, then under **Send to** choose the destination.
+
+## Amazon EventBridge
+
+You give us a role to use; we never keep keys of yours.
+
+1. In **Send to**, choose **Amazon EventBridge**. Copy **Our AWS account** and **External ID**.
+2. In AWS IAM, create a role that our account may assume with that external id (**Show the role's policies** has the trust policy to paste).
+3. Give the role permission to send events to your event bus (`events:PutEvents` on the bus; the second policy shown).
+4. Enter your **Event bus ARN** and the role's **IAM role ARN**, and save.
+
+Each webhook arrives as an event whose detail type is the topic (for example `orders/create`). The webhook's information (topic, webhook id, signature) is in `detail.metadata` and the order, product or customer in `detail.payload`.
+
+## Google Cloud Pub/Sub
+
+1. In **Send to**, choose **Google Cloud Pub/Sub** and copy **Our service account**.
+2. In Google Cloud, create a topic and give that service account the **Pub/Sub Publisher** role on it (the command is shown).
+3. Enter the **Project ID** and **Topic ID**, and save.
+
+Each webhook is a message: the data is the payload, and the webhook's information arrives as message attributes. Messages about the same order or product share an ordering key, so turn on message ordering in your subscription if order matters.
+
+## If saving fails
+
+Saving sends a test event, so a missing permission shows up right away, with what to fix: the role's trust policy, its permission on the bus, the publisher role on the topic, or a bus or topic that doesn't exist (check its name and region).
+
+## Afterwards
+
+Cloud destinations behave like web addresses: failed deliveries are retried for about 48 hours, **Recent deliveries** shows each attempt, and a destination that keeps failing for 48 hours is turned off and you get an email. Fix the permission, then turn it back on.

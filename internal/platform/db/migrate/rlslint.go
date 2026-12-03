@@ -41,6 +41,10 @@ var GlobalTablesWithStoreID = map[string]bool{
 	"store_notes":            true,
 	"aup_enforcements":       true,
 	"store_deletions":        true,
+	// Theme store reviews (specs-v2/47): public, one per store and theme,
+	// written through the theme store service; only sooquna_platform has
+	// grants on them.
+	"theme_store_reviews": true,
 }
 
 type RLSViolation struct {

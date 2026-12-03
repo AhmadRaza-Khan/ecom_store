@@ -7,6 +7,8 @@ import CtaPanel from "../../components/CtaPanel.astro";
 import { Storefront } from "../../islands/Storefront";
 import { href, localePaths, t, type Locale } from "../../lib/i18n";
 import { thumb } from "../../lib/pictures";
+import ThemeStore from "../../islands/ThemeStore";
+import { ADMIN_URL, API_URL } from "../../lib/env";
 import { previewLang, storefronts, type Style } from "../../i18n/storefront";
 
 export const getStaticPaths = localePaths;
@@ -102,6 +104,15 @@ const shot = locale === "ar" ? "ar" : "en";
         <img src={`/themes/dukkan/desktop-${shot}.webp`} width="960" height="600" alt={th.dukkan.shot} loading="lazy" decoding="async" />
         <img class="theme-shot-phone" src={`/themes/dukkan/mobile-${shot}.webp`} width="390" height="844" alt="" loading="lazy" decoding="async" />
       </figure>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="theme-store">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={th.store.eyebrow} title={th.store.title} />
+      <p class="section-intro">{th.store.text}</p>
+      <ThemeStore client:visible endpoint={`${API_URL}/public/v1/theme-store/listings`} l={th.store} locale={locale} adminURL={ADMIN_URL} />
+      <p class="after-list"><a class="text-link" href={href(locale, "/docs/themes/theme-store")}>{th.store.partners}<Icon name="arrow-right" size={14} /></a></p>
     </div>
   </section>
 

@@ -21,8 +21,36 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Optional: switch on the 3D model service (`docker compose --profile model3d up -d model3d`, then
       `MODEL3D_URL=http://model3d:7100` in `sooquna.env`) for optimized models, posters and USDZ. Needs about 1 GB of RAM
       while it works.
+- [ ] Optional: event destinations (specs-v2/67). AWS: an IAM user allowed only `sts:AssumeRole` (keys in
+      `EVENTS_AWS_ACCESS_KEY_ID`/`EVENTS_AWS_SECRET_ACCESS_KEY`, its account in `EVENTS_AWS_ACCOUNT_ID`). Google: a
+      service account with no roles of its own (its JSON key in `EVENTS_GCP_CREDENTIALS`). Then try one EventBridge bus
+      and one Pub/Sub topic end to end, and a 10k events/min burst into Pub/Sub (backlog under a minute).
+- [ ] GraphQL bulk export at scale (specs-v2/56): run `bulkOperationRunQuery` over a store with ~1M products on the
+      staging box; it should finish and the JSONL validate (also watch the worker's memory and the time per page).
 - [ ] 3D/AR device check (specs-v2/68): a few real merchant models (30 MB GLBs should come out under 8 MB without
       visible loss), then **View in your space** on an iPhone (Quick Look) and an Android phone (Scene Viewer).
+- [ ] **Theme CLI downloads (47)**: after the first release with the CLI, check `https://sooquna.com/cli/latest/`
+      lists the six archives and `SHA256SUMS`, run `curl -fsSL https://sooquna.com/cli/install.sh | sh` on a Mac and a
+      Linux box, then `sooquna login` and `sooquna theme dev --store <a test store>`: a CSS save should show in the
+      browser in under a second. On a droplet provisioned before this, create the folder once:
+      `sudo install -d -m 755 -o deploy -g deploy /srv/sooquna/cli`, and reload Caddy after deploying the new Caddyfile.
+- [ ] **GitHub App for theme sync (47)** (held until the spec is done): on GitHub, create an organization-owned
+      GitHub App named Sooquna (slug `sooquna`) with: permissions Contents read and write, Pull requests read and
+      write, Metadata read; events Push, Installation, Installation repositories; callback URL and setup URL
+      `https://api.sooquna.com/public/v1/github/callback` with "Request user authorization (OAuth) during
+      installation" on; webhook URL `https://api.sooquna.com/public/v1/github/webhook` with a random secret; "Any
+      account" can install it. Generate a private key and a client secret, then set `GITHUB_APP_ID`,
+      `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` (the PEM, `\n`
+      for newlines) and `GITHUB_WEBHOOK_SECRET` in `/etc/sooquna/sooquna.env` for the API and the worker. Without
+      `GITHUB_APP_ID` the GitHub card stays hidden. Check: connect a test repository, push, and see the theme change.
+- [ ] **Theme store (47)** (held until the spec is done): nothing to configure; after deploying, (1) check that
+      `https://api.sooquna.com/public/v1/theme-store/listings` lists Sahil, Sufra, Anbar and Dukkan and that the
+      /themes page on sooquna.com shows them; (2) with a SkipCash sandbox profile, buy a paid test listing from a test
+      store and check the purchase invoice, the license, the theme added to the library, the partner earning with its
+      payable date, then a refund from Purchased themes appearing under ops console › Theme store › Refunds; (3) give
+      the reviewers the checklist (Lighthouse mobile ≥ 85 and axe on each demo store) and the ops role
+      `ops.partners.manage`. Owner: the theme store revenue share (80%) and the 14-day refund window are in the
+      partner agreement and the terms.
 - [ ] Company details on the website: registered address and CR number
       (`web/marketing/src/content/site.ts`), and a lawyer's review of the legal pages.
 - [ ] Optional: Google Safe Browsing API key (`GOOGLE_SAFE_BROWSING_KEY`).
@@ -34,7 +62,7 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
 - [ ] Full-disk encryption on the laptop that runs the ops console (then stop using `OPS_ALLOW_UNENCRYPTED_DISK`).
 - [ ] **Help center support inbox**: set up a helpdesk (Help Scout, Freshdesk or Crisp) and put its address
       in `SUPPORT_INBOX` (`/etc/sooquna/sooquna.env`); until then "Contact support" goes to `CONTACT_INBOX`.
-- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 70 articles,
+- [ ] **Native review of the Arabic help articles** (`web/marketing/src/content/docs/ar/help`, 71 articles,
       each marked `NEEDS NATIVE REVIEW`), with the rest of the Arabic site.
 
 - [ ] **AI features (54): background removal.** Pin `danielgatis/rembg` to a tested version in

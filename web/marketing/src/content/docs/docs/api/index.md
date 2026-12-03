@@ -49,6 +49,10 @@ Public, read-mostly access for headless storefronts and mobile apps: products, c
 - **Language**: `?locale=` or `Accept-Language`, among the store's published languages.
 - **Carts** use the same engine as the storefront; `checkout_url` opens the hosted checkout.
 
+## GraphQL
+
+Both APIs also speak GraphQL at `/graphql.json` in the same version path, with the same tokens: `https://api.sooquna.com/admin/api/{version}/graphql.json` and `https://api.sooquna.com/api/storefront/{version}/graphql.json`. Ask for exactly the fields you need, related objects included, in one request: a page of orders with their lines and customers is one call. The Admin API's GraphQL is limited by query cost instead of request count, and runs bulk exports of any query. See the [Admin API GraphQL](/docs/api/graphql/admin) and [Storefront API GraphQL](/docs/api/graphql/storefront) references; in the admin, **Settings › Apps › GraphQL explorer** runs queries against your store.
+
 ## Webhooks
 
 Subscribe to events (`orders/create`, `products/update`…) per app. Each delivery is signed:
@@ -63,3 +67,12 @@ function verified(rawBody, header, secret) {
 ```
 
 Compute the HMAC over the raw body (header `X-Sooquna-Hmac-Sha256`) before parsing it. Answer with a 2xx within 5 seconds and do the work afterwards; failures are retried for about 48 hours. `X-Sooquna-Webhook-Id` is the same across retries: use it to ignore duplicates.
+
+### Cloud event destinations
+
+On the Advanced plan, a subscription can deliver into your own cloud instead of an HTTPS endpoint: no public endpoint to run, and spikes are absorbed by the queue. `GET /webhooks/destinations` returns what to set up.
+
+- **Amazon EventBridge**: `endpoint` is your event bus ARN (`arn:aws:events:{region}:{account}:event-bus/{name}`) and `aws_role_arn` an IAM role we assume. The role's trust policy allows our AWS account (`eventbridge.account_id`) with your store's `eventbridge.external_id` as `sts:ExternalId`, and its policy allows `events:PutEvents` on the bus. Events have `source` `sooquna`, `detail-type` the topic, and `detail` `{ "metadata": { the X-Sooquna-* headers }, "payload": { … } }`.
+- **Google Cloud Pub/Sub**: `endpoint` is `pubsub://{project-id}:{topic-id}`; grant our service account (`pubsub.service_account`) `roles/pubsub.publisher` on the topic. Messages carry the payload as data, the headers as attributes (`topic`, `webhook_id`, `event_id`, `api_version`, `store_domain`, `triggered_at`, `hmac_sha256`), and the resource id as ordering key.
+
+Saving a cloud destination sends a test event, and a missing permission is reported with what to fix. Delivery is at least once with the same retries as HTTPS: dedupe by `webhook_id`.

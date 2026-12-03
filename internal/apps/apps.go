@@ -124,6 +124,8 @@ type Service struct {
 	storage  *storage.Store
 	http     *netsafe.Client
 	fetch    ResourceFetcher
+	dest     *destinations // EventBridge and Pub/Sub (specs-v2/67)
+	gqlBulk  *graphqlBulk  // GraphQL bulk queries (specs-v2/56)
 	// allowPrivate lets tests deliver to local servers.
 	allowPrivate bool
 	log          *slog.Logger

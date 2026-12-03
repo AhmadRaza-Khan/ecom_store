@@ -60,6 +60,20 @@ func (s *Service) StoreRoutes(rt *authz.Router, storefrontURL func(handle string
 			respond(w, r, http.StatusOK, p, err)
 		})
 	rt.Get("/themes/{id}/files", view, s.httpFiles)
+	// Updates of library themes (specs 18 §9): what's new, and an updated copy.
+	rt.Get("/themes/{id}/update", view, func(w http.ResponseWriter, r *http.Request) {
+		withID(w, r, func(ctx context.Context, id uuid.UUID) {
+			info, err := s.UpdateInfo(ctx, id)
+			respond(w, r, http.StatusOK, info, err)
+		})
+	})
+	rt.Post("/themes/{id}/update", authz.Decl{Permission: authz.ThemesPublish}, func(w http.ResponseWriter, r *http.Request) {
+		withID(w, r, func(ctx context.Context, id uuid.UUID) {
+			res, err := s.Update(ctx, id)
+			respond(w, r, http.StatusCreated, res, err)
+		})
+	})
+	s.cliRoutes(rt, view, authz.Decl{Permission: authz.ThemesEditCode}) // specs-v2/47
 	rt.Get("/themes/{id}/file", view, s.httpReadFile)
 	// Code edits need edit_code, template/settings JSON customize: checked in the service.
 	rt.Put("/themes/{id}/file", authz.Decl{AnyMember: true}, s.httpWriteFile)

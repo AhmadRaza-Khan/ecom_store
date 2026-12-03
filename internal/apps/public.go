@@ -164,7 +164,8 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, errStoreBlocked)
 			return
 		}
-		if !s.rateLimit(w, r, t) {
+		// GraphQL has a cost bucket of its own (specs-v2/56).
+		if !strings.HasSuffix(r.URL.Path, "/graphql.json") && !s.rateLimit(w, r, t) {
 			return
 		}
 		write := r.Method != http.MethodGet && r.Method != http.MethodHead
@@ -368,7 +369,7 @@ var rules = []rule{
 	// Product media are set with the product (media on create and update).
 	{prefix: "/products/{id}/media"},
 	{prefix: "/discounts/{id}/codes/export"}, {prefix: "/inventory/settings"}, {prefix: "/invoices/export"}, {prefix: "/themes/{id}/presence"},
-	{prefix: "/launch-events/{id}/preview"},
+	{prefix: "/launch-events/{id}/preview"}, {prefix: "/themes/{id}/github"}, {prefix: "/themes/{id}/update"}, {prefix: "/theme-store"},
 
 	{prefix: "/products", resource: "products"},
 	{prefix: "/variants", resource: "products"},

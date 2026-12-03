@@ -212,6 +212,13 @@ www.{$PLATFORM_DOMAIN}, www.{$QA_DOMAIN} {
 		not header_regexp User-Agent (?i)(bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|lighthouse|headless|pagespeed)
 	}
 	redir @to_qatar https://{$QA_DOMAIN}{uri} 302
+	# The sooquna CLI's downloads (deploy.sh puts each release there).
+	handle_path /cli/* {
+		root * /srv/sooquna/cli
+		header Cache-Control "public, max-age=300"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
 	import website marketing
 }
 

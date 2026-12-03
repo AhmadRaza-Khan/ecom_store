@@ -1,0 +1,620 @@
+# Sooquna Admin API, GraphQL (specs-v2/56). Same resources, scopes and
+# permissions as the REST Admin API of the same version; ids are global:
+# gid://sooquna/Product/{uuid}.
+
+"An ISO 8601 date and time in UTC."
+scalar DateTime
+"A decimal amount in the store's currency, as a string (\"450.00\")."
+scalar Money
+"Any JSON value."
+scalar JSON
+
+interface Node {
+  id: ID!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+"An error in a mutation's input."
+type UserError {
+  "Path to the input field, e.g. [\"input\", \"title\"]."
+  field: [String!]
+  code: String
+  message: String!
+}
+
+type MoneyV2 {
+  amount: Money!
+  currencyCode: String!
+}
+
+type MailingAddress {
+  firstName: String
+  lastName: String
+  name: String
+  company: String
+  address1: String
+  address2: String
+  city: String
+  province: String
+  provinceCode: String
+  zip: String
+  country: String
+  countryCode: String
+  phone: String
+}
+
+type SEO {
+  title: String
+  description: String
+}
+
+type Image {
+  url: String!
+  altText: String
+  width: Int
+  height: Int
+}
+
+# ---------- shop ----------
+
+type Shop implements Node {
+  id: ID!
+  name: String!
+  email: String
+  currencyCode: String!
+  countryCode: String
+  ianaTimezone: String
+  primaryDomain: Domain!
+  "The store's handle ({handle}.sooquna.store)."
+  handle: String!
+}
+
+type Domain {
+  host: String!
+  url: String!
+}
+
+# ---------- products ----------
+
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+enum ProductSortKeys {
+  ID
+  TITLE
+  CREATED_AT
+  UPDATED_AT
+}
+
+type Product implements Node {
+  id: ID!
+  title: String!
+  handle: String!
+  descriptionHtml: String!
+  "The description as plain text."
+  description: String!
+  vendor: String!
+  productType: String!
+  status: ProductStatus!
+  tags: [String!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  publishedAt: DateTime
+  onlineStoreUrl: String
+  seo: SEO!
+  options: [ProductOption!]!
+  hasOnlyDefaultVariant: Boolean!
+  totalInventory: Int!
+  priceRange: ProductPriceRange!
+  variants(first: Int, after: String, last: Int, before: String): ProductVariantConnection!
+  media(first: Int, after: String, last: Int, before: String): MediaConnection!
+  featuredMedia: Media
+  collections(first: Int, after: String, last: Int, before: String): CollectionConnection!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(namespace: String, first: Int, after: String, last: Int, before: String): MetafieldConnection!
+}
+
+type ProductPriceRange {
+  minVariantPrice: MoneyV2!
+  maxVariantPrice: MoneyV2!
+}
+
+type ProductOption {
+  id: ID!
+  name: String!
+  position: Int!
+  values: [String!]!
+}
+
+type SelectedOption {
+  name: String!
+  value: String!
+}
+
+enum ProductVariantInventoryPolicy {
+  DENY
+  CONTINUE
+}
+
+type ProductVariant implements Node {
+  id: ID!
+  title: String!
+  sku: String
+  barcode: String
+  price: Money!
+  compareAtPrice: Money
+  position: Int!
+  taxable: Boolean!
+  inventoryPolicy: ProductVariantInventoryPolicy!
+  "Available units at all locations."
+  inventoryQuantity: Int!
+  selectedOptions: [SelectedOption!]!
+  image: Image
+  product: Product!
+  inventoryItem: InventoryItem
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type InventoryItem implements Node {
+  id: ID!
+  sku: String
+  tracked: Boolean!
+  "Needs the read_inventory scope and permission to see costs."
+  unitCost: MoneyV2
+  inventoryLevels(first: Int, after: String, last: Int, before: String): InventoryLevelConnection!
+}
+
+type InventoryLevel implements Node {
+  id: ID!
+  location: Location!
+  available: Int!
+  onHand: Int!
+  committed: Int!
+  incoming: Int!
+  updatedAt: DateTime!
+}
+
+enum MediaContentType {
+  IMAGE
+  VIDEO
+  MODEL_3D
+  EXTERNAL_VIDEO
+}
+
+type Media implements Node {
+  id: ID!
+  alt: String!
+  mediaContentType: MediaContentType!
+  "processing, ready or failed."
+  status: String!
+  "The original file (or the video link)."
+  url: String
+  "A picture of it (the image, a video's frame, a model's render)."
+  preview: Image
+}
+
+# ---------- collections ----------
+
+enum CollectionSortKeys {
+  ID
+  TITLE
+  UPDATED_AT
+}
+
+type Collection implements Node {
+  id: ID!
+  title: String!
+  handle: String!
+  descriptionHtml: String!
+  "manual or smart."
+  kind: String!
+  sortOrder: String!
+  ruleSet: CollectionRuleSet
+  image: Image
+  seo: SEO!
+  updatedAt: DateTime!
+  productsCount: Int!
+  products(first: Int, after: String, last: Int, before: String): ProductConnection!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(namespace: String, first: Int, after: String, last: Int, before: String): MetafieldConnection!
+}
+
+type CollectionRuleSet {
+  appliedDisjunctively: Boolean!
+  rules: [CollectionRule!]!
+}
+
+type CollectionRule {
+  column: String!
+  relation: String!
+  condition: String!
+}
+
+# ---------- customers ----------
+
+enum CustomerSortKeys {
+  ID
+  NAME
+  CREATED_AT
+  UPDATED_AT
+}
+
+"Names, emails, phones and addresses need the read_customer_pii scope; without it they're null."
+type Customer implements Node {
+  id: ID!
+  firstName: String
+  lastName: String
+  displayName: String!
+  email: String
+  phone: String
+  locale: String
+  note: String
+  tags: [String!]!
+  "enabled, disabled, invited or declined."
+  state: String!
+  numberOfOrders: Int!
+  amountSpent: MoneyV2!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  defaultAddress: MailingAddress
+  addresses: [MailingAddress!]!
+  orders(first: Int, after: String, last: Int, before: String, sortKey: OrderSortKeys = PROCESSED_AT, reverse: Boolean = true): OrderConnection!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(namespace: String, first: Int, after: String, last: Int, before: String): MetafieldConnection!
+}
+
+# ---------- orders ----------
+
+enum OrderSortKeys {
+  ID
+  CREATED_AT
+  PROCESSED_AT
+  UPDATED_AT
+}
+
+"Orders older than 60 days need the read_all_orders scope."
+type Order implements Node {
+  id: ID!
+  name: String!
+  number: Int!
+  email: String
+  phone: String
+  createdAt: DateTime!
+  processedAt: DateTime!
+  updatedAt: DateTime!
+  cancelledAt: DateTime
+  closedAt: DateTime
+  cancelReason: String
+  "open, closed or cancelled."
+  state: String!
+  financialStatus: String!
+  fulfillmentStatus: String!
+  currencyCode: String!
+  sourceName: String!
+  note: String
+  tags: [String!]!
+  test: Boolean!
+  totalPrice: MoneyV2!
+  subtotalPrice: MoneyV2!
+  totalTax: MoneyV2!
+  totalShipping: MoneyV2!
+  totalDiscounts: MoneyV2!
+  totalRefunded: MoneyV2!
+  totalOutstanding: MoneyV2!
+  shippingAddress: MailingAddress
+  billingAddress: MailingAddress
+  statusPageUrl: String
+  customer: Customer
+  lineItems(first: Int, after: String, last: Int, before: String): LineItemConnection!
+  metafield(namespace: String!, key: String!): Metafield
+  metafields(namespace: String, first: Int, after: String, last: Int, before: String): MetafieldConnection!
+}
+
+type LineItem implements Node {
+  id: ID!
+  title: String!
+  variantTitle: String
+  name: String!
+  sku: String
+  vendor: String
+  quantity: Int!
+  fulfilledQuantity: Int!
+  refundedQuantity: Int!
+  originalUnitPrice: MoneyV2!
+  "Unit price after line discounts."
+  discountedUnitPrice: MoneyV2!
+  totalDiscount: MoneyV2!
+  "Price × quantity after discounts."
+  discountedTotal: MoneyV2!
+  taxable: Boolean!
+  requiresShipping: Boolean!
+  image: Image
+  product: Product
+  variant: ProductVariant
+}
+
+# ---------- locations, metafields, webhooks, bulk ----------
+
+type Location implements Node {
+  id: ID!
+  name: String!
+  isActive: Boolean!
+  fulfillsOnlineOrders: Boolean!
+  address: MailingAddress
+}
+
+type Metafield implements Node {
+  id: ID!
+  namespace: String!
+  key: String!
+  type: String!
+  "The value as a string (JSON for lists and objects)."
+  value: String!
+  jsonValue: JSON
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type WebhookSubscription implements Node {
+  id: ID!
+  topic: String!
+  "An https:// URL, an EventBridge event bus ARN or pubsub://{project}:{topic}."
+  endpoint: String!
+  destinationType: String!
+  apiVersion: String!
+  includeFields: [String!]!
+  metafieldNamespaces: [String!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+enum BulkOperationStatus {
+  CREATED
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELED
+}
+
+type BulkOperation implements Node {
+  id: ID!
+  status: BulkOperationStatus!
+  query: String
+  objectCount: Int!
+  fileSize: Int
+  "The JSONL file (one object per line; nested connections become lines with __parentId), for 7 days."
+  url: String
+  errorCode: String
+  createdAt: DateTime!
+  completedAt: DateTime
+}
+
+# ---------- connections ----------
+
+type ProductConnection { edges: [ProductEdge!]! nodes: [Product!]! pageInfo: PageInfo! }
+type ProductEdge { cursor: String! node: Product! }
+type ProductVariantConnection { edges: [ProductVariantEdge!]! nodes: [ProductVariant!]! pageInfo: PageInfo! }
+type ProductVariantEdge { cursor: String! node: ProductVariant! }
+type MediaConnection { edges: [MediaEdge!]! nodes: [Media!]! pageInfo: PageInfo! }
+type MediaEdge { cursor: String! node: Media! }
+type CollectionConnection { edges: [CollectionEdge!]! nodes: [Collection!]! pageInfo: PageInfo! }
+type CollectionEdge { cursor: String! node: Collection! }
+type CustomerConnection { edges: [CustomerEdge!]! nodes: [Customer!]! pageInfo: PageInfo! }
+type CustomerEdge { cursor: String! node: Customer! }
+type OrderConnection { edges: [OrderEdge!]! nodes: [Order!]! pageInfo: PageInfo! }
+type OrderEdge { cursor: String! node: Order! }
+type LineItemConnection { edges: [LineItemEdge!]! nodes: [LineItem!]! pageInfo: PageInfo! }
+type LineItemEdge { cursor: String! node: LineItem! }
+type LocationConnection { edges: [LocationEdge!]! nodes: [Location!]! pageInfo: PageInfo! }
+type LocationEdge { cursor: String! node: Location! }
+type InventoryLevelConnection { edges: [InventoryLevelEdge!]! nodes: [InventoryLevel!]! pageInfo: PageInfo! }
+type InventoryLevelEdge { cursor: String! node: InventoryLevel! }
+type MetafieldConnection { edges: [MetafieldEdge!]! nodes: [Metafield!]! pageInfo: PageInfo! }
+type MetafieldEdge { cursor: String! node: Metafield! }
+type WebhookSubscriptionConnection { edges: [WebhookSubscriptionEdge!]! nodes: [WebhookSubscription!]! pageInfo: PageInfo! }
+type WebhookSubscriptionEdge { cursor: String! node: WebhookSubscription! }
+
+# ---------- queries ----------
+
+type Query {
+  shop: Shop!
+  node(id: ID!): Node
+  nodes(ids: [ID!]!): [Node]!
+  product(id: ID!): Product
+  productByHandle(handle: String!): Product
+  "query: free text in titles, or title:, handle:, vendor:, product_type:, status:, tag: (combine with spaces)."
+  products(first: Int, after: String, last: Int, before: String, query: String, sortKey: ProductSortKeys = ID, reverse: Boolean = false): ProductConnection!
+  productVariant(id: ID!): ProductVariant
+  "query: free text in titles or SKUs, or sku:, barcode:, product_id:."
+  productVariants(first: Int, after: String, last: Int, before: String, query: String): ProductVariantConnection!
+  collection(id: ID!): Collection
+  collectionByHandle(handle: String!): Collection
+  collections(first: Int, after: String, last: Int, before: String, query: String, sortKey: CollectionSortKeys = ID, reverse: Boolean = false): CollectionConnection!
+  customer(id: ID!): Customer
+  "query: free text in names and emails, or email:, phone:, tag:, state:."
+  customers(first: Int, after: String, last: Int, before: String, query: String, sortKey: CustomerSortKeys = ID, reverse: Boolean = false): CustomerConnection!
+  order(id: ID!): Order
+  "query: name:, email:, financial_status:, fulfillment_status:, state:, tag:, customer_id:, or an order number."
+  orders(first: Int, after: String, last: Int, before: String, query: String, sortKey: OrderSortKeys = PROCESSED_AT, reverse: Boolean = false): OrderConnection!
+  location(id: ID!): Location
+  locations(first: Int, after: String, last: Int, before: String): LocationConnection!
+  webhookSubscriptions(first: Int, after: String, last: Int, before: String, topics: [String!]): WebhookSubscriptionConnection!
+  "The app's latest bulk operation."
+  currentBulkOperation: BulkOperation
+  bulkOperation(id: ID!): BulkOperation
+}
+
+# ---------- mutations ----------
+
+input ProductInput {
+  "Set to update a product."
+  id: ID
+  title: String
+  handle: String
+  descriptionHtml: String
+  vendor: String
+  productType: String
+  status: ProductStatus
+  tags: [String!]
+  seo: SEOInput
+  "New products only: options and variants (variant options in option order)."
+  options: [OptionInput!]
+  variants: [VariantInput!]
+}
+
+input SEOInput {
+  title: String
+  description: String
+}
+
+input OptionInput {
+  name: String!
+  values: [String!]!
+}
+
+input VariantInput {
+  id: ID
+  options: [String!]
+  price: Money
+  compareAtPrice: Money
+  sku: String
+  barcode: String
+  taxable: Boolean
+  inventoryPolicy: ProductVariantInventoryPolicy
+}
+
+input ProductDeleteInput {
+  id: ID!
+}
+
+input CollectionInput {
+  id: ID
+  title: String
+  handle: String
+  descriptionHtml: String
+  sortOrder: String
+  "New collections only: manual or smart."
+  kind: String
+  ruleSet: CollectionRuleSetInput
+  "Manual collections: products to add."
+  productsToAdd: [ID!]
+}
+
+input CollectionRuleSetInput {
+  appliedDisjunctively: Boolean!
+  rules: [CollectionRuleInput!]!
+}
+
+input CollectionRuleInput {
+  column: String!
+  relation: String!
+  condition: String!
+}
+
+input CustomerInput {
+  id: ID
+  firstName: String
+  lastName: String
+  email: String
+  phone: String
+  locale: String
+  note: String
+  tags: [String!]
+}
+
+input OrderInput {
+  id: ID!
+  note: String
+  tags: [String!]
+  email: String
+  phone: String
+}
+
+input MetafieldsSetInput {
+  ownerId: ID!
+  namespace: String!
+  key: String!
+  "A metafield definition's type (for new keys without a definition)."
+  type: String
+  "The value as a string (JSON for lists and objects); null deletes it."
+  value: String
+}
+
+input InventoryAdjustQuantitiesInput {
+  "correction, received, damaged, shrinkage, return_restock, promotion, cycle_count or other."
+  reason: String!
+  changes: [InventoryChangeInput!]!
+}
+
+input InventoryChangeInput {
+  inventoryItemId: ID!
+  locationId: ID!
+  delta: Int!
+}
+
+input WebhookSubscriptionInput {
+  "An https:// URL, an EventBridge event bus ARN or pubsub://{project}:{topic}."
+  endpoint: String!
+  "EventBridge: the IAM role we assume."
+  awsRoleArn: String
+  includeFields: [String!]
+  metafieldNamespaces: [String!]
+}
+
+type ProductCreatePayload { product: Product userErrors: [UserError!]! }
+type ProductUpdatePayload { product: Product userErrors: [UserError!]! }
+type ProductDeletePayload { deletedProductId: ID userErrors: [UserError!]! }
+type ProductVariantsBulkUpdatePayload { product: Product productVariants: [ProductVariant!] userErrors: [UserError!]! }
+type CollectionCreatePayload { collection: Collection userErrors: [UserError!]! }
+type CollectionUpdatePayload { collection: Collection userErrors: [UserError!]! }
+type CollectionDeletePayload { deletedCollectionId: ID userErrors: [UserError!]! }
+type CustomerCreatePayload { customer: Customer userErrors: [UserError!]! }
+type CustomerUpdatePayload { customer: Customer userErrors: [UserError!]! }
+type CustomerDeletePayload { deletedCustomerId: ID userErrors: [UserError!]! }
+type OrderUpdatePayload { order: Order userErrors: [UserError!]! }
+type OrderCancelPayload { order: Order userErrors: [UserError!]! }
+type MetafieldsSetPayload { metafields: [Metafield!] userErrors: [UserError!]! }
+type TagsAddPayload { node: Node userErrors: [UserError!]! }
+type TagsRemovePayload { node: Node userErrors: [UserError!]! }
+type InventoryAdjustQuantitiesPayload { inventoryLevels: [InventoryLevel!] userErrors: [UserError!]! }
+type WebhookSubscriptionCreatePayload { webhookSubscription: WebhookSubscription userErrors: [UserError!]! }
+type WebhookSubscriptionDeletePayload { deletedWebhookSubscriptionId: ID userErrors: [UserError!]! }
+type BulkOperationRunQueryPayload { bulkOperation: BulkOperation userErrors: [UserError!]! }
+type BulkOperationCancelPayload { bulkOperation: BulkOperation userErrors: [UserError!]! }
+
+type Mutation {
+  productCreate(input: ProductInput!): ProductCreatePayload!
+  "Only the fields you send change (variants: through productVariantsBulkUpdate)."
+  productUpdate(input: ProductInput!): ProductUpdatePayload!
+  productDelete(input: ProductDeleteInput!): ProductDeletePayload!
+  productVariantsBulkUpdate(productId: ID!, variants: [VariantInput!]!): ProductVariantsBulkUpdatePayload!
+  collectionCreate(input: CollectionInput!): CollectionCreatePayload!
+  collectionUpdate(input: CollectionInput!): CollectionUpdatePayload!
+  collectionDelete(id: ID!): CollectionDeletePayload!
+  customerCreate(input: CustomerInput!): CustomerCreatePayload!
+  customerUpdate(input: CustomerInput!): CustomerUpdatePayload!
+  customerDelete(id: ID!): CustomerDeletePayload!
+  orderUpdate(input: OrderInput!): OrderUpdatePayload!
+  "reason: customer, inventory, fraud, declined, staff or other."
+  orderCancel(orderId: ID!, reason: String!, refund: Boolean = false, restock: Boolean = true, notifyCustomer: Boolean = false): OrderCancelPayload!
+  metafieldsSet(metafields: [MetafieldsSetInput!]!): MetafieldsSetPayload!
+  "Products, customers and orders."
+  tagsAdd(id: ID!, tags: [String!]!): TagsAddPayload!
+  tagsRemove(id: ID!, tags: [String!]!): TagsRemovePayload!
+  inventoryAdjustQuantities(input: InventoryAdjustQuantitiesInput!): InventoryAdjustQuantitiesPayload!
+  webhookSubscriptionCreate(topic: String!, webhookSubscription: WebhookSubscriptionInput!): WebhookSubscriptionCreatePayload!
+  webhookSubscriptionDelete(id: ID!): WebhookSubscriptionDeletePayload!
+  "Runs the query over every page of its one top-level connection in the background and writes a JSONL file. One at a time per app."
+  bulkOperationRunQuery(query: String!): BulkOperationRunQueryPayload!
+  bulkOperationCancel(id: ID!): BulkOperationCancelPayload!
+}

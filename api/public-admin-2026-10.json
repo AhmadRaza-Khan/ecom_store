@@ -14183,6 +14183,58 @@
         "x-sooquna-scope": "write_themes"
       }
     },
+    "/themes/development": {
+      "post": {
+        "description": "Needs the write_themes scope (write_ includes read_).",
+        "operationId": "post_themes_development",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /themes/development",
+        "tags": [
+          "themes"
+        ],
+        "x-sooquna-scope": "write_themes"
+      }
+    },
     "/themes/upload": {
       "post": {
         "description": "Needs the write_themes scope (write_ includes read_).",
@@ -15255,6 +15307,121 @@
         "x-sooquna-scope": "read_themes"
       }
     },
+    "/themes/{id}/files/batch": {
+      "post": {
+        "description": "Needs the write_themes scope (write_ includes read_).",
+        "operationId": "post_themes_by_id_files_batch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "POST /themes/{id}/files/batch",
+        "tags": [
+          "themes"
+        ],
+        "x-sooquna-scope": "write_themes"
+      }
+    },
+    "/themes/{id}/files/raw": {
+      "get": {
+        "description": "Needs the read_themes scope (write_ includes read_).",
+        "operationId": "get_themes_by_id_files_raw",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /themes/{id}/files/raw",
+        "tags": [
+          "themes"
+        ],
+        "x-sooquna-scope": "read_themes"
+      }
+    },
     "/themes/{id}/publish": {
       "post": {
         "description": "Needs the write_themes scope (write_ includes read_).",
@@ -16294,6 +16461,47 @@
         ]
       }
     },
+    "/webhooks/destinations": {
+      "get": {
+        "operationId": "get_webhooks_destinations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/Invalid"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        },
+        "security": [
+          {
+            "accessToken": []
+          }
+        ],
+        "summary": "GET /webhooks/destinations",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    },
     "/webhooks/{id}": {
       "delete": {
         "operationId": "delete_webhooks_by_id",
@@ -16887,6 +17095,7 @@
   "x-webhook-topics": [
     "app/uninstalled",
     "shop/update",
+    "bulk_operations/finish",
     "products/create",
     "products/update",
     "products/delete",

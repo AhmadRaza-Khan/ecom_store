@@ -676,3 +676,17 @@ html:lang(en) [lang="ar"]:not(.storefront):not(.storefront *),
 html:lang(en) .cta-panel::after { font-weight: 600; }
 .sf-lang { font-weight: 600; }
 [id] { scroll-margin-top: 130px; }
+
+/* Theme store (live listings on /themes) */
+.tstore { margin-block-start: 24px; }
+.tstore-tabs { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.tstore-tabs button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 14px; cursor: pointer; color: inherit; }
+.tstore-tabs button.on { background: var(--ink); color: var(--surface); }
+.tstore-note { margin-block-start: 18px; color: var(--ink-muted); }
+.tstore-grid { list-style: none; padding: 0; margin: 20px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.tstore-card { background: var(--surface); border: 1px solid var(--line); padding: 18px; display: flex; flex-direction: column; gap: 6px; }
+.tstore-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.tstore-head h3 { margin: 0; font-size: 18px; }
+.tstore-price { font-weight: 600; white-space: nowrap; }
+.tstore-by { color: var(--ink-muted); font-size: 14px; margin: 0; }
+.tstore-links { display: flex; flex-wrap: wrap; gap: 14px; margin: auto 0 0; padding-block-start: 6px; }

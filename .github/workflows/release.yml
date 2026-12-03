@@ -104,8 +104,26 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: admin, path: "${{ runner.temp }}/admin-${{ env.VERSION }}.tgz" }
 
+  # The sooquna CLI (specs-v2/47): every platform, checksummed, the checksums
+  # signed (cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json …).
+  # Served from sooquna.com/cli/<version>/ and /cli/latest/ (deploy.sh).
+  cli:
+    needs: [checks]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ env.VERSION }}" }
+      - uses: actions/setup-go@v6
+        with: { go-version-file: go.mod }
+      - run: make cli VERSION="$VERSION" COMMIT="${GITHUB_SHA::7}"
+      - uses: sigstore/cosign-installer@v3
+      - run: cosign sign-blob --yes --bundle dist/cli/SHA256SUMS.sigstore.json dist/cli/SHA256SUMS
+      - run: tar -czf "$RUNNER_TEMP/cli-$VERSION.tgz" -C dist/cli --exclude build .
+      - uses: actions/upload-artifact@v4
+        with: { name: cli, path: "${{ runner.temp }}/cli-${{ env.VERSION }}.tgz" }
+
   deploy:
-    needs: [images, admin]
+    needs: [images, admin, cli]
     if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -113,6 +131,8 @@ jobs:
         with: { ref: "${{ env.VERSION }}" }
       - uses: actions/download-artifact@v4
         with: { name: admin }
+      - uses: actions/download-artifact@v4
+        with: { name: cli }
       - name: SSH key
         run: |
           install -m 700 -d ~/.ssh
@@ -121,7 +141,7 @@ jobs:
       - name: Upload
         run: |
           ssh "${{ secrets.DEPLOY_HOST }}" "mkdir -p /opt/sooquna/incoming"
-          scp "admin-$VERSION.tgz" "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/incoming/"
+          scp "admin-$VERSION.tgz" "cli-$VERSION.tgz" "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/incoming/"
           scp deploy/production/docker-compose.yml deploy/production/deploy.sh deploy/production/backup.sh deploy/production/restore-drill.sh "${{ secrets.DEPLOY_HOST }}:/opt/sooquna/"
       - name: Deploy
         run: ssh "${{ secrets.DEPLOY_HOST }}" "/opt/sooquna/deploy.sh $VERSION"

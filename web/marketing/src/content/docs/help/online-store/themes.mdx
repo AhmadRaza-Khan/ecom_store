@@ -1,7 +1,7 @@
 ---
 title: Choose and publish a theme
 description: Pick a theme for your store, try others safely in your theme library, and publish when you're ready.
-updated: 2026-11-26
+updated: 2026-12-02
 related: [online-store/visual-editor, online-store/menus, online-store/custom-content]
 ---
 
@@ -34,12 +34,30 @@ Your products, collections, pages and menus don't change when you switch themes;
 To make big changes to your live theme without customers seeing work in progress, **Duplicate** it, change the copy, then publish the copy.
 :::
 
+## The theme store
+
+**Theme store** (top of **Storefront › Themes**) has Sooquna's themes and themes made by Sooquna partners. Filter by industry, features, catalog size and price, open a theme to see its demo stores for each preset, its version history and reviews, then **Add to theme library**.
+
+**Paid themes** are bought once for your store: **Buy** opens the payment page, you get an invoice under **Settings › Billing**, and the theme is added to your theme library when the payment goes through. Updates are free. Buying needs the **Manage billing** permission.
+
+**Refunds:** if you never publish a theme you bought, you can choose **Request refund** under **Purchased themes** within 14 days of buying it. The theme is removed from your theme library and the money goes back to your card within a few business days. Once you've published it, it can't be refunded.
+
+Stores that added a theme can leave a review (1 to 5 stars), which the theme's maker can reply to. For help with a partner's theme, use the support links on its page.
+
 ## Theme updates
 
-When a newer version of a Sooquna theme is out, the theme shows **Update available**. Updating keeps your settings and content.
+When a newer version of a theme is out (Sooquna's or a partner's), the theme shows **Update available**. Choose it (or **Update to…** in the theme's **⋯** menu) to see what's new, then **Make updated copy**. The copy, on the new version, is added to your theme library unpublished; your current theme doesn't change until you publish the copy.
+
+The copy keeps your settings and template changes. If you or your developer edited the theme's code, files the update didn't touch keep your edits; where the update changed the same file, the copy takes the new version and the file is listed, so your developer can bring your change across from the original theme.
 
 ## Your own theme
 
-Developers can build or port themes: download Sahil as a starting point and **Upload zip file**. See the [theme developer docs](/docs).
+Developers can build or port themes: download Sahil as a starting point and **Upload zip file**, or work on their own computer with the [theme CLI](/docs/themes/cli), which shows each save on your store within a second. See the [theme developer docs](/docs).
+
+The CLI works on **development themes**, marked **Development** in your theme library: shoppers never see them and they can't be published. Your developer pushes the finished theme as an unpublished theme for you to publish.
+
+Under **Building your own theme?** you see the computers you're signed in to the CLI on; **Sign out** ends the CLI's access on one of them (for example a lost laptop). Each staff member sees and signs out their own.
+
+**GitHub** connects a theme to a branch of a GitHub repository, so your developer's pushes update the theme and your changes in the theme editor are committed to the branch. Choose **Connect from GitHub** to import a theme from a repository, or **Connect to GitHub** in a theme's **⋯** menu to put an existing theme in one. If you both change the same file, the theme keeps your developer's version and your version goes to a pull request on GitHub for them to merge. Files from GitHub with errors aren't applied; they're listed under **GitHub** until fixed. **Disconnect** stops syncing and leaves both sides as they are. See [GitHub sync](/docs/themes/github).
 
 **Theme errors** lists problems your live theme hit in the last 7 days (shoppers still see the rest of the page).

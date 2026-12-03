@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	gqlstorefront "github.com/sooquna/sooquna/internal/gql/storefront"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
@@ -56,6 +58,7 @@ import (
 	"github.com/sooquna/sooquna/internal/payments"
 	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/db"
+	"github.com/sooquna/sooquna/internal/platform/github"
 	"github.com/sooquna/sooquna/internal/platform/httpx"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
 	"github.com/sooquna/sooquna/internal/platform/pdf"
@@ -73,6 +76,8 @@ import (
 	"github.com/sooquna/sooquna/internal/tax"
 	"github.com/sooquna/sooquna/internal/tenancy"
 	"github.com/sooquna/sooquna/internal/theme"
+	"github.com/sooquna/sooquna/internal/themegit"
+	"github.com/sooquna/sooquna/internal/themestore"
 	"github.com/sooquna/sooquna/internal/upsell"
 	"github.com/sooquna/sooquna/internal/wacommerce"
 )
@@ -100,6 +105,16 @@ type Config struct {
 	AmazonClientID     string `env:"AMAZON_LWA_CLIENT_ID"`
 	AmazonClientSecret string `env:"AMAZON_LWA_CLIENT_SECRET"`
 	AmazonAppDraft     bool   `env:"AMAZON_SPAPI_APP_DRAFT" envDefault:"true"`
+	// The Sooquna GitHub App (specs-v2/47): themes kept in sync with GitHub
+	// branches. Without GITHUB_APP_ID the feature is off.
+	GitHubAppID         string `env:"GITHUB_APP_ID"`
+	GitHubAppSlug       string `env:"GITHUB_APP_SLUG" envDefault:"sooquna"`
+	GitHubClientID      string `env:"GITHUB_APP_CLIENT_ID"`
+	GitHubClientSecret  string `env:"GITHUB_APP_CLIENT_SECRET"`
+	GitHubPrivateKey    string `env:"GITHUB_APP_PRIVATE_KEY"`
+	GitHubWebhookSecret string `env:"GITHUB_WEBHOOK_SECRET"`
+	GitHubAPIURL        string `env:"GITHUB_API_URL"` // tests and GitHub Enterprise
+	GitHubWebURL        string `env:"GITHUB_WEB_URL"`
 	// DocsURL is the API reference (deprecation Link headers).
 	DocsURL string `env:"DOCS_URL" envDefault:"https://sooquna.com/docs/api"`
 	// Custom domains (specs 22): where merchants point their DNS, which
@@ -123,6 +138,9 @@ type Config struct {
 	// ImageToolsURL is the background-removal service (rembg) the worker
 	// calls for AI image tools; empty turns them off (specs-v2/54).
 	ImageToolsURL string `env:"IMAGE_TOOLS_URL"`
+	// Event destinations (specs-v2/67): the platform's AWS and Google Cloud
+	// identities for webhooks into EventBridge and Pub/Sub (optional).
+	Destinations apps.DestinationsConfig
 	// ANTHROPIC_API_KEY turns the AI Builder on (backend only; never sent to
 	// the browser). AI_CONFIG_FILE replaces the embedded model/price/credit
 	// config (internal/ai/aiconfig/ai-models.yaml).
@@ -172,6 +190,9 @@ type Deps struct {
 }
 
 type Services struct {
+	// The tenant database and cache, for the GraphQL APIs (specs-v2/56).
+	Tenant        *db.TenantDB
+	Cache         redis.Cmdable
 	Billing       *billing.Service
 	Authz         *authz.Service
 	Notify        *notify.Service
@@ -212,6 +233,8 @@ type Services struct {
 	StorefrontAPI *storefrontapi.Service
 	Controls      *controls.Service
 	Themes        *theme.Service
+	ThemeGit      *themegit.Service   // GitHub sync (specs-v2/47)
+	ThemeStore    *themestore.Service // the theme store (specs-v2/47)
 	Content       *content.Service
 	Domains       *domains.Service
 	Search        *search.Service
@@ -280,6 +303,17 @@ func Build(c Config, d Deps) *Services {
 	st.RegisterGuideCheck("setup_payments", pay.HasPaymentMethod)
 	themes := theme.NewService(d.Tenant, d.Cache, d.Jobs, d.Log)
 	themes.SetLiquidSpec(func() any { return render.LiquidSpec() })
+	gh, err := github.New(github.Config{AppID: c.GitHubAppID, Slug: c.GitHubAppSlug, ClientID: c.GitHubClientID, ClientSecret: c.GitHubClientSecret,
+		PrivateKey: c.GitHubPrivateKey, API: c.GitHubAPIURL, Web: c.GitHubWebURL}, nil)
+	if err != nil {
+		d.Log.Error("GitHub sync is off: the GitHub App's settings are invalid", "error", err)
+		gh = nil
+	}
+	themeGit := themegit.NewService(gh, themegit.Config{AdminURL: c.AdminURL,
+		CallbackURL:   strings.TrimRight(c.APIURL, "/") + "/public/v1/github/callback",
+		WebhookSecret: c.GitHubWebhookSecret}, d.Tenant, d.Platform, d.Cache, d.Jobs, themes, d.Resolver, d.Log)
+	themeStore := themestore.NewService(themestore.Config{AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL}, d.Platform, d.Tenant, themes, bill,
+		d.Jobs, d.Resolver, d.Log)
 	cont := content.NewService(content.Config{AdminURL: c.AdminURL, Argon2: d.Argon2}, d.Tenant, d.Cache, d.Jobs, ms, n, d.Log)
 	cat.SetRedirector(cont)
 	st.RegisterStep(cont.ProvisioningStep())
@@ -400,8 +434,12 @@ func Build(c Config, d Deps) *Services {
 	}
 	appSvc := apps.NewService(apps.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, APIURL: apiURL, DocsURL: c.DocsURL,
 		StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, d.Cache, d.Keyring, d.Jobs, n, d.Resolver, bill, ratelimit.New(d.Cache), d.Storage, d.Log)
+	if err := appSvc.SetDestinations(c.Destinations); err != nil {
+		d.Log.Error("event destinations not set up", slog.Any("error", err)) // HTTPS webhooks still work
+	}
 	sfAPI := storefrontapi.NewService(storefrontapi.Config{ClientIPSource: d.IPSource, StorefrontURL: st.StorefrontURL},
 		d.Tenant, appSvc, co, cust, srch, ms, d.Resolver, ratelimit.New(d.Cache), d.Log)
+	sfAPI.SetGraphQL(gqlstorefront.Handler(sfAPI, d.Cache)) // Storefront GraphQL (specs-v2/56)
 	mkt := marketing.NewService(marketing.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, StorefrontURL: st.StorefrontURL},
 		d.Tenant, d.Platform, d.Cache, feat, n, disc, cust, co, ms, d.Resolver, bill, d.Jobs, ratelimit.New(d.Cache), d.Log)
 	// The WhatsApp catalog (specs-v2/58 e): carts in chats become drafts.
@@ -463,8 +501,8 @@ func Build(c Config, d Deps) *Services {
 	mtRouter.AI = aiSvc
 	srch.SetSmartSearch(aiSvc.SmartSearchOn)
 	aiSvc.SetSmartSearchAvailable(srch.SmartSearchAvailable)
-	return &Services{AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Combined: cmb, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, Content: cont, Domains: dom, Search: srch, Localize: loc}
+	return &Services{Tenant: d.Tenant, Cache: d.Cache, AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Combined: cmb, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, ThemeGit: themeGit, ThemeStore: themeStore, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

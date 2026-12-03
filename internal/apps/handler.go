@@ -43,6 +43,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 // webhookRoutes serve both admin and apps (an app manages its own).
 func (s *Service) webhookRoutes(rt *authz.Router, d authz.Decl) {
 	rt.Get("/webhooks", d, s.httpSubscriptions)
+	rt.Get("/webhooks/destinations", d, s.httpDestinationSetup)
 	rt.Post("/webhooks", d, s.httpCreateSubscription)
 	rt.Get("/webhooks/{id}", d, s.httpSubscription)
 	rt.Put("/webhooks/{id}", d, s.httpUpdateSubscription)
@@ -401,6 +402,13 @@ func (s *Service) httpResend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := s.Resend(r.Context(), id, wid)
+	reply(w, r, http.StatusOK, out, err)
+}
+
+// httpDestinationSetup: our AWS account and the store's external id, and our
+// Google service account, for setting up cloud destinations (specs-v2/67).
+func (s *Service) httpDestinationSetup(w http.ResponseWriter, r *http.Request) {
+	out, err := s.DestinationSetup(r.Context())
 	reply(w, r, http.StatusOK, out, err)
 }
 

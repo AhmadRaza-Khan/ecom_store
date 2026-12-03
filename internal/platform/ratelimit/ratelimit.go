@@ -40,7 +40,7 @@ tokens = math.min(burst, tokens + math.max(0, now - ts) * rate)
 local allowed = 0
 local retry = 0
 if tokens >= cost then
-  tokens = tokens - cost
+  tokens = math.min(burst, tokens - cost)
   allowed = 1
 else
   retry = (cost - tokens) / rate
@@ -77,4 +77,22 @@ func (l *Limiter) Allow(ctx context.Context, key string, lim Limit) (Result, err
 		Remaining:  int(math.Floor(tokens)),
 		RetryAfter: time.Duration(math.Ceil(retry*1000)) * time.Millisecond,
 	}, nil
+}
+
+// Take takes cost tokens at once (a GraphQL query's cost); a negative cost
+// gives tokens back, up to the burst.
+func (l *Limiter) Take(ctx context.Context, key string, lim Limit, cost float64) (Result, error) {
+	if lim.Rate <= 0 || lim.Burst <= 0 {
+		return Result{}, fmt.Errorf("ratelimit: invalid limit %+v", lim)
+	}
+	now := float64(l.now().UnixMicro()) / 1e6
+	res, err := tokenBucket.Run(ctx, l.rc, []string{key}, lim.Rate, lim.Burst, now, cost).Slice()
+	if err != nil {
+		return Result{}, fmt.Errorf("ratelimit: %w", err)
+	}
+	allowed, _ := res[0].(int64)
+	var tokens, retry float64
+	_, _ = fmt.Sscan(res[1].(string), &tokens)
+	_, _ = fmt.Sscan(res[2].(string), &retry)
+	return Result{Allowed: allowed == 1, Remaining: int(math.Floor(tokens)), RetryAfter: time.Duration(math.Ceil(retry*1000)) * time.Millisecond}, nil
 }

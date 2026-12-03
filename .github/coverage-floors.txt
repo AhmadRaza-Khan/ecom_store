@@ -20,3 +20,8 @@ internal/orders 73
 internal/giftcards 63
 internal/render 75
 internal/billing 60
+internal/cli 76
+internal/theme/liquidsyntax 95
+internal/themegit 80
+internal/platform/github 84
+internal/themestore 66

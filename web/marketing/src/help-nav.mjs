@@ -159,6 +159,7 @@ export const helpSections = [
       { slug: "account/passkeys", label: "Sign in with a passkey", ar: "سجّل الدخول بمفتاح مرور" },
       { slug: "account/notifications", label: "Emails to customers and staff", ar: "رسائل البريد للعملاء والفريق" },
       { slug: "account/apps", label: "Apps and API access", ar: "التطبيقات والوصول عبر الواجهة البرمجية" },
+      { slug: "account/event-destinations", label: "Webhooks into your cloud", ar: "الويب هوك إلى سحابتك" },
       { slug: "account/partners", label: "Partner and agency accounts", ar: "حسابات الشركاء والوكالات" },
       { slug: "account/organizations", label: "Several stores as one organization", ar: "عدة متاجر كمؤسسة واحدة" },
       { slug: "account/ai-features", label: "AI: drafts, assistant and image tools", ar: "الذكاء الاصطناعي: المسودات والمساعد وأدوات الصور" },

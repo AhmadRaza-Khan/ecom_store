@@ -18,6 +18,7 @@ import (
 type Gateway interface {
 	Name() string
 	StartRecurring(ctx context.Context, r RecurringRequest) (ref, payURL string, err error)
+	StartPayment(ctx context.Context, r PaymentRequest) (ref, payURL string, err error) // one-off (purchases)
 	Payment(ctx context.Context, ref string) (GatewayPayment, error)
 	CancelRecurring(ctx context.Context, recurringRef string) error
 	UpdateCard(ctx context.Context, recurringRef string, c Customer) (payURL string, err error)

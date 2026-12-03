@@ -7,10 +7,10 @@ import { Check, ChevronDown, Copy, Eye, EyeOff, KeyRound, MoreHorizontal, Refres
 import { api, ApiError, isAuthPrompt, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
-import { topicGroup, topicKey, useApiCatalog, type Catalog, type Delivery, type Subscription } from "../../lib/apps";
+import { topicGroup, topicKey, useApiCatalog, type Catalog, type Delivery, type DestinationSetup, type Subscription } from "../../lib/apps";
 import { MenuButton } from "../../components/FilterPill";
 import { Picker } from "../../components/Picker";
-import { Badge, Banner, Button, Card, confirmDialog, cx, Field, fieldError, Input, Modal, Skeleton, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Card, confirmDialog, cx, Field, fieldError, Input, Modal, SegmentedViews, Skeleton, useToast } from "../../components/ui";
 import type { Key } from "../../locales/en";
 
 // CopyValue: a read-only value in a field-styled box with a copy button.
@@ -115,7 +115,10 @@ export function WebhooksCard({ app, disabled, onShowCredentials }: { app?: Webho
                       <span className="block font-mono text-xs text-ink-muted" dir="ltr">{w.topic}</span>
                     </button>
                   </td>
-                  <td className="max-w-[18rem] px-3 py-2.5"><span className="block truncate font-mono text-xs text-ink-muted" dir="ltr" title={w.endpoint}>{w.endpoint}</span></td>
+                  <td className="max-w-[18rem] px-3 py-2.5">
+                    {w.destination_type && w.destination_type !== "https" && <span className="mb-0.5 block text-xs font-medium text-ink">{t(`wh.dest.${w.destination_type}`)}</span>}
+                    <span className="block truncate font-mono text-xs text-ink-muted" dir="ltr" title={w.endpoint}>{w.endpoint}</span>
+                  </td>
                   <td className="px-3 py-2.5">
                     <Badge tone={w.status === "disabled" ? "critical" : w.failure_since ? "warning" : "success"}>
                       {w.status === "disabled" ? t("wh.status.disabled") : w.failure_since ? t("wh.status.failing") : t("wh.status.active")}
@@ -257,10 +260,16 @@ function SubscriptionSheet({ catalog, appId, sub, onClose, onSaved }: { catalog:
   const { id } = useStore();
   const topicLabel = useTopicLabel();
   const groupLabel = useGroupLabel();
+  const pubsub = /^pubsub:\/\/([^:]+):(.+)$/.exec(sub?.endpoint ?? "");
+  const [dest, setDest] = useState<Subscription["destination_type"]>(sub?.destination_type ?? "https");
   const [f, setF] = useState({
-    topic: sub?.topic ?? "orders/create", endpoint: sub?.endpoint ?? "", api_version: sub?.api_version ?? catalog.current,
+    topic: sub?.topic ?? "orders/create", endpoint: sub?.destination_type === "https" || !sub ? sub?.endpoint ?? "" : "", api_version: sub?.api_version ?? catalog.current,
     fields: (sub?.fields ?? []).join(", "), namespaces: (sub?.metafield_namespaces ?? []).join(", "),
+    bus: sub?.destination_type === "eventbridge" ? sub.endpoint : "", role: sub?.aws_role_arn ?? "",
+    project: pubsub?.[1] ?? "", pstopic: pubsub?.[2] ?? "",
   });
+  const setup = useQuery({ queryKey: ["store", id, "/webhooks/destinations"], enabled: !!id,
+    queryFn: () => api<DestinationSetup>(storePath(id!, "/webhooks/destinations")) });
   const [advanced, setAdvanced] = useState(!!(sub?.fields.length || sub?.metafield_namespaces.length));
   const topics = useMemo(() => {
     const order = [...new Set(catalog.topics.map(topicGroup))];
@@ -270,7 +279,9 @@ function SubscriptionSheet({ catalog, appId, sub, onClose, onSaved }: { catalog:
   }, [catalog.topics, topicLabel]);
   const save = useMutation({
     mutationFn: () => {
-      const body = { app_id: appId ?? null, topic: f.topic, endpoint: f.endpoint.trim(), api_version: f.api_version,
+      const endpoint = dest === "eventbridge" ? f.bus.trim() : dest === "pubsub" ? `pubsub://${f.project.trim()}:${f.pstopic.trim()}` : f.endpoint.trim();
+      const body = { app_id: appId ?? null, topic: f.topic, endpoint, api_version: f.api_version,
+        aws_role_arn: dest === "eventbridge" ? f.role.trim() : undefined,
         fields: splitList(f.fields), metafield_namespaces: splitList(f.namespaces) };
       return sub ? api(storePath(id!, `/webhooks/${sub.id}`), { method: "PUT", body: { ...body, version: sub.version } })
         : api(storePath(id!, "/webhooks"), { body });
@@ -290,9 +301,55 @@ function SubscriptionSheet({ catalog, appId, sub, onClose, onSaved }: { catalog:
           {fieldError(err, "topic") ? <span className="block text-xs text-danger">{fieldError(err, "topic")}</span>
             : <span className="block text-xs text-ink-muted">{t("wh.topic_hint")}</span>}
         </div>
-        <Field label={t("wh.endpoint")} hint={t("wh.endpoint_hint")} error={fieldError(err, "endpoint")}>
-          <Input dir="ltr" type="url" inputMode="url" placeholder="https://example.com/webhooks" value={f.endpoint} onChange={(e) => setF({ ...f, endpoint: e.target.value })} />
-        </Field>
+        <div className="space-y-2">
+          <span className="text-sm font-medium text-ink">{t("wh.destination")}</span>
+          <SegmentedViews label={t("wh.destination")} value={dest} onChange={setDest}
+            items={(["https", "eventbridge", "pubsub"] as const).map((k) => ({ value: k, label: t(`wh.dest.${k}`) }))} />
+        </div>
+        {dest === "https" && (
+          <Field label={t("wh.endpoint")} hint={t("wh.endpoint_hint")} error={fieldError(err, "endpoint")}>
+            <Input dir="ltr" type="url" inputMode="url" placeholder="https://example.com/webhooks" value={f.endpoint} onChange={(e) => setF({ ...f, endpoint: e.target.value })} />
+          </Field>
+        )}
+        {dest !== "https" && setup.data && !setup.data.plan_allows && <Banner tone="info">{t("wh.dest.plan")}</Banner>}
+        {dest === "eventbridge" && (setup.data?.eventbridge.available ? <>
+          <div className="space-y-2 rounded-lg border border-line bg-subtle/60 p-4 text-[13px] text-ink-muted">
+            <p>{t("wh.dest.eb_steps")}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div><span className="mb-1 block text-xs font-medium text-ink">{t("wh.dest.aws_account")}</span><CopyValue value={setup.data.eventbridge.account_id ?? ""} /></div>
+              <div><span className="mb-1 block text-xs font-medium text-ink">{t("wh.dest.external_id")}</span><CopyValue value={setup.data.eventbridge.external_id ?? ""} /></div>
+            </div>
+            <details>
+              <summary className="cursor-pointer text-brand">{t("wh.dest.policies")}</summary>
+              <pre dir="ltr" className="mt-2 overflow-x-auto rounded-md bg-white p-3 text-[11px] text-ink ring-1 ring-line">{trustPolicy(setup.data)}</pre>
+              <pre dir="ltr" className="mt-2 overflow-x-auto rounded-md bg-white p-3 text-[11px] text-ink ring-1 ring-line">{putEventsPolicy(f.bus)}</pre>
+            </details>
+          </div>
+          <Field label={t("wh.dest.bus")} hint={t("wh.dest.bus_hint")} error={fieldError(err, "endpoint")}>
+            <Input dir="ltr" placeholder="arn:aws:events:eu-west-1:123456789012:event-bus/sooquna" value={f.bus} onChange={(e) => setF({ ...f, bus: e.target.value })} />
+          </Field>
+          <Field label={t("wh.dest.role")} hint={t("wh.dest.role_hint")} error={fieldError(err, "aws_role_arn")}>
+            <Input dir="ltr" placeholder="arn:aws:iam::123456789012:role/sooquna-webhooks" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} />
+          </Field>
+        </> : setup.data && <Banner tone="info">{t("wh.dest.unavailable")}</Banner>)}
+        {dest === "pubsub" && (setup.data?.pubsub.available ? <>
+          <div className="space-y-2 rounded-lg border border-line bg-subtle/60 p-4 text-[13px] text-ink-muted">
+            <p>{t("wh.dest.ps_steps")}</p>
+            <div><span className="mb-1 block text-xs font-medium text-ink">{t("wh.dest.service_account")}</span><CopyValue value={setup.data.pubsub.service_account ?? ""} /></div>
+            <pre dir="ltr" className="overflow-x-auto rounded-md bg-white p-3 text-[11px] text-ink ring-1 ring-line">
+              {`gcloud pubsub topics add-iam-policy-binding ${f.pstopic || "TOPIC"} --project=${f.project || "PROJECT"} \\\n  --member=serviceAccount:${setup.data.pubsub.service_account} --role=roles/pubsub.publisher`}
+            </pre>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label={t("wh.dest.project")} error={fieldError(err, "endpoint")}>
+              <Input dir="ltr" placeholder="my-project" value={f.project} onChange={(e) => setF({ ...f, project: e.target.value })} />
+            </Field>
+            <Field label={t("wh.dest.topic")} hint={t("wh.dest.topic_hint")}>
+              <Input dir="ltr" placeholder="sooquna-events" value={f.pstopic} onChange={(e) => setF({ ...f, pstopic: e.target.value })} />
+            </Field>
+          </div>
+        </> : setup.data && <Banner tone="info">{t("wh.dest.unavailable")}</Banner>)}
+        {dest !== "https" && <p className="text-xs text-ink-muted">{t("wh.dest.test_on_save")}</p>}
         <div className="space-y-1">
           <span className="text-sm font-medium text-ink">{t("apps.api_version")}</span>
           <VersionPicker catalog={catalog} value={f.api_version} onChange={(api_version) => setF({ ...f, api_version })} />
@@ -317,6 +374,16 @@ function SubscriptionSheet({ catalog, appId, sub, onClose, onSaved }: { catalog:
       </div>
     </Modal>
   );
+}
+
+function trustPolicy(s: DestinationSetup) {
+  return JSON.stringify({ Version: "2012-10-17", Statement: [{ Effect: "Allow", Principal: { AWS: `arn:aws:iam::${s.eventbridge.account_id}:root` },
+    Action: "sts:AssumeRole", Condition: { StringEquals: { "sts:ExternalId": s.eventbridge.external_id } } }] }, null, 2);
+}
+
+function putEventsPolicy(bus: string) {
+  return JSON.stringify({ Version: "2012-10-17", Statement: [{ Effect: "Allow", Action: "events:PutEvents",
+    Resource: bus.trim() || "arn:aws:events:REGION:ACCOUNT:event-bus/NAME" }] }, null, 2);
 }
 
 function DeliveriesSheet({ sub, canResend, onClose }: { sub: Subscription; canResend: boolean; onClose: () => void }) {

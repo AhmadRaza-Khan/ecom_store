@@ -1,6 +1,6 @@
 ---
 title: Development workflow
-description: How to develop a theme today with the code editor, and what's coming for local development.
+description: How to develop a theme in the code editor or on your computer with the CLI.
 ---
 
 ## Today: the code editor
@@ -26,6 +26,6 @@ Themes are edited in the browser, in **Storefront › Themes › Edit code**. Th
 
 A theme can be uploaded or downloaded as a `.zip` in **Storefront › Themes**. Uploads are checked: allowed folders and file types only, at most 2,000 files, 5 MB per text file and 20 MB per asset, valid JSON and schemas, no links or executables.
 
-## Coming next: CLI and local development
+## On your computer: the CLI
 
-A command-line tool, `sooquna theme dev`, will serve a theme from your computer against a store's real data with live reload, and push and pull files. It's planned for phase 2. Until then, keep your theme in Git and download a copy after each change.
+The [theme CLI](/docs/themes/cli) works on the same themes from a terminal: `sooquna theme dev` shows your folder on the store with live reload (a CSS change appears in under a second), `push` and `pull` sync files by checksum, and `theme check` runs this same check locally and in CI. Keep the theme folder in Git.

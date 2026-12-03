@@ -375,7 +375,7 @@ type checkoutRow struct {
 }
 
 func getCheckout(ctx context.Context, tx pgx.Tx, id uuid.UUID, lock bool) (checkoutRow, error) {
-	sql := `SELECT id, store_id, subscription_id, plan_id, invoice_id, kind, gateway, status, gateway_ref, replaces_ref, promo_code::text,
+	sql := `SELECT id, store_id, subscription_id, coalesce(plan_id, '00000000-0000-0000-0000-000000000000'::uuid), invoice_id, kind, gateway, status, gateway_ref, replaces_ref, promo_code::text,
 		amount_minor, first_amount_minor, credit_minor, currency, created_at FROM billing_checkouts WHERE id = $1`
 	if lock {
 		sql += ` FOR UPDATE`
@@ -397,8 +397,8 @@ func (s *Service) GetCheckout(ctx context.Context, storeID, id uuid.UUID) (Check
 	}
 	var co Checkout
 	var plan string
-	err := s.pool.QueryRow(ctx, `SELECT c.id, c.kind, c.status, coalesce(c.pay_url, ''), c.first_amount_minor, c.currency, p.key, c.failure_reason
-		FROM billing_checkouts c JOIN plans p ON p.id = c.plan_id WHERE c.id = $1 AND c.store_id = $2`, id, storeID).
+	err := s.pool.QueryRow(ctx, `SELECT c.id, c.kind, c.status, coalesce(c.pay_url, ''), c.first_amount_minor, c.currency, coalesce(p.key, ''), c.failure_reason
+		FROM billing_checkouts c LEFT JOIN plans p ON p.id = c.plan_id WHERE c.id = $1 AND c.store_id = $2`, id, storeID).
 		Scan(&co.ID, &co.Kind, &co.Status, &co.PayURL, &co.FirstMinor, &co.Currency, &plan, &co.Reason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return co, ErrCheckoutNotFound
@@ -463,6 +463,9 @@ func (s *Service) applyCheckoutPaid(ctx context.Context, id uuid.UUID, pay Gatew
 		if c.Status == "paid" {
 			done = true
 			return nil
+		}
+		if c.Kind == "purchase" { // one-off: see applyPurchasePaid
+			return errPurchase
 		}
 		if x, err = s.loadSub(ctx, tx, c.StoreID, true); err != nil {
 			return err
@@ -531,6 +534,9 @@ func (s *Service) applyCheckoutPaid(ctx context.Context, id uuid.UUID, pay Gatew
 		return s.event(ctx, tx, c.StoreID, kind, "", map[string]any{"plan": p.Key, "from_plan": x.PlanKey, "invoice": number,
 			"amount_minor": c.First, "recurring_minor": c.Amount, "currency": c.Currency, "period_end": end, "credit_left_minor": leftover})
 	})
+	if errors.Is(err, errPurchase) {
+		return s.applyPurchasePaid(ctx, id, pay)
+	}
 	if err != nil || done {
 		return err
 	}

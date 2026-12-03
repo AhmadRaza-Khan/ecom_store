@@ -1,0 +1,27 @@
+# Admin API GraphQL (specs-v2/56): `go generate ./internal/gql/...`
+schema:
+  - ../../../api/graphql/admin-2026-10.graphql
+exec:
+  filename: generated.go
+  package: admin
+model:
+  filename: models_gen.go
+  package: admin
+resolver:
+  layout: follow-schema
+  dir: .
+  package: admin
+  filename_template: "schema.resolvers.go"
+autobind:
+  - github.com/sooquna/sooquna/internal/gql/admin
+omit_slice_element_pointers: false
+skip_mod_tidy: true
+models:
+  ID:
+    model: github.com/99designs/gqlgen/graphql.ID
+  DateTime:
+    model: github.com/99designs/gqlgen/graphql.Time
+  Money:
+    model: github.com/99designs/gqlgen/graphql.String
+  JSON:
+    model: github.com/99designs/gqlgen/graphql.Any

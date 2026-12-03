@@ -27,6 +27,7 @@ type fakeBillingGateway struct {
 	mu        sync.Mutex
 	payments  map[string]billing.GatewayPayment
 	starts    []billing.RecurringRequest
+	oneOff    []billing.PaymentRequest
 	cancelled []string
 }
 
@@ -44,6 +45,30 @@ func (g *fakeBillingGateway) StartRecurring(_ context.Context, r billing.Recurri
 	g.starts = append(g.starts, r)
 	g.payments[ref] = billing.GatewayPayment{Ref: ref, State: "pending", Reference: r.Reference, AmountMinor: r.FirstMinor}
 	return ref, "https://pay.example/" + ref, nil
+}
+
+func (g *fakeBillingGateway) StartPayment(_ context.Context, r billing.PaymentRequest) (string, string, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	ref := uuid.NewString()
+	g.oneOff = append(g.oneOff, r)
+	g.payments[ref] = billing.GatewayPayment{Ref: ref, State: "pending", Reference: r.Reference, AmountMinor: r.AmountMinor}
+	return ref, "https://pay.example/" + ref, nil
+}
+
+// payOneOff: the merchant pays the last one-off payment page.
+func (g *fakeBillingGateway) payOneOff() (string, billing.PaymentRequest) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	last := g.oneOff[len(g.oneOff)-1]
+	for ref, p := range g.payments {
+		if p.Reference == last.Reference {
+			p.State, p.CardBrand, p.CardLast4 = "paid", "Visa", "4242"
+			g.payments[ref] = p
+			return ref, last
+		}
+	}
+	panic("no one-off payment")
 }
 
 func (g *fakeBillingGateway) Payment(_ context.Context, ref string) (billing.GatewayPayment, error) {

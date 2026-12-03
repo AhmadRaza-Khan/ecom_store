@@ -117,6 +117,11 @@ func packageCoverage(file string) (map[string]float64, error) {
 	total, covered := map[string]int{}, map[string]int{}
 	for loc, b := range blocks {
 		file := loc[:strings.LastIndexByte(loc, ':')]
+		// gqlgen's generated executor and models (specs-v2/56) aren't
+		// hand-written code: they'd outweigh it without saying anything.
+		if base := path.Base(file); base == "generated.go" || base == "models_gen.go" {
+			continue
+		}
 		pkg := strings.TrimPrefix(path.Dir(file), module)
 		total[pkg] += b.stmts
 		if b.covered {

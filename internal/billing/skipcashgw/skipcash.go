@@ -61,6 +61,12 @@ func (g *skipCashGateway) StartRecurring(ctx context.Context, r billing.Recurrin
 	})
 }
 
+func (g *skipCashGateway) StartPayment(ctx context.Context, r billing.PaymentRequest) (string, string, error) {
+	return g.sc.CreatePayment(ctx, g.creds(), g.cfg.Sandbox, payments.SkipCashPayment{Amount: billing.MinorToDecimal(r.AmountMinor),
+		FirstName: r.Customer.FirstName, LastName: r.Customer.LastName, Phone: r.Customer.Phone, Email: r.Customer.Email,
+		Street: r.Customer.Street, City: r.Customer.City, Country: r.Customer.Country, TransactionID: r.Reference}, r.ReturnURL)
+}
+
 func (g *skipCashGateway) Payment(ctx context.Context, ref string) (billing.GatewayPayment, error) {
 	d, err := g.sc.Details(ctx, g.creds(), g.cfg.Sandbox, ref)
 	if err != nil {
