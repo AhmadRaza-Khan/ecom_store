@@ -66,7 +66,7 @@ func staticVersion() string {
 // store domain (the store is resolved from the Host header).
 func (s *Service) StorefrontRoutes(r chi.Router) {
 	static, _ := fs.Sub(staticFS, "static")
-	r.Handle("/checkout-assets/*", http.StripPrefix("/checkout-assets/", immutable(http.FileServerFS(static))))
+	r.Handle("/checkout-assets/*", http.StripPrefix("/checkout-assets/", workerHeaders(immutable(http.FileServerFS(static)))))
 
 	r.Get("/cart.js", s.httpCartJS)
 	r.Get("/cart.json", s.httpCartJS)
@@ -100,6 +100,22 @@ func (s *Service) StorefrontRoutes(r chi.Router) {
 		r.Patch("/", s.httpAPIUpdate)
 		r.Post("/complete", s.httpAPIComplete)
 		r.Get("/address", s.httpAPIAddress)
+	})
+}
+
+// WorkerCSP is the policy of the Web Worker checkout UI extensions run in
+// (specs-v2/43 §5): scripts from the store's domain only (the worker and
+// the app's extension, served from /cdn/apps/), and nothing else: no
+// fetch, XHR, WebSocket, EventSource, beacons or imports from elsewhere.
+// The worker has no DOM; it reaches the page only through apps.js.
+const WorkerCSP = "default-src 'none'; script-src 'self'"
+
+func workerHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "extension-worker.js" {
+			w.Header().Set("Content-Security-Policy", WorkerCSP)
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 
@@ -173,6 +189,8 @@ type page struct {
 	Offer       *OfferPage
 	Added       *OfferAdded
 	OfferNotice string
+	// Apps: the page's checkout UI extensions and pixels (specs-v2/43).
+	Apps *AppsPage
 }
 
 type addressForm struct {
@@ -466,7 +484,22 @@ func (s *Service) checkoutPage(r *http.Request, token string) (page, error) {
 			return err
 		}
 		localizeView(ctx, tx, &p.View)
-		return s.fillPage(r, tx, &p)
+		if err := s.fillPage(r, tx, &p); err != nil {
+			return err
+		}
+		targets := checkoutTargets
+		if p.View.Status == "completed" {
+			targets = []string{TargetThankYou}
+		}
+		if p.Apps, err = s.appsPage(ctx, tx, targets); err != nil {
+			s.log.WarnContext(ctx, "checkout: apps", "error", err) // checkout goes on without them
+			p.Apps = nil
+		}
+		if p.Apps != nil {
+			p.Apps.Checkout, p.Apps.Editable = token, p.View.Status == "open"
+			p.Apps.Data = extensionData(&p)
+		}
+		return nil
 	})
 	return p, err
 }
@@ -503,6 +536,9 @@ func (s *Service) httpCheckoutPage(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := r.URL.Query().Get("payment"); n == "failed" || n == "pending" {
 		p.PaymentNotice = n
+	}
+	if p.Apps != nil && p.Apps.Pixels != nil {
+		p.Apps.Events = []PixelEvent{checkoutEvent("checkout_started", p.View, nil)}
 	}
 	render(w, "checkout.html", p)
 }
@@ -563,7 +599,13 @@ func (s *Service) httpThankYou(w http.ResponseWriter, r *http.Request) {
 			http.SetCookie(w, &http.Cookie{Name: "_sooquna_done", Value: token, Path: "/", MaxAge: 86400, Secure: true, HttpOnly: true, SameSite: http.SameSiteLaxMode})
 			s.track(w, r, analytics.Event{Type: "checkout_completed", PageType: "thank_you", Value: p.View.Pricing.Total, Currency: p.View.Currency,
 				Data: map[string]any{"order_id": p.View.OrderID.String()}})
+			if p.Apps != nil && p.Apps.Pixels != nil {
+				p.Apps.Events = []PixelEvent{checkoutEvent("checkout_completed", p.View, p.View.OrderID)}
+			}
 		}
+	}
+	if p.Apps != nil {
+		p.Apps.Data = extensionData(&p) // with what was paid and the order's name
 	}
 	render(w, "thanks.html", p)
 }
@@ -595,6 +637,8 @@ type apiResponse struct {
 	Blockers  []string          `json:"blockers"`
 	Total     int64             `json:"total"`
 	HTML      map[string]string `json:"html"`
+	// Apps: the checkout snapshot for the page's extensions (when it has any).
+	Apps map[string]any `json:"apps,omitempty"`
 }
 
 func (s *Service) respondView(w http.ResponseWriter, r *http.Request, token string) {
@@ -607,7 +651,11 @@ func (s *Service) respondView(w http.ResponseWriter, r *http.Request, token stri
 }
 
 func (s *Service) apiOf(p page) apiResponse {
-	return apiResponse{Status: p.View.Status, Signature: p.View.Signature, Blockers: p.View.Blockers, Total: p.View.Pricing.Total,
+	var apps map[string]any
+	if p.Apps != nil && len(p.Apps.Extensions) > 0 {
+		apps = p.Apps.Data
+	}
+	return apiResponse{Status: p.View.Status, Signature: p.View.Signature, Blockers: p.View.Blockers, Total: p.View.Pricing.Total, Apps: apps,
 		HTML: map[string]string{
 			"summary":  fragment("summary", p),
 			"total":    fragment("summary_total", p),

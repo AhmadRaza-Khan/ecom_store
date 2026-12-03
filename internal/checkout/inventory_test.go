@@ -36,7 +36,8 @@ func TestCheckoutScriptInventory(t *testing.T) {
 		approved[s.Src] = s.File
 	}
 
-	// Every <script> in the templates is inventoried; none is inline.
+	// Every <script> in the templates is inventoried; none is inline. JSON
+	// data blocks (type="application/json") never run.
 	tag := regexp.MustCompile(`<script\b[^>]*>`)
 	src := regexp.MustCompile(`\ssrc="([^"?]+)`)
 	err = fs.WalkDir(templatesFS, ".", func(path string, d fs.DirEntry, err error) error {
@@ -48,6 +49,9 @@ func TestCheckoutScriptInventory(t *testing.T) {
 			return err
 		}
 		for _, m := range tag.FindAllString(string(b), -1) {
+			if strings.Contains(m, `type="application/json"`) {
+				continue
+			}
 			s := src.FindStringSubmatch(m)
 			if assert.NotNil(t, s, "%s: inline script %q", path, m) {
 				assert.Contains(t, approved, s[1], "%s: script %s isn't in script-inventory.json", path, s[1])
@@ -64,4 +68,6 @@ func TestCheckoutScriptInventory(t *testing.T) {
 	assert.Contains(t, csp, "script-src 'self';")
 	assert.NotContains(t, strings.ToLower(csp), "unsafe-inline")
 	assert.NotContains(t, strings.ToLower(csp), "unsafe-eval")
+	// The worker extensions run in: no network, scripts from the store only.
+	assert.Equal(t, "default-src 'none'; script-src 'self'", WorkerCSP)
 }

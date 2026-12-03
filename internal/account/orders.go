@@ -384,6 +384,9 @@ func (s *Service) renderOrder(w http.ResponseWriter, r *http.Request, load func(
 			}
 		}
 		view = s.orderView(ctx, tx, o, v, set)
+		if s.checkout != nil {
+			p.Apps = s.checkout.OrderStatusApps(ctx, tx, o.Token, orderAppsData(p, o))
+		}
 		return nil
 	})
 	if errors.Is(err, errNoOrder) {
@@ -429,4 +432,34 @@ func (s *Service) httpAccountOrder(w http.ResponseWriter, r *http.Request) {
 		}
 		return o, &Viewer{CustomerID: &sess.CustomerID}, nil
 	})
+}
+
+// orderAppsData is the order snapshot checkout UI extensions get on the
+// order status page. Amounts are integers in minor units, as on checkout.
+func orderAppsData(p page, o orders.Order) map[string]any {
+	minor := func(v string) int64 {
+		m, err := money.Parse(v, o.Currency)
+		if err != nil {
+			return 0
+		}
+		return m.Amount
+	}
+	lines := make([]map[string]any, 0, len(o.Lines))
+	for _, l := range o.Lines {
+		lines = append(lines, map[string]any{"id": l.ID, "quantity": l.Quantity, "title": l.Title, "variant_title": l.VariantTitle,
+			"product_id": l.ProductID, "variant_id": l.VariantID, "sku": l.SKU, "image": l.Image, "unit_price": minor(l.Price),
+			"total": minor(l.Total), "properties": l.Properties})
+	}
+	attrs := o.Attributes
+	if attrs == nil {
+		attrs = map[string]string{}
+	}
+	return map[string]any{
+		"shop":   map[string]any{"handle": p.Store.Handle, "name": p.Store.Name},
+		"locale": p.Lang,
+		"order": map[string]any{"id": o.ID, "name": o.Name, "currency": o.Currency, "lines": lines, "item_count": o.ItemCount,
+			"subtotal": minor(o.Subtotal), "shipping_total": minor(o.TotalShipping), "tax": minor(o.TotalTax), "total": minor(o.Total),
+			"financial_status": o.FinancialStatus, "fulfillment_status": o.FulfillmentStatus, "cancelled": o.CancelledAt != nil,
+			"delivery_method": o.DeliveryMethod, "attributes": attrs, "processed_at": o.ProcessedAt},
+	}
 }

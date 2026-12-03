@@ -87,15 +87,82 @@ if(window.ttq&&cfg.tiktok)ev.name==='page_viewed'?ttq.page():ttq.track(m[2],{val
 if(window.snaptr&&cfg.snapchat)snaptr('track',m[3],{price:val,currency:cur,item_ids:d.product_id?[d.product_id]:undefined,client_dedup_id:id})});
 A.publish('page_viewed',{},{local:true});if(S.event&&S.event.product_id&&S.page_type==='product')A.publish('product_viewed',S.event,{local:true})}
 if(cfg.custom&&cfg.custom.length){var f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.style.display='none';f.src='/.sooquna/sandbox?pixels='+cfg.custom_key;document.body.appendChild(f);
-A.subscribe('all_events',function(ev){if(!P||P.analyticsProcessingAllowed())try{f.contentWindow.postMessage({sooquna:ev},'*')}catch(e){}})}
+A.subscribe('all_events',function(ev){var c={analytics:!P||P.analyticsProcessingAllowed(),marketing:!P||P.marketingAllowed()};if(c.analytics||c.marketing)try{f.contentWindow.postMessage({sooquna:ev,consent:c},'*')}catch(e){}})}
 start();document.addEventListener('sooquna:consent',start)})();`
 
-// sandboxHTML hosts custom pixels: an opaque-origin frame (no cookies, no
-// DOM of the store) where merchant code subscribes to events.
+// sandboxHTML hosts custom pixels and apps' pixels: an opaque-origin frame
+// (no cookies, no DOM of the store) where each pixel subscribes to events.
+// A pixel gets events only with the consent it needs (analytics,
+// marketing) as the page tells it.
 const sandboxHTML = `<!doctype html><meta charset="utf-8"><script>
-var subs={};var analytics={subscribe:function(n,f){(subs[n]=subs[n]||[]).push(f)}};
-addEventListener('message',function(m){var ev=m.data&&m.data.sooquna;if(!ev)return;(subs[ev.name]||[]).concat(subs.all_events||[]).forEach(function(f){try{f(ev)}catch(e){console.error(e)}})});
+var pixels=[];function pixel(req){var subs={};pixels.push({req:req,subs:subs});return{subscribe:function(n,f){(subs[n]=subs[n]||[]).push(f)}}}
+addEventListener('message',function(m){var d=m.data||{},ev=d.sooquna,c=d.consent;if(!ev)return;pixels.forEach(function(p){
+if(c&&((p.req.a&&!c.analytics)||(p.req.m&&!c.marketing)))return;
+(p.subs[ev.name]||[]).concat(p.subs.all_events||[]).forEach(function(f){try{f(ev)}catch(e){console.error(e)}})})});
 </script>`
+
+// AppPixel is an app's pixel a store has on (apps): its code, settings and
+// the consent it needs. Key changes when any of them do.
+type AppPixel struct {
+	Key       string
+	App       string
+	Code      string
+	Settings  map[string]any
+	Analytics bool
+	Marketing bool
+}
+
+// SetAppPixels connects apps' pixels.
+func (s *Service) SetAppPixels(fn func(ctx context.Context, tx db.TenantTx) ([]AppPixel, error)) {
+	s.appPixels = fn
+}
+
+// PurgePixels drops a store's cached pixel list (its app pixels changed).
+func (s *Service) PurgePixels(ctx context.Context, storeID uuid.UUID) { s.purgePixels(ctx, storeID) }
+
+func (s *Service) storeAppPixels(ctx context.Context, tx db.TenantTx) []AppPixel {
+	if s.appPixels == nil {
+		return nil
+	}
+	list, err := s.appPixels(ctx, tx)
+	if err != nil {
+		s.log.WarnContext(ctx, "app pixels", "error", err)
+		return nil
+	}
+	return list
+}
+
+func pixelReq(analytics, marketing bool) string {
+	if !analytics && !marketing {
+		analytics = true // a pixel that names no purpose is analytics
+	}
+	b := func(v bool) string {
+		if v {
+			return "1"
+		}
+		return "0"
+	}
+	return "{a:" + b(analytics) + ",m:" + b(marketing) + "}"
+}
+
+// CheckoutPixels is the sandbox checkout pages feed (checkout.Pixels):
+// its key ("" when the store has no custom or app pixels) and the store's
+// consent banner mode.
+func (s *Service) CheckoutPixels(ctx context.Context, tx db.TenantTx) (key, consent string, err error) {
+	pixels, err := s.clientPixels(ctx, tx)
+	if err != nil || pixels == nil {
+		return "", "", err
+	}
+	key, _ = pixels["custom_key"].(string)
+	if key == "" {
+		return "", "", nil
+	}
+	st, err := loadSettings(ctx, tx)
+	if err != nil {
+		return "", "", err
+	}
+	return key, st.ConsentBanner, nil
+}
 
 // StorefrontRoutes mounts the collector and the scripts on the store domain.
 func (s *Service) StorefrontRoutes(r chi.Router) {
@@ -125,18 +192,30 @@ func (s *Service) httpSandbox(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var code strings.Builder
 	_ = s.inStore(ctx, func(tx db.TenantTx) error {
-		rows, err := tx.Query(ctx, `SELECT code FROM custom_pixels WHERE enabled ORDER BY created_at`)
+		rows, err := tx.Query(ctx, `SELECT code, analytics, marketing FROM custom_pixels WHERE enabled ORDER BY created_at`)
 		if err != nil {
 			return err
 		}
 		defer rows.Close()
 		for rows.Next() {
 			var c string
-			if rows.Scan(&c) == nil {
-				code.WriteString("\ntry{(function(){" + strings.ReplaceAll(c, "</script", `<\/script`) + "\n})()}catch(e){console.error(e)}")
+			var a, m bool
+			if rows.Scan(&c, &a, &m) == nil {
+				code.WriteString("\ntry{(function(analytics){" + strings.ReplaceAll(c, "</script", `<\/script`) + "\n})(pixel(" + pixelReq(a, m) +
+					"))}catch(e){console.error(e)}")
 			}
 		}
-		return rows.Err()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		// Apps' pixels, each with its settings and the store it runs in.
+		for _, p := range s.storeAppPixels(ctx, tx) {
+			settings, _ := json.Marshal(p.Settings)
+			init, _ := json.Marshal(map[string]any{"shop": tx.StoreID(), "app": p.App})
+			code.WriteString("\ntry{(function(analytics,settings,init){" + strings.ReplaceAll(p.Code, "</script", `<\/script`) + "\n})(pixel(" +
+				pixelReq(p.Analytics, p.Marketing) + ")," + safeJSON(settings) + "," + safeJSON(init) + ")}catch(e){console.error(e)}")
+		}
+		return nil
 	})
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
@@ -250,6 +329,10 @@ func (s *Service) clientPixels(ctx context.Context, tx db.TenantTx) (map[string]
 			}
 		}
 		rows.Close()
+		for _, p := range s.storeAppPixels(ctx, tx) {
+			custom = append(custom, "app:"+p.App)
+			h.Write([]byte(p.Key))
+		}
 		if len(custom) > 0 {
 			out["custom"] = custom
 			out["custom_key"] = hex.EncodeToString(h.Sum(nil))[:12]

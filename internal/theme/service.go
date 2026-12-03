@@ -65,6 +65,12 @@ type Service struct {
 	// sections, blocks and settings of features that are off.
 	features func(ctx context.Context, tx db.TenantTx) (map[string]bool, error)
 	license  LicenseCheck // theme store licenses (specs-v2/47)
+	apps     func(ctx context.Context, tx db.TenantTx) (*themepkg.AppLayer, error)
+}
+
+// SetApps connects installed apps: the editor offers their blocks (specs-v2/43).
+func (s *Service) SetApps(fn func(ctx context.Context, tx db.TenantTx) (*themepkg.AppLayer, error)) {
+	s.apps = fn
 }
 
 // SetFeatures connects store features to the editor.

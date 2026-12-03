@@ -8,6 +8,8 @@ import shippingAr from "./shipping.ar";
 import checkoutAr from "./checkout.ar";
 import themesAr from "./themes.ar";
 import themeStoreAr from "./themestore.ar";
+import appListingsAr from "./applistings.ar";
+import appStoreAr from "./appstore.ar";
 import contentAr from "./content.ar";
 import domainsAr from "./domains.ar";
 import searchAr from "./search.ar";
@@ -73,6 +75,8 @@ const ar: Record<Key, string> = {
   ...ordersAr,
   ...themesAr,
   ...themeStoreAr,
+  ...appListingsAr,
+  ...appStoreAr,
   ...contentAr,
   ...domainsAr,
   ...searchAr,

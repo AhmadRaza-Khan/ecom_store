@@ -23,6 +23,7 @@
         </ol>
       </section>
 
+      {{.Apps.Slot "order_status"}}
       {{range $o.Panels}}
       <section class="card panel{{if .Tone}} panel--{{.Tone}}{{end}}" data-panel="{{.Key}}">
         <h2>{{.Title}}</h2>
@@ -88,5 +89,7 @@
 
   <p class="muted small help">{{.T "order.help"}}</p>
 </main>
+{{if not .Apps.Empty}}<script type="application/json" id="sooquna-apps">{{.Apps}}</script>
+<script src="/checkout-assets/apps.js?v={{.AssetVersion}}" defer></script>{{end}}
 {{template "foot" .}}
 </body></html>{{end}}

@@ -33,6 +33,7 @@ type compiled struct {
 	locales      map[string]map[string]any // "en" → storefront strings
 	defaultLang  string
 	manifest     themepkg.Manifest
+	apps         *themepkg.AppLayer // installed apps' blocks and embeds (specs-v2/43)
 }
 
 func compile(snap theme.Snapshot, assets map[string]string) *compiled {
@@ -95,6 +96,7 @@ func (c *compiled) overlay(draft map[string][]byte) *compiled {
 	}
 	o := compile(theme.Snapshot{ID: c.id, Version: c.version, Name: c.name, Files: files}, c.assets)
 	o.mu, o.tpls, o.tplErrs, o.schemas = c.mu, c.tpls, c.tplErrs, c.schemas
+	o.apps = c.apps
 	return o
 }
 

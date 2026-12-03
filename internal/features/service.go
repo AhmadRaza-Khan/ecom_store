@@ -16,6 +16,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/jobs"
+	"github.com/sooquna/sooquna/internal/storeapps"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -24,6 +25,7 @@ var (
 	ErrUnavailable = errs.Forbidden("feature_unavailable", "Your plan doesn't include this feature. Upgrade to turn it on.")
 	ErrLocked      = errs.Forbidden("feature_locked", "This feature was turned off for your store by Sooquna support.")
 	ErrConflict    = errs.Conflict("version_conflict", "This was changed by someone else. Reload to see their changes.")
+	ErrBuiltIn     = errs.Conflict("feature_built_in", "This feature is built in: it can be switched off but not uninstalled.")
 )
 
 // Plans reports plan features (billing).
@@ -51,8 +53,11 @@ func current(ctx context.Context) tenancy.StoreContext {
 // State is a capability as one store has it.
 type State struct {
 	Capability
-	// Enabled is the effective switch: on, allowed by the plan, not locked.
-	Enabled      bool           `json:"enabled"`
+	// Enabled is the effective switch: installed, on, allowed by the plan,
+	// not locked.
+	Enabled bool `json:"enabled"`
+	// Installed: built in, or an app the store has (specs-v2/43).
+	Installed    bool           `json:"installed"`
 	On           bool           `json:"on"` // the merchant's switch
 	Available    bool           `json:"available"`
 	Locked       bool           `json:"locked"`
@@ -108,6 +113,10 @@ func (s *Service) states(ctx context.Context, tx db.TenantTx) ([]State, error) {
 	if err != nil {
 		return nil, err
 	}
+	apps, err := storeapps.Explicit(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]State, 0, len(Registry))
 	for _, c := range Registry {
 		st := State{Capability: c, On: c.DefaultEnabled, Available: s.available(ctx, tx.StoreID(), c), Version: 0}
@@ -123,7 +132,8 @@ func (s *Service) states(ctx context.Context, tx db.TenantTx) ([]State, error) {
 			st.On, st.Locked, st.LockedReason, st.UpdatedBy, st.EnabledAt, st.Version = r.enabled, r.locked, r.reason, r.by, r.enabledAt, r.version
 		}
 		st.Settings, _ = c.Normalize(r.settings, nil)
-		st.Enabled = st.On && st.Available && !st.Locked
+		st.Installed = installed(c, apps)
+		st.Enabled = st.Installed && st.On && st.Available && !st.Locked
 		out = append(out, st)
 	}
 	// A capability that needs another one is off while that one is.
@@ -139,6 +149,16 @@ func (s *Service) states(ctx context.Context, tx db.TenantTx) ([]State, error) {
 		}
 	}
 	return out, nil
+}
+
+func installed(c Capability, apps map[string]bool) bool {
+	if c.BuiltIn {
+		return true
+	}
+	if on, ok := apps[c.Key]; ok {
+		return on
+	}
+	return c.DefaultEnabled
 }
 
 // List is every capability with this store's state (admin).
@@ -249,11 +269,33 @@ func fieldErr(field, msg string) error {
 	return errs.Invalid("invalid_settings", msg, errs.FieldError{Field: field, Code: "invalid", Message: msg})
 }
 
-// Update switches a capability and/or saves its options.
+// Update switches a capability and/or saves its options. Switching on an
+// app that isn't installed installs it (so API clients keep working).
 func (s *Service) Update(ctx context.Context, key string, in UpdateInput) (State, error) {
+	return s.update(ctx, key, in, nil)
+}
+
+// Install adds an app to the store and switches it on (specs-v2/43).
+func (s *Service) Install(ctx context.Context, key string) (State, error) {
+	on := true
+	return s.update(ctx, key, UpdateInput{Enabled: &on, Version: -1}, &on)
+}
+
+// Uninstall switches an app off and removes it from the store's Apps. Its
+// options and data stay: installing it again brings them back.
+func (s *Service) Uninstall(ctx context.Context, key string) (State, error) {
+	off := false
+	return s.update(ctx, key, UpdateInput{Enabled: &off, Version: -1}, &off)
+}
+
+// update: install is nil for a plain switch; Version -1 skips the check.
+func (s *Service) update(ctx context.Context, key string, in UpdateInput, install *bool) (State, error) {
 	c, ok := Lookup(key)
 	if !ok {
 		return State{}, ErrNotFound
+	}
+	if install != nil && c.BuiltIn {
+		return State{}, ErrBuiltIn
 	}
 	sc := current(ctx)
 	var out State
@@ -271,7 +313,7 @@ func (s *Service) Update(ctx context.Context, key string, in UpdateInput) (State
 				before = st
 			}
 		}
-		if before.Version != in.Version {
+		if in.Version >= 0 && before.Version != in.Version {
 			return ErrConflict
 		}
 		on := before.On
@@ -291,6 +333,11 @@ func (s *Service) Update(ctx context.Context, key string, in UpdateInput) (State
 						return errs.Conflict("feature_requires", "Turn on "+req+" first.")
 					}
 				}
+			}
+		}
+		if on && !c.BuiltIn && (install != nil || !before.Installed) {
+			if err := storeapps.Ensure(ctx, tx, key, c.DefaultEnabled); err != nil {
+				return err
 			}
 		}
 		if !on && before.On {
@@ -323,6 +370,25 @@ func (s *Service) Update(ctx context.Context, key string, in UpdateInput) (State
 		for _, st := range states {
 			if st.Key == key {
 				out = st
+			}
+		}
+		if install != nil && !*install {
+			changed, err := storeapps.Mark(ctx, tx, key, false, c.DefaultEnabled)
+			if err != nil {
+				return err
+			}
+			if changed {
+				if err := audit.Write(ctx, tx, audit.Entry{Action: "app.uninstalled", ResourceType: "app", ResourceID: key}); err != nil {
+					return err
+				}
+			}
+			if states, err = s.states(ctx, tx); err != nil {
+				return err
+			}
+			for _, st := range states {
+				if st.Key == key {
+					out = st
+				}
 			}
 		}
 		action := "store_feature.updated"

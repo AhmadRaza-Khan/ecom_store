@@ -14,6 +14,7 @@ import (
 	"github.com/sooquna/sooquna/internal/catalog"
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/inventory"
+	"github.com/sooquna/sooquna/internal/platform/address"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/money"
 	"github.com/sooquna/sooquna/internal/pricing"
@@ -51,6 +52,9 @@ type PriceInput struct {
 	Shipping *shipping.Option
 	Tip      int64
 	At       time.Time
+	// For app functions (specs-v2/43): the buyer's language and address.
+	Locale  string
+	Address *address.Address
 }
 
 type DiscountAllocation struct {
@@ -201,6 +205,9 @@ type PricingRun struct {
 	In       PriceInput
 	Out      Breakdown
 	Cart     pricing.Cart
+	// FunctionDiscounts: apps' discount functions' candidates (the
+	// "functions" stage), weighed with the store's own discounts.
+	FunctionDiscounts []pricing.Discount
 
 	variants     map[uuid.UUID]catalog.CartVariant
 	stock        map[uuid.UUID]inventory.Availability
@@ -227,6 +234,7 @@ func (s *Service) builtinStages() []PricingStage {
 	return []PricingStage{
 		pricingStage{"lines", s.stageLines},
 		pricingStage{"preorders", s.stagePreorders},
+		pricingStage{"functions", s.stageFunctions}, // cart transforms and discount functions (specs-v2/43)
 		pricingStage{"discounts", s.stageDiscounts},
 		pricingStage{"shipping", s.stageShipping},
 		pricingStage{"tax", s.stageTax},
@@ -331,7 +339,8 @@ func (s *Service) stageDiscounts(ctx context.Context, r *PricingRun) error {
 	var res pricing.Result
 	if len(r.Cart.Lines) > 0 {
 		var err error
-		if res, err = s.discounts.Evaluate(ctx, r.Tx, discounts.EvalInput{Cart: r.Cart, Codes: in.Codes, Customer: in.Customer, At: in.At}); err != nil {
+		if res, err = s.discounts.Evaluate(ctx, r.Tx, discounts.EvalInput{Cart: r.Cart, Codes: in.Codes, Customer: in.Customer, At: in.At,
+			Extra: r.FunctionDiscounts}); err != nil {
 			return err
 		}
 	}

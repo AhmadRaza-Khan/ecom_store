@@ -275,7 +275,7 @@ func (s *Service) partnerAccrual(ctx context.Context, tx pgx.Tx, storeID, invoic
 		SELECT $3, r.partner_org_id, r.store_id, i.id, floor((i.total_minor - i.tax_minor) * r.share_percent / 100)::bigint, i.currency, 'accrued', $4::timestamptz
 		FROM partner_referrals r JOIN platform_invoices i ON i.id = $2
 		WHERE r.store_id = $1 AND $4::timestamptz BETWEEN r.started_at AND r.ends_at AND i.total_minor > 0
-		ON CONFLICT (platform_invoice_id) WHERE platform_invoice_id IS NOT NULL DO NOTHING`, storeID, invoiceID, ids.New(), s.clock.Now())
+		ON CONFLICT (platform_invoice_id) WHERE platform_invoice_id IS NOT NULL AND source <> 'app' DO NOTHING`, storeID, invoiceID, ids.New(), s.clock.Now())
 	return err
 }
 

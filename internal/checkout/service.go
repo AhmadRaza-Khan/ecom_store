@@ -62,8 +62,11 @@ type Service struct {
 	drafts    DraftInvoices // draft orders' payment links (13)
 	giftCards GiftCards
 	loyalty   Loyalty       // rewards program (specs-v2/50)
+	fns       Functions     // apps' functions (specs-v2/43)
 	offers    PostPurchase  // post-purchase offers (specs-v2/61)
 	preorders PreorderRules // pre-orders (specs-v2/52)
+	ui        UIExtensions  // apps' checkout UI extensions (specs-v2/43)
+	pixels    Pixels        // the customer events sandbox on checkout pages (26)
 	invoices  func(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) []InvoiceLink
 	// gift: whether the store takes gift messages, and the longest one
 	// (store feature "gift_message", 39).

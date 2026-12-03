@@ -16,6 +16,8 @@ type Line struct {
 	Quantity    int64  `json:"quantity"`
 	UnitMinor   int64  `json:"unit_minor"`
 	AmountMinor int64  `json:"amount_minor"` // negative for discounts and credits
+	// Ref: what the line is for, where the kind needs it (app: the partner app).
+	Ref string `json:"ref,omitempty"`
 }
 
 // PromoRules mirror promo_codes.rules (managed in the ops console).

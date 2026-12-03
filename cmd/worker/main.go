@@ -270,6 +270,8 @@ func run() error {
 	river.AddWorker(workers, &marketing.TestWorker{Marketing: svc.Marketing})
 	river.AddWorker(workers, &giftcards.FulfilWorker{GiftCards: svc.GiftCards})
 	river.AddWorker(workers, &apps.DeliverWorker{Apps: svc.Apps})
+	river.AddWorker(workers, &apps.UpgradeWorker{Apps: svc.Apps})
+	river.AddWorker(workers, &apps.AppBillingWorker{Apps: svc.Apps})
 	river.AddWorker(workers, &apps.BulkWorker{Apps: svc.Apps})
 	river.AddWorker(workers, &apps.MaintenanceWorker{Pool: b.Platform.Pool()})
 	river.AddWorker(workers, &controls.KeywordScanWorker{Controls: svc.Controls})
@@ -327,6 +329,7 @@ func run() error {
 			marketing.SweepJob(),
 			giftcards.SendJob(),
 			apps.MaintenanceJob(),
+			apps.AppBillingJob(),
 			controls.KeywordScanJob(),
 			analytics.RollupJob(),
 			analytics.RetentionJob(),

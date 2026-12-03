@@ -22,6 +22,7 @@ import (
 	"github.com/sooquna/sooquna/internal/ai/llm"
 	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/apps"
+	"github.com/sooquna/sooquna/internal/appstore"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/billing/skipcashgw"
@@ -235,6 +236,7 @@ type Services struct {
 	Themes        *theme.Service
 	ThemeGit      *themegit.Service   // GitHub sync (specs-v2/47)
 	ThemeStore    *themestore.Service // the theme store (specs-v2/47)
+	AppStore      *appstore.Service   // Sooquna's apps (specs-v2/43)
 	Content       *content.Service
 	Domains       *domains.Service
 	Search        *search.Service
@@ -346,6 +348,7 @@ func Build(c Config, d Deps) *Services {
 	pay.SetDrafts(draftPayer{ord})
 	pay.SetChanges(changePayer{ord}) // customers' paid order edits (specs-v2/60)
 	feat := features.NewService(d.Tenant, d.Cache, d.Jobs, bill, d.Log)
+	appStore := appstore.NewService(d.Tenant, feat, pay, cour)
 	themes.SetFeatures(func(ctx context.Context, tx db.TenantTx) (map[string]bool, error) {
 		set, err := feat.Enabled(ctx, tx)
 		return set.Keys(), err
@@ -434,6 +437,17 @@ func Build(c Config, d Deps) *Services {
 	}
 	appSvc := apps.NewService(apps.Config{ClientIPSource: d.IPSource, AdminURL: c.AdminURL, APIURL: apiURL, DocsURL: c.DocsURL,
 		StorefrontURL: st.StorefrontURL}, d.Tenant, d.Platform, d.Cache, d.Keyring, d.Jobs, n, d.Resolver, bill, ratelimit.New(d.Cache), d.Storage, d.Log)
+	themes.SetApps(appSvc.ThemeApps) // app blocks in the theme editor (specs-v2/43)
+	// Apps' functions at checkout and in stock allocation (specs-v2/43 §4).
+	co.SetFunctions(appSvc)
+	appSvc.SetBilling(bill) // app charges on the apps bill (specs-v2/43 §6)
+	// Checkout UI extensions and app pixels (specs-v2/43 §5); checkout pages
+	// feed the customer events sandbox (26).
+	co.SetUIExtensions(appSvc)
+	co.SetPixels(an)
+	an.SetAppPixels(appSvc.AppPixels)
+	appSvc.SetPixelsChanged(an.PurgePixels)
+	inv.SetRouter(co.FulfillmentRouter())
 	if err := appSvc.SetDestinations(c.Destinations); err != nil {
 		d.Log.Error("event destinations not set up", slog.Any("error", err)) // HTTPS webhooks still work
 	}
@@ -502,7 +516,7 @@ func Build(c Config, d Deps) *Services {
 	srch.SetSmartSearch(aiSvc.SmartSearchOn)
 	aiSvc.SetSmartSearchAvailable(srch.SmartSearchAvailable)
 	return &Services{Tenant: d.Tenant, Cache: d.Cache, AI: aiSvc, StoreExport: storeexport.NewService(d.Tenant, d.Jobs, d.Storage, d.Log), Sample: smp, Billing: bill, Authz: az, Notify: n, Inbox: inb, WACommerce: wac, Stores: st, Partner: p, Media: ms, Catalog: cat, Inventory: inv, Customers: cust, Tax: tx,
-		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Combined: cmb, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, ThemeGit: themeGit, ThemeStore: themeStore, Content: cont, Domains: dom, Search: srch, Localize: loc}
+		Discounts: disc, Shipping: sh, Checkout: co, Payments: pay, Orders: ord, Couriers: cour, Invoices: invs, Features: feat, Account: acct, Engage: eng, OrderChanges: och, Upsell: ups, Bundles: bnd, Combined: cmb, Preorders: pre, Launchpad: lp, Marketplaces: mkp, Orgs: org, POS: posSvc, Flows: flowSvc, Loyalty: loy, Analytics: an, Marketing: mkt, GiftCards: gc, Apps: appSvc, StorefrontAPI: sfAPI, Controls: ctl, Themes: themes, ThemeGit: themeGit, ThemeStore: themeStore, AppStore: appStore, Content: cont, Domains: dom, Search: srch, Localize: loc}
 }
 
 // changePayer applies customers' paid order edits (specs-v2/60).

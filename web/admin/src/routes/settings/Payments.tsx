@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote, CalendarClock, Copy, CreditCard, ExternalLink, Landmark, ShieldCheck, Wallet } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Banknote, CalendarClock, Copy, CreditCard, ExternalLink, Landmark, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { api, ApiError, requireStepUp, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -17,7 +18,7 @@ type Gateway = {
   fields: GatewayField[]; webhook: boolean; return_url: boolean; signup_url: string; docs_url: string;
 };
 type Provider = {
-  provider: string; enabled: boolean; test_mode: boolean; configured: boolean; available: boolean; credentials: Record<string, string>;
+  provider: string; enabled: boolean; installed: boolean; test_mode: boolean; configured: boolean; available: boolean; credentials: Record<string, string>;
   gateway?: Gateway; cod?: COD; manual?: Manual; return_url?: string; webhook_url?: string; currencies: string[]; version: number;
   // Providers with two kinds of merchant account (SkipCash): one-time or recurring payments (saved cards).
   account_type?: "one_time" | "recurring";
@@ -34,7 +35,7 @@ const FIELD_HINTS = new Set(["key_secret", "webhook_key", "secret_key", "api_key
 // providers, and manual methods like cash on delivery and bank transfer.
 export function PaymentsSettings() {
   const { t } = useI18n();
-  const { id, can, summary } = useStore();
+  const { id, handle, can, summary } = useStore();
   const edit = can("settings.payments");
   const [modal, setModal] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
@@ -84,8 +85,13 @@ export function PaymentsSettings() {
     return row(p, g.kind === "pay_later" ? <CalendarClock className="size-5" /> : <CreditCard className="size-5" />, g.name, t(`pay.gw.${g.provider}.hint` as Key),
       <p className="mt-1 text-xs text-ink-muted" dir="auto">{[...g.methods.map((m) => METHOD_LABELS[m] ?? m), g.currencies.join(" · ")].join(" · ")}</p>);
   };
-  const cards = list.filter((p) => p.gateway?.kind === "cards");
-  const later = list.filter((p) => p.gateway?.kind === "pay_later");
+  // Card and pay-later providers are apps: only those installed show here
+  // (one switched on but not installed shows too, so it can be turned off).
+  const listed = (p: Provider) => p.installed || p.enabled;
+  const cards = list.filter((p) => p.gateway?.kind === "cards" && listed(p));
+  const later = list.filter((p) => p.gateway?.kind === "pay_later" && listed(p));
+  const addProvider = <Link to="/store/$handle/apps/store" params={{ handle }} search={{ category: "payments" } as never}>
+    <Button size="sm"><Plus className="size-4" />{t("pay.add_provider")}</Button></Link>;
   const byName = (n: string) => list.find((p) => p.provider === n);
   const cod = byName("cod"), bank = byName("bank_transfer"), custom = byName("manual");
 
@@ -94,14 +100,17 @@ export function PaymentsSettings() {
       {none && <Banner tone="warning">{t("pay.none_active")}</Banner>}
       {summary.data?.is_development && <Banner tone="info">{t("pay.dev_store")}</Banner>}
 
-      <Card title={t("pay.providers")} description={t("pay.providers_hint")}>
-        {!q.data ? <Skeleton lines={4} /> : <ul className="divide-y divide-line">{cards.map(gatewayRow)}</ul>}
+      <Card title={t("pay.providers")} description={t("pay.providers_hint")} actions={edit && addProvider}>
+        {!q.data ? <Skeleton lines={4} /> : cards.length === 0 ? <p className="text-sm text-ink-muted">{t("pay.none_installed")}</p>
+          : <ul className="divide-y divide-line">{cards.map(gatewayRow)}</ul>}
         <p className="mt-4 flex items-center gap-2 text-xs text-ink-muted"><ShieldCheck className="size-3.5 shrink-0" />{t("pay.pci")}</p>
       </Card>
 
-      <Card title={t("pay.pay_later")} description={t("pay.pay_later_hint")}>
-        {!q.data ? <Skeleton lines={2} /> : <ul className="divide-y divide-line">{later.map(gatewayRow)}</ul>}
-      </Card>
+      {later.length > 0 && (
+        <Card title={t("pay.pay_later")} description={t("pay.pay_later_hint")}>
+          <ul className="divide-y divide-line">{later.map(gatewayRow)}</ul>
+        </Card>
+      )}
 
       <Card title={t("pay.manual")} description={t("pay.manual_hint")}>
         {!q.data ? <Skeleton lines={3} /> : (

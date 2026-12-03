@@ -36,7 +36,7 @@ export function AbandonedCheckoutList() {
     getNextPageParam: (last) => (last.page_info.has_next_page ? last.page_info.end_cursor : undefined),
   });
   const rows = list.data?.pages.flatMap((p) => p.data) ?? [];
-  const settings = <Link to="/store/$handle/storefront/features" params={{ handle }} search={{ options: "abandoned_cart" } as never}>
+  const settings = <Link to="/store/$handle/apps" params={{ handle }} search={{ options: "abandoned_cart" } as never}>
     <Button><Settings2 className="size-4" />{t("ab.reminder_settings")}</Button></Link>;
   if (list.isSuccess && rows.length === 0 && !q) {
     return <Page title={t("ab.title")} actions={settings}><FeatureOffBanner feature="abandoned_cart" />

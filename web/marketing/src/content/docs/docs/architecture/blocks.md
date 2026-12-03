@@ -56,6 +56,10 @@ A section accepts theme blocks with `{ "type": "@theme" }` (any of them) or by n
 
 A theme block that holds blocks does the same: `"blocks": [{ "type": "@theme" }]` in its schema and `{% content_for 'blocks' %}` in its markup. Nesting stops at 8 levels.
 
+### App blocks
+
+Add `{ "type": "@app" }` to a section's blocks and merchants can place the blocks of apps they installed in it, such as a review summary or a size chart. `{% content_for 'blocks' %}` renders them with the rest. Their type is `@app/<app>/<block>`; see [App extensions](/docs/apps/extensions#app-blocks).
+
 ### Private blocks
 
 A file whose name starts with `_` (`blocks/_card-media.liquid`) is a private block: it isn't offered for `@theme`, only to sections and blocks that name it.

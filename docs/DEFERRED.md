@@ -107,8 +107,6 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 
 ## Waiting on another module
 
-- **App functions (43)** extending bundles (`cart.transform`) and other pricing stages. The seam is the
-  checkout pricing pipeline.
 - **Ops console fake-review tooling (31)**: a platform-wide abuse console for reviews (48).
 - **Consolidated org billing (65 → 29)**: one invoice per period with a line per store. Today each store is
   billed on its own. The seam is `billing` invoices keyed by org.
@@ -139,8 +137,36 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   (Head, Files, Blob, Archive, Commit, MoveBranch, CreateBranch, PullRequest): another host implements the same calls.
 - **Very large repositories (47)**: a repository whose tree GitHub truncates can't be connected. Reading the theme's
   folder tree by tree (non-recursive) would lift that; the seam is `github.App.Files`.
-- **`sooquna app …` commands (47 → 43)**: reserved; the CLI answers that they come with the app platform. The seam is
-  `cli.Run`'s `app` case.
+- **Marketing /apps page (43 → 04)**: the public App Store list exists (`GET /public/v1/app-store/listings`, images at
+  `/public/v1/app-store/images/{id}`), but the marketing site has no /apps page yet, as /themes has for themes. The
+  seam is the marketing site's themes page and its fetch of the public listings API.
+- **Unpaid apps bills (43)**: an apps bill more than 30 days overdue only blocks approving new app charges. No
+  reminders beyond the issue email, no dunning, and apps aren't paused. The seam is `billing.OverdueAppsBills` and the
+  dunning job of platform invoices.
+- **App charge webhooks (43)**: apps read a charge's state from `GET /app/charges/{id}` after the return URL; there is
+  no `app_subscriptions/update` webhook when a charge is approved, cancelled or ended by an uninstall. The seam is
+  `SetChargeDecision` and `endCharges` in `internal/apps/charges.go`, sending through the app webhook dispatcher.
+- **Developer emails on review decisions (43)**: a submission's decision shows in the partner dashboard only. The seam
+  is `DecideSubmission` in `internal/apps/opsstore.go` and the platform notifier.
+- **Yearly app plans (43)**: a yearly plan is billed monthly as 1/365 of its price a day, not up front for the year.
+  The seam is `appBillLine` in `internal/apps/charges.go`.
+- **Billing API in the generated reference (43)**: `/app/charges` routes are apps-only, so they aren't in
+  `api/public-admin-2026-10.json` (its examples run with a store's own token, which can't charge). They are documented
+  by hand at /docs/apps/billing. The seam is `appRouteTags` in `internal/apps/openapi.go` and an example runner with a
+  partner app's token.
+- **Ops console screens for the App Store (43 → 31)**: the review queue, listings, badge, revenue share, review
+  moderation and the kill switch are ops API routes (`/app-store/…`) with no screens of their own, like the theme
+  store's.
+- **Admin UI extensions (43 §2 `admin_ui/<name>/`)**: admin action and block extensions in a sandboxed iframe are
+  not built; apps add admin pages through manifest links (pass 2). The seam: a new bundle kind next to
+  `checkoutFileRe` in `internal/apps/checkoutui.go` and a host in the admin like `apps.js`.
+- **Checkout extension extras (43 §5)**: no buyer contact details in the snapshot (an app reads them through the Admin
+  API), no metafields, no discount code or delivery-option actions, no per-extension translation files, and the
+  mobile order summary (collapsed) hides the summary target until opened. The seams: `extensionData` and `act()` in
+  `static/apps.js` with the `UpdateCheckout` field it sends.
+- **customers/redact and customers/data_request (43 → privacy requests)**: the manifest takes
+  `customers_redact_url`, but only `shop/redact` is sent (48 hours after an uninstall). The other two wait for a
+  store-side customer data request flow. The seam is `queueShopRedact` in `internal/apps/webhooks.go`.
 
 ## Later phases in the specs (phase 2b)
 
@@ -148,6 +174,24 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
 - Customer self-service (60): **adding items** to an order.
 
 ## Product follow-ups
+
+- **App locales (43)**: a version may ship `extensions/theme/locales/*.json`, but `| t` in app blocks and embeds looks
+  up the theme's strings. The seam is the app layer in `render.withApps`: merge the app's locales under its handle.
+- **Liquid answers from the app proxy (43)**: a `Content-Type: application/liquid` answer is served as it is, sandboxed;
+  rendering it inside the theme's layout waits for a proxy rendering mode in `render`. The seam is `apps.httpProxy`.
+- **Approving an app update without a new OAuth round trip (43)**: today **Review update** reruns the install consent
+  (the app gets a new code). A store-side "approve" that only widens the scopes is the seam in `apps.Authorize`.
+- **Function scaffolds in the CLI (43)**: `sooquna app init` makes theme extensions only. A
+  `sooquna app generate function --target …` with Rust and JavaScript (Javy) templates waits on publishing those
+  toolchains' starter repos. Functions are written by hand today ([Functions](/docs/apps/functions)).
+- **Instruction counting for functions (43)**: the spec's 11M-instruction fuel limit is a wall-clock deadline (50 ms,
+  target 5 ms) instead: wazero has no fuel metering. The seam is `functions.Runtime.Run` (a listener could count).
+- **Validation in the cart page (43)**: `cart.validation` errors show at checkout and stop payment; the cart page
+  doesn't show them yet. The seam is `checkout.Service.validate` with the cart's lines.
+- **Function inputs not offered yet (43)**: cart attributes, selling plans, market and B2B company, and localized
+  metafield values. The seam is `functions.InputSchema` and `checkout.Service.snapshot`.
+- **Running functions in parallel (43)**: a target's functions run one after another (25 at most). A pool of module
+  instances would run them at once if stores install many. The seam is `functions.Runtime.RunAll`.
 
 - **Search ranking by rating** (48 → 25). Products keep `rating` and `rating_count` for when sort options
   are extended.

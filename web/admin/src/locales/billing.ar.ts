@@ -14,6 +14,8 @@ const billingAr: Record<keyof typeof billingEn, string> = {
   "bill.frozen": "تم تجميد متجرك بسبب فاتورة غير مدفوعة بقيمة {amount}: يرى المتسوقون صفحة كلمة مرور. ادفع الآن لإعادة فتحه فوراً. تُغلق المتاجر غير المدفوعة في {date}.",
   "bill.past_due": "لم تنجح دفعتك الأخيرة. ادفع أو حدّث بطاقتك قبل {date} ليبقى متجرك مفتوحاً.",
   "bill.cancelling": "ينتهي اشتراكك في {date}. استأنفه قبل ذلك ليبقى متجرك مفتوحاً.",
+  "bill.pay": "ادفع",
+  "bill.inv_kind.apps": "التطبيقات",
   "bill.checking": "نتحقق من دفعتك لدى SkipCash…",
   "bill.paid_done": "تم استلام الدفعة. شكراً لك!",
   "bill.paid_pending": "ما زلنا ننتظر تأكيد SkipCash لدفعتك. ستتحدث هذه الصفحة عند التأكيد.",

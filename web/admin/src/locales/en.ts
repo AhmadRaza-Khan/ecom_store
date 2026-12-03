@@ -7,6 +7,8 @@ import shippingEn from "./shipping.en";
 import checkoutEn from "./checkout.en";
 import themesEn from "./themes.en";
 import themeStoreEn from "./themestore.en";
+import appListingsEn from "./applistings.en";
+import appStoreEn from "./appstore.en";
 import contentEn from "./content.en";
 import domainsEn from "./domains.en";
 import searchEn from "./search.en";
@@ -72,6 +74,8 @@ const en = {
   ...ordersEn,
   ...themesEn,
   ...themeStoreEn,
+  ...appListingsEn,
+  ...appStoreEn,
   ...contentEn,
   ...domainsEn,
   ...searchEn,

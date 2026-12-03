@@ -209,6 +209,22 @@ func (s *Service) State(ctx context.Context, id uuid.UUID, template string) (Edi
 				out.Locales = append(out.Locales, strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(p, "locales/"), ".json"), ".default"))
 			}
 		}
+		// Installed apps' blocks, for sections that accept {"type": "@app"}.
+		if s.apps != nil {
+			layer, err := s.apps(ctx, tx)
+			if err != nil {
+				return err
+			}
+			if layer != nil {
+				for p, src := range layer.Files {
+					if name, ok := strings.CutPrefix(p, "blocks/"); ok && strings.HasPrefix(name, themepkg.AppBlockPrefix) {
+						if sch, _ := themepkg.ParseSchema(p, src); sch != nil {
+							out.Blocks[strings.TrimSuffix(name, ".liquid")] = sch
+						}
+					}
+				}
+			}
+		}
 		out.CanEditCode = authz.Require(ctx, authz.ThemesEditCode) == nil
 		out.Features = map[string]bool{}
 		if s.features != nil {

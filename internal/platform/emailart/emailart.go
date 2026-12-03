@@ -41,7 +41,7 @@ var pictures = map[string]string{
 	"inventory_low_stock": "stock", "new_order": "bag", "contact_form": "chat", "report_scheduled": "chart",
 	"marketing_staff": "team", "campaign_quota": "alert", "webhook_disabled": "alert", "webhook_disabled_developer": "alert",
 	"store_takedown": "alert", "store_warning": "alert",
-	"billing_payment_succeeded": "card", "billing_payment_failed": "alert", "billing_payment_reminder": "card",
+	"billing_payment_succeeded": "card", "billing_apps_bill": "card", "billing_payment_failed": "alert", "billing_payment_reminder": "card",
 	"billing_store_frozen": "alert", "billing_store_closed": "alert", "billing_subscription_cancelled": "calendar",
 
 	// buyers (package notify, in the store's name)

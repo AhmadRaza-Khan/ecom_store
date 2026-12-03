@@ -55,9 +55,14 @@ type Capability struct {
 	Key      string   `json:"key"`
 	Category Category `json:"category"`
 	Tier     int      `json:"tier"` // 1: core, 2: fast-follow
-	// DefaultEnabled applies until the merchant changes it.
-	DefaultEnabled bool     `json:"default_enabled"`
-	Requires       []string `json:"requires"`
+	// DefaultEnabled applies until the merchant changes it. An optional
+	// feature on by default also comes pre-installed (specs-v2/43).
+	DefaultEnabled bool `json:"default_enabled"`
+	// BuiltIn: part of every store (Online store › Features), never an app
+	// to install or uninstall. The others are Sooquna apps: they show under
+	// Apps once installed from the App Store.
+	BuiltIn  bool     `json:"built_in"`
+	Requires []string `json:"requires"`
 	// PlanFeature, when set, must be on in the store's plan.
 	PlanFeature string `json:"plan_feature,omitempty"`
 	// Theme: the theme editor has settings or blocks for it ("Customise").
@@ -116,8 +121,8 @@ var Registry = []Capability{
 		{Key: "guest_wishlist", Type: Bool, Default: true}, // saved in the browser, merged on sign-in
 		{Key: "max_items", Type: Int, Default: int64(100), Min: 10, Max: 500},
 	}},
-	{Key: ProductSearch, Category: Shopping, Tier: 1, DefaultEnabled: true, Theme: true, Admin: "/storefront/search"},
-	{Key: VariantsDisplay, Category: Shopping, Tier: 1, DefaultEnabled: true, Theme: true},
+	{Key: ProductSearch, Category: Shopping, Tier: 1, DefaultEnabled: true, BuiltIn: true, Theme: true, Admin: "/storefront/search"},
+	{Key: VariantsDisplay, Category: Shopping, Tier: 1, DefaultEnabled: true, BuiltIn: true, Theme: true},
 	{Key: Reviews, Category: Conversion, Tier: 1, Theme: true, Admin: "/reviews", Fields: []Field{
 		{Key: "auto_publish", Type: Select, Default: "four_plus", Options: []string{"off", "four_plus", "four_plus_verified", "all"}},
 		{Key: "verified_only", Type: Bool, Default: false},
@@ -150,7 +155,7 @@ var Registry = []Capability{
 		{Key: "discount_step", Type: Int, Default: int64(2), Min: 1, Max: 3},
 		{Key: "whatsapp", Type: Bool, Default: false},
 	}},
-	{Key: DiscountsStorefront, Category: Conversion, Tier: 1, DefaultEnabled: true, Theme: true, Admin: "/discounts", Fields: []Field{
+	{Key: DiscountsStorefront, Category: Conversion, Tier: 1, DefaultEnabled: true, BuiltIn: true, Theme: true, Admin: "/discounts", Fields: []Field{
 		{Key: "free_shipping_threshold", Type: Money, Default: int64(0), Min: 0, Max: 100_000_000}, // 0: from shipping rates
 	}},
 	{Key: CODConfirmation, Category: Orders, Tier: 1, DefaultEnabled: true, Fields: []Field{
@@ -160,7 +165,7 @@ var Registry = []Capability{
 		{Key: "auto_cancel_hours", Type: Int, Default: int64(0), Min: 0, Max: 336}, // 0: never
 	}},
 	{Key: WhatsAppShare, Category: Engagement, Tier: 1, DefaultEnabled: true, Theme: true},
-	{Key: OrderNotifications, Category: Orders, Tier: 1, DefaultEnabled: true, Admin: "/settings/notifications"},
+	{Key: OrderNotifications, Category: Orders, Tier: 1, DefaultEnabled: true, BuiltIn: true, Admin: "/settings/notifications"},
 	// ---- tier 2 ----
 	{Key: ProductBadges, Category: Conversion, Tier: 2, DefaultEnabled: true, Theme: true, Fields: []Field{
 		{Key: "bestseller_count", Type: Int, Default: int64(10), Min: 1, Max: 100},
@@ -168,9 +173,9 @@ var Registry = []Capability{
 	}},
 	{Key: AnnouncementBar, Category: Engagement, Tier: 2, DefaultEnabled: true, Theme: true},
 	{Key: NewsletterCapture, Category: Engagement, Tier: 2, DefaultEnabled: true, Theme: true, Admin: "/customers/segments"},
-	{Key: StockStatus, Category: Conversion, Tier: 2, DefaultEnabled: true, Theme: true},
+	{Key: StockStatus, Category: Conversion, Tier: 2, DefaultEnabled: true, BuiltIn: true, Theme: true},
 	{Key: SizeGuide, Category: Shopping, Tier: 2, Theme: true},
-	{Key: OrderTracking, Category: Orders, Tier: 2, DefaultEnabled: true},
+	{Key: OrderTracking, Category: Orders, Tier: 2, DefaultEnabled: true, BuiltIn: true},
 	{Key: ReturnsRequests, Category: Orders, Tier: 2, Admin: "/orders/returns", Fields: []Field{
 		{Key: "window_days", Type: Int, Default: int64(14), Min: 1, Max: 365},
 		{Key: "reasons", Type: List, Default: []string{"size_too_small", "size_too_large", "not_as_described", "damaged", "wrong_item", "changed_mind", "other"}},

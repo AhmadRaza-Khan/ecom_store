@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, Download, FileText } from "lucide-react";
-import { api, download, openAuthed, storePath } from "../../lib/api";
+import { api, download, isAuthPrompt, openAuthed, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore, useStoreQuery, type Plan, type Subscription } from "../../lib/store";
 import { Badge, Banner, Button, Card, confirmDialog, ErrorState, Field, fieldError, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
@@ -262,6 +262,12 @@ export function BillingSettings() {
   const q = useBilling();
   const inv = useStoreQuery<{ data: Invoice[] }>(id, "/billing/invoices");
   const prof = useStoreQuery<Profile>(id, "/billing/profile");
+  const checking = useCheckoutReturn(); // back from paying an apps bill (specs-v2/43 §6)
+  const pay = useMutation({
+    mutationFn: (inv: Invoice) => api<Checkout>(storePath(id!, `/billing/invoices/${inv.id}/pay`), { method: "POST" }),
+    onSuccess: (c) => { if (c.pay_url) window.location.assign(c.pay_url); },
+    onError: (e: Error) => { if (!isAuthPrompt(e)) toast(e.message, true); },
+  });
   const [form, setForm] = useState<Profile | null>(null);
   useEffect(() => { if (prof.data && !form) setForm(prof.data); }, [prof.data]);
   const card = useMutation({
@@ -282,6 +288,7 @@ export function BillingSettings() {
     <Page title={t("settings.billing")} back={<BackToSettings />}>
       <div className="space-y-4">
         <BillingStatusBanner s={s} />
+        {checking && <Banner tone="info">{t("bill.checking")}</Banner>}
         <div className="grid gap-4 md:grid-cols-3">
           <Card title={t("bill.payment_method")}>
             {s.card ? <p className="flex items-center gap-2 text-sm"><CreditCard className="size-4" aria-hidden />{t("bill.card", { brand: s.card.brand, last4: s.card.last4 })}</p>
@@ -310,12 +317,15 @@ export function BillingSettings() {
                 <tbody>
                   {inv.data.data.map((v) => (
                     <tr key={v.id} className="border-b border-line last:border-0">
-                      <td className="px-5 py-2 font-medium" dir="ltr">{v.number}</td>
+                      <td className="px-5 py-2 font-medium"><span dir="ltr">{v.number}</span>{v.kind === "apps" && <span className="ms-2"><Badge>{t("bill.inv_kind.apps")}</Badge></span>}</td>
                       <td className="px-2 py-2">{date(v.issued_at)}</td>
                       <td className="px-2 py-2"><Badge tone={tone(v.status)}>{t(`bill.inv.${v.status}` as never)}</Badge>{v.refunded_minor > 0 && <span className="ms-2 text-xs text-ink-muted">{t("bill.refunded", { amount: money(minor(v.refunded_minor), v.currency) })}</span>}</td>
                       <td className="px-2 py-2 text-end tabular-nums">{money(minor(v.total_minor), v.currency)}</td>
                       <td className="px-5 py-2 text-end">
                         <div className="flex justify-end gap-1">
+                          {manage && v.status === "open" && (v.kind === "apps" || v.kind === "manual") && s.online_payment && (
+                            <Button size="sm" variant="primary" loading={pay.isPending && pay.variables?.id === v.id} onClick={() => pay.mutate(v)}>{t("bill.pay")}</Button>
+                          )}
                           <Button variant="plain" aria-label={t("bill.view")} onClick={() => openAuthed(storePath(id!, `/billing/invoices/${v.id}/pdf?format=html`)).catch((e) => toast(e.message, true))}><FileText className="size-4" /></Button>
                           <Button variant="plain" aria-label={t("bill.download")} onClick={() => download(storePath(id!, `/billing/invoices/${v.id}/pdf`), `sooquna-${v.number}.pdf`).catch((e) => toast(e.message, true))}><Download className="size-4" /></Button>
                         </div>

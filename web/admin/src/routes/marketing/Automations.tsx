@@ -48,7 +48,7 @@ export function AutomationList() {
                 <div className="flex items-center gap-2 text-sm font-medium">{t("mkt.flow.abandoned")}{abandoned && <Badge tone={abandoned.enabled ? "success" : undefined}>{t(abandoned.enabled ? "mkt.flow.on" : "mkt.flow.off")}</Badge>}</div>
                 <p className="text-[13px] text-ink-muted">{t("mkt.flow.abandoned_hint")}</p>
               </div>
-              <Link to="/store/$handle/storefront/features" params={{ handle }} search={{ options: "abandoned_cart" } as never}><Button size="sm">{t("mkt.flow.settings")}</Button></Link>
+              <Link to="/store/$handle/apps" params={{ handle }} search={{ options: "abandoned_cart" } as never}><Button size="sm">{t("mkt.flow.settings")}</Button></Link>
             </li>
             {flows.data.map((f) => (
               <li key={f.id} className="flex cursor-pointer flex-wrap items-center gap-3 px-5 py-3 hover:bg-muted/50"

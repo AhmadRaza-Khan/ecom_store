@@ -208,6 +208,9 @@ func addTags(e *liquid.Engine) {
 			for _, bl := range blocks {
 				bo := bl.(*Obj)
 				if tb, _ := bo.fields["__theme_block"].(bool); !tb {
+					if appOf(bo.Str("type")) != "" {
+						b.WriteString(st.appPlaceholder(bo))
+					}
 					continue
 				}
 				b.WriteString(st.renderBlock(bo, section))
@@ -445,6 +448,9 @@ var formActions = map[string]string{
 
 // renderBlock renders a theme block file.
 func (st *state) renderBlock(b *Obj, section *Obj) string {
+	if app := appOf(b.Str("type")); app != "" && st.appAssets == "" {
+		return st.inApp(app, func() string { return st.renderBlock(b, section) })
+	}
 	path := "blocks/" + b.Str("type") + ".liquid"
 	st.stack = append(st.stack, b)
 	defer func() { st.stack = st.stack[:len(st.stack)-1] }()

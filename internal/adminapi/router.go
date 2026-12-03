@@ -16,6 +16,7 @@ import (
 	"github.com/sooquna/sooquna/internal/ai"
 	"github.com/sooquna/sooquna/internal/analytics"
 	"github.com/sooquna/sooquna/internal/apps"
+	"github.com/sooquna/sooquna/internal/appstore"
 	"github.com/sooquna/sooquna/internal/authz"
 	"github.com/sooquna/sooquna/internal/billing"
 	"github.com/sooquna/sooquna/internal/bundles"
@@ -126,6 +127,7 @@ type Deps struct {
 	Themes       *theme.Service
 	ThemeGit     *themegit.Service   // GitHub sync (specs-v2/47); nil = not wired
 	ThemeStore   *themestore.Service // the theme store (specs-v2/47); nil = not wired
+	AppStore     *appstore.Service   // Sooquna's apps (specs-v2/43); nil = not wired
 	Content      *content.Service
 	Domains      *domains.Service
 	Search       *search.Service
@@ -172,6 +174,7 @@ func NewRouter(d Deps) chi.Router {
 		if d.ThemeGit != nil {
 			d.ThemeGit.PublicRoutes(public) // GitHub's callback and webhooks (specs-v2/47)
 		}
+		d.Apps.PublicRoutes(public) // App Store listing images and the public list (specs-v2/43)
 		if d.ThemeStore != nil {
 			d.ThemeStore.PublicRoutes(public) // the theme store on the marketing site (specs-v2/47)
 		}
@@ -288,6 +291,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	d.Localize.StoreRoutes(store)
 	if d.Features != nil {
 		d.Features.StoreRoutes(store)
+	}
+	if d.AppStore != nil {
+		d.AppStore.StoreRoutes(store)
 	}
 	if d.Engage != nil {
 		d.Engage.StoreRoutes(store)

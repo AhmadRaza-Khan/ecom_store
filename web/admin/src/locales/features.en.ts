@@ -1,6 +1,6 @@
 const featuresEn = {
   "feat.title": "Features",
-  "feat.description": "Built-in features your store would otherwise need apps for. {on} of {total} are on. Turn one on, set its options, then style it in the theme editor.",
+  "feat.description": "Features built into every store. {on} of {total} are on. Set their options, then style them in the theme editor.",
   "feat.read_only": "You can see which features are on. Ask the store owner to change them.",
   "feat.search": "Search features",
   "feat.category.shopping": "Shopping",

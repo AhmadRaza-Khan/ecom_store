@@ -10,6 +10,11 @@
 {{if .Token}}<link rel="stylesheet" href="/checkouts/{{.Token}}/brand.css">{{end}}
 {{end}}
 
+{{/* Apps' checkout UI extensions and the pixel sandbox (specs-v2/43): their
+config as JSON (not run) and the script that runs them. */}}
+{{define "apps_head"}}{{if not .Apps.Empty}}<script type="application/json" id="sooquna-apps">{{.Apps}}</script>
+<script src="/checkout-assets/apps.js?v={{.AssetVersion}}" defer></script>{{end}}{{end}}
+
 {{define "brand"}}
 <a class="brand" href="/">
   {{if .View.Settings.LogoURL}}<img src="{{.View.Settings.LogoURL}}" alt="{{.Store.Name}}">{{else}}<span>{{.Store.Name}}</span>{{end}}

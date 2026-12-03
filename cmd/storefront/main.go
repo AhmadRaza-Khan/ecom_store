@@ -15,9 +15,11 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/sooquna/sooquna/internal/app"
+	"github.com/sooquna/sooquna/internal/customers"
 	"github.com/sooquna/sooquna/internal/domains"
 	"github.com/sooquna/sooquna/internal/identity"
 	"github.com/sooquna/sooquna/internal/media/mediaproc"
@@ -128,6 +130,7 @@ func run() error {
 	renderer.SetAnalytics(svc.Analytics)
 	renderer.SetLaunchPreview(svc.Launchpad) // launch event previews (specs-v2/57)
 	renderer.SetLoyalty(svc.Loyalty)         // rewards button and Liquid objects (specs-v2/50)
+	renderer.SetApps(svc.Apps)               // app blocks, embeds and assets (specs-v2/43)
 	go svc.Analytics.Run(ctx)                // buffered event writes; flushes on shutdown
 
 	shop := chi.NewRouter()
@@ -139,6 +142,18 @@ func run() error {
 	shop.Group(func(r chi.Router) {
 		r.Use(tenancy.StorefrontMiddleware(stores))
 		r.Use(renderer.PrimaryDomain)
+		// App proxies: /apps/<subpath>/… to the app (specs-v2/43).
+		r.Use(svc.Apps.ProxyMiddleware(func(req *http.Request) *uuid.UUID {
+			c, err := req.Cookie(customers.SessionCookie)
+			if err != nil || c.Value == "" {
+				return nil
+			}
+			sess, err := svc.Customers.SessionFor(req.Context(), c.Value)
+			if err != nil {
+				return nil
+			}
+			return &sess.CustomerID
+		}))
 		svc.Customers.StorefrontRoutes(r, ratelimit.New(b.Cache))
 		svc.Checkout.StorefrontRoutes(r)
 		svc.Payments.StorefrontRoutes(r)
@@ -151,6 +166,8 @@ func run() error {
 		svc.Marketing.StorefrontRoutes(r)
 		svc.GiftCards.StorefrontRoutes(r)
 		svc.Loyalty.StorefrontRoutes(r)
+		// Checkout UI extensions' code and their app backend calls (specs-v2/43).
+		svc.Apps.StorefrontRoutes(r)
 		// The theme renders everything else (module 18): mounted last.
 		renderer.Routes(r)
 	})

@@ -217,3 +217,32 @@ body.simple { background: var(--panel); }
 .loyalty p { margin: 0 0 6px; }
 .loyalty-rewards { display: flex; flex-wrap: wrap; gap: 6px; margin-block-end: 6px; }
 .loyalty-rewards button { font-size: 12.5px; padding: 6px 10px; }
+
+/* ---- apps' checkout UI extensions (specs-v2/43) ---- */
+.ext-slot { display: grid; gap: 12px; margin-block-end: 20px; }
+.ext-slot:empty, .ext:empty { display: none; }
+.summary-col .ext-slot { margin-block-start: 20px; }
+.ext-stack { display: flex; flex-direction: column; }
+.ext-inline { display: flex; flex-wrap: wrap; align-items: center; }
+.ext-gap-none { gap: 0; } .ext-gap-tight { gap: 6px; } .ext-gap-base { gap: 12px; } .ext-gap-loose { gap: 20px; }
+.ext-align-center { justify-content: center; } .ext-align-end { justify-content: flex-end; } .ext-align-space-between { justify-content: space-between; }
+.ext-banner { margin-block-end: 0; }
+.ext-banner strong { display: block; margin-block-end: 2px; }
+.ext-banner.ext-success { background: #eefbf1; border-color: #bfe8c9; }
+.ext-heading { margin: 0; font-size: 15px; }
+.ext-text { margin: 0; }
+.ext-size-small { font-size: 12.5px; } .ext-size-large { font-size: 16px; }
+.ext-bold { font-weight: 600; }
+.ext-critical { color: var(--danger); } .ext-ok { color: var(--ok); }
+.ext-image { display: block; max-inline-size: 100%; block-size: auto; border-radius: 8px; }
+.ext-cover { object-fit: cover; inline-size: 100%; }
+.ext-divider { border: 0; border-block-start: 1px solid var(--border-soft); margin: 4px 0; inline-size: 100%; }
+.ext-button.primary { min-block-size: 44px; font-size: 14px; inline-size: auto; padding: 0 18px; }
+.ext-button.secondary { min-block-size: 40px; }
+.ext-plain { border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; padding: 0; }
+.ext .field, .ext .check { margin-block-end: 0; }
+.ext-offer { display: flex; gap: 14px; align-items: center; padding: 12px; }
+.ext-offer img { flex: none; inline-size: 64px; block-size: 64px; object-fit: cover; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.ext-offer-info { flex: 1; min-inline-size: 0; }
+.ext-offer-name { margin: 0; font-weight: 500; }
+.ext-offer-price { margin: 2px 0 8px; color: var(--muted); }

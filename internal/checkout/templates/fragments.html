@@ -196,7 +196,8 @@
 
 {{define "pay"}}
 <input type="hidden" name="signature" value="{{.View.Signature}}" data-signature>
-<button type="submit" class="primary pay" data-pay {{if or (has .View.Blockers "empty") (has .View.Blockers "items") (has .View.Blockers "payments") (has .View.Blockers "orders")}}disabled{{end}}>
+{{if .View.Validation}}<div class="banner error" role="alert" data-validation>{{range .View.Validation}}<p>{{.Message}}</p>{{end}}</div>{{end}}
+<button type="submit" class="primary pay" data-pay {{if or (has .View.Blockers "empty") (has .View.Blockers "items") (has .View.Blockers "payments") (has .View.Blockers "orders") (has .View.Blockers "validation")}}disabled{{end}}>
   {{.T "pay.now"}}
 </button>
 {{if has .View.Blockers "payments"}}<p class="muted small center">{{.T "payment.none_short"}}</p>

@@ -45,6 +45,12 @@ var GlobalTablesWithStoreID = map[string]bool{
 	// written through the theme store service; only sooquna_platform has
 	// grants on them.
 	"theme_store_reviews": true,
+	// App function runs that failed or were slow (specs-v2/43), for the app's
+	// developer: written and read through sooquna_platform only, no input kept.
+	"app_function_runs": true,
+	// App Store reviews (specs-v2/43): public, one per store and app, written
+	// through the apps service; only sooquna_platform has grants on them.
+	"app_reviews": true,
 }
 
 type RLSViolation struct {

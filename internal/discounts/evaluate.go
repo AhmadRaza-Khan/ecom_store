@@ -29,6 +29,9 @@ type EvalInput struct {
 	Codes    []string
 	Customer CustomerRef
 	At       time.Time
+	// Extra: candidates from elsewhere (apps' discount functions,
+	// specs-v2/43); they compete and combine like stored discounts.
+	Extra []pricing.Discount
 }
 
 // toPricing turns a stored discount into an engine candidate.
@@ -206,6 +209,7 @@ func (s *Service) Evaluate(ctx context.Context, tx db.TenantTx, in EvalInput) (p
 		candidates = append(candidates, p)
 		seen[d.ID] = true
 	}
+	candidates = append(candidates, in.Extra...)
 	res := pricing.Evaluate(in.Cart, candidates)
 	res.Rejected = append(rejected, res.Rejected...)
 	return res, nil

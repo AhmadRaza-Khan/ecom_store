@@ -22,7 +22,7 @@ import (
 // Version is the build's (stamped into buildinfo at link time, make cli).
 var Version = buildinfo.Version
 
-const usage = `sooquna: build Sooquna themes from your computer.
+const usage = `sooquna: build Sooquna themes and apps from your computer.
 
 Usage:
   sooquna login                     sign in in your browser
@@ -34,10 +34,16 @@ Usage:
   sooquna theme check [dir]
   sooquna theme package [dir]
   sooquna theme list | publish | delete | share  [--store s] [--theme id|name]
+  sooquna app init [dir] [--name "My app"] [--handle my-app]
+  sooquna app deploy [dir] [--org id] [--message text] [--release]
+  sooquna app versions [dir] [--org id]
+  sooquna app release <version> [dir] [--org id]
   sooquna version
 
 The store is --store or SOOQUNA_STORE (its handle). Files the theme doesn't
-need are left out, and so is what .sooqunaignore lists.
+need are left out, and so is what .sooqunaignore lists. App commands work
+in a folder with sooquna.app.toml; the partner organization is --org or
+SOOQUNA_ORG (needed only if you're in more than one).
 `
 
 // Env is where commands read and write.
@@ -80,7 +86,11 @@ func Run(ctx context.Context, env *Env, args []string) error {
 		}
 		return env.theme(ctx, args[1], args[2:])
 	case "app":
-		return errors.New("sooquna app commands are coming with the app platform")
+		if len(args) < 2 {
+			fmt.Fprint(env.Out, usage)
+			return nil
+		}
+		return env.app(ctx, args[1], args[2:])
 	}
 	return fmt.Errorf("unknown command %q (sooquna help)", args[0])
 }

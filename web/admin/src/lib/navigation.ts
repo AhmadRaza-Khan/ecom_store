@@ -4,7 +4,8 @@
 import type { NavIcon } from "../components/nav-icons";
 import type { Key } from "../locales/en";
 
-export type NavLink = { to: string; label: Key; icon: NavIcon; perm?: string; soon?: boolean; children?: NavLink[] };
+// app: shown only while that app is installed (specs-v2/43).
+export type NavLink = { to: string; label: Key; icon: NavIcon; perm?: string; app?: string; soon?: boolean; children?: NavLink[] };
 export type NavModule = { id: string; label?: Key; icon: NavIcon; items: NavLink[] };
 
 // Paths are relative to /store/$handle.
@@ -19,7 +20,7 @@ export const modules: NavModule[] = [
     { to: "/products", label: "nav.catalog", icon: "catalog", perm: "products.view", children: [
       { to: "/products", label: "nav.products", icon: "catalog", perm: "products.view" },
       { to: "/collections", label: "nav.collections", icon: "collections", perm: "products.view" },
-      { to: "/gift_cards", label: "nav.gift_cards", icon: "giftCards", perm: "gift_cards.view" },
+      { to: "/gift_cards", label: "nav.gift_cards", icon: "giftCards", perm: "gift_cards.view", app: "gift_cards" },
     ] },
     { to: "/inventory", label: "nav.inventory", icon: "inventory", perm: "inventory.view", children: [
       { to: "/inventory", label: "nav.stock_levels", icon: "inventory", perm: "inventory.view" },
@@ -32,22 +33,22 @@ export const modules: NavModule[] = [
     { to: "/customers", label: "nav.customers", icon: "customers", perm: "customers.view", children: [
       { to: "/customers/segments", label: "nav.segments", icon: "segments", perm: "customers.view" },
     ] },
-    { to: "/inbox", label: "nav.inbox", icon: "inbox", perm: "inbox.view" },
+    { to: "/inbox", label: "nav.inbox", icon: "inbox", perm: "inbox.view", app: "whatsapp_inbox" },
     { to: "/messages", label: "nav.form_submissions", icon: "messages", perm: "online_store.content" },
   ] },
   { id: "growth", label: "nav.module.growth", icon: "growth", items: [
     { to: "/marketing", label: "nav.marketing", icon: "campaigns", perm: "marketing.view", children: [
       { to: "/marketing/campaigns", label: "nav.campaigns", icon: "emailCampaigns", perm: "marketing.view" },
       { to: "/marketing/automations", label: "nav.automations", icon: "automations", perm: "marketing.view" },
-      { to: "/marketing/whatsapp", label: "nav.whatsapp_broadcasts", icon: "inbox", perm: "marketing.view" },
-      { to: "/marketing/offers", label: "nav.post_purchase_offers", icon: "giftCards", perm: "marketing.view" },
+      { to: "/marketing/whatsapp", label: "nav.whatsapp_broadcasts", icon: "inbox", perm: "marketing.view", app: "whatsapp_broadcasts" },
+      { to: "/marketing/offers", label: "nav.post_purchase_offers", icon: "giftCards", perm: "marketing.view", app: "post_purchase_offers" },
       { to: "/marketing/feeds", label: "nav.feeds", icon: "feeds", perm: "marketing.view" },
     ] },
     { to: "/discounts", label: "nav.discounts", icon: "discounts", perm: "discounts.view" },
     { to: "/loyalty", label: "nav.loyalty", icon: "loyalty", perm: "customers.view" },
     { to: "/launchpad", label: "nav.launchpad", icon: "automations", perm: "launchpad.manage" },
     { to: "/workflows", label: "nav.workflows", icon: "automations", perm: "automation.manage" },
-    { to: "/reviews", label: "nav.reviews", icon: "reviews", perm: "reviews.view" },
+    { to: "/reviews", label: "nav.reviews", icon: "reviews", perm: "reviews.view", app: "reviews" },
   ] },
   { id: "storefront", label: "nav.module.storefront", icon: "storefront", items: [
     { to: "/storefront/themes", label: "nav.themes", icon: "themes", perm: "online_store.themes.view" },
@@ -61,6 +62,11 @@ export const modules: NavModule[] = [
     { to: "/storefront/search", label: "nav.search_discovery", icon: "searchDiscovery", perm: "online_store.content" },
     { to: "/storefront/translate", label: "nav.translate", icon: "translate", perm: "online_store.content" },
     { to: "/storefront/custom-content", label: "nav.metaobjects", icon: "customContent", perm: "online_store.content" },
+  ] },
+  // Sooquna's apps (specs-v2/43): what the store installed, and the App Store.
+  { id: "apps", label: "nav.module.apps", icon: "apps", items: [
+    { to: "/apps", label: "nav.installed_apps", icon: "apps" },
+    { to: "/apps/store", label: "nav.app_store", icon: "appStore" },
   ] },
   { id: "insights", label: "nav.module.insights", icon: "insights", items: [
     { to: "/analytics", label: "nav.analytics", icon: "analytics", perm: "analytics.view", children: [
@@ -126,14 +132,23 @@ export const quickActions: { to: string; label: Key; icon: NavIcon; perm: string
   { to: "/storefront/blog/new", label: "palette.action.post", icon: "blog", perm: "online_store.content" },
 ];
 
+// shown: a link the user may open, and (when installed is given) whose app
+// is installed. installed is undefined while the apps load: app pages wait.
+export function shown(l: NavLink, can: (p: string) => boolean, installed?: Set<string> | null) {
+  if (l.perm && !can(l.perm)) return false;
+  if (l.app && installed !== null) return !!installed?.has(l.app);
+  return true;
+}
+
 // activeLink finds the most specific nav entry for a store-relative path.
-export function flatLinks(can: (p: string) => boolean): { link: NavLink; module: NavModule; parent?: NavLink }[] {
+// installed: null keeps app pages (breadcrumbs of a page opened directly).
+export function flatLinks(can: (p: string) => boolean, installed: Set<string> | null = null): { link: NavLink; module: NavModule; parent?: NavLink }[] {
   const out: { link: NavLink; module: NavModule; parent?: NavLink }[] = [];
   for (const m of modules) {
     for (const it of m.items) {
-      if (it.perm && !can(it.perm)) continue;
+      if (!shown(it, can, installed)) continue;
       out.push({ link: it, module: m });
-      for (const c of it.children ?? []) if (!c.perm || can(c.perm)) out.push({ link: c, module: m, parent: it });
+      for (const c of it.children ?? []) if (shown(c, can, installed)) out.push({ link: c, module: m, parent: it });
     }
   }
   return out;

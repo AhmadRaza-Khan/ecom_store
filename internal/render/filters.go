@@ -368,6 +368,9 @@ func addFilters(e *liquid.Engine) {
 		if st == nil {
 			return ""
 		}
+		if st.appAssets != "" { // inside an app's block or embed
+			return st.appAssets + str(v)
+		}
 		u := "/cdn/shop/t/" + st.c.id.String() + "/" + p
 		if sha, ok := st.c.assets[p]; ok {
 			u += "?v=" + sha[:12]

@@ -21,6 +21,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/crypto"
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
+	"github.com/sooquna/sooquna/internal/storeapps"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
 
@@ -155,10 +156,13 @@ func mask(v string) string {
 }
 
 type AccountView struct {
-	Carrier     string            `json:"carrier"`
-	Enabled     bool              `json:"enabled"`
-	TestMode    bool              `json:"test_mode"`
-	Configured  bool              `json:"configured"`
+	Carrier    string `json:"carrier"`
+	Enabled    bool   `json:"enabled"`
+	TestMode   bool   `json:"test_mode"`
+	Configured bool   `json:"configured"`
+	// Installed: couriers are apps from the App Store (specs-v2/43);
+	// Settings › Shipping lists only those installed.
+	Installed   bool              `json:"installed"`
 	Credentials map[string]string `json:"credentials"` // secrets masked
 	Info        Info              `json:"info"`
 	WebhookURL  string            `json:"webhook_url,omitempty"` // registered with the courier
@@ -195,12 +199,18 @@ func (s *Service) Accounts(ctx context.Context) ([]AccountView, error) {
 		if err != nil {
 			return err
 		}
+		apps, err := storeapps.Explicit(ctx, tx)
+		if err != nil {
+			return err
+		}
 		for _, name := range carrierOrder {
 			a, ok := as[name]
 			if !ok {
 				a = account{Carrier: name, TestMode: true}
 			}
-			out = append(out, s.view(ctx, name, a))
+			v := s.view(ctx, name, a)
+			v.Installed = apps[name]
+			out = append(out, v)
 		}
 		return nil
 	})
@@ -320,13 +330,84 @@ func (s *Service) UpdateAccount(ctx context.Context, name string, in AccountInpu
 		if tag.RowsAffected() == 0 {
 			return errs.Conflict("version_conflict", "This was changed by someone else. Reload to see their changes.")
 		}
+		// Connecting a courier installs its app (the API needs no install step).
+		if err := storeapps.Ensure(ctx, tx, name, false); err != nil {
+			return err
+		}
 		as, err := loadAccounts(ctx, tx)
 		if err != nil {
 			return err
 		}
 		out = s.view(ctx, name, as[name])
+		out.Installed = true
 		return audit.Write(ctx, tx, audit.Entry{Action: "carrier_account.updated", ResourceType: "carrier_account", ResourceID: name,
 			Metadata: map[string]any{"enabled": in.Enabled, "test_mode": test, "credentials_changed": changed}})
+	})
+	return out, err
+}
+
+// Carriers lists the couriers (all apps), in Settings › Shipping's order.
+func (s *Service) Carriers() []Info {
+	out := []Info{}
+	for _, name := range carrierOrder {
+		if g, ok := s.carriers[name]; ok {
+			out = append(out, g.Info())
+		}
+	}
+	return out
+}
+
+// Available reports whether Sooquna offers a courier to the store's country.
+func (s *Service) Available(ctx context.Context, name string) bool {
+	return s.platformAllows(ctx, name, current(ctx).Country)
+}
+
+// SetInstalled installs or uninstalls a courier's app (specs-v2/43).
+// Uninstalling stops new labels and live rates; the account details stay,
+// so shipments already booked keep their tracking and can be cancelled,
+// and installing it again needs no new setup.
+func (s *Service) SetInstalled(ctx context.Context, name string, installed bool) (AccountView, error) {
+	if err := authz.Require(ctx, authz.SettingsShipping); err != nil {
+		return AccountView{}, err
+	}
+	g, ok := s.carriers[name]
+	if !ok {
+		return AccountView{}, errs.NotFound("courier_not_found", "Courier not found.")
+	}
+	if installed && !s.Available(ctx, name) {
+		return AccountView{}, errs.Invalid("courier_unavailable", g.Info().Name+" isn't available for stores in your country right now.")
+	}
+	var out AccountView
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		if installed {
+			if err := storeapps.Ensure(ctx, tx, name, false); err != nil {
+				return err
+			}
+		} else {
+			changed, err := storeapps.Mark(ctx, tx, name, false, false)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE carrier_accounts SET enabled = false, version = version + 1 WHERE carrier = $1 AND enabled`, name); err != nil {
+				return err
+			}
+			if changed {
+				if err := audit.Write(ctx, tx, audit.Entry{Action: "app.uninstalled", ResourceType: "app", ResourceID: name}); err != nil {
+					return err
+				}
+			}
+		}
+		as, err := loadAccounts(ctx, tx)
+		if err != nil {
+			return err
+		}
+		a, ok := as[name]
+		if !ok {
+			a = account{Carrier: name, TestMode: true}
+		}
+		out = s.view(ctx, name, a)
+		out.Installed = installed
+		return nil
 	})
 	return out, err
 }

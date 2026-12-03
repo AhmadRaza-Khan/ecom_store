@@ -58,8 +58,9 @@ type state struct {
 	templateName    string
 	templateSuffix  string
 	selectedVariant string
-	preview         bool // errors are shown inline (theme preview)
-	design          bool // the visual editor's preview (draft overlay, inspector)
+	preview         bool   // errors are shown inline (theme preview)
+	design          bool   // the visual editor's preview (draft overlay, inspector)
+	appAssets       string // inside an app block or embed: its assets base (specs-v2/43)
 	designToken     string
 	badLocale       string // a /xx prefix for a language the store doesn't publish
 
@@ -449,7 +450,7 @@ func (st *state) renderLayout(content string) string {
 	if err != nil {
 		out += st.errorHTML(path, err)
 	}
-	return out
+	return st.withBodyEmbeds(out)
 }
 
 // header is content_for_header: what the platform needs on every page.
@@ -473,6 +474,7 @@ func (st *state) header() string {
 		b.WriteString(st.loyaltyHead)
 	}
 	b.WriteString(st.languageSuggestion())
+	b.WriteString(st.embeds("head"))
 	if st.design {
 		b.WriteString(st.designBridge())
 	}

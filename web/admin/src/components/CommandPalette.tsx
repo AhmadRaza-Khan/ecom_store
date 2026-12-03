@@ -8,6 +8,7 @@ import { useStore } from "../lib/store";
 import { useDebounced } from "../routes/products/ProductList";
 import { cx, Spinner } from "./ui";
 import { flatLinks, quickActions, settingsGroups } from "../lib/navigation";
+import { useInstalledApps } from "../lib/appstore";
 import { NAV_STROKE, navIcons, type NavIcon } from "./nav-icons";
 import type { Key } from "../locales/en";
 
@@ -52,6 +53,7 @@ export function CommandPalette() {
 function Palette({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
   const { id, handle, can } = useStore();
+  const installed = useInstalledApps();
   const navigate = useNavigate();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -71,7 +73,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       if (can(a.perm) && match(t(a.label))) out.push({ key: "a" + a.to, group: "palette.group.actions", icon: a.icon, title: t(a.label), go: to(a.to) });
     }
     const seen = new Set<string>();
-    for (const { link, module, parent } of flatLinks(can)) {
+    for (const { link, module, parent } of flatLinks(can, installed)) {
       if (seen.has(link.to) || link.soon) continue;
       seen.add(link.to);
       const sub = [module.label ? t(module.label) : "", parent && parent.to !== link.to ? t(parent.label) : ""].filter(Boolean).join(" › ");
@@ -94,7 +96,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       }
     }
     return needle === "" ? out.slice(0, 14) : out;
-  }, [q, res.data, can, t]);
+  }, [q, res.data, can, t, installed]);
   useEffect(() => setActive(0), [q]);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") onClose();

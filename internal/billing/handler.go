@@ -1,8 +1,10 @@
 package billing
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -32,6 +34,7 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Get("/billing/invoices", authz.Decl{Permission: authz.BillingView}, s.httpInvoices)
 	rt.Get("/billing/invoices/{id}", authz.Decl{Permission: authz.BillingView}, s.httpInvoice)
 	rt.Get("/billing/invoices/{id}/pdf", authz.Decl{Permission: authz.BillingView}, s.httpInvoicePDF)
+	rt.Post("/billing/invoices/{id}/pay", authz.Decl{Permission: authz.BillingManage, NoAudit: true, Why: billingAudit}, s.httpPayInvoice)
 }
 
 func storeOf(r *http.Request) uuid.UUID {
@@ -81,6 +84,23 @@ func (s *Service) httpChangePlan(w http.ResponseWriter, r *http.Request) {
 	}
 	user, _ := actorOf(r)
 	co, err := s.StartCheckout(r.Context(), storeOf(r), user, in.Plan, in.PromoCode)
+	if err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	httpx.WriteJSON(w, http.StatusCreated, co)
+}
+
+// httpPayInvoice opens the payment page for an open apps or manual invoice.
+func (s *Service) httpPayInvoice(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		httpx.WriteError(w, r, ErrInvoiceNotFound)
+		return
+	}
+	sc, _ := tenancy.FromContext(r.Context())
+	user, _ := actorOf(r)
+	co, err := s.PayInvoice(r.Context(), sc.ID, user, id, fmt.Sprintf("%s/store/%s/settings/billing", strings.TrimRight(s.cfg.AdminURL, "/"), sc.Handle))
 	if err != nil {
 		httpx.WriteError(w, r, err)
 		return

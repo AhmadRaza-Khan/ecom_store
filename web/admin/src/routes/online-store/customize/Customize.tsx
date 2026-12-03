@@ -972,9 +972,13 @@ function blockOptions(s: EditorState, parentSchema: Schema | undefined, existing
     // A theme block named by the section starts from its first preset; a section-local definition has none.
     preset: !d.settings && s.blocks[d.type]?.presets?.length ? 0 : undefined as number | undefined }));
   const themeBlocks = defs.some((d) => d.type === "@theme")
-    ? Object.entries(s.blocks).filter(([type, sc]) => !type.startsWith("_") && capOn(s, sc.capability)).flatMap(([type, sc]) => (sc.presets?.length ? sc.presets : [{ name: sc.name ?? type }]).map((pr, i) => ({ type, name: pr.name, limit: undefined as number | undefined, preset: sc.presets?.length ? i : undefined })))
+    ? Object.entries(s.blocks).filter(([type, sc]) => !type.startsWith("_") && !type.startsWith("@app/") && capOn(s, sc.capability)).flatMap(([type, sc]) => (sc.presets?.length ? sc.presets : [{ name: sc.name ?? type }]).map((pr, i) => ({ type, name: pr.name, limit: undefined as number | undefined, preset: sc.presets?.length ? i : undefined })))
     : [];
-  return [...local, ...themeBlocks.filter((tb) => !local.some((l) => l.type === tb.type))]
+  // Installed apps' blocks (@app/<app>/<block>) where the container accepts @app.
+  const appBlocks = defs.some((d) => d.type === "@app")
+    ? Object.entries(s.blocks).filter(([type]) => type.startsWith("@app/")).map(([type, sc]) => ({ type, name: `${sc.name ?? type} · ${type.split("/")[1]}`, limit: undefined as number | undefined, preset: undefined as number | undefined }))
+    : [];
+  return [...local, ...themeBlocks.filter((tb) => !local.some((l) => l.type === tb.type)), ...appBlocks]
     .filter((o) => !(o.limit && existing.filter((x) => x === o.type).length >= o.limit));
 }
 

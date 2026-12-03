@@ -96,6 +96,15 @@ const sidebar = [
     page("themes/publishing", "Publishing themes", "نشر الثيمات"),
     page("themes/theme-store", "Selling in the theme store", "البيع في متجر القوالب"),
   ], true),
+  group("Apps", "التطبيقات", [
+    page("apps/building-apps", "Building apps", "بناء التطبيقات"),
+    page("apps/extensions", "App extensions", "إضافات التطبيقات"),
+    page("apps/functions", "Functions", "الدوال"),
+    page("apps/checkout-extensions", "Checkout extensions", "إضافات الدفع"),
+    page("apps/pixels", "Pixels", "البكسلات"),
+    page("apps/app-store", "The App Store", "متجر التطبيقات"),
+    page("apps/billing", "Billing API", "واجهة الفوترة"),
+  ], true),
   group("API", "الواجهة البرمجية", [
     page("api", "API overview", "نظرة عامة على الواجهة"),
     ref.api,

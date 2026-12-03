@@ -66,8 +66,10 @@ type Renderer struct {
 	gates     gates
 	features  FeatureSource
 	analytics Analytics
-	loyalty   Loyalty // rewards program (specs-v2/50)
+	loyalty   Loyalty   // rewards program (specs-v2/50)
+	apps      AppSource // installed apps' blocks and embeds (specs-v2/43)
 	cache     themeCache
+	appCache  appThemes
 	launch    LaunchPreviewer // launch event previews (specs-v2/57)
 	log       *slog.Logger
 }
@@ -117,6 +119,7 @@ func (r *Renderer) Routes(rt chi.Router) {
 	rt.Post("/localization", r.httpLocalization)
 	rt.Get("/cdn/shop/t/{theme}/assets/{file}", r.httpAsset)
 	rt.Get("/cdn/sooquna/3d/{version}/*", r.httpModelViewer)
+	rt.Get("/cdn/apps/{version}/assets/*", r.httpAppAsset)
 	r.seoRoutes(rt)
 	rt.NotFound(r.page("404", r.prep404))
 }
@@ -413,6 +416,14 @@ func (r *Renderer) newState(ctx context.Context, tx db.TenantTx, req *http.Reque
 		c = compile(snap, assets)
 		if st.launchSP == nil {
 			r.cache.put(c)
+		}
+	}
+	if r.apps != nil {
+		layer, err := r.apps.ThemeApps(ctx, tx)
+		if err != nil {
+			r.log.WarnContext(ctx, "storefront: installed apps", "error", err)
+		} else if layer != nil && (len(layer.Files) > 0 || len(layer.Embeds) > 0) {
+			c = r.withApps(c, layer)
 		}
 	}
 	st.c = c

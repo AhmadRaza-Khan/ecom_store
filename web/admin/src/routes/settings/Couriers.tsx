@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Truck } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ExternalLink, Plus, Truck } from "lucide-react";
 import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
@@ -10,7 +11,7 @@ import type { Key } from "../../locales/en";
 export type CourierField = { key: string; secret: boolean; required: boolean };
 export type CourierService = { code: string; name: string; domestic: boolean; international: boolean };
 export type CourierAccount = {
-  carrier: "nbox" | "aramex" | "dhl_express"; enabled: boolean; test_mode: boolean; configured: boolean; credentials: Record<string, string>;
+  carrier: "nbox" | "aramex" | "dhl_express"; enabled: boolean; installed: boolean; test_mode: boolean; configured: boolean; credentials: Record<string, string>;
   info: { name: string; countries: string[]; fields: CourierField[]; services: CourierService[]; rates: boolean; cod: boolean; cancel: boolean; webhook: boolean;
     signup_url: string; docs_url: string };
   webhook_url?: string; version: number;
@@ -26,15 +27,18 @@ export function useCouriers() {
 // for shipping labels, tracking and live rates.
 export function CouriersCard() {
   const { t } = useI18n();
-  const { can } = useStore();
+  const { can, handle } = useStore();
   const q = useCouriers();
+  // Couriers are apps: only those installed show here (or still switched on).
+  const list = (q.data ?? []).filter((c) => c.installed || c.enabled);
   const [open, setOpen] = useState<CourierAccount | null>(null);
   const edit = can("settings.shipping");
   return (
-    <Card title={<span className="flex items-center gap-2"><Truck className="size-4" />{t("cour.title")}</span>} description={t("cour.hint")}>
-      {!q.data ? <Skeleton lines={3} /> : (
+    <Card title={<span className="flex items-center gap-2"><Truck className="size-4" />{t("cour.title")}</span>} description={t("cour.hint")}
+      actions={edit && <Link to="/store/$handle/apps/store" params={{ handle }} search={{ category: "shipping" } as never}><Button size="sm"><Plus className="size-4" />{t("cour.add")}</Button></Link>}>
+      {!q.data ? <Skeleton lines={3} /> : list.length === 0 ? <p className="text-sm text-ink-muted">{t("cour.none_installed")}</p> : (
         <ul className="divide-y divide-line">
-          {q.data.map((c) => (
+          {list.map((c) => (
             <li key={c.carrier} className="flex flex-wrap items-start gap-4 py-4 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">

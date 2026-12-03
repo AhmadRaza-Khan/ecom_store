@@ -241,6 +241,9 @@ type page struct {
 	ReturnTo     string
 	Notice       string
 	Data         any
+	// Apps: checkout UI extensions at the order status target and the
+	// store's pixels (specs-v2/43), on order pages.
+	Apps *checkout.AppsPage
 }
 
 func (p page) T(key string, args ...any) string {

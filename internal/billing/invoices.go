@@ -362,7 +362,12 @@ func (s *Service) MarkPaid(ctx context.Context, invoiceID uuid.UUID, reference, 
 			VALUES ($1, $2, $3, $4, 'bank_transfer', $5, $6, $7, 'paid', $8)`, ids.New(), invoiceID, storeID, org(orgID), reference, total, currency, actor); err != nil {
 			return err
 		}
-		if err := s.partnerAccrual(ctx, tx, storeID, invoiceID); err != nil {
+		if kind != "apps" { // developers' shares of an apps bill come from its lines
+			if err := s.partnerAccrual(ctx, tx, storeID, invoiceID); err != nil {
+				return err
+			}
+		}
+		if err := s.invoicePaid(ctx, tx, invoiceID); err != nil {
 			return err
 		}
 		if subID != nil && kind == "renewal" && end != nil {

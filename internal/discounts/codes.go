@@ -456,7 +456,8 @@ func (s *Service) RedeemApplied(ctx context.Context, tx db.TenantTx, orderID uui
 		}
 		// A race past a limit at payment time doesn't undo a paid order: the
 		// buyer keeps the price they were shown.
-		if err := s.Redeem(ctx, tx, in); err != nil && !errors.Is(err, ErrAlreadyUsed) && !errors.Is(err, ErrUsageLimitReached) {
+		// ErrNotFound: an app function's discount (specs-v2/43), not stored.
+		if err := s.Redeem(ctx, tx, in); err != nil && !errors.Is(err, ErrAlreadyUsed) && !errors.Is(err, ErrUsageLimitReached) && !errors.Is(err, ErrNotFound) {
 			return err
 		}
 	}

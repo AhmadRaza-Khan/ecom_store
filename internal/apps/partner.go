@@ -20,6 +20,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
@@ -55,6 +56,17 @@ type PartnerApp struct {
 	CreatedAt      time.Time `json:"created_at"`
 	Version        int       `json:"version"`
 	InstallURL     string    `json:"install_url"`
+	// Handle names the app in stores' themes (app blocks) and URLs.
+	Handle string `json:"handle"`
+	// Distribution: unlisted (anyone with the install link) or custom (one
+	// store, CustomStore); public listing comes with App Store review.
+	Distribution string `json:"distribution"`
+	CustomStore  string `json:"custom_store,omitempty"`
+	// CurrentVersion: the released version stores run ("" before the first).
+	CurrentVersion string `json:"current_version,omitempty"`
+	// Disabled: switched off by Sooquna (DisabledReason says why).
+	Disabled       bool   `json:"disabled"`
+	DisabledReason string `json:"disabled_reason,omitempty"`
 	// ClientSecret is set when created, revealed or rotated.
 	ClientSecret string `json:"client_secret,omitempty"`
 }
@@ -67,9 +79,29 @@ type PartnerAppInput struct {
 	Scopes         []string `json:"scopes"`
 	APIVersion     string   `json:"api_version"`
 	Version        int      `json:"version"`
+	// Handle: set once, when the app is created (blank: from the name).
+	Handle       string `json:"handle"`
+	Distribution string `json:"distribution"`
+	// CustomStore: the store handle a custom app is for.
+	CustomStore string `json:"custom_store"`
 }
 
 func (in *PartnerAppInput) validate() error {
+	in.Distribution = strings.TrimSpace(in.Distribution)
+	in.CustomStore = strings.ToLower(strings.TrimSpace(in.CustomStore))
+	switch in.Distribution {
+	case "":
+		in.Distribution = "unlisted"
+	case "unlisted", "custom", "public": // public only as it is (UpdatePartnerApp): apps become public through App Store review
+	default:
+		return fieldErr("distribution", "invalid", "Choose unlisted or custom.")
+	}
+	if in.Distribution == "custom" && in.CustomStore == "" {
+		return fieldErr("custom_store", "required", "Enter the store a custom app is for.")
+	}
+	if in.Distribution != "custom" {
+		in.CustomStore = ""
+	}
 	base := AppInput{Name: in.Name, DeveloperEmail: in.DeveloperEmail, Scopes: in.Scopes, APIVersion: in.APIVersion}
 	if err := base.validate(); err != nil {
 		return err
@@ -127,12 +159,14 @@ func (s *Service) installURL(clientID string) string {
 }
 
 const partnerCols = `p.id, p.org_id, p.name, p.developer_email::text, p.app_url, p.client_id, p.redirect_urls, p.scopes, p.api_version, p.created_at, p.version,
-	(SELECT count(*) FROM apps a WHERE a.partner_app_id = p.id AND a.status = 'active')`
+	(SELECT count(*) FROM apps a WHERE a.partner_app_id = p.id AND a.status = 'active'), p.handle, p.distribution,
+	coalesce((SELECT st.handle FROM stores st WHERE st.id = p.custom_store_id), ''),
+	coalesce((SELECT v.version FROM app_versions v WHERE v.id = p.current_version_id), ''), p.disabled_at IS NOT NULL, p.disabled_reason`
 
 func (s *Service) scanPartner(r pgx.CollectableRow) (PartnerApp, error) {
 	var p PartnerApp
 	err := r.Scan(&p.ID, &p.OrgID, &p.Name, &p.DeveloperEmail, &p.AppURL, &p.ClientID, &p.RedirectURLs, &p.Scopes, &p.APIVersion, &p.CreatedAt,
-		&p.Version, &p.Installs)
+		&p.Version, &p.Installs, &p.Handle, &p.Distribution, &p.CustomStore, &p.CurrentVersion, &p.Disabled, &p.DisabledReason)
 	p.InstallURL = s.installURL(p.ClientID)
 	return p, err
 }
@@ -182,15 +216,33 @@ func (s *Service) CreatePartnerApp(ctx context.Context, userID, orgID uuid.UUID,
 	if err := in.validate(); err != nil {
 		return PartnerApp{}, err
 	}
+	if in.Distribution == "public" {
+		return PartnerApp{}, errPublicByReview
+	}
 	id := ids.New()
 	secret := prefixSecret + random62(40)
 	enc, err := s.seal(secret, id)
 	if err != nil {
 		return PartnerApp{}, err
 	}
+	handle := strings.ToLower(strings.TrimSpace(in.Handle))
+	if handle == "" {
+		handle = slugHandle(in.Name)
+	}
+	if !handleRe.MatchString(handle) {
+		return PartnerApp{}, fieldErr("handle", "invalid", "Use 3–50 lowercase letters, digits and dashes.")
+	}
+	customStore, err := s.customStoreID(ctx, in.CustomStore)
+	if err != nil {
+		return PartnerApp{}, err
+	}
 	if _, err := s.platform.Exec(ctx, `INSERT INTO partner_apps (id, org_id, name, developer_email, app_url, client_id, client_secret_enc, redirect_urls,
-		scopes, api_version, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, id, orgID, in.Name, in.DeveloperEmail, in.AppURL,
-		prefixClientID+random62(24), enc, in.RedirectURLs, in.Scopes, in.APIVersion, userID); err != nil {
+		scopes, api_version, created_by, handle, distribution, custom_store_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+		id, orgID, in.Name, in.DeveloperEmail, in.AppURL, prefixClientID+random62(24), enc, in.RedirectURLs, in.Scopes, in.APIVersion, userID,
+		handle, in.Distribution, customStore); err != nil {
+		if isUnique(err) {
+			return PartnerApp{}, fieldErr("handle", "taken", "Another app uses this handle.")
+		}
 		return PartnerApp{}, err
 	}
 	if err := s.platformAudit(ctx, "partner_app.created", userID, orgID, id, map[string]any{"name": in.Name}); err != nil {
@@ -208,9 +260,30 @@ func (s *Service) UpdatePartnerApp(ctx context.Context, userID, orgID, id uuid.U
 	if err := in.validate(); err != nil {
 		return PartnerApp{}, err
 	}
+	cur, err := s.partnerApp(ctx, orgID, id)
+	if err != nil {
+		return PartnerApp{}, err
+	}
+	// Public comes from App Store review, and a public app leaves the App
+	// Store by withdrawing its listing (WithdrawListing).
+	if (in.Distribution == "public") != (cur.Distribution == "public") {
+		if in.Distribution == "public" {
+			return PartnerApp{}, errPublicByReview
+		}
+		return PartnerApp{}, fieldErr("distribution", "listed", "This app is in the App Store. Withdraw its listing to make it unlisted.")
+	}
+	if reviewed, public, err := s.reviewedScopes(ctx, id); err != nil {
+		return PartnerApp{}, err
+	} else if public && !covers(reviewed, in.Scopes) {
+		return PartnerApp{}, errScopeReview
+	}
+	customStore, err := s.customStoreID(ctx, in.CustomStore)
+	if err != nil {
+		return PartnerApp{}, err
+	}
 	tag, err := s.platform.Exec(ctx, `UPDATE partner_apps SET name = $3, developer_email = $4, app_url = $5, redirect_urls = $6, scopes = $7,
-		api_version = $8, version = version + 1 WHERE id = $1 AND org_id = $2 AND version = $9`, id, orgID, in.Name, in.DeveloperEmail, in.AppURL,
-		in.RedirectURLs, in.Scopes, in.APIVersion, in.Version)
+		api_version = $8, distribution = $10, custom_store_id = $11, version = version + 1 WHERE id = $1 AND org_id = $2 AND version = $9`,
+		id, orgID, in.Name, in.DeveloperEmail, in.AppURL, in.RedirectURLs, in.Scopes, in.APIVersion, in.Version, in.Distribution, customStore)
 	if err != nil {
 		return PartnerApp{}, err
 	}
@@ -267,6 +340,49 @@ func (s *Service) DeletePartnerApp(ctx context.Context, userID, orgID, id uuid.U
 		return err
 	}
 	return s.platformAudit(ctx, "partner_app.deleted", userID, orgID, id, map[string]any{"name": p.Name})
+}
+
+// customStoreID finds the store a custom app is for.
+func (s *Service) customStoreID(ctx context.Context, handle string) (*uuid.UUID, error) {
+	if handle == "" {
+		return nil, nil
+	}
+	handle = strings.TrimSuffix(strings.TrimSuffix(handle, ".sooquna.store"), ".sooquna.test")
+	var id uuid.UUID
+	err := s.platform.QueryRow(ctx, `SELECT id FROM stores WHERE handle = $1`, handle).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fieldErr("custom_store", "not_found", "No store has this address.")
+	}
+	return &id, err
+}
+
+// slugHandle makes an app handle from its name.
+func slugHandle(name string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(name) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			b.WriteRune(r)
+			dash = false
+		case !dash && b.Len() > 0:
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	h := strings.Trim(b.String(), "-")
+	if len(h) > 40 {
+		h = strings.Trim(h[:40], "-")
+	}
+	if h == "" {
+		h = "app" // a name in another script
+	}
+	return h + "-" + strings.ToLower(random62(5))
+}
+
+func isUnique(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && pe.Code == "23505"
 }
 
 func (s *Service) partnerSecret(ctx context.Context, id uuid.UUID) (string, error) {
@@ -327,12 +443,17 @@ type partnerRow struct {
 	version             string
 	secretEnc           []byte
 	clientID            string
+	disabled            bool
+	customStore         *uuid.UUID
+	currentVersion      *uuid.UUID
 }
 
 func (s *Service) partnerByClient(ctx context.Context, clientID string) (partnerRow, error) {
 	var p partnerRow
-	err := s.platform.QueryRow(ctx, `SELECT id, name, developer_email::text, app_url, redirect_urls, scopes, api_version, client_secret_enc, client_id
-		FROM partner_apps WHERE client_id = $1`, clientID).Scan(&p.id, &p.name, &p.email, &p.appURL, &p.redirects, &p.scopes, &p.version, &p.secretEnc, &p.clientID)
+	err := s.platform.QueryRow(ctx, `SELECT id, name, developer_email::text, app_url, redirect_urls, scopes, api_version, client_secret_enc, client_id,
+		disabled_at IS NOT NULL, custom_store_id, current_version_id
+		FROM partner_apps WHERE client_id = $1`, clientID).Scan(&p.id, &p.name, &p.email, &p.appURL, &p.redirects, &p.scopes, &p.version, &p.secretEnc, &p.clientID,
+		&p.disabled, &p.customStore, &p.currentVersion)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return p, errUnknownClient
 	}
@@ -344,6 +465,13 @@ func (s *Service) resolve(ctx context.Context, in InstallRequest) (partnerRow, [
 	p, err := s.partnerByClient(ctx, strings.TrimSpace(in.ClientID))
 	if err != nil {
 		return p, nil, "", err
+	}
+	if p.disabled {
+		return p, nil, "", errAppDisabled
+	}
+	// A custom app installs only in the store it was made for.
+	if p.customStore != nil && *p.customStore != current(ctx).ID {
+		return p, nil, "", errUnknownClient
 	}
 	redirect := strings.TrimSpace(in.RedirectURI)
 	if redirect == "" {
@@ -417,6 +545,18 @@ func (s *Service) Authorize(ctx context.Context, in InstallRequest) (string, err
 				return err
 			}
 		}
+		// The store runs the app's current version (and approves a pending one).
+		if p.currentVersion != nil {
+			m, err := s.installedManifest(ctx, p.currentVersion)
+			if err != nil {
+				return err
+			}
+			if m != nil {
+				if err := s.setVersion(ctx, tx, appID, *p.currentVersion, *m); err != nil {
+					return err
+				}
+			}
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO app_authorization_codes (store_id, code_hash, partner_app_id, app_id, scopes, redirect_uri, expires_at)
 			VALUES ($1, $2, $3, $4, $5, $6, $7)`, tx.StoreID(), HashToken(code), p.id, appID, scopes, redirect, s.now().Add(codeTTL)); err != nil {
 			return err
@@ -427,6 +567,7 @@ func (s *Service) Authorize(ctx context.Context, in InstallRequest) (string, err
 	if err != nil {
 		return "", err
 	}
+	s.bumpStorefront(ctx, sc.ID)
 	u, _ := url.Parse(redirect)
 	q := u.Query()
 	q.Set("code", code)

@@ -235,6 +235,14 @@ func checkSettings(p, where string, defs []Setting, vals map[string]any) []Probl
 	return out
 }
 
+// AppBlockPrefix starts an app block's type: @app/<app handle>/<block handle>.
+const AppBlockPrefix = "@app/"
+
+// AcceptsAppBlocks: a schema listing {"type": "@app"} takes app blocks.
+func AcceptsAppBlocks(s *Schema) bool {
+	return slices.ContainsFunc(s.Blocks, func(b BlockDef) bool { return b.Type == "@app" })
+}
+
 // acceptsThemeBlocks: a schema listing {"type": "@theme"} takes any theme block.
 func acceptsThemeBlocks(s *Schema) bool {
 	return slices.ContainsFunc(s.Blocks, func(b BlockDef) bool { return b.Type == "@theme" })
@@ -287,6 +295,14 @@ func (f Files) checkBlocks(p, where string, parent *Schema, blocks map[string]Bl
 				defs = child.Settings
 			}
 		case f.has("blocks/"+b.Type+".liquid") && (parent == nil || acceptsThemeBlocks(parent) || b.Static):
+			child = f.schemaOf("blocks/" + b.Type + ".liquid")
+			defs = child.Settings
+		case strings.HasPrefix(b.Type, AppBlockPrefix) && parent != nil && AcceptsAppBlocks(parent):
+			// An app's block (specs-v2/43). Its schema comes with the app: when
+			// the app isn't installed the block is kept as it is (and skipped).
+			if !f.has("blocks/" + b.Type + ".liquid") {
+				continue
+			}
 			child = f.schemaOf("blocks/" + b.Type + ".liquid")
 			defs = child.Settings
 		default:
@@ -370,4 +386,15 @@ func CheckValues(f Files, p string) []Problem {
 func IsEditorFile(p string) bool {
 	return p == "config/settings_data.json" || (strings.HasPrefix(p, "templates/") && strings.HasSuffix(p, ".json")) ||
 		(strings.HasPrefix(p, "sections/") && strings.HasSuffix(p, ".json"))
+}
+
+// CheckSettingValues checks values against setting definitions (app embeds):
+// one message per problem.
+func CheckSettingValues(defs []Setting, vals map[string]any) []string {
+	probs := checkSettings("", "settings", defs, vals)
+	out := make([]string, 0, len(probs))
+	for _, p := range probs {
+		out = append(out, p.Message)
+	}
+	return out
 }

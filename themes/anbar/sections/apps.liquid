@@ -1,0 +1,12 @@
+<div class="section scheme-{{ section.settings.color_scheme }}">
+  <div class="page-width">{% content_for 'blocks' %}</div>
+</div>
+{% schema %}
+{
+  "name": "Apps",
+  "tag": "section",
+  "settings": [ { "type": "select", "id": "color_scheme", "label": "Color scheme", "default": "1", "options": [{ "value": "1", "label": "Scheme 1" }, { "value": "2", "label": "Scheme 2" }, { "value": "3", "label": "Scheme 3" }] } ],
+  "blocks": [{ "type": "@app" }],
+  "presets": [{ "name": "Apps" }]
+}
+{% endschema %}

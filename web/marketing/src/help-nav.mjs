@@ -82,6 +82,7 @@ export const helpSections = [
       { slug: "online-store/preferences", label: "Store preferences and password", ar: "تفضيلات المتجر وكلمة المرور", top: true },
       { slug: "online-store/languages", label: "Languages and translations", ar: "اللغات والترجمة", top: true },
       { slug: "online-store/features", label: "Store features: wishlist, back in stock and more", ar: "ميزات المتجر: المفضلة والتنبيه بالتوفر وغيرها" },
+      { slug: "online-store/apps", label: "Apps and the App Store", ar: "التطبيقات ومتجر التطبيقات" },
       { slug: "online-store/search", label: "Search and filters", ar: "البحث والمرشحات" },
       { slug: "online-store/custom-content", label: "Custom fields, custom content and custom pages", ar: "الحقول والمحتوى والصفحات المخصصة" },
     ] },

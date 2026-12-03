@@ -147,6 +147,11 @@ func (s *Service) applyPurchasePaid(ctx context.Context, id uuid.UUID, pay Gatew
 			Scan(&purpose, &ref, &orgID, &subtotal, &description); err != nil {
 			return err
 		}
+		if purpose == "invoice" { // paying an open invoice (apps bill)
+			number, err = s.applyInvoicePaid(ctx, tx, c, *c.InvoiceID, pay)
+			description = "Invoice " + number
+			return err
+		}
 		if pay.AmountMinor != 0 && pay.AmountMinor != c.First {
 			if err := s.event(ctx, tx, c.StoreID, "amount_mismatch", "", map[string]any{"checkout_id": c.ID, "expected_minor": c.First, "paid_minor": pay.AmountMinor}); err != nil {
 				return err

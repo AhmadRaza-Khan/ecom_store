@@ -65,6 +65,9 @@ type Checkout struct {
 	Note             string
 	Gift             bool
 	GiftMessage      string
+	// Attributes: values saved on the checkout by checkout extensions (or
+	// the cart); they move to the order (specs-v2/43).
+	Attributes       map[string]string
 	PaymentMethod    string
 	CompletedOrderID *uuid.UUID
 	AbandonedAt      *time.Time
@@ -75,15 +78,15 @@ type Checkout struct {
 const checkoutCols = `id, token, cart_id, customer_id, status, currency, locale, coalesce(email, ''), coalesce(phone, ''), marketing_email,
 	marketing_sms, delivery_method, shipping_address, billing_same, billing_address, coalesce(shipping_handle, ''), shipping_line,
 	delivery_slot, pickup_location_id, discount_codes, line_items, tip, note, coalesce(payment_method, ''), completed_order_id,
-	abandoned_at, created_at, version, gift, gift_message, applied_gift_cards`
+	abandoned_at, created_at, version, gift, gift_message, applied_gift_cards, attributes`
 
 func scanCheckout(row pgx.Row) (*Checkout, error) {
 	var c Checkout
-	var ship, bill, line, slot, items, cards []byte
+	var ship, bill, line, slot, items, cards, attrs []byte
 	err := row.Scan(&c.ID, &c.Token, &c.CartID, &c.CustomerID, &c.Status, &c.Currency, &c.Locale, &c.Email, &c.Phone, &c.MarketingEmail,
 		&c.MarketingSMS, &c.DeliveryMethod, &ship, &c.BillingSame, &bill, &c.ShippingHandle, &line, &slot, &c.PickupLocationID,
 		&c.DiscountCodes, &items, &c.Tip, &c.Note, &c.PaymentMethod, &c.CompletedOrderID, &c.AbandonedAt, &c.CreatedAt, &c.Version, &c.Gift, &c.GiftMessage,
-		&cards)
+		&cards, &attrs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -91,7 +94,7 @@ func scanCheckout(row pgx.Row) (*Checkout, error) {
 		return nil, err
 	}
 	for raw, dst := range map[*[]byte]any{&ship: &c.ShippingAddress, &bill: &c.BillingAddress, &line: &c.ShippingLine, &slot: &c.DeliverySlot, &items: &c.Lines,
-		&cards: &c.GiftCards} {
+		&cards: &c.GiftCards, &attrs: &c.Attributes} {
 		if len(*raw) > 0 && string(*raw) != "null" {
 			if err := json.Unmarshal(*raw, dst); err != nil {
 				return nil, err
@@ -138,6 +141,10 @@ func saveCheckout(ctx context.Context, tx db.TenantTx, c *Checkout, b *Breakdown
 	if cards == nil {
 		cards = []byte("[]")
 	}
+	attrs := jsonOrNil(c.Attributes)
+	if attrs == nil {
+		attrs = []byte("{}")
+	}
 	var email, ph *string
 	if c.Email != "" {
 		email = &c.Email
@@ -149,11 +156,11 @@ func saveCheckout(ctx context.Context, tx db.TenantTx, c *Checkout, b *Breakdown
 		delivery_method = $7, shipping_address = $8, billing_same = $9, billing_address = $10, shipping_handle = nullif($11, ''),
 		shipping_line = $12, delivery_slot = $13, pickup_location_id = $14, discount_codes = $15, line_items = $16, tip = $17, note = $18,
 		payment_method = nullif($19, ''), pricing = coalesce($20, pricing), subtotal = $21, discount_total = $22, shipping_total = $23,
-		tax_total = $24, total = $25, gift = $26, gift_message = $27, applied_gift_cards = $28, last_activity_at = now(), version = version + 1
+		tax_total = $24, total = $25, gift = $26, gift_message = $27, applied_gift_cards = $28, attributes = $29, last_activity_at = now(), version = version + 1
 		WHERE id = $1`,
 		c.ID, c.CustomerID, email, ph, c.MarketingEmail, c.MarketingSMS, c.DeliveryMethod, jsonOrNil(c.ShippingAddress), c.BillingSame,
 		jsonOrNil(c.BillingAddress), c.ShippingHandle, jsonOrNil(c.ShippingLine), jsonOrNil(c.DeliverySlot), c.PickupLocationID,
-		c.DiscountCodes, items, c.Tip, c.Note, c.PaymentMethod, pricingJSON, sub, disc, ship, taxT, total, c.Gift, c.GiftMessage, cards)
+		c.DiscountCodes, items, c.Tip, c.Note, c.PaymentMethod, pricingJSON, sub, disc, ship, taxT, total, c.Gift, c.GiftMessage, cards, attrs)
 	if err == nil {
 		c.Version++
 	}
@@ -223,6 +230,13 @@ func (s *Service) Start(ctx context.Context, in StartInput) (string, error) {
 			c.Locale = l
 		}
 		c.Lines, c.DiscountCodes, c.Note = cartLines(cart), cart.DiscountCodes, cart.Note
+		// The cart's attributes come along (extensions may add their own).
+		for k, v := range cart.Attributes {
+			if c.Attributes == nil {
+				c.Attributes = map[string]string{}
+			}
+			c.Attributes[k] = v
+		}
 		if c.CustomerID == nil {
 			c.CustomerID = cart.CustomerID
 		}
@@ -303,6 +317,8 @@ type View struct {
 	Note            string                     `json:"note"`
 	Gift            bool                       `json:"gift"`
 	GiftMessage     string                     `json:"gift_message"`
+	// Attributes: values checkout extensions saved (specs-v2/43).
+	Attributes map[string]string `json:"attributes"`
 	// GiftMessages: the store offers gift messages (store feature); the
 	// longest message it takes.
 	GiftMessages   bool `json:"gift_messages"`
@@ -316,6 +332,9 @@ type View struct {
 	// Loyalty: the buyer's points and rewards (specs-v2/50), when the store
 	// runs a rewards program.
 	Loyalty *LoyaltyView `json:"loyalty,omitempty"`
+	// Validation: apps' validation functions' reasons the buyer can't pay
+	// yet (specs-v2/43).
+	Validation []ValidationError `json:"validation"`
 }
 
 type TipOption struct {
@@ -334,7 +353,7 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 		MarketingEmail: c.MarketingEmail, MarketingSMS: c.MarketingSMS, SignedIn: c.CustomerID != nil, DeliveryMethod: c.DeliveryMethod,
 		ShippingAddress: c.ShippingAddress, BillingSame: c.BillingSame, BillingAddress: c.BillingAddress, ShippingOptions: []OptionView{},
 		PickupOptions: []OptionView{}, Slots: []shipping.DayAvailability{}, DeliverySlot: c.DeliverySlot, DiscountCodes: c.DiscountCodes,
-		PaymentMethod: c.PaymentMethod, Note: c.Note, Gift: c.Gift, GiftMessage: c.GiftMessage, Settings: st, OrderID: c.CompletedOrderID, Blockers: []string{}, PaymentMethods: []PaymentMethod{}}
+		PaymentMethod: c.PaymentMethod, Note: c.Note, Gift: c.Gift, GiftMessage: c.GiftMessage, Attributes: c.Attributes, Settings: st, OrderID: c.CompletedOrderID, Blockers: []string{}, PaymentMethods: []PaymentMethod{}}
 	if v.DiscountCodes == nil {
 		v.DiscountCodes = []string{}
 	}
@@ -347,7 +366,12 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 		}
 	}
 	in := PriceInput{Lines: c.Lines, Codes: c.DiscountCodes, Customer: discounts.CustomerRef{ID: c.CustomerID, Email: c.Email, Phone: c.Phone},
-		TaxExempt: taxExempt, Country: current(ctx).Country, Tip: c.Tip}
+		TaxExempt: taxExempt, Country: current(ctx).Country, Tip: c.Tip, Locale: c.Locale, Address: c.ShippingAddress}
+	// What apps' functions see of this checkout (specs-v2/43).
+	fnc := func(b Breakdown) fnCart {
+		return fnCart{lines: b.Lines, currency: c.Currency, locale: c.Locale, codes: c.DiscountCodes, customer: in.Customer,
+			address: c.ShippingAddress, note: c.Note, total: b.Total}
+	}
 
 	// First pass without shipping: line totals for price-based rates.
 	base, err := s.price(ctx, tx, c.Currency, in)
@@ -367,6 +391,9 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 		}
 		rates, err := s.shipping.Calculate(ctx, tx, req)
 		if err != nil {
+			return v, err
+		}
+		if rates.Options, err = s.customizeDelivery(ctx, tx, fnc(base), rates.Options); err != nil {
 			return v, err
 		}
 		haveAddress := c.ShippingAddress != nil && c.ShippingAddress.CountryCode != ""
@@ -447,6 +474,9 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 			DeliveryMethod: c.DeliveryMethod, RequiresShipping: v.Pricing.RequiresShipping, CustomerTags: tags}); err != nil {
 			return v, err
 		}
+		if v.PaymentMethods, err = s.customizePayment(ctx, tx, fnc(v.Pricing), v.PaymentMethods); err != nil {
+			return v, err
+		}
 	}
 	if v.PaymentMethods == nil {
 		v.PaymentMethods = []PaymentMethod{}
@@ -476,6 +506,16 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 		v.PaymentMethod = "gift_card" // nothing left to pay
 	}
 	v.Signature = v.Pricing.Signature()
+	v.Validation = []ValidationError{}
+	if s.fns != nil && len(v.Pricing.Lines) > 0 {
+		found, err := s.validate(ctx, tx, fnc(v.Pricing))
+		if err != nil {
+			return v, err
+		}
+		if found != nil {
+			v.Validation = found
+		}
+	}
 	v.Blockers = s.blockers(c, v, st)
 	return v, nil
 }
@@ -543,6 +583,9 @@ func (s *Service) blockers(c *Checkout, v View, st Settings) []string {
 	if s.orders == nil {
 		b = append(b, "orders")
 	}
+	if len(v.Validation) > 0 {
+		b = append(b, "validation")
+	}
 	if b == nil {
 		b = []string{}
 	}
@@ -590,6 +633,47 @@ type UpdateCheckout struct {
 	GiftMessage     *string          `json:"gift_message"`
 	PaymentMethod   *string          `json:"payment_method"`
 	RedeemReward    *string          `json:"redeem_reward"` // spend points on a reward (specs-v2/50)
+	// Attributes sets (or, with null, removes) checkout attributes;
+	// AddLine adds an item (checkout extensions, specs-v2/43).
+	Attributes map[string]*string `json:"attributes"`
+	AddLine    *AddLine           `json:"add_line"`
+}
+
+// AddLine is an item a checkout extension offers and the buyer adds.
+type AddLine struct {
+	VariantID uuid.UUID `json:"variant_id"`
+	Quantity  int64     `json:"quantity"`
+}
+
+const (
+	maxAttributes     = 50 // as many as a cart takes
+	maxAttributeKey   = 100
+	maxAttributeValue = 1000
+)
+
+// setAttributes applies an attributes change.
+func setAttributes(c *Checkout, in map[string]*string) error {
+	if c.Attributes == nil {
+		c.Attributes = map[string]string{}
+	}
+	for k, v := range in {
+		k = strings.TrimSpace(k)
+		if k == "" || utf8.RuneCountInString(k) > maxAttributeKey {
+			return fieldErr("attributes", "invalid_key", fmt.Sprintf("Attribute names are 1 to %d characters.", maxAttributeKey))
+		}
+		if v == nil {
+			delete(c.Attributes, k)
+			continue
+		}
+		if utf8.RuneCountInString(*v) > maxAttributeValue {
+			return fieldErr("attributes", "too_long", fmt.Sprintf("Keep attribute values under %d characters.", maxAttributeValue))
+		}
+		c.Attributes[k] = *v
+	}
+	if len(c.Attributes) > maxAttributes {
+		return fieldErr("attributes", "too_many", fmt.Sprintf("A checkout has at most %d attributes.", maxAttributes))
+	}
+	return nil
 }
 
 var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
@@ -720,6 +804,27 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 		if in.PaymentMethod != nil {
 			c.PaymentMethod = *in.PaymentMethod
 		}
+		if in.Attributes != nil {
+			if err := setAttributes(c, in.Attributes); err != nil {
+				return err
+			}
+		}
+		addedKey := ""
+		if in.AddLine != nil {
+			if in.AddLine.VariantID == uuid.Nil || in.AddLine.Quantity < 1 || in.AddLine.Quantity > 100 {
+				return fieldErr("add_line", "invalid", "Choose an item and a quantity from 1 to 100.")
+			}
+			if len(c.Lines) >= 250 {
+				return fieldErr("add_line", "too_many", "This checkout can't take more items.")
+			}
+			addedKey = lineKey(in.AddLine.VariantID, nil)
+			i := slices.IndexFunc(c.Lines, func(l LineInput) bool { return l.Key == addedKey })
+			if i >= 0 {
+				c.Lines[i].Quantity += in.AddLine.Quantity
+			} else {
+				c.Lines = append(c.Lines, LineInput{Key: addedKey, VariantID: in.AddLine.VariantID, Quantity: in.AddLine.Quantity, Properties: map[string]string{}})
+			}
+		}
 		if in.Tip != nil {
 			tip, err := parseMoney("tip", cmpOr(*in.Tip, "0"), c.Currency)
 			if err != nil {
@@ -740,6 +845,17 @@ func (s *Service) Update(ctx context.Context, token string, in UpdateCheckout) (
 			}
 			if v, err = s.compute(ctx, tx, c); err != nil {
 				return err
+			}
+		}
+		if addedKey != "" {
+			// An item that can't be sold isn't added.
+			for _, p := range v.Pricing.Problems {
+				if p.Key == addedKey || p.VariantID == in.AddLine.VariantID {
+					return fieldErr("add_line", "unavailable", "This item can't be added right now.")
+				}
+			}
+			if !slices.ContainsFunc(v.Pricing.Lines, func(l PricedLine) bool { return l.Key == addedKey }) {
+				return fieldErr("add_line", "unavailable", "This item can't be added right now.")
 			}
 		}
 		if added != "" {
@@ -883,7 +999,12 @@ func (s *Service) Complete(ctx context.Context, token string, in CompleteInput) 
 			lines = append(lines, inventory.Line{ItemID: it, Qty: held[it]})
 		}
 		if len(lines) > 0 {
-			if _, err := s.inventory.Reserve(ctx, tx, c.ID, lines, reservationTTL); err != nil {
+			// Online order: apps' fulfillment constraints apply (specs-v2/43).
+			dest := inventory.Destination{CountryCode: current(ctx).Country}
+			if a := c.ShippingAddress; a != nil && c.DeliveryMethod == "shipping" && a.CountryCode != "" {
+				dest = inventory.Destination{CountryCode: a.CountryCode, ProvinceCode: a.ProvinceCode, City: a.City, Zip: a.Zip}
+			}
+			if _, err := s.inventory.Reserve(inventory.WithDestination(ctx, dest), tx, c.ID, lines, reservationTTL); err != nil {
 				var ie *inventory.InsufficientError
 				if errors.As(err, &ie) {
 					return errs.Conflict("insufficient_inventory", "Some items just sold out. Review your order.")
@@ -1045,6 +1166,8 @@ func (s *Service) validateForPayment(ctx context.Context, c *Checkout, v View, i
 		return errs.Unavailable("payments_unavailable", "This store can't take payments yet.", nil)
 	case slices.Contains(v.Blockers, "orders"):
 		return errs.Unavailable("orders_unavailable", "This store can't take orders yet.", nil)
+	case slices.Contains(v.Blockers, "validation"):
+		return errs.Invalid("checkout_invalid", v.Validation[0].Message)
 	}
 	if v.Pricing.TotalDue == 0 && v.Pricing.GiftCardTotal > 0 {
 		return nil // paid in full with gift cards

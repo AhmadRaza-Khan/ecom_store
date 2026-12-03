@@ -79,7 +79,7 @@ jobs:
       - run: for i in 1 2 3; do go mod download && exit 0; sleep 15; done; exit 1
       # Integration tests start Postgres via testcontainers (Docker is available on the runner).
       # Coverage counts every package's tests against all of internal/.
-      - run: go test -race -coverpkg=./internal/... -coverprofile=coverage.out ./...
+      - run: go test -race -timeout 25m -coverpkg=./internal/... -coverprofile=coverage.out ./...
       # Coverage must not drop below the floors (specs 37 §2); raise them
       # with `go run ./cmd/covercheck -update` when tests are added.
       - run: go run ./cmd/covercheck -profile coverage.out -floors .github/coverage-floors.txt

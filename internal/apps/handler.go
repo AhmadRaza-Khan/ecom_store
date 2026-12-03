@@ -3,6 +3,7 @@ package apps
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -33,6 +34,8 @@ func (s *Service) StoreRoutes(rt *authz.Router) {
 	rt.Post("/apps/{id}/tokens/{token_id}/revoke", manage, s.httpRevokeToken)
 	rt.Post("/apps/{id}/credentials", manage, s.httpCredentials)
 	rt.Get("/apps/{id}/usage", manage, s.httpUsage)
+	s.installedRoutes(rt)     // partner apps' pages, blocks and embeds (specs-v2/43)
+	s.storeAppStoreRoutes(rt) // the App Store's partner apps and app charges (specs-v2/43 §6)
 	rt.Get("/api-catalog", authz.Decl{AnyMember: true}, s.httpCatalog)
 	s.webhookRoutes(rt, authz.Decl{AnyMember: true}) // permissions checked in the service (store's or an app's)
 	notif := authz.Decl{Permission: authz.SettingsNotifications}
@@ -66,6 +69,7 @@ func (s *Service) AppRoutes(rt *authz.Router) {
 	rt.Post("/bulk-operations", any, s.httpBulkStart)
 	rt.Get("/bulk-operations/{id}", any, s.httpBulkGet)
 	rt.Post("/bulk-operations/{id}/cancel", any, s.httpBulkCancel)
+	s.appChargeRoutes(rt) // the Billing API (specs-v2/43 §6)
 }
 
 // UserRoutes: partner organizations' connected apps.
@@ -76,6 +80,14 @@ func (s *Service) UserRoutes(rt *authz.Router) {
 	rt.Put("/partners/{org}/apps/{id}", auth, s.httpUpdatePartnerApp)
 	rt.Delete("/partners/{org}/apps/{id}", auth, s.httpDeletePartnerApp)
 	rt.Post("/partners/{org}/apps/{id}/secret", auth, s.httpPartnerSecret)
+	// Versions (specs-v2/43): the bundle zip as the body, ?message= and
+	// ?release=true to release it at once (`sooquna app deploy`).
+	rt.Get("/partners/{org}/apps/{id}/versions", authz.Decl{Authenticated: true}, s.httpAppVersions)
+	rt.Post("/partners/{org}/apps/{id}/versions", auth, s.httpSubmitVersion)
+	rt.Post("/partners/{org}/apps/{id}/versions/{vid}/release", auth, s.httpReleaseVersion)
+	// Functions that failed or ran slow in stores (the developer's log).
+	rt.Get("/partners/{org}/apps/{id}/function-runs", authz.Decl{Authenticated: true}, s.httpFunctionRuns)
+	s.partnerListingRoutes(rt) // App Store listing, reviews and earnings (specs-v2/43 §6)
 }
 
 func reply(w http.ResponseWriter, r *http.Request, status int, v any, err error) {
@@ -590,5 +602,55 @@ func (s *Service) httpPartnerSecret(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, err := s.PartnerSecret(r.Context(), userID(r), org, id, in.Rotate)
+	reply(w, r, http.StatusOK, out, err)
+}
+
+func orgApp(w http.ResponseWriter, r *http.Request) (org, id uuid.UUID, ok bool) {
+	org, err := param(r, "org")
+	if err == nil {
+		id, err = param(r, "id")
+	}
+	if err != nil {
+		reply(w, r, 0, nil, err)
+		return org, id, false
+	}
+	return org, id, true
+}
+
+func (s *Service) httpAppVersions(w http.ResponseWriter, r *http.Request) {
+	org, id, ok := orgApp(w, r)
+	if !ok {
+		return
+	}
+	out, err := s.AppVersions(r.Context(), userID(r), org, id)
+	reply(w, r, http.StatusOK, map[string]any{"data": out}, err)
+}
+
+func (s *Service) httpSubmitVersion(w http.ResponseWriter, r *http.Request) {
+	org, id, ok := orgApp(w, r)
+	if !ok {
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBundleBytes))
+	if err != nil {
+		reply(w, r, 0, nil, errs.Invalid("too_large", "An app version can be at most 10 MB."))
+		return
+	}
+	q := r.URL.Query()
+	out, err := s.SubmitVersion(r.Context(), userID(r), org, id, body, q.Get("message"), q.Get("release") == "true")
+	reply(w, r, http.StatusCreated, out, err)
+}
+
+func (s *Service) httpReleaseVersion(w http.ResponseWriter, r *http.Request) {
+	org, id, ok := orgApp(w, r)
+	if !ok {
+		return
+	}
+	vid, err := param(r, "vid")
+	if err != nil {
+		reply(w, r, 0, nil, err)
+		return
+	}
+	out, err := s.ReleaseVersion(r.Context(), userID(r), org, id, vid)
 	reply(w, r, http.StatusOK, out, err)
 }

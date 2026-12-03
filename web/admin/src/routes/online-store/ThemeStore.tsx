@@ -9,16 +9,9 @@ import { major, type Detail, type Facets, type License, type Listing } from "../
 import { Badge, Banner, Button, Card, confirmDialog, EmptyState, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import type { Key } from "../../locales/en";
 import { ThemeArt } from "./Themes";
+import { Stars } from "../../components/Stars";
 
 type Checkout = { id: string; status: "pending" | "paid" | "failed" | "expired" | "cancelled"; pay_url?: string };
-
-export function Stars({ rating, size = "size-3.5" }: { rating: number; size?: string }) {
-  return (
-    <span className="inline-flex" aria-hidden>
-      {[1, 2, 3, 4, 5].map((i) => <Star key={i} className={`${size} ${i <= Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-stone-300"}`} />)}
-    </span>
-  );
-}
 
 function usePrice() {
   const { t, money } = useI18n();

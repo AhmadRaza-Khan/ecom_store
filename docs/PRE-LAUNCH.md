@@ -33,16 +33,30 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       lists the six archives and `SHA256SUMS`, run `curl -fsSL https://sooquna.com/cli/install.sh | sh` on a Mac and a
       Linux box, then `sooquna login` and `sooquna theme dev --store <a test store>`: a CSS save should show in the
       browser in under a second. On a droplet provisioned before this, create the folder once:
-      `sudo install -d -m 755 -o deploy -g deploy /srv/sooquna/cli`, and reload Caddy after deploying the new Caddyfile.
+      `sudo install -d -m 755 -o deploy -g deploy /srv/sooquna/cli` (done 2026-12-03), and install the new Caddyfile: copy it to
+      `/etc/caddy/Caddyfile`, check it as root with the env loaded (caddy.env is root-only; a bare `caddy validate` fails on
+      `email`): `bash -c 'set -a; . /etc/caddy/caddy.env; set +a; caddy adapt --config /etc/caddy/Caddyfile >/dev/null && echo OK'`,
+      then `systemctl reload caddy` (Caddyfile installed and reloaded 2026-12-03; release v2026.12.03 deployed).
 - [ ] **GitHub App for theme sync (47)** (held until the spec is done): on GitHub, create an organization-owned
       GitHub App named Sooquna (slug `sooquna`) with: permissions Contents read and write, Pull requests read and
-      write, Metadata read; events Push, Installation, Installation repositories; callback URL and setup URL
+      write, Metadata read; event Push (installation events are always sent); callback / redirect URI
       `https://api.sooquna.com/public/v1/github/callback` with "Request user authorization (OAuth) during
-      installation" on; webhook URL `https://api.sooquna.com/public/v1/github/webhook` with a random secret; "Any
+      installation" on (the setup URL then stays empty); webhook URL `https://api.sooquna.com/public/v1/github/webhook` with a random secret; "Any
       account" can install it. Generate a private key and a client secret, then set `GITHUB_APP_ID`,
-      `GITHUB_APP_SLUG`, `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` (the PEM, `\n`
-      for newlines) and `GITHUB_WEBHOOK_SECRET` in `/etc/sooquna/sooquna.env` for the API and the worker. Without
-      `GITHUB_APP_ID` the GitHub card stays hidden. Check: connect a test repository, push, and see the theme change.
+      `GITHUB_APP_SLUG` (just `sooquna`, not a URL), `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET`, `GITHUB_APP_PRIVATE_KEY` (the PEM, `\n`
+      for newlines) and `GITHUB_WEBHOOK_SECRET` in `/etc/sooquna/sooquna.env` for the API and the worker, and restart
+      them at the running version: `cd /opt/sooquna && SOOQUNA_VERSION=$(tail -n 1 .versions) docker compose --env-file
+      /etc/sooquna/sooquna.env up -d --force-recreate api worker`. Without `GITHUB_APP_ID` the GitHub card stays hidden.
+      App created in the `sooquna` organization and set on the server (done 2026-12-03, loaded without errors).
+      Still to do: connect a test repository, push, and see the theme change.
+- [ ] **App Store and app billing (43, pass 5)** (held until the spec is done): nothing to configure (the migration
+      runs with the release; `AppBillingJob` runs in the worker every 6 h). After deploying: (1) list a test app from a
+      partner account and approve it through the ops API `/app-store/submissions/{id}/decision`; (2) from a non-development
+      test store, approve a recurring charge (SkipCash sandbox), then run the billing job on the 1st (or wait) and pay the
+      apps bill under Settings › Billing; check the partner earning and its payable date; (3) try the kill switch on the
+      test app and check its token stops working. Owner: the app revenue share (85% after the first QAR 3.64M per
+      partner, 100% before), the 30-day overdue block and the 14-day payable delay are in the partner terms; give
+      app reviewers `ops.partners.manage` and the kill switch to `ops.trust.manage` holders.
 - [ ] **Theme store (47)** (held until the spec is done): nothing to configure; after deploying, (1) check that
       `https://api.sooquna.com/public/v1/theme-store/listings` lists Sahil, Sufra, Anbar and Dukkan and that the
       /themes page on sooquna.com shows them; (2) with a SkipCash sandbox profile, buy a paid test listing from a test

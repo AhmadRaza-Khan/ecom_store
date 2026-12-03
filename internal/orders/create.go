@@ -108,7 +108,7 @@ func (s *Service) CreateFromCheckout(ctx context.Context, tx db.TenantTx, c chec
 		PaymentMethod: co.PaymentMethod, Subtotal: b.Subtotal, OrderDiscount: b.OrderDiscount, TotalDiscounts: b.DiscountTotal,
 		Shipping: b.ShippingTotal, Tax: b.Tax, TaxesIncluded: b.PricesIncludeTax, Tip: b.Tip, Fee: b.PaymentFee, Total: b.Total,
 		ShippingAddr: co.ShippingAddress, DiscountApps: b.Discounts, Codes: co.DiscountCodes, TaxLines: b.Taxes, Note: co.Note, Gift: co.Gift, GiftMessage: co.GiftMessage,
-		MarketingEmail: co.MarketingEmail, DeliveryMethod: "none", HoldReceiptUntil: c.HoldReceiptUntil, BalanceLater: b.BalanceLater}
+		Attributes: co.Attributes, MarketingEmail: co.MarketingEmail, DeliveryMethod: "none", HoldReceiptUntil: c.HoldReceiptUntil, BalanceLater: b.BalanceLater}
 	o.BillingAddr = co.BillingAddress
 	if co.BillingSame && co.DeliveryMethod == "shipping" {
 		o.BillingAddr = co.ShippingAddress

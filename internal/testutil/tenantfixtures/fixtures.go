@@ -244,7 +244,13 @@ var Before = map[string]Prereq{
 	"api_tokens":              appPrereq,
 	"app_authorization_codes": appPrereq,
 	"webhook_subscriptions":   appPrereq,
-	"marketing_messages":      flowPrereq,
+	"app_charges":             appPrereq,
+	"app_usage_records": func(s uuid.UUID, n int) []Row {
+		return append(appPrereq(s, n), Row{"app_charges", map[string]any{"store_id": s, "id": fixedID(s, n, "app_charge"), "app_id": fixedID(s, n, "app"),
+			"kind": "usage", "name": "Usage", "currency": "QAR", "capped_amount_minor": 10000, "status": "active", "confirmation_url_token": "t",
+			"return_url": "https://app.example/"}})
+	},
+	"marketing_messages": flowPrereq,
 	"asset_references": func(s uuid.UUID, n int) []Row {
 		return []Row{{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "asset"), "kind": "image", "purpose": "library",
 			"filename": "ref.jpg", "content_type": "image/jpeg", "size_bytes": 1, "public": true, "status": "ready"}}}
@@ -372,6 +378,9 @@ var Rows = map[string]RowFunc{
 	"pos_receipt_templates": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "location_id": fixedID(s, n, "location"), "footer_text": "Thank you"}
 	},
+	"store_apps": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "key": []string{"wishlist", "skipcash"}[n%2], "installed": true}
+	},
 	"store_features": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "key": []string{"wishlist", "reviews"}[n%2], "enabled": true}
 	},
@@ -496,6 +505,22 @@ var Rows = map[string]RowFunc{
 	},
 	"apps": func(s uuid.UUID, n int) map[string]any {
 		return appRow(s, uuid.New())
+	},
+	"store_app_embeds": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "app_id": fixedID(s, n, "app"), "handle": "chat", "enabled": true}
+	},
+	"store_function_configs": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "app_id": fixedID(s, n, "app"), "handle": "vip-discount", "enabled": true}
+	},
+	"store_app_extensions": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "app_id": fixedID(s, n, "app"), "kind": "checkout_ui", "handle": "upsell", "enabled": true}
+	},
+	"app_charges": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": fixedID(s, n, "app_charge"), "app_id": fixedID(s, n, "app"), "kind": "usage", "name": "Usage",
+			"currency": "QAR", "capped_amount_minor": 10000, "terms": "Per message", "status": "active", "confirmation_url_token": "t", "return_url": "https://app.example/"}
+	},
+	"app_usage_records": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "charge_id": fixedID(s, n, "app_charge"), "description": "Messages", "amount_minor": 100}
 	},
 	"api_tokens": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "app_id": fixedID(s, n, "app"), "kind": "admin", "prefix": "sooquna_at_",

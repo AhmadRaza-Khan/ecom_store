@@ -140,6 +140,6 @@ func ServiceDeps(svc *app.Services) Deps {
 	return Deps{Authz: svc.Authz, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax,
 		Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers,
 		Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Upsell: svc.Upsell, Bundles: svc.Bundles, Combined: svc.Combined, Preorders: svc.Preorders, Launchpad: svc.Launchpad, Marketplaces: svc.Marketplaces, Orgs: svc.Orgs, POS: svc.POS, Flows: svc.Flows, Loyalty: svc.Loyalty, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards,
-		Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, ThemeGit: svc.ThemeGit, ThemeStore: svc.ThemeStore, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing,
+		Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, ThemeGit: svc.ThemeGit, ThemeStore: svc.ThemeStore, AppStore: svc.AppStore, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, Billing: svc.Billing,
 		Notify: svc.Notify, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample, Tenant: svc.Tenant, Cache: svc.Cache}
 }

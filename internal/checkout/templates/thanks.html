@@ -1,4 +1,4 @@
-{{define "thanks.html"}}{{template "head" .}}<title>{{.T "thanks.title"}} · {{.Store.Name}}</title></head>
+{{define "thanks.html"}}{{template "head" .}}<title>{{.T "thanks.title"}} · {{.Store.Name}}</title>{{template "apps_head" .}}</head>
 <body>
 <div class="layout">
   <header class="topbar">{{template "brand" .}}</header>
@@ -30,6 +30,7 @@
         <h2>{{$.T "thanks.pay_instructions" "method" .Title}}</h2>
         <p class="preline">{{.Description}}</p>
       </section>{{end}}
+      {{.Apps.Slot "thank_you"}}
       <section class="block card">
         <h2>{{.T "thanks.details"}}</h2>
         <div class="details">

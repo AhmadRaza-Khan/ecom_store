@@ -28,6 +28,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/money"
+	"github.com/sooquna/sooquna/internal/storeapps"
 	"github.com/sooquna/sooquna/internal/storelinks"
 	"github.com/sooquna/sooquna/internal/tenancy"
 )
@@ -223,8 +224,12 @@ type ManualSettings struct {
 }
 
 type ProviderView struct {
-	Provider    string            `json:"provider"`
-	Enabled     bool              `json:"enabled"`
+	Provider string `json:"provider"`
+	Enabled  bool   `json:"enabled"`
+	// Installed: COD, bank transfer and manual payments are built in; card
+	// and pay-later providers are apps installed from the App Store
+	// (specs-v2/43), and Settings › Payments lists only those installed.
+	Installed   bool              `json:"installed"`
 	TestMode    bool              `json:"test_mode"`
 	Configured  bool              `json:"configured"`
 	Available   bool              `json:"available"`             // takes the store's currency, and Sooquna offers it here
@@ -314,6 +319,10 @@ func (s *Service) Providers(ctx context.Context) ([]ProviderView, error) {
 		if err != nil {
 			return err
 		}
+		apps, err := storeapps.Explicit(ctx, tx)
+		if err != nil {
+			return err
+		}
 		for _, name := range append(slices.Clone(gatewayOrder), manualProviders...) {
 			p, ok := ps[name]
 			if !ok {
@@ -322,7 +331,9 @@ func (s *Service) Providers(ctx context.Context) ([]ProviderView, error) {
 			if current(ctx).Development {
 				p.TestMode = true // development stores never take real payments
 			}
-			out = append(out, s.view(ctx, name, p))
+			v := s.view(ctx, name, p)
+			v.Installed = slices.Contains(manualProviders, name) || apps[name]
+			out = append(out, v)
 		}
 		return nil
 	})
@@ -447,14 +458,80 @@ func (s *Service) UpdateGateway(ctx context.Context, name string, in GatewayInpu
 			  version = payment_providers.version + 1`, sc.ID, name, in.Enabled, in.TestMode, enc, hint, settings); err != nil {
 			return err
 		}
+		// Setting a provider up installs its app (the API needs no install step).
+		if err := storeapps.Ensure(ctx, tx, name, false); err != nil {
+			return err
+		}
 		if ps, err = loadProviders(ctx, tx); err != nil {
 			return err
 		}
 		out = s.view(ctx, name, ps[name])
+		out.Installed = true
 		// Never the secrets themselves: which ones changed, and the switches.
 		return audit.Write(ctx, tx, audit.Entry{Action: "payment_provider.updated", ResourceType: "payment_provider", ResourceID: name,
 			Metadata: map[string]any{"enabled": in.Enabled, "test_mode": in.TestMode, "credentials_changed": changed,
 				"account_type": gs.AccountType}})
+	})
+	return out, err
+}
+
+// Gateways lists the providers that are apps, in Settings › Payments' order.
+func (s *Service) Gateways() []GatewayInfo {
+	out := []GatewayInfo{}
+	for _, name := range gatewayOrder {
+		if g, ok := s.gateways[name]; ok {
+			out = append(out, g.Info())
+		}
+	}
+	return out
+}
+
+// SetInstalled installs or uninstalls a provider's app (specs-v2/43).
+// Uninstalling switches it off for checkout; its credentials stay, so
+// payments already taken can still be refunded and checked, and installing
+// it again needs no new setup.
+func (s *Service) SetInstalled(ctx context.Context, name string, installed bool) (ProviderView, error) {
+	if err := authz.Require(ctx, authz.SettingsPayments); err != nil {
+		return ProviderView{}, err
+	}
+	g, ok := s.gateways[name]
+	if !ok {
+		return ProviderView{}, errs.NotFound("provider_not_found", "Payment provider not found.")
+	}
+	if installed && !s.platformAllows(ctx, name) {
+		return ProviderView{}, errs.Invalid("provider_unavailable", g.Info().Name+" isn't available for stores in your country right now.")
+	}
+	var out ProviderView
+	err := s.inStore(ctx, func(tx db.TenantTx) error {
+		if installed {
+			if err := storeapps.Ensure(ctx, tx, name, false); err != nil {
+				return err
+			}
+		} else {
+			changed, err := storeapps.Mark(ctx, tx, name, false, false)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE payment_providers SET enabled = false, version = version + 1 WHERE provider = $1 AND enabled`, name); err != nil {
+				return err
+			}
+			if changed {
+				if err := audit.Write(ctx, tx, audit.Entry{Action: "app.uninstalled", ResourceType: "app", ResourceID: name}); err != nil {
+					return err
+				}
+			}
+		}
+		ps, err := loadProviders(ctx, tx)
+		if err != nil {
+			return err
+		}
+		p, ok := ps[name]
+		if !ok {
+			p = provider{Provider: name, TestMode: true}
+		}
+		out = s.view(ctx, name, p)
+		out.Installed = installed
+		return nil
 	})
 	return out, err
 }

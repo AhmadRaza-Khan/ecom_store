@@ -35,6 +35,17 @@ export type Delivery = {
 export type PartnerApp = {
   id: string; org_id: string; name: string; developer_email: string; app_url: string; client_id: string; redirect_urls: string[];
   scopes: string[]; api_version: string; installs: number; created_at: string; version: number; install_url: string; client_secret?: string;
+  // specs-v2/43: the handle in themes and URLs, who can install it, the released version.
+  handle: string; distribution: "unlisted" | "custom" | "public"; custom_store?: string; current_version?: string; disabled: boolean; disabled_reason?: string;
+};
+
+export type AppCheck = { key: string; status: "pass" | "warn" | "fail"; detail: string };
+
+export type AppVersion = {
+  id: string; app_id: string; version: string; message: string; status: "draft" | "released"; current: boolean; file_count: number; size_bytes: number;
+  checks: AppCheck[]; extensions: { kind: "theme_block" | "theme_embed" | "admin_link" | "function"; handle: string; name: string; target: string }[];
+  created_at: string; released_at?: string; stores: number; pending: number;
+  manifest: { name: string; handle: string; version: string; scopes: string[]; app_url: string; embedded: boolean };
 };
 
 export type InstallInfo = {
@@ -89,4 +100,11 @@ export type DestinationSetup = {
   eventbridge: { available: boolean; account_id?: string; external_id?: string };
   pubsub: { available: boolean; service_account?: string };
   plan_allows: boolean;
+};
+
+// FunctionRun is a function run that failed or was slow in a store (the
+// developer's log, specs-v2/43 §4).
+export type FunctionRun = {
+  id: string; version: string; store: string; handle: string; target: string;
+  outcome: "error" | "timeout" | "invalid_answer" | "slow"; duration_us: number; input_bytes: number; detail: string; logs: string; created_at: string;
 };

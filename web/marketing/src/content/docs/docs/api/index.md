@@ -10,7 +10,7 @@ Themes draw the storefront; apps and integrations use the APIs. Both are version
 Read and change a store's data: products, orders, customers, inventory, discounts, content and more.
 
 - **Base URL**: `https://api.sooquna.com/admin/api/2026-10`
-- **Auth**: an app's access token in `X-Sooquna-Access-Token` (or `Authorization: Bearer`). Merchants create custom apps in **Settings › Apps and API** and choose their scopes; tokens are shown once.
+- **Auth**: an app's access token in `X-Sooquna-Access-Token` (or `Authorization: Bearer`). Merchants create custom apps in **Settings › Apps and API** and choose their scopes; tokens are shown once. Apps that many stores install get their token through the install: see [Building apps](/docs/apps/building-apps).
 - **Scopes**: `read_products`, `write_orders`… An endpoint needs the scope in the [reference](/docs/api/admin); `write_` includes `read_`.
 - **Rate limit**: a bucket of 40 requests per app and store, refilled at the plan's rate. Read `X-RateLimit-Remaining`; a `429` comes with `Retry-After`.
 - **Pagination**: `?limit=` and `?after=<page_info.end_cursor>`.

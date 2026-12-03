@@ -62,6 +62,12 @@ const LocalDeliveryEditor = lazyRouteComponent(() => import("./routes/settings/L
 const CheckoutSettingsPage = lazyRouteComponent(() => import("./routes/settings/CheckoutSettings"), "CheckoutSettingsPage");
 const ThemesPage = lazyRouteComponent(() => import("./routes/online-store/Themes"), "ThemesPage");
 const ThemeStorePage = lazyRouteComponent(() => import("./routes/online-store/ThemeStore"), "ThemeStorePage");
+const InstalledAppsPage = lazyRouteComponent(() => import("./routes/apps/Apps"), "InstalledAppsPage");
+const AppStorePage = lazyRouteComponent(() => import("./routes/apps/Apps"), "AppStorePage");
+const AppDetailPage = lazyRouteComponent(() => import("./routes/apps/Apps"), "AppDetailPage");
+const EmbeddedAppPage = lazyRouteComponent(() => import("./routes/apps/Embedded"), "EmbeddedAppPage");
+const ListingPage = lazyRouteComponent(() => import("./routes/apps/Listings"), "ListingPage");
+const ChargeApprovalPage = lazyRouteComponent(() => import("./routes/apps/Listings"), "ChargeApprovalPage");
 const ThemeStoreListingPage = lazyRouteComponent(() => import("./routes/online-store/ThemeStore"), "ThemeStoreListingPage");
 const CodeEditorPage = lazyRouteComponent(() => import("./routes/online-store/code/CodeEditor"), "CodeEditorPage");
 const CustomizePage = lazyRouteComponent(() => import("./routes/online-store/customize/Customize"), "CustomizePage");
@@ -271,6 +277,15 @@ const routeTree = root.addChildren([
     r("/storefront/preferences", PreferencesPage, store),
     r("/storefront/search", SearchDiscoveryPage, store),
     r("/storefront/features", FeaturesPage, store),
+    r("/apps", InstalledAppsPage, store),
+    r("/apps/store", AppStorePage, store),
+    r("/apps/store/$appKey", AppDetailPage, store),
+    // Developer apps in the App Store and the charges they ask approval for (specs-v2/43 §6).
+    r("/apps/store/p/$listing", ListingPage, store),
+    r("/apps/charges/$chargeId", ChargeApprovalPage, store),
+    // An app from a developer, framed (specs-v2/43): ?path= is the app's own page.
+    createRoute({ getParentRoute: () => store, path: "/apps/x/$appId", component: EmbeddedAppPage,
+      validateSearch: (s: Record<string, unknown>): { path?: string } => (typeof s.path === "string" && s.path.startsWith("/") ? { path: s.path } : {}) }),
     r("/storefront/features/wishlist", WishlistInsightsPage, store),
     r("/storefront/features/back_in_stock", StockInsightsPage, store),
     r("/reviews", ReviewsPage, store),

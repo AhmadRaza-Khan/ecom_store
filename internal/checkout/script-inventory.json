@@ -4,8 +4,20 @@
     {
       "src": "/checkout-assets/checkout.js",
       "file": "static/checkout.js",
-      "purpose": "Checkout form: contact, address, delivery and payment choice; redirects to the payment provider's hosted page; spends rewards points on a reward code (specs-v2/50).",
-      "sha256": "135142e5a837ace82a5aaeedecf4f53c96b036237cf281608859c3a43848799b"
+      "purpose": "Checkout form: contact, address, delivery and payment choice; redirects to the payment provider's hosted page; spends rewards points on a reward code (specs-v2/50). Applies what apps' checkout extensions ask for (an attribute, an item) with the buyer's changes (specs-v2/43).",
+      "sha256": "892be3848af7f5991a1d2001f91eaf5f68b7a98e112fd03f3834df03c85a3932"
+    },
+    {
+      "src": "/checkout-assets/apps.js",
+      "file": "static/apps.js",
+      "purpose": "Apps' checkout UI extensions (specs-v2/43 §5): runs each in a Web Worker without the page and draws only Sooquna's components from what it describes; feeds checkout events to the store's pixel sandbox (an opaque-origin frame). Loaded only when the store has extensions or pixels. Extension code itself runs only inside the worker (served with default-src 'none'; script-src 'self'), never on the page.",
+      "sha256": "a5085735a74eecbef6b358f2ac32273ff4eab0f9a5890f1128c0e4b871914307"
+    },
+    {
+      "src": "/checkout-assets/extension-worker.js",
+      "file": "static/extension-worker.js",
+      "purpose": "The Web Worker a checkout UI extension runs in (not on the page): removes network and storage APIs, then loads the app's extension from /cdn/apps/ and relays its component tree to apps.js.",
+      "sha256": "a75ef4bf9a806f7bdab0734eee55aeaf55e1bd630f698c94cb7f351aa4d6ce3b"
     }
   ]
 }

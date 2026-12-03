@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -24,6 +25,8 @@ import (
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/authz"
+	"github.com/sooquna/sooquna/internal/billing"
+	"github.com/sooquna/sooquna/internal/functions"
 	"github.com/sooquna/sooquna/internal/notify"
 	"github.com/sooquna/sooquna/internal/outbox"
 	"github.com/sooquna/sooquna/internal/platform/crypto"
@@ -126,8 +129,21 @@ type Service struct {
 	fetch    ResourceFetcher
 	dest     *destinations // EventBridge and Pub/Sub (specs-v2/67)
 	gqlBulk  *graphqlBulk  // GraphQL bulk queries (specs-v2/56)
+	vthemes  versionThemes // app versions' theme extensions (specs-v2/43)
+	// App functions (specs-v2/43 §4): the WebAssembly runtime, loaded
+	// modules, and when each failing function was last logged.
+	fnOnce    sync.Once
+	fnRuntime *functions.Runtime
+	fns       fnCache
+	runLogMu  sync.Mutex
+	runLogged map[string]time.Time
+	// pixelsChanged tells analytics a store's app pixels changed.
+	pixelsChanged func(ctx context.Context, storeID uuid.UUID)
+	// bill issues the monthly apps bill and tells us when it's paid (43 §6).
+	bill *billing.Service
 	// allowPrivate lets tests deliver to local servers.
 	allowPrivate bool
+	testTLS      *tls.Config
 	log          *slog.Logger
 	now          func() time.Time
 }
@@ -147,7 +163,7 @@ func (s *Service) SetFetcher(f ResourceFetcher) { s.fetch = f }
 
 // AllowPrivateEndpoints lets webhooks reach local servers (tests only).
 func (s *Service) AllowPrivateEndpoints(tlsConf *tls.Config) {
-	s.allowPrivate = true
+	s.allowPrivate, s.testTLS = true, tlsConf
 	s.http = netsafe.New(netsafe.Options{Timeout: 5 * time.Second, NoRedirects: true, AllowPrivate: true, AnyPort: true, TLS: tlsConf})
 }
 
@@ -613,6 +629,7 @@ func (s *Service) Uninstall(ctx context.Context, appID uuid.UUID) error {
 	if err := authz.Require(ctx, authz.AppsManage); err != nil {
 		return err
 	}
+	defer s.bumpStorefront(ctx, current(ctx).ID) // its blocks and embeds leave the storefront
 	return s.inStore(ctx, func(tx db.TenantTx) error {
 		a, err := s.appIn(ctx, tx, appID, true)
 		if err != nil {
@@ -627,10 +644,17 @@ func (s *Service) Uninstall(ctx context.Context, appID uuid.UUID) error {
 		if _, err := tx.Exec(ctx, `UPDATE api_tokens SET revoked_at = coalesce(revoked_at, now()) WHERE app_id = $1`, appID); err != nil {
 			return err
 		}
+		// Its plans and usage stop at the day (billed in arrears, so prorated).
+		if err := endCharges(ctx, tx, appID); err != nil {
+			return err
+		}
 		if err := s.queueUninstalled(ctx, tx, a); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE webhook_subscriptions SET status = 'disabled', disabled_at = now() WHERE app_id = $1 AND topic <> 'app/uninstalled'`,
+		if err := s.queueShopRedact(ctx, tx, a); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE webhook_subscriptions SET status = 'disabled', disabled_at = now() WHERE app_id = $1 AND topic NOT IN ('app/uninstalled', 'shop/redact')`,
 			appID); err != nil {
 			return err
 		}

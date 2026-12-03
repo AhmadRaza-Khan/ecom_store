@@ -7,6 +7,7 @@ import { orgsQuery } from "../lib/store";
 import { TopBar } from "../components/Shell";
 import { Badge, Banner, Button, Card, Field, Input, Skeleton, Textarea, useToast } from "../components/ui";
 import { PartnerApps } from "./PartnerApps";
+import { AppEarningsCard } from "./PartnerAppListing";
 import { PartnerThemes } from "./PartnerThemes";
 
 type PStore = { id: string; handle: string; name: string; status: string; is_development: boolean };
@@ -87,6 +88,7 @@ export function PartnerDashboard() {
             </ul>
           </Card>
         </div>
+        <AppEarningsCard org={org} approved={me?.partner_status === "approved"} />
         <Card title={t("partner.earnings")}><p className="text-sm text-stone-600">{t("partner.earnings_soon")}</p></Card>
       </div>
     </div>

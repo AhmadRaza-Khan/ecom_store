@@ -49,6 +49,8 @@ type Service struct {
 	log      *slog.Logger
 	// conversions sends server-side events (tests point it elsewhere).
 	conversionBase map[string]string
+	// appPixels lists the store's app pixels (apps, specs-v2/43).
+	appPixels func(ctx context.Context, tx db.TenantTx) ([]AppPixel, error)
 }
 
 func NewService(cfg Config, tdb *db.TenantDB, platform *pgxpool.Pool, rc redis.Cmdable, jc *jobs.Client, kr crypto.Keyring,

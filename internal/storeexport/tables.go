@@ -138,9 +138,15 @@ var tables = map[string]policy{
 	"bulk_jobs":               {skip: transient},
 	"bulk_operations":         {skip: transient},
 	// Store settings
-	"store_settings": {redact: []string{"storefront_password_hash"}},
-	"store_features": {},
-	"store_counters": {skip: derived},
+	"store_settings":         {redact: []string{"storefront_password_hash"}},
+	"store_features":         {},
+	"store_apps":             {}, // installed apps (specs-v2/43)
+	"store_app_embeds":       {}, // app embeds on or off, with settings (specs-v2/43)
+	"store_function_configs": {}, // app functions on or off, with settings (specs-v2/43)
+	"store_app_extensions":   {}, // checkout extensions and app pixels on or off, with settings (specs-v2/43)
+	"app_charges":            {}, // what apps charge the store, as the merchant approved it (specs-v2/43)
+	"app_usage_records":      {},
+	"store_counters":         {skip: derived},
 	// AI Builder: the merchant's conversations and the changes made with it
 	"ai_sessions": {}, "ai_messages": {}, "ai_jobs": {}, "ai_changesets": {}, "ai_changeset_items": {},
 	"ai_calls":      {skip: logs},

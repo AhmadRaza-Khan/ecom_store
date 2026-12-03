@@ -61,6 +61,8 @@
     for (const [name, html] of Object.entries(view.html)) {
       for (const el of $$(`[data-fragment="${name}"]`)) el.innerHTML = html;
     }
+    // Apps' checkout extensions (apps.js) get the new checkout.
+    if (view.apps) document.dispatchEvent(new CustomEvent("sooquna:apps-data", { detail: view.apps }));
   }
 
   // ---- reading the form ----
@@ -208,6 +210,19 @@
     const slot = $('[data-error-for="add_code"]');
     const err = (res.data.errors || [])[0];
     if (slot) { slot.textContent = (err && err.message) || res.data.detail || body.dataset.msgError; slot.hidden = false; }
+  });
+
+  // ---- apps' checkout extensions ----
+  // apps.js asks for an attribute or an item an extension wants; it goes
+  // after what the buyer typed, and the page redraws.
+  document.addEventListener("sooquna:checkout-patch", (ev) => {
+    const { change, done } = ev.detail || {};
+    if (!change || typeof done !== "function") return;
+    flush().then(() => call("PATCH", api, change)).then((res) => {
+      if (res.ok) { swap(res.data); done({ ok: true }); return; }
+      const err = ((res.data && res.data.errors) || [])[0];
+      done({ ok: false, error: (err && err.message) || (res.data && res.data.detail) || body.dataset.msgError });
+    });
   });
 
   // ---- pay ----

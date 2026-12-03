@@ -13,6 +13,8 @@ const billingEn = {
   "bill.frozen": "Your store is frozen for an unpaid bill of {amount}: shoppers see a password page. Pay now to reopen it at once. Unpaid stores close on {date}.",
   "bill.past_due": "Your last payment didn't go through. Pay or update your card before {date} to keep your store open.",
   "bill.cancelling": "Your subscription ends on {date}. Resume it before then to keep your store open.",
+  "bill.pay": "Pay",
+  "bill.inv_kind.apps": "Apps",
   "bill.checking": "Checking your payment with SkipCash…",
   "bill.paid_done": "Payment received. Thank you!",
   "bill.paid_pending": "We're still waiting for SkipCash to confirm your payment. This page updates when it does.",

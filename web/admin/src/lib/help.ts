@@ -51,6 +51,8 @@ export const storeHelp: Record<string, string> = {
   "/reviews": "marketing/reviews",
   "/storefront/themes": "online-store/themes",
   "/storefront/features": "online-store/features",
+  "/apps": "online-store/apps",
+  "/apps/store": "online-store/apps",
   "/storefront/pages": "online-store/pages",
   "/storefront/menus": "online-store/menus",
   "/storefront/blog": "online-store/blog",

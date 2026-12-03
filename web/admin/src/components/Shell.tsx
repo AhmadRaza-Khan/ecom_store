@@ -9,7 +9,9 @@ import { logout } from "../lib/auth";
 import { languages, useI18n } from "../lib/i18n";
 import { meQuery, useStore } from "../lib/store";
 import { useStoreEvents } from "../lib/realtime";
-import { flatLinks, matchPath, modules, settingsGroups, type NavLink } from "../lib/navigation";
+import { flatLinks, matchPath, modules, settingsGroups, shown, type NavLink } from "../lib/navigation";
+import { useInstalledApps } from "../lib/appstore";
+import { usePartnerApps } from "../lib/partnerapps";
 import { Banner, Button, cx, ErrorState, Skeleton, useToast } from "./ui";
 import { PlatformBanners, SupportStrip } from "./PlatformBanners";
 import { CommandPalette } from "./CommandPalette";
@@ -262,6 +264,8 @@ function Breadcrumbs({ rel }: { rel: string }) {
 export function StoreLayout() {
   const { t } = useI18n();
   const { handle, id, summary, lookup, can } = useStore();
+  const installed = useInstalledApps();
+  const partnerApps = usePartnerApps().data?.filter((a) => a.embedded && a.app_url && !a.disabled) ?? [];
   const qc = useQueryClient();
   const toast = useToast();
   const help = useHelp();
@@ -365,7 +369,7 @@ export function StoreLayout() {
       </div>
       <nav className="flex-1 space-y-4 overflow-y-auto p-3" aria-label={t("nav.menu")}>
         {modules.map((m) => {
-          const items = m.items.filter((it) => !it.perm || can(it.perm));
+          const items = m.items.filter((it) => shown(it, can, installed));
           if (items.length === 0) return null;
           const isClosed = !rail && m.label !== undefined && closed.includes(m.id);
           return (
@@ -379,13 +383,24 @@ export function StoreLayout() {
               )}
               {m.label && rail && <div className="mx-auto my-1 h-px w-6 bg-line" aria-hidden />}
               {!isClosed && items.map((it) => {
-                const children = (it.children ?? []).filter((c) => (!c.perm || can(c.perm)) && c.to !== it.to);
+                const children = (it.children ?? []).filter((c) => shown(c, can, installed) && c.to !== it.to);
                 const open = !rail && (matchPath(rel, it.to) || children.some((c) => matchPath(rel, c.to)) || (it.children ?? []).some((c) => activeTo === c.to));
                 return (
                   <div key={it.to + it.label}>
                     {navLink(it)}
-                    {open && <div className="mt-0.5 space-y-0.5">{(it.children ?? []).filter((c) => !c.perm || can(c.perm)).map((c) => (c.to === it.to ? navLink({ ...c }, true) : navLink(c, true)))}</div>}
+                    {open && <div className="mt-0.5 space-y-0.5">{(it.children ?? []).filter((c) => shown(c, can, installed)).map((c) => (c.to === it.to ? navLink({ ...c }, true) : navLink(c, true)))}</div>}
                   </div>
+                );
+              })}
+              {/* Apps from developers with pages in the admin (specs-v2/43). */}
+              {!isClosed && m.id === "apps" && partnerApps.map((a) => {
+                const active = rel.startsWith(`/apps/x/${a.id}`);
+                return (
+                  <Link key={a.id} to="/store/$handle/apps/x/$appId" params={{ handle, appId: a.id }} onClick={() => setMenu(false)}
+                    aria-current={active ? "page" : undefined} title={rail ? a.name : undefined} className={itemCls(active)}>
+                    <navIcons.apps className="size-[18px] shrink-0" strokeWidth={NAV_STROKE} aria-hidden />
+                    {!rail && <span className="flex-1 truncate">{a.name}</span>}
+                  </Link>
                 );
               })}
             </div>

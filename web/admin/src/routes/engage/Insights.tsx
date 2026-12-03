@@ -13,7 +13,7 @@ type Wished = { product_id: string; title: string; handle: string; saves: number
 type Demand = { product_id: string; variant_id: string; title: string; variant: string; waiting: number; notified: number; clicked: number; converted: number; available: number; latest: string };
 
 const back = (handle: string, label: string) => (
-  <Link to="/store/$handle/storefront/features" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-muted" aria-label={label}>←</Link>
+  <Link to="/store/$handle/apps" params={{ handle }} className="rounded-lg px-2 py-1 hover:bg-muted" aria-label={label}>←</Link>
 );
 
 export function WishlistInsightsPage() {

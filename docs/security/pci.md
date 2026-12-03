@@ -8,7 +8,11 @@ Spec 34 §4, spec 12. Target: **SAQ A**. Card data never touches Sooquna's syste
   MyFatoorah, Tap, …). Checkout redirects to it; Sooquna receives the result by verified webhook.
 - Sooquna never receives, stores or logs a card number, CVV or track data. Provider keys are
   encrypted at rest and never shown again after saving.
-- The checkout is Sooquna's own page (not the theme's): no theme, app or pixel script runs on it.
+- The checkout is Sooquna's own page (not the theme's): no theme, app or pixel script runs on it. Apps' checkout
+  UI extensions (specs-v2/43 §5) run in Web Workers served with `default-src 'none'; script-src 'self'`, with no
+  DOM and their network and storage APIs removed; they describe Sooquna components that `apps.js` draws, and get a
+  snapshot without card or contact details. Pixels run in an opaque-origin sandbox frame that gets events by
+  message. `e2e/tests/checkout-extension-sandbox.spec.ts` checks an extension can't read card fields or the page.
 
 ## Payment page scripts (6.4.3, 11.6.1)
 

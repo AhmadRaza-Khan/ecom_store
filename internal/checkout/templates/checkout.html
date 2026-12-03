@@ -1,5 +1,6 @@
 {{define "checkout.html"}}{{template "head" .}}<title>{{.T "checkout.title"}} · {{.Store.Name}}</title>
 <script src="/checkout-assets/checkout.js?v={{.AssetVersion}}" defer></script>
+{{template "apps_head" .}}
 </head>
 <body data-token="{{.Token}}" data-currency="{{.View.Currency}}" data-lang="{{.Lang}}"
       data-msg-error="{{.T "error.generic"}}" data-msg-working="{{.T "pay.working"}}" data-msg-changed="{{.T "pay.changed"}}">
@@ -20,6 +21,7 @@
       {{if eq .PaymentNotice "pending"}}<div class="notice" role="status">{{.T "payment.pending"}}</div>{{end}}
       <div data-fragment="problems">{{template "problems" .}}</div>
       <form id="checkout" novalidate>
+        {{.Apps.Slot "checkout.contact.before"}}
 
         <section class="block">
           <div class="block-head">
@@ -67,6 +69,7 @@
         <section class="block">
           <h2>{{if eq .View.DeliveryMethod "pickup"}}{{.T "pickup.title"}}{{else}}{{.T "shipping.title"}}{{end}}</h2>
           <div data-fragment="options">{{template "options" .}}</div>
+          {{.Apps.Slot "checkout.shipping_options.after"}}
         </section>
         {{end}}
 
@@ -128,6 +131,6 @@
     </div>
   </main>
 
-  <aside class="summary-col" data-fragment="summary">{{template "summary" .}}</aside>
+  <aside class="summary-col"><div data-fragment="summary">{{template "summary" .}}</div>{{.Apps.Slot "checkout.summary"}}</aside>
 </div>
 </body></html>{{end}}

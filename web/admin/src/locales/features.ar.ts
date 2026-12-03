@@ -2,7 +2,7 @@ import type featuresEn from "./features.en";
 
 const featuresAr: Record<keyof typeof featuresEn, string> = {
   "feat.title": "الميزات",
-  "feat.description": "ميزات مدمجة كان متجرك سيحتاج تطبيقات لها. {on} من {total} مفعّلة. فعّل الميزة واضبط خياراتها ثم نسّق شكلها في محرر السمة.",
+  "feat.description": "ميزات مدمجة في كل متجر. {on} من {total} مفعّلة. اضبط خياراتها ثم نسّق شكلها في محرر السمة.",
   "feat.read_only": "يمكنك رؤية الميزات المفعّلة. اطلب من مالك المتجر تغييرها.",
   "feat.search": "ابحث في الميزات",
   "feat.category.shopping": "التسوق",

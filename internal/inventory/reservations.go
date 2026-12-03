@@ -37,11 +37,45 @@ type Line struct {
 var ErrNoFulfilmentLocation = errs.Invalid("no_fulfilment_location",
 	"No active location fulfils online orders: turn one on in Settings > Locations.")
 
+// Destination is where an online order ships: Allocate consults the router
+// only for those (not POS sales, edits or drafts).
+type Destination struct {
+	CountryCode, ProvinceCode, City, Zip string
+}
+
+type destinationKey struct{}
+
+// WithDestination marks ctx as allocating for an online order shipping there.
+func WithDestination(ctx context.Context, d Destination) context.Context {
+	return context.WithValue(ctx, destinationKey{}, d)
+}
+
+// DestinationFrom is the destination WithDestination set.
+func DestinationFrom(ctx context.Context) (Destination, bool) {
+	d, ok := ctx.Value(destinationKey{}).(Destination)
+	return d, ok
+}
+
+// Router gives, per line index, the locations a line may ship from (no
+// entry: any). Set with SetRouter while wiring the app.
+type Router func(ctx context.Context, tx db.TenantTx, lines []Line, dest Destination) (map[int][]uuid.UUID, error)
+
+func (e *Engine) SetRouter(r Router) { e.router = r }
+
 // Allocate picks a location for each line: the first active, online-fulfilling
 // location (by position) with enough available; otherwise the first one (it
 // only succeeds there for "continue selling" variants). Routing rules (09 §4)
-// refine this with fulfillment orders (13).
+// refine this with fulfillment orders (13); for online orders, apps'
+// fulfillment constraints narrow the locations (a constraint that leaves
+// no location is ignored).
 func (e *Engine) Allocate(ctx context.Context, tx db.TenantTx, lines []Line) ([]Line, error) {
+	var allowed map[int][]uuid.UUID
+	if dest, ok := DestinationFrom(ctx); ok && e.router != nil {
+		var err error
+		if allowed, err = e.router(ctx, tx, lines, dest); err != nil {
+			return nil, err
+		}
+	}
 	out := make([]Line, len(lines))
 	for i, l := range lines {
 		out[i] = l
@@ -49,10 +83,20 @@ func (e *Engine) Allocate(ctx context.Context, tx db.TenantTx, lines []Line) ([]
 			continue
 		}
 		var loc uuid.UUID
-		err := tx.QueryRow(ctx, `SELECT loc.id FROM locations loc
+		pick := func(only []uuid.UUID) error {
+			return tx.QueryRow(ctx, `SELECT loc.id FROM locations loc
 			LEFT JOIN inventory_levels lv ON lv.store_id = loc.store_id AND lv.location_id = loc.id AND lv.inventory_item_id = $1
-			WHERE loc.is_active AND loc.fulfils_online_orders
-			ORDER BY (coalesce(lv.available, 0) >= $2) DESC, loc.position, loc.created_at LIMIT 1`, l.ItemID, l.Qty).Scan(&loc)
+			WHERE loc.is_active AND loc.fulfils_online_orders AND (cardinality($3::uuid[]) = 0 OR loc.id = ANY($3))
+			ORDER BY (coalesce(lv.available, 0) >= $2) DESC, loc.position, loc.created_at LIMIT 1`, l.ItemID, l.Qty, only).Scan(&loc)
+		}
+		only := allowed[i]
+		if only == nil {
+			only = []uuid.UUID{}
+		}
+		err := pick(only)
+		if errors.Is(err, pgx.ErrNoRows) && len(only) > 0 {
+			err = pick([]uuid.UUID{})
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNoFulfilmentLocation
 		}

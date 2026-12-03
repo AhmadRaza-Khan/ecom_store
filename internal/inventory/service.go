@@ -37,6 +37,9 @@ import (
 // jobs can call it inside their own transactions.
 type Engine struct {
 	events outbox.Emitter
+	// router narrows where online orders' lines may ship from (app
+	// fulfillment constraints, specs-v2/43); nil: any location.
+	router Router
 }
 
 type Config struct {

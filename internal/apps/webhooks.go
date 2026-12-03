@@ -941,6 +941,32 @@ func (s *Service) queueUninstalled(ctx context.Context, tx db.TenantTx, a App) e
 	return nil
 }
 
+// queueShopRedact schedules shop/redact for 48 hours after an uninstall, when
+// the version the store ran names a privacy.shop_redact_url. It's a privacy
+// request, not a topic apps subscribe to: it goes only to that address.
+func (s *Service) queueShopRedact(ctx context.Context, tx db.TenantTx, a App) error {
+	var versionID *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT app_version_id FROM apps WHERE id = $1`, a.ID).Scan(&versionID); err != nil {
+		return err
+	}
+	m, err := s.installedManifest(ctx, versionID)
+	if err != nil || m == nil || m.Webhooks.Privacy.ShopRedactURL == "" {
+		return err
+	}
+	subID := ids.New()
+	if _, err := tx.Exec(ctx, `INSERT INTO webhook_subscriptions (store_id, id, app_id, topic, endpoint, api_version, source)
+		VALUES ($1, $2, $3, 'shop/redact', $4, $5, 'manifest')`, tx.StoreID(), subID, a.ID, m.Webhooks.Privacy.ShopRedactURL, m.APIVersion); err != nil {
+		return err
+	}
+	body, _ := json.Marshal(map[string]any{"store_id": tx.StoreID(), "store_handle": current(ctx).Handle, "app_id": a.ID})
+	_, err = jobs.InsertForStore(ctx, s.jobs, tx, DeliverArgs{Store: jobs.Store{ID: tx.StoreID()}, SubscriptionID: subID, EventID: ids.New(),
+		WebhookID: ids.New(), Topic: "shop/redact", Body: string(body), TriggeredAt: s.now().UTC()},
+		&river.InsertOpts{ScheduledAt: s.now().Add(shopRedactAfter)})
+	return err
+}
+
+const shopRedactAfter = 48 * time.Hour
+
 // ---------- delivery ----------
 
 // DeliverArgs delivers one webhook (retried with the same webhook id).
@@ -1058,8 +1084,21 @@ func (s *Service) deliver(ctx context.Context, a DeliverArgs, attempt int) error
 	if err != nil {
 		return err
 	}
-	if t.status != "active" && a.Topic != "app/uninstalled" {
+	if t.status != "active" && a.Topic != "app/uninstalled" && a.Topic != "shop/redact" {
 		return nil
+	}
+	if a.Topic == "shop/redact" && t.appID != nil {
+		// Installed again since: the store's data is in use, nothing to erase.
+		var back bool
+		if err := s.tdb.WithStore(ctx, a.ID, func(tx db.TenantTx) error {
+			return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM apps x JOIN apps y ON y.partner_app_id = x.partner_app_id
+				WHERE x.id = $1 AND y.status = 'active')`, *t.appID).Scan(&back)
+		}); err != nil {
+			return err
+		}
+		if back {
+			return nil
+		}
 	}
 	// Circuit breaker and per-endpoint concurrency.
 	if ttl, err := s.rc.PTTL(ctx, breakerKey(a.SubscriptionID)).Result(); err == nil && ttl > 0 && !a.Manual {
@@ -1477,7 +1516,11 @@ func (w *MaintenanceWorker) Work(ctx context.Context, _ *river.Job[MaintenanceAr
 	if _, err := w.Pool.Exec(ctx, `SELECT ensure_api_log_partitions(now()::date - 1, 9)`); err != nil {
 		return err
 	}
-	_, err := w.Pool.Exec(ctx, `SELECT drop_api_log_partitions(30)`)
+	if _, err := w.Pool.Exec(ctx, `SELECT drop_api_log_partitions(30)`); err != nil {
+		return err
+	}
+	// App function runs are kept 30 days (specs-v2/43).
+	_, err := w.Pool.Exec(ctx, `DELETE FROM app_function_runs WHERE created_at < now() - interval '30 days'`)
 	return err
 }
 
