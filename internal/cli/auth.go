@@ -185,17 +185,26 @@ func Login(ctx context.Context, hc *http.Client, ep Endpoints, openBrowser bool,
 		switch {
 		case p.Get("state") != state:
 			http.Error(w, "This sign-in link isn't the one the CLI started. Run sooquna login again.", http.StatusBadRequest)
+			flush(w)
 			got <- result{err: errors.New("sign-in state didn't match")}
 		case p.Get("error") != "":
 			fmt.Fprint(w, page("Sign-in cancelled", "You can close this tab."))
+			flush(w)
 			got <- result{err: fmt.Errorf("sign-in: %s", firstNonEmpty(p.Get("error_description"), p.Get("error")))}
 		default:
 			fmt.Fprint(w, page("Signed in to the Sooquna CLI", "You can close this tab and go back to your terminal."))
+			flush(w)
 			got <- result{code: p.Get("code")}
 		}
 	})}
 	go func() { _ = srv.Serve(ln) }()
-	defer srv.Close()
+	// The page is sent before the code is handed over; shutting down lets a
+	// response still being written finish instead of cutting it off.
+	defer func() {
+		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sctx)
+	}()
 
 	fmt.Fprintln(out, "Sign in to Sooquna in your browser:")
 	fmt.Fprintln(out, "  "+link)
@@ -228,6 +237,13 @@ func Refresh(ctx context.Context, hc *http.Client, ep Endpoints, c Credentials) 
 		return c, fmt.Errorf("%w (%w)", ErrNotSignedIn, err)
 	}
 	return t.credentials(c), nil
+}
+
+// flush sends what the handler wrote so far.
+func flush(w http.ResponseWriter) {
+	if f, ok := w.(http.Flusher); ok {
+		f.Flush()
+	}
 }
 
 func page(title, body string) string {
