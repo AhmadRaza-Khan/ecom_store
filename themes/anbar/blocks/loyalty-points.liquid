@@ -1,0 +1,33 @@
+{%- comment -%} Rewards (specs-v2/50): "Earn 45 points with this purchase" for the chosen variant, and the signed-in customer's balance. Shown only while the store's rewards program is on. {%- endcomment -%}
+{%- if loyalty and loyalty.points_per_unit > 0 -%}
+  {%- assign product = closest.product | default: product -%}
+  {%- assign v = product.selected_or_first_available_variant -%}
+  {%- assign points = v.price | times: loyalty.points_per_unit | divided_by: loyalty.unit -%}
+  {%- assign pname = loyalty.points_name | escape -%}
+  {%- capture earn_template -%}{{ 'loyalty.earn' | t: points: '{points}', name: loyalty.points_name }}{%- endcapture -%}
+  <div class="product__loyalty" {{ block.sooquna_attributes }}>
+    <loyalty-points class="product__loyalty-earn" data-per-unit="{{ loyalty.points_per_unit }}" data-unit="{{ loyalty.unit }}" data-text="{{ earn_template | escape }}"{% if points < 1 %} hidden{% endif %}>
+      {% render 'icon', name: 'gift' %}<span data-loyalty-text>{{ 'loyalty.earn' | t: points: points, name: pname }}</span>
+    </loyalty-points>
+    {%- if block.settings.show_balance and customer.loyalty -%}
+      <p class="product__loyalty-balance">
+        {{ 'loyalty.balance' | t: points: customer.loyalty.points, name: pname }}
+        {%- if block.settings.show_link %} · <a href="{{ loyalty.url }}">{{ 'loyalty.see_rewards' | t }}</a>{%- endif -%}
+      </p>
+    {%- elsif block.settings.show_link -%}
+      <p class="product__loyalty-balance"><a href="{{ loyalty.url }}">{{ 'loyalty.learn_more' | t: name: loyalty.name | escape }}</a></p>
+    {%- endif -%}
+  </div>
+  <script src="{{ 'loyalty-points.js' | asset_url }}" defer></script>
+{%- endif -%}
+{% schema %}
+{
+  "name": "Rewards points",
+  "settings": [
+    { "type": "paragraph", "content": "Shows the points this product earns in your rewards program (Growth › Rewards). Hidden while the program is off." },
+    { "type": "checkbox", "id": "show_balance", "label": "Show signed-in customers their points", "default": true },
+    { "type": "checkbox", "id": "show_link", "label": "Link to the rewards page", "default": true }
+  ],
+  "presets": [{ "name": "Rewards points" }]
+}
+{% endschema %}

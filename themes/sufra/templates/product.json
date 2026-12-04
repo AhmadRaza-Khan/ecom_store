@@ -25,6 +25,9 @@
             "show_tax_note": false
           }
         },
+        "loyalty": {
+          "type": "loyalty-points"
+        },
         "diet": {
           "type": "dietary",
           "settings": {
@@ -92,6 +95,7 @@
         "title",
         "rating",
         "price",
+        "loyalty",
         "diet",
         "description",
         "variants",

@@ -232,7 +232,7 @@
     - { name: points_per_unit, type: number, summary: Points per unit of the store currency spent. }
     - { name: unit, type: number, summary: "Minor units in one unit of the currency (100 for QAR): earn = price / unit × points_per_unit." }
     - { name: url, type: string, summary: The customer's rewards page. }
-  examples: [{ liquid: "{% if loyalty %}Earn {{ product.price | divided_by: loyalty.unit | times: loyalty.points_per_unit }} {{ loyalty.points_name }}{% endif %}" }]
+  examples: [{ liquid: "{% if loyalty %}Earn {{ product.price | times: loyalty.points_per_unit | divided_by: loyalty.unit }} {{ loyalty.points_name }}{% endif %}" }]
   since: "1.0"
   compat: { status: sooquna, note: "Sooquna only." }
 

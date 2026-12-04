@@ -332,6 +332,12 @@
     "photo_alt": "صورة من العميل",
     "photos_max": "أضف 5 صور أو مقاطع فيديو على الأكثر."
   },
+  "loyalty": {
+    "earn": "اكسب {{ points }} {{ name }} مع هذا الشراء",
+    "balance": "لديك {{ points }} {{ name }}",
+    "see_rewards": "اطّلع على مكافآتك",
+    "learn_more": "تعرّف على {{ name }}"
+  },
   "restock": {
     "email": "البريد",
     "whatsapp": "واتساب",

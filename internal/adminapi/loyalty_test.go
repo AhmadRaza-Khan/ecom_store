@@ -252,6 +252,14 @@ func TestLoyaltyAccountPageAndCheckout(t *testing.T) {
 	require.Equal(t, http.StatusOK, status)
 	assert.Contains(t, body, "sooquna-rewards")
 	assert.Contains(t, body, "125")
+
+	// The product page's Rewards points block: what the product earns (QAR 50 × 1 point a riyal) and the balance.
+	status, body = s.page("/products/checkout-tee")
+	require.Equal(t, http.StatusOK, status)
+	assert.Contains(t, body, "Earn 50 points with this purchase")
+	assert.Contains(t, body, `data-text="Earn {points} points with this purchase"`, "the template the script fills on a variant change")
+	assert.Contains(t, body, "You have 125 points")
+	assert.Contains(t, body, "loyalty-points.js")
 }
 
 func TestLoyaltyReferrals(t *testing.T) {

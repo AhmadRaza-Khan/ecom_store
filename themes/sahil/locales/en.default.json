@@ -320,6 +320,12 @@
     "photo_alt": "Customer photo",
     "photos_max": "Add up to 5 photos or videos."
   },
+  "loyalty": {
+    "earn": "Earn {{ points }} {{ name }} with this purchase",
+    "balance": "You have {{ points }} {{ name }}",
+    "see_rewards": "See your rewards",
+    "learn_more": "Learn about {{ name }}"
+  },
   "restock": {
     "email": "Email",
     "whatsapp": "WhatsApp",

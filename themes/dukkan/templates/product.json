@@ -28,6 +28,9 @@
             "show_tax_note": true
           }
         },
+        "loyalty": {
+          "type": "loyalty-points"
+        },
         "badges": {
           "type": "product-badges",
           "settings": {
@@ -93,6 +96,7 @@
         "title",
         "rating",
         "price",
+        "loyalty",
         "installments",
         "badges",
         "variants",
