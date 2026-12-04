@@ -471,7 +471,7 @@ func (s *Service) compute(ctx context.Context, tx db.TenantTx, c *Checkout) (Vie
 			return v, err
 		}
 		if v.PaymentMethods, err = s.payments.Methods(ctx, tx, MethodsInput{Currency: c.Currency, Total: v.Pricing.TotalDue, Country: in.Country,
-			DeliveryMethod: c.DeliveryMethod, RequiresShipping: v.Pricing.RequiresShipping, CustomerTags: tags}); err != nil {
+			DeliveryMethod: c.DeliveryMethod, RequiresShipping: v.Pricing.RequiresShipping, CustomerTags: tags, Phone: buyerPhone(c)}); err != nil {
 			return v, err
 		}
 		if v.PaymentMethods, err = s.customizePayment(ctx, tx, fnc(v.Pricing), v.PaymentMethods); err != nil {
@@ -1311,6 +1311,17 @@ func billingOf(c *Checkout) *address.Address {
 		return c.BillingAddress
 	}
 	return c.ShippingAddress
+}
+
+// buyerPhone: the contact phone, else the shipping address's.
+func buyerPhone(c *Checkout) string {
+	if p := strings.TrimSpace(c.Phone); p != "" {
+		return p
+	}
+	if c.ShippingAddress != nil {
+		return strings.TrimSpace(c.ShippingAddress.Phone)
+	}
+	return ""
 }
 
 // buyerTags: the tags of the customer buying, known by account, email or

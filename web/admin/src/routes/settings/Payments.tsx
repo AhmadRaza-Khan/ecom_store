@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Banknote, CalendarClock, Copy, CreditCard, ExternalLink, Landmark, Plus, ShieldCheck, Wallet } from "lucide-react";
+import { Banknote, CalendarClock, Copy, CreditCard, ExternalLink, Landmark, Plus, ShieldCheck, Wallet, X } from "lucide-react";
 import { api, ApiError, requireStepUp, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
+import { CountrySelect, useCountryOptions } from "../../components/CountrySelect";
 import { BackToSettings } from "./Settings";
 import en, { type Key } from "../../locales/en";
 
-type COD = { fee_type: "none" | "fixed" | "percent"; fee: string; min_total: string; max_total: string; instructions: string; blocked_tags?: string[] | null };
+type COD = { fee_type: "none" | "fixed" | "percent"; fee: string; min_total: string; max_total: string; instructions: string; blocked_tags?: string[] | null;
+  countries?: string[] | null; max_open_per_phone?: number };
 type Manual = { name?: string; instructions: string };
 type GatewayField = { key: string; secret: boolean; required: boolean; options?: string[] };
 type Gateway = {
@@ -258,7 +260,9 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
   const toast = useToast();
   const cur = summary.data?.currency ?? "QAR";
   const c = p.cod ?? { fee_type: "none", fee: "", min_total: "", max_total: "", instructions: "" };
-  const [f, setF] = useState({ ...c, blocked_tags: c.blocked_tags ?? [] });
+  const [f, setF] = useState({ ...c, blocked_tags: c.blocked_tags ?? [], countries: c.countries ?? [], max_open_per_phone: c.max_open_per_phone ?? 0 });
+  const countryOptions = useCountryOptions();
+  const nameOf = (code: string) => countryOptions.find((x) => x.code === code)?.name ?? code;
   const save = useMutation({
     mutationFn: (enabled: boolean) => api<Provider>(storePath(id!, "/payments/providers/cod"), { method: "PUT", body: { ...f, enabled, version: p.version } }),
     onSuccess: () => { toast(t("common.saved")); qc.invalidateQueries({ queryKey: ["store", id, "payments"] }); onClose(); },
@@ -298,6 +302,27 @@ function CODModal({ p, onClose }: { p: Provider; onClose: () => void }) {
       </Field>
       <Field label={t("pay.cod_blocked_tags")} optional hint={t("pay.cod_blocked_tags_hint")} error={fieldError(err, "blocked_tags")}>
         <TagsInput value={f.blocked_tags} onChange={(v) => setF({ ...f, blocked_tags: v })} />
+      </Field>
+      <Field label={t("pay.cod_max_open")} optional hint={t("pay.cod_max_open_hint")} error={fieldError(err, "max_open_per_phone")}>
+        <Input type="number" min={0} max={100} inputMode="numeric" dir="ltr" className="max-w-32" value={String(f.max_open_per_phone)}
+          onChange={(e) => setF({ ...f, max_open_per_phone: Math.max(0, Math.min(100, Number(e.target.value) || 0)) })} />
+      </Field>
+      <Field label={t("pay.cod_countries")} optional hint={t("pay.cod_countries_hint")} error={fieldError(err, "countries")}>
+        <div className="space-y-2">
+          <CountrySelect value={null} placeholder={t("pay.cod_add_country")}
+            onChange={(code) => code && !f.countries.includes(code) && setF({ ...f, countries: [...f.countries, code] })} />
+          {f.countries.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {f.countries.map((code) => (
+                <span key={code} className="inline-flex h-7 items-center gap-1 rounded-full bg-muted ps-3 pe-1 text-sm text-ink">
+                  {nameOf(code)}
+                  <button type="button" aria-label={t("common.remove")} className="rounded-full p-1 hover:bg-line"
+                    onClick={() => setF({ ...f, countries: f.countries.filter((x) => x !== code) })}><X className="size-3" /></button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </Field>
     </Modal>
   );

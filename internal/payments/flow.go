@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/sooquna/sooquna/internal/audit"
 	"github.com/sooquna/sooquna/internal/checkout"
@@ -17,6 +18,7 @@ import (
 	"github.com/sooquna/sooquna/internal/platform/db"
 	"github.com/sooquna/sooquna/internal/platform/errs"
 	"github.com/sooquna/sooquna/internal/platform/ids"
+	"github.com/sooquna/sooquna/internal/platform/phone"
 )
 
 // ---------- checkout.Payments ----------
@@ -44,7 +46,11 @@ func (s *Service) Methods(ctx context.Context, tx db.TenantTx, in checkout.Metho
 	if p, ok := ps[ProviderCOD]; ok && p.Enabled {
 		var c CODSettings
 		_ = json.Unmarshal(p.Settings, &c)
-		if m, ok := codMethod(c, in); ok {
+		offer, err := s.codAllowed(ctx, tx, c, in)
+		if err != nil {
+			return nil, err
+		}
+		if m, ok := codMethod(c, in); ok && offer {
 			out = append(out, m)
 		}
 	}
@@ -60,6 +66,66 @@ func (s *Service) Methods(ctx context.Context, tx db.TenantTx, in checkout.Metho
 		}
 	}
 	return out, nil
+}
+
+// codAllowed applies the cash-on-delivery rules that need more than the
+// cart (specs 12 §3): the countries it's offered in, and the open COD
+// orders a phone may have.
+func (s *Service) codAllowed(ctx context.Context, tx db.TenantTx, c CODSettings, in checkout.MethodsInput) (bool, error) {
+	if len(c.Countries) > 0 && in.DeliveryMethod != "pickup" && in.Country != "" &&
+		!slices.ContainsFunc(c.Countries, func(cc string) bool { return strings.EqualFold(cc, in.Country) }) {
+		return false, nil
+	}
+	if c.MaxOpenPerPhone <= 0 || strings.TrimSpace(in.Phone) == "" {
+		return true, nil
+	}
+	n, err := openCODOrders(ctx, tx, in.Phone, current(ctx).Country, c.MaxOpenPerPhone)
+	return n < c.MaxOpenPerPhone, err
+}
+
+// openCODOrders counts the cash-on-delivery orders not yet paid, cancelled
+// or closed for a phone (up to limit). Orders keep the phone as the buyer
+// typed it, so the last 8 digits narrow the search and the numbers are
+// compared normalized.
+func openCODOrders(ctx context.Context, tx db.TenantTx, raw, region string, limit int) (int, error) {
+	want, err := phone.Normalize(raw, region)
+	if err != nil || want == "" {
+		return 0, nil //nolint:nilerr // an unreadable phone has no orders to count; checkout validates it separately
+	}
+	digits := onlyDigits(want)
+	if len(digits) > 8 {
+		digits = digits[len(digits)-8:]
+	}
+	rows, err := tx.Query(ctx, `SELECT coalesce(nullif(phone, ''), shipping_address->>'phone', '') FROM orders
+		WHERE payment_method = 'cod' AND financial_status = 'pending' AND state = 'open' AND cancelled_at IS NULL
+		  AND right(regexp_replace(coalesce(nullif(phone, ''), shipping_address->>'phone', ''), '[^0-9]', '', 'g'), 8) = $1
+		ORDER BY created_at DESC LIMIT 500`, digits)
+	if err != nil {
+		return 0, err
+	}
+	phones, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, p := range phones {
+		if got, err := phone.Normalize(p, region); err == nil && got == want {
+			if n++; n >= limit {
+				break
+			}
+		}
+	}
+	return n, nil
+}
+
+func onlyDigits(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 // codMethod applies the order limits and works out the fee.

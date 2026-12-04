@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -203,6 +204,8 @@ func mask(v string) string {
 	return "••••" + string(r[len(r)-4:])
 }
 
+var countryCode = regexp.MustCompile(`^[A-Z]{2}$`)
+
 // CODSettings: Sooquna's manual "Cash on Delivery" method, plus the Gulf
 // rules from specs 12 §3 (fee, order limits).
 type CODSettings struct {
@@ -214,6 +217,12 @@ type CODSettings struct {
 	// BlockedTags: customers with any of these tags aren't offered cash on
 	// delivery (e.g. "cod-refused", set by a workflow, specs-v2/55).
 	BlockedTags []string `json:"blocked_tags"`
+	// Countries: cash on delivery only for orders shipped to these countries
+	// (ISO codes; empty: everywhere). Pickup orders aren't limited.
+	Countries []string `json:"countries"`
+	// MaxOpenPerPhone: a phone with this many open cash-on-delivery orders
+	// (not paid, cancelled or closed yet) isn't offered it again (0: no limit).
+	MaxOpenPerPhone int `json:"max_open_per_phone"`
 }
 
 // ManualSettings: bank transfer (the account details) and a custom manual
@@ -297,6 +306,9 @@ func (s *Service) view(ctx context.Context, name string, p provider) ProviderVie
 	case ProviderCOD:
 		c := CODSettings{FeeType: "none"}
 		_ = json.Unmarshal(p.Settings, &c)
+		if c.Countries == nil {
+			c.Countries = []string{}
+		}
 		if c.BlockedTags == nil {
 			c.BlockedTags = []string{}
 		}
@@ -693,6 +705,24 @@ func (s *Service) UpdateCOD(ctx context.Context, in CODInput) (ProviderView, err
 		return ProviderView{}, fieldErr("blocked_tags", "too_many", "Use 20 tags at most.")
 	}
 	in.BlockedTags = tags
+	countries := []string{}
+	for _, cc := range in.Countries {
+		cc = strings.ToUpper(strings.TrimSpace(cc))
+		if cc == "" || slices.Contains(countries, cc) {
+			continue
+		}
+		if !countryCode.MatchString(cc) {
+			return ProviderView{}, fieldErr("countries", "invalid", "Use two-letter country codes, like QA.")
+		}
+		countries = append(countries, cc)
+	}
+	if len(countries) > 250 {
+		return ProviderView{}, fieldErr("countries", "too_many", "Choose 250 countries at most.")
+	}
+	in.Countries = countries
+	if in.MaxOpenPerPhone < 0 || in.MaxOpenPerPhone > 100 {
+		return ProviderView{}, fieldErr("max_open_per_phone", "invalid", "Enter a number from 0 (no limit) to 100.")
+	}
 	var out ProviderView
 	err = s.inStore(ctx, func(tx db.TenantTx) error {
 		ps, err := loadProviders(ctx, tx)

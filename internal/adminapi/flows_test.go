@@ -391,3 +391,68 @@ func TestCODNotOfferedToTaggedCustomers(t *testing.T) {
 	assert.Equal(t, http.StatusUnprocessableEntity, payCOD("+97455123456"), "a guest checkout with the tagged customer's phone")
 	assert.Equal(t, http.StatusOK, payCOD("+97455999888"))
 }
+
+// Cash on delivery limits (specs 12 §3): a phone with too many open COD
+// orders isn't offered it until one is paid, whatever the number's format;
+// and COD only for orders shipped to the chosen countries.
+func TestCODOpenOrdersPerPhoneAndCountries(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	e.storeSettings()
+	variant := e.storeWithStock()
+	// Enough stock for every checkout below (refused ones still hold a reservation).
+	_, err := e.owner.Exec(ctx, `UPDATE inventory_levels SET available = 50 WHERE store_id = $1`, e.storeID)
+	require.NoError(t, err)
+	setCOD := func(body map[string]any) map[string]any {
+		t.Helper()
+		var version int
+		_ = e.owner.QueryRow(context.Background(), `SELECT version FROM payment_providers WHERE provider = 'cod' AND store_id = $1`, e.storeID).Scan(&version)
+		body["enabled"], body["version"] = true, version
+		status, out := e.do(stepped(e.ownerID), http.MethodPut, e.store("/payments/providers/cod"), body)
+		require.Equal(t, http.StatusOK, status, "%v", out)
+		return out
+	}
+	status, out := e.do(stepped(e.ownerID), http.MethodPut, e.store("/payments/providers/bank_transfer"), map[string]any{"enabled": true,
+		"instructions": "IBAN QA00 0000"})
+	require.Equal(t, http.StatusOK, status, "%v", out)
+
+	out = setCOD(map[string]any{"max_open_per_phone": 1, "countries": []string{" qa", "QA", "sa"}})
+	assert.EqualValues(t, 1, out["cod"].(map[string]any)["max_open_per_phone"])
+	assert.Equal(t, []any{"QA", "SA"}, out["cod"].(map[string]any)["countries"], "upper case, no duplicates")
+
+	payCOD := func(phone, country string) int {
+		s := e.shopper()
+		s.json(http.MethodPost, "/cart/add.js", map[string]any{"id": variant, "quantity": 1})
+		res, _ := s.do(http.MethodGet, "/checkout", "", nil)
+		token := tokenRe.FindStringSubmatch(res.Header.Get("Location"))[1]
+		status, view := s.api(http.MethodPatch, token, "", map[string]any{"email": "buyer@example.com", "phone": phone,
+			"shipping_address": map[string]any{"country_code": country, "first_name": "Noor", "last_name": "Hassan", "city": "Doha",
+				"address1": "Building 12, Street 950, Zone 66"}})
+		require.Equal(t, http.StatusOK, status, "%v", view)
+		status, _ = s.api(http.MethodPost, token, "/complete", map[string]any{"signature": view["signature"], "payment_method": "cod"})
+		return status
+	}
+	require.Equal(t, http.StatusOK, payCOD("+974 5512 3456", "QA"), "the first COD order")
+	assert.Equal(t, http.StatusUnprocessableEntity, payCOD("55123456", "QA"), "the same phone, written locally, has an open COD order")
+	assert.Equal(t, http.StatusOK, payCOD("+97455999888", "QA"), "another phone")
+
+	// Paid on delivery: the phone may order with COD again.
+	var orderID string
+	require.NoError(t, e.owner.QueryRow(ctx, `SELECT id::text FROM orders WHERE store_id = $1 AND phone = '+974 5512 3456'`, e.storeID).Scan(&orderID))
+	status, out = e.do(plain(e.ownerID), http.MethodPost, e.store("/orders/"+orderID+"/mark-paid"), nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Equal(t, http.StatusOK, payCOD("55123456", "QA"))
+
+	// Countries: no COD for an order shipped elsewhere; no limit, no list: COD everywhere again.
+	setCOD(map[string]any{"countries": []string{"SA"}})
+	assert.Equal(t, http.StatusUnprocessableEntity, payCOD("+97455111222", "QA"))
+	setCOD(map[string]any{"countries": []string{}})
+	assert.Equal(t, http.StatusOK, payCOD("+97455111222", "QA"))
+
+	// Bad settings are refused.
+	var version int
+	_ = e.owner.QueryRow(ctx, `SELECT version FROM payment_providers WHERE provider = 'cod' AND store_id = $1`, e.storeID).Scan(&version)
+	status, out = e.do(stepped(e.ownerID), http.MethodPut, e.store("/payments/providers/cod"), map[string]any{"enabled": true, "version": version,
+		"countries": []string{"Qatar"}, "max_open_per_phone": -1})
+	assert.Equal(t, http.StatusUnprocessableEntity, status, "%v", out)
+}

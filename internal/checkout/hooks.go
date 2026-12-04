@@ -26,6 +26,9 @@ type MethodsInput struct {
 	DeliveryMethod   string
 	RequiresShipping bool
 	CustomerTags     []string // the buyer's tags, lower case (known by id, email or phone)
+	// Phone: the buyer's phone (contact, else the shipping address's), as
+	// entered; cash on delivery limits open orders per phone (specs 12 §3).
+	Phone string
 }
 
 type PaymentMethod struct {

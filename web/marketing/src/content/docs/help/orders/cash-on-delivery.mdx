@@ -1,7 +1,7 @@
 ---
 title: Cash on delivery
 description: Turn on cash on delivery, set a fee or limits, confirm COD orders on WhatsApp before you ship, and record the cash.
-updated: 2026-11-26
+updated: 2026-12-04
 related: [orders/process-orders, whatsapp/connect, payments/payment-methods, orders/fulfil-and-ship]
 ---
 
@@ -14,6 +14,12 @@ With cash on delivery (COD), customers pay the driver in cash — or by card, if
    - **Cash on delivery fee** — **No fee**, a **Fixed amount** or a **Percentage of the order**, added at checkout.
    - **Minimum order** and **Maximum order** — larger orders must pay online.
    - **Payment instructions** shown at checkout, for example *Have the exact amount ready*.
+   - **Blocked customer tags** — customers with one of these tags, such as `cod-refused`, aren't offered cash on delivery.
+   - **Open cash on delivery orders per phone** — for example *1*: a phone number that already has a cash on delivery
+     order not yet paid or cancelled must pay online until that one is settled. It recognises the same number written
+     differently (*+974 5512 3456* or *55123456*). Leave *0* for no limit.
+   - **Only for orders shipped to** — offer cash on delivery only in the countries you choose. Pickup orders can always
+     pay on collection.
 3. Turn it on and save.
 
 ## Confirm orders before you ship
