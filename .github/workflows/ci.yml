@@ -20,11 +20,11 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y libvips-dev libheif-plugin-aomenc
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
         with: { version: v2.14.0 }
       # The release builds these without cgo (distroless images): keep libvips out.
       - run: for b in api migrate sooqunactl; do CGO_ENABLED=0 go build -o /dev/null ./cmd/$b; done
@@ -34,8 +34,8 @@ jobs:
     defaults:
       run: { working-directory: web/admin }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: web/admin/package-lock.json }
       - run: npm ci
       # Types, then translations: every key in Arabic, same placeholders, valid plurals (specs 28 §5).
@@ -54,8 +54,8 @@ jobs:
     defaults:
       run: { working-directory: web/marketing }
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm, cache-dependency-path: web/marketing/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
@@ -63,16 +63,16 @@ jobs:
       - run: npm run check:dist
       # The API reference's code samples send exactly their examples' requests
       # (languages missing on the runner are skipped and reported).
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - run: pip install requests && node scripts/check-api-snippets.mjs
 
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y libvips-dev libheif-plugin-aomenc ffmpeg
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       # The module proxy sometimes drops a download mid-stream: fetch everything
       # first, with retries, so a network hiccup doesn't fail every package.
@@ -83,19 +83,19 @@ jobs:
       # Coverage must not drop below the floors (specs 37 §2); raise them
       # with `go run ./cmd/covercheck -update` when tests are added.
       - run: go run ./cmd/covercheck -profile coverage.out -floors .github/coverage-floors.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: coverage, path: coverage.out }
 
   security:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - run: sudo apt-get update && sudo apt-get install -y libvips-dev libheif-plugin-aomenc
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # Shipped JavaScript only (the website is static: its build tools run on
@@ -112,7 +112,7 @@ jobs:
     runs-on: ubuntu-latest
     container: semgrep/semgrep:1.140.0
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - name: Errors (full scan)
         run: semgrep scan --config .semgrep/sooquna.yml --metrics=off --severity ERROR --error internal cmd web/admin/src
@@ -137,8 +137,8 @@ jobs:
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-interval 2s --health-retries 30
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
       - name: Bootstrap roles and database
         env: { PGPASSWORD: postgres }
@@ -172,10 +172,10 @@ jobs:
           - { bin: storefront, target: vips, cgo: "1" }
           - { bin: worker, target: vips, cgo: "1" }
     steps:
-      - uses: actions/checkout@v5
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
         if: github.event_name != 'pull_request'
         with:
           registry: ghcr.io
@@ -184,7 +184,7 @@ jobs:
       # Image names must be lowercase (the repository owner isn't).
       - id: repo
         run: echo "value=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           file: deploy/docker/Dockerfile
