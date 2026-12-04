@@ -42,7 +42,8 @@ const csp = [
   `script-src ${list("'self'", "'wasm-unsafe-eval'", [...hashes].sort(), turnstile, cf[0], ga[0])}`,
   // Style attributes (chart bars, swatches) and Astro's small inlined styles.
   "style-src 'self' 'unsafe-inline'",
-  `img-src ${list("'self'", "data:", ga.length ? ["https://*.google-analytics.com", "https://*.googletagmanager.com"] : [])}`,
+  // The API: App Store icons on /apps (/public/v1/app-store/images/…).
+  `img-src ${list("'self'", "data:", api, ga.length ? ["https://*.google-analytics.com", "https://*.googletagmanager.com"] : [])}`,
   "font-src 'self'",
   `connect-src ${list("'self'", api, cf[1], ga.slice(1))}`,
   `frame-src ${turnstile || "'none'"}`,

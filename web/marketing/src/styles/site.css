@@ -690,3 +690,13 @@ html:lang(en) .cta-panel::after { font-weight: 600; }
 .tstore-price { font-weight: 600; white-space: nowrap; }
 .tstore-by { color: var(--ink-muted); font-size: 14px; margin: 0; }
 .tstore-links { display: flex; flex-wrap: wrap; gap: 14px; margin: auto 0 0; padding-block-start: 6px; }
+/* /apps: the App Store's developer apps (islands/AppStore.tsx) */
+.astore-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.astore-select select { font: inherit; font-size: 14px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: inherit; }
+.astore-check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.astore-head { display: flex; align-items: center; gap: 12px; }
+.astore-head h3 { margin: 0; font-size: 18px; }
+.astore-icon { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); object-fit: cover; flex: none; }
+.astore-icon-empty { display: inline-grid; place-items: center; background: var(--surface); font-weight: 700; color: var(--ink-muted); }
+.astore-built { margin-inline-start: 8px; }
+.apps-features { columns: 2 220px; gap: 24px; }

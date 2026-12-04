@@ -15,6 +15,7 @@ export const routes: Route[] = [
   { path: "/pricing", title: (d) => join(d.pricing.title, d.pricing.titleEm) },
   { path: "/partners", title: (d) => join(d.partners.title, d.partners.titleEm) },
   { path: "/themes", title: (d) => join(d.themes.title, d.themes.titleEm) },
+  { path: "/apps", title: (d) => join(d.apps.title, d.apps.titleEm) },
   { path: "/faq", title: (d) => join(d.help.title, d.help.titleEm) },
   { path: "/contact", title: (d) => join(d.contact.title, d.contact.titleEm) },
   { path: "/about", title: (d) => join(d.about.title, d.about.titleEm) },

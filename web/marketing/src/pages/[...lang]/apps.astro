@@ -1,0 +1,69 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import PageHero from "../../components/PageHero.astro";
+import Icon from "../../components/Icon.astro";
+import SectionHead from "../../components/SectionHead.astro";
+import IntegrationCard from "../../components/IntegrationCard.astro";
+import CtaPanel from "../../components/CtaPanel.astro";
+import AppStore from "../../islands/AppStore";
+import { href, localePaths, t, type Locale } from "../../lib/i18n";
+import { ADMIN_URL, API_URL } from "../../lib/env";
+import { byKind } from "../../content/integrations";
+
+export const getStaticPaths = localePaths;
+const { locale } = Astro.props as { locale: Locale };
+const d = t(locale);
+const a = d.apps;
+// Payment providers and couriers that are apps (cash on delivery, bank transfer, own delivery and pickup are built in).
+const builtIn = new Set(["cod", "bank", "local", "pickup"]);
+const payments = byKind("payment").filter((i) => !builtIn.has(i.id));
+const couriers = byKind("shipping").filter((i) => !builtIn.has(i.id));
+---
+<Layout locale={locale} path="/apps" title={d.seo.titles.apps} description={a.text}>
+  <PageHero locale={locale} eyebrow={a.eyebrow} title={a.title} em={a.titleEm} text={a.text} picture="retail" />
+
+  <section class="section">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow="Sooquna" title={a.builtTitle} />
+      <p class="section-intro">{a.builtText}</p>
+      <div class="integration-group spaced">
+        <h3><Icon name="sparkles" size={16} />{a.featuresTitle}</h3>
+        <ul class="check-list apps-features">{a.features.map((x) => <li><Icon name="check" size={16} />{x}</li>)}</ul>
+      </div>
+      <div class="integration-group">
+        <h3><Icon name="wallet" size={16} />{a.paymentsTitle}</h3>
+        <div class="integration-grid">{payments.map((i) => <IntegrationCard locale={locale} item={i} countries />)}</div>
+      </div>
+      <div class="integration-group">
+        <h3><Icon name="truck" size={16} />{a.shippingTitle}</h3>
+        <div class="integration-grid">{couriers.map((i) => <IntegrationCard locale={locale} item={i} countries />)}</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section band-tint" id="developer-apps">
+    <div class="wrap">
+      <SectionHead locale={locale} eyebrow={a.eyebrow} title={a.devTitle} />
+      <p class="section-intro">{a.devText}</p>
+      <AppStore client:visible endpoint={`${API_URL}/public/v1/app-store/listings`} l={a.store} locale={locale} adminURL={ADMIN_URL} />
+      <p class="tstore-note">{a.builtBadge}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap content-split">
+      <div>
+        <span class="eyebrow">{d.footer.docs}</span>
+        <h2 class="section-title">{a.buildTitle}</h2>
+        <p class="section-intro">{a.buildText}</p>
+      </div>
+      <ul class="check-list one">
+        <li><Icon name="arrow-right" size={16} /><a class="text-link" href={href(locale, "/docs/apps/building-apps")}>{a.buildLinks.start}</a></li>
+        <li><Icon name="arrow-right" size={16} /><a class="text-link" href={href(locale, "/docs/apps/app-store")}>{a.buildLinks.store}</a></li>
+        <li><Icon name="arrow-right" size={16} /><a class="text-link" href={href(locale, "/docs/apps/billing")}>{a.buildLinks.billing}</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <CtaPanel locale={locale} />
+</Layout>

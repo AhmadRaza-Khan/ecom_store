@@ -14,6 +14,8 @@ integration marked `live` against the Go code on each build.
 | Plan names, prices, limits, flags | pricing cards and table, FAQ "plans start at…" | `GET /public/v1/plans` at build time (`src/lib/plans.ts`). Nothing typed by hand. |
 | 0% transaction fee from Sooquna | pricing, FAQ, local-services section | specs 29 §3 (default 0%); no fee is charged anywhere in `internal/payments` or `internal/billing`. `src/content/site.ts` `transactionFeePercent`. |
 | Partner revenue share: 20% for 24 months | /partners | `internal/partner/service.go` `ReferralSharePct`, `ReferralShareMonths`. Checked by the script. |
+| App developers keep all of their first USD 1M in app revenue, then 85% | /apps | `internal/apps/charges.go` `AppFeeFreeMinor` (QAR 3,640,000 ≈ USD 1M) and the default `revenue_share_percent` (85) in migration `202612050102_app_store.sql`. |
+| Apps by developers are reviewed before listing; you approve what they charge | /apps | `internal/apps/listing.go` (checks, `SubmitListing`), `internal/apps/opsstore.go` `DecideSubmission`; `internal/apps/charges.go` `SetChargeDecision`. |
 | Prices in QAR | pricing cards, FAQ | Plans are priced and charged in QAR (`plans.currency`, migration 202610280061); shown as the API returns them, never converted. |
 | Enterprise: custom pricing by quote | pricing (fourth card), admin Settings > Plan | Not a plan in billing: the card links to the contact form (topic `enterprise`, `internal/leads` Topics). |
 
