@@ -28,7 +28,7 @@ func (s *Service) httpPartners(_ http.ResponseWriter, r *http.Request, _ Operato
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	if list == nil {
 		list = []map[string]any{}
 	}
@@ -48,7 +48,7 @@ func (s *Service) httpPartner(_ http.ResponseWriter, r *http.Request, _ Operator
 	if err != nil {
 		return nil, err
 	}
-	p, err := pgx.CollectExactlyOneRow(rows, pgx.RowToMap)
+	p, err := pgx.CollectExactlyOneRow(rows, rowToMap)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, errs.NotFound("partner_not_found", "Partner not found.")
 	}
@@ -60,7 +60,7 @@ func (s *Service) httpPartner(_ http.ResponseWriter, r *http.Request, _ Operator
 		if err != nil {
 			return []map[string]any{}
 		}
-		out, _ := pgx.CollectRows(rows, pgx.RowToMap)
+		out, _ := pgx.CollectRows(rows, rowToMap)
 		if out == nil {
 			out = []map[string]any{}
 		}
@@ -112,7 +112,7 @@ func (s *Service) httpPayouts(_ http.ResponseWriter, r *http.Request, _ Operator
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	if list == nil {
 		list = []map[string]any{}
 	}

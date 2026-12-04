@@ -8,7 +8,7 @@ import { useStore } from "../../lib/store";
 import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
 import { BackToSettings } from "./Settings";
-import type { Key } from "../../locales/en";
+import en, { type Key } from "../../locales/en";
 
 type COD = { fee_type: "none" | "fixed" | "percent"; fee: string; min_total: string; max_total: string; instructions: string; blocked_tags?: string[] | null };
 type Manual = { name?: string; instructions: string };
@@ -25,7 +25,7 @@ type Provider = {
 };
 
 const METHOD_LABELS: Record<string, string> = {
-  visa: "Visa", mastercard: "Mastercard", amex: "Amex", apple_pay: "Apple Pay", mada: "mada", knet: "KNET", benefit: "Benefit", tabby: "Tabby", tamara: "Tamara", paylater: "PayLater",
+  visa: "Visa", mastercard: "Mastercard", amex: "Amex", apple_pay: "Apple Pay", google_pay: "Google Pay", mada: "mada", knet: "KNET", benefit: "Benefit", tabby: "Tabby", tamara: "Tamara", paylater: "PayLater",
 };
 
 const FIELD_HINTS = new Set(["key_secret", "webhook_key", "secret_key", "api_key", "country", "webhook_secret", "merchant_id", "website",
@@ -165,7 +165,12 @@ function GatewayModal({ p, onClose }: { p: Provider; onClose: () => void }) {
   const err = save.error;
   const cur = summary.data?.currency ?? "";
   const regions = new Intl.DisplayNames([locale], { type: "region" });
-  const hint = (k: string) => (FIELD_HINTS.has(k) ? t(`pay.field.${k}_hint` as Key) : undefined);
+  // A provider can word a shared field's hint its own way (pay.field.<provider>.<field>_hint).
+  const hint = (k: string) => {
+    const own = `pay.field.${g.provider}.${k}_hint`;
+    if (own in en) return t(own as Key);
+    return FIELD_HINTS.has(k) ? t(`pay.field.${k}_hint` as Key) : undefined;
+  };
   const steps = t(`pay.gw.${g.provider}.steps` as Key).split("\n");
   return (
     <Modal open variant="sheet" title={p.configured ? t("pay.manage_title", { name: g.name }) : t("pay.activate_title", { name: g.name })} onClose={onClose}

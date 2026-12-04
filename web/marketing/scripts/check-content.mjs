@@ -120,7 +120,7 @@ for (const [what, ours, theirs] of facts) if (ours !== theirs) fail(`${what}: th
 const integrations = await readFile(join(root, "src/content/integrations.ts"), "utf8");
 const liveIds = [...integrations.matchAll(/id: "(\w+)"[^}]*status: "live"/g)].map((m) => m[1]);
 const code = {
-  skipcash: "internal/payments/skipcash.go", sadad: "internal/payments/sadad.go", myfatoorah: "internal/payments/myfatoorah.go",
+  skipcash: "internal/payments/skipcash.go", qnb: "internal/payments/qnb.go", sadad: "internal/payments/sadad.go", myfatoorah: "internal/payments/myfatoorah.go",
   tap: "internal/payments/tap.go", paylater: "internal/payments/paylater.go", tabby: "internal/payments/tabby.go", tamara: "internal/payments/tamara.go",
   aramex: "internal/couriers/aramex.go", dhl: "internal/couriers/dhl.go", nbox: "internal/couriers/nbox.go", whatsapp: "internal/notify/whatsapp.go",
   cod: "internal/payments/service.go", bank: "internal/payments/service.go", local: "internal/shipping/local.go", pickup: "internal/shipping/local.go",

@@ -52,7 +52,6 @@ export const modules: NavModule[] = [
   ] },
   { id: "storefront", label: "nav.module.storefront", icon: "storefront", items: [
     { to: "/storefront/themes", label: "nav.themes", icon: "themes", perm: "online_store.themes.view" },
-    { to: "/storefront/features", label: "nav.features", icon: "features" },
     { to: "/storefront/pages", label: "nav.pages", icon: "pages", perm: "online_store.content" },
     { to: "/storefront/menus", label: "nav.menus", icon: "menus", perm: "online_store.content" },
     { to: "/storefront/blog", label: "nav.blog_posts", icon: "blog", perm: "online_store.content" },

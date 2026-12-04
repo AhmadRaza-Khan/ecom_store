@@ -528,6 +528,26 @@ func TestReadRoutes(t *testing.T) {
 		status, out := op.call(http.MethodGet, p, nil, nil)
 		assert.Equal(t, http.StatusOK, status, "%s: %v", p, out)
 	}
+
+	// Ids in lists are strings the console can open (pgx gives uuid columns
+	// as [16]byte in maps, which JSON writes as numbers).
+	_, err := e.owner.Exec(context.Background(), `INSERT INTO organizations (id, type, name, referral_code, partner_status)
+		VALUES (gen_random_uuid(), 'partner', 'Agency', 'ref-agency', 'pending')`)
+	require.NoError(t, err)
+	status, out := op.call(http.MethodGet, "/v1/partners?status=pending", nil, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	require.NotEmpty(t, out["data"])
+	pid, ok := out["data"].([]any)[0].(map[string]any)["id"].(string)
+	require.True(t, ok, "partner id is a string: %v", out["data"])
+	status, out = op.call(http.MethodGet, "/v1/partners/"+pid, nil, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	assert.Equal(t, "Agency", out["name"])
+	status, out = op.call(http.MethodGet, "/v1/users?q=merchant", nil, nil)
+	require.Equal(t, http.StatusOK, status, "%v", out)
+	uid, ok := out["data"].([]any)[0].(map[string]any)["id"].(string)
+	require.True(t, ok, "user id is a string: %v", out["data"])
+	status, out = op.call(http.MethodGet, "/v1/users/"+uid, nil, nil)
+	assert.Equal(t, http.StatusOK, status, "%v", out)
 }
 
 // TestWriteRoutes drives the main actions end to end.

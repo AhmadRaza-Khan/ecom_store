@@ -1,7 +1,7 @@
 // Apps and the App Store (specs-v2/43, pass 1): Sooquna's free apps.
 const appStoreEn = {
   "astore.title": "Installed apps",
-  "astore.description": "Apps you installed from the App Store. Switch them on or off, set their options, or uninstall them.",
+  "astore.description": "Your store's features and the apps you installed. Switch them on or off, set their options, or uninstall apps. Built-in features can't be uninstalled.",
   "astore.store_title": "App Store",
   "astore.store_description": "Free apps by Sooquna: store features, payment providers and couriers. Install what your store needs.",
   "astore.browse": "Browse the App Store",
@@ -35,7 +35,7 @@ const appStoreEn = {
   "astore.none_title": "No apps installed yet",
   "astore.none_body": "Add store features, payment providers and couriers from the App Store. They're all free.",
   "astore.group.features": "Store features",
-  "astore.group.features_hint": "Switch a feature off to hide it from customers for now, or uninstall it.",
+  "astore.group.features_hint": "Switch a feature off to hide it from customers for now, or uninstall it. Built-in features stay installed.",
   "astore.group.payments": "Payments",
   "astore.group.payments_hint": "Card and pay-later providers. Connect your account in Settings › Payments.",
   "astore.group.shipping": "Shipping",
@@ -53,6 +53,8 @@ const appStoreEn = {
   "astore.does.options": "Options you can set to suit your store",
   "astore.developer": "Developer",
   "astore.price": "Price",
+  "astore.built_in": "Built in",
+  "astore.built_in_hint": "Built into every store: switch it off if you don't need it. It can't be uninstalled.",
   "astore.preinstalled": "Comes with new stores",
   "astore.accepts": "Accepts",
   "astore.currencies": "Currencies",

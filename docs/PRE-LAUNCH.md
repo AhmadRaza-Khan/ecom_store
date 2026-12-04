@@ -49,6 +49,13 @@ Details for each are in `docs/security/launch-gate.md` and `docs/runbooks/restor
       /etc/sooquna/sooquna.env up -d --force-recreate api worker`. Without `GITHUB_APP_ID` the GitHub card stays hidden.
       App created in the `sooquna` organization and set on the server (done 2026-12-03, loaded without errors).
       Still to do: connect a test repository, push, and see the theme change.
+- [ ] **QNB payments** (owner + dev): get a QNB test merchant account (merchant.acquiring@qnb.com: e-commerce, Hosted
+      Checkout) and run one test order end to end on a store: Settings › Payments › QNB with the TEST merchant ID, API
+      password and the gateway address QNB gives. Check that (1) the gateway address passes (it must end in
+      `.mastercard.com`), (2) the buyer lands on QNB's payment page (`<gateway>/checkout/pay/<session>`), (3) after paying,
+      the order is confirmed on return. If QNB's page needs its checkout.js instead of the direct `/checkout/pay` link,
+      the change is in `QNB.Create` (internal/payments/qnb.go). Nothing to deploy beyond the release (migration
+      `202612050103_qnb.sql`).
 - [ ] **App Store and app billing (43, pass 5)** (held until the spec is done): nothing to configure (the migration
       runs with the release; `AppBillingJob` runs in the worker every 6 h). After deploying: (1) list a test app from a
       partner account and approve it through the ops API `/app-store/submissions/{id}/decision`; (2) from a non-development

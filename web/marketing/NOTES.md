@@ -39,10 +39,10 @@ API instead. Settings are listed in `.env.example`.
 3. **Hosts.** `sooquna.com` (this site), `accounts.`, `admin.`, `api.`
    `sooquna.com`, stores on `*.sooquna.store`. Locally `*.sooquna.test:8443`
    (`deploy/caddy/Caddyfile.dev`). Every URL comes from env (`src/lib/env.ts`).
-4. **What ships.** See CLAIMS.md. Live payments: SkipCash, Sadad,
+4. **What ships.** See CLAIMS.md. Live payments: SkipCash, QNB, Sadad,
    MyFatoorah, Tap, PayLater, Tabby, Tamara, cash on delivery, bank
    transfer. Live shipping: Aramex, DHL Express, NBOX, own delivery zones
-   with slots, and pickup. QNB and Snoonu are not built, so they show as
+   with slots, and pickup. Snoonu is not built, so it shows as
    "Coming soon".
 5. **Admin look.** Mockups follow the redesigned admin:
    - brand `#8A1538` (identical to the site's `--brand`);
@@ -150,7 +150,7 @@ left in the built pages.
   is written, because it describes the site as built.
 - FAQ answers that depend on paid billing (module 29): trial end, plan
   changes, cancellation. Also the hosting region and data residency answer.
-- When QNB and Snoonu ship, set them to `live` in
+- When Snoonu ships, set it to `live` in
   `src/content/integrations.ts`, add their code to CLAIMS.md and to the
   check script's map.
 - Permission to use partner logos. Until then, names are plain text.

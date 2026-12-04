@@ -1,8 +1,8 @@
-// Online store › Features (specs 39 §1): the features built into every
-// store. Switch them on here, set their options, customise their look in the
-// theme editor. The optional ones are Sooquna apps (specs-v2/43): installed
-// from the App Store and managed under Apps.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+// Store features (specs 39 §1): the switch, options and theme link of each
+// feature, shown under Apps › Installed apps with the apps (specs-v2/43).
+// Built-in features are listed there too, marked Built in: they can be
+// switched off but not uninstalled.
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, MessageSquareText, Paintbrush, Settings2 } from "lucide-react";
@@ -10,7 +10,7 @@ import { api, ApiError, storePath } from "../../lib/api";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import { featureIcons } from "../../lib/appstore";
-import { Badge, Banner, Button, Card, ErrorState, Field, fieldError, Input, Modal, Page, Select, Skeleton, Switch, useToast } from "../../components/ui";
+import { Badge, Banner, Button, Field, fieldError, Input, Modal, Select, Switch, useToast } from "../../components/ui";
 import { TagsInput } from "../../components/TagsInput";
 import type { Key } from "../../locales/en";
 
@@ -20,8 +20,6 @@ export type Feature = {
   plan_feature?: string; theme: boolean; admin?: string; fields: FeatureField[];
   enabled: boolean; installed: boolean; on: boolean; available: boolean; locked: boolean; locked_reason?: string; settings: Record<string, unknown>; version: number;
 };
-
-const CATEGORIES = ["shopping", "conversion", "orders", "engagement"] as const;
 
 // featuresQuery is shared with pages that depend on a feature (reviews, gift cards…).
 export const featuresQuery = (id: string | undefined) => ({
@@ -99,42 +97,6 @@ export function useOptionsParam(list: Feature[] | undefined, open: (f: Feature) 
     const f = key ? list?.find((x) => x.key === key) : undefined;
     if (f) open(f);
   }, [list]);
-}
-
-export function FeaturesPage() {
-  const { t } = useI18n();
-  const { id, handle, can } = useStore();
-  const q = useQuery(featuresQuery(id));
-  const [configuring, setConfiguring] = useState<Feature | null>(null);
-  const [filter, setFilter] = useState("");
-  const builtIn = useMemo(() => (q.data ?? []).filter((f) => f.built_in), [q.data]);
-  useOptionsParam(builtIn, setConfiguring);
-  const edit = can("settings.general");
-  const list = useMemo(() => builtIn.filter((f) => !filter || t(`feat.${f.key}.name` as Key).toLowerCase().includes(filter.toLowerCase())), [builtIn, filter, t]);
-  if (q.isError) return <Page title={t("feat.title")}><ErrorState error={q.error} retry={() => q.refetch()} /></Page>;
-  if (!q.data) return <Page title={t("feat.title")}><Card><Skeleton lines={8} /></Card></Page>;
-  const onCount = builtIn.filter((f) => f.enabled).length;
-
-  return (
-    <Page title={t("feat.title")} description={t("feat.description", { on: String(onCount), total: String(builtIn.length) })}
-      actions={<Link to="/store/$handle/apps/store" params={{ handle }}><Button>{t("astore.browse")}</Button></Link>}>
-      {!edit && <Banner>{t("feat.read_only")}</Banner>}
-      <Input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={t("feat.search")} aria-label={t("feat.search")} className="max-w-sm" />
-      {CATEGORIES.map((cat) => {
-        const items = list.filter((f) => f.category === cat);
-        if (!items.length) return null;
-        return (
-          <Card key={cat} title={t(`feat.category.${cat}`)} description={t(`feat.category.${cat}_hint`)}>
-            <ul className="-my-3 divide-y divide-line">
-              {items.map((f) => <FeatureRow key={f.key} f={f} edit={edit} onOptions={() => setConfiguring(f)} />)}
-            </ul>
-          </Card>
-        );
-      })}
-      <p className="text-sm text-ink-muted">{t("feat.more_in_apps")} <Link to="/store/$handle/apps/store" params={{ handle }} className="font-medium text-brand hover:underline">{t("astore.store_title")}</Link></p>
-      {configuring && <FeatureOptions feature={configuring} edit={edit} onClose={() => setConfiguring(null)} />}
-    </Page>
-  );
 }
 
 const DECIMALS: Record<string, number> = { KWD: 3, BHD: 3, OMR: 3, JOD: 3 };
@@ -247,8 +209,8 @@ export function FeatureOffBanner({ feature }: { feature: string }) {
     );
   }
   return (
-    <Banner tone="warning" action={<Link to={(f.built_in ? "/store/$handle/storefront/features" : "/store/$handle/apps") as never} params={{ handle } as never} className="font-medium underline">
-      {t(f.built_in ? "feat.open_features" : "astore.open_installed")}</Link>}>
+    <Banner tone="warning" action={<Link to="/store/$handle/apps" params={{ handle }} search={{ options: f.key } as never} className="font-medium underline">
+      {t("astore.open_installed")}</Link>}>
       {t("feat.off_banner", { name })}
     </Banner>
   );

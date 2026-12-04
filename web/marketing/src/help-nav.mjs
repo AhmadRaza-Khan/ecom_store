@@ -101,6 +101,7 @@ export const helpSections = [
     articles: [
       { slug: "payments/payment-methods", label: "Choose your payment methods", ar: "اختر طرق الدفع", top: true },
       { slug: "payments/skipcash", label: "SkipCash", ar: "SkipCash", top: true },
+      { slug: "payments/qnb", label: "QNB", ar: "QNB", top: true },
       { slug: "payments/sadad", label: "Sadad", ar: "سداد", top: true },
       { slug: "payments/myfatoorah", label: "MyFatoorah", ar: "ماي فاتورة", top: true },
       { slug: "payments/tap", label: "Tap Payments", ar: "Tap Payments", top: true },

@@ -99,6 +99,13 @@ const paymentsEn = {
   "pay.field.notification_token": "Notification token",
   "pay.field.notification_token_hint": "Lets us check that notifications come from Tamara.",
 
+  "pay.field.api_password": "API password",
+  "pay.field.gateway_url": "Gateway address",
+  "pay.field.qnb.merchant_id_hint": "In QNB's welcome email. Test merchant IDs start with TEST.",
+  "pay.field.qnb.api_password_hint": "Merchant Administration > Admin > Integration Settings: create the API password there.",
+  "pay.field.qnb.gateway_url_hint": "The address QNB gave you for its payment gateway; it ends in gateway.mastercard.com.",
+  "pay.gw.qnb.hint": "QNB's card payment gateway in Qatar: Visa, Mastercard, American Express, Apple Pay and Google Pay. Payouts go to your QNB account.",
+  "pay.gw.qnb.steps": "Apply to QNB's Merchant Acquiring team (merchant.acquiring@qnb.com) for an e-commerce merchant account with Hosted Checkout. QNB sends a test merchant ID (it starts with TEST), then a live one, and the gateway address.\nSign in to QNB's Merchant Administration portal and open Admin > Integration Settings. Create an API password and copy it.\nEnter the merchant ID, API password and gateway address below. Use the TEST merchant ID in test mode.\nSave, then use Test connection. Buyers pay on QNB's secure page and come back to your store.",
   "pay.gw.skipcash.hint": "Qatar's payment gateway. Payouts go to your SkipCash account.",
   "pay.gw.skipcash.steps": "Sign in to your SkipCash merchant portal and open Settings > API keys. In test mode, use the keys from your SkipCash sandbox account.\nCopy the Client ID, Key ID, Key secret and Webhook key into the fields below.\nIn the same page of the portal, set the Return URL and Webhook URL shown below.\nSave, then use Test connection. Turn off test mode when you're ready to take real payments.",
   "pay.gw.skipcash.manager": "SkipCash account manager:",

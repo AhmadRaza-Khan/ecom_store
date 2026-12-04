@@ -64,7 +64,7 @@ func (s *Service) panel(ctx context.Context, tx db.TenantTx, _ features.Set, o o
 	}
 	d := panelData{Token: o.Token, Changes: c, Reasons: orders.CustomerCancelReasons, Email: o.Email, Phone: o.Phone,
 		Can: map[string]bool{}, Paid: o.TotalReceived != "" && o.TotalReceived != "0" && o.TotalReceived != o.TotalRefunded}
-	d.OnlinePaid = d.Paid && slices.Contains([]string{"skipcash", "sadad", "myfatoorah", "tap", "tabby", "tamara", "paylater"}, o.PaymentMethod)
+	d.OnlinePaid = d.Paid && slices.Contains([]string{"skipcash", "qnb", "sadad", "myfatoorah", "tap", "tabby", "tamara", "paylater"}, o.PaymentMethod)
 	if v.Request != nil {
 		switch p := v.Request.URL.Query().Get("payment"); p {
 		case "paid", "failed", "pending":

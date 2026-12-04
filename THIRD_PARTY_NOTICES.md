@@ -50,3 +50,28 @@ and bundles model-viewer from npm):
 The 3D model service (`deploy/model3d`) uses glTF Transform (MIT), meshoptimizer
 (MIT), the Draco decoder (Apache 2.0), sharp (Apache 2.0), Puppeteer (Apache 2.0),
 three.js (MIT) and Chromium, installed from npm and Debian at build time.
+
+## Payment provider and courier logos
+
+`web/admin/src/assets/app-logos/` holds the logos of the payment providers and
+couriers Sooquna connects to, shown on their tiles in the App Store to say
+which service an app connects. They are trademarks of their owners, used only
+to identify their services; Sooquna claims no right in them and they aren't
+covered by Sooquna's licence. Each was taken from the owner's own website or
+official app icon and resized to 128 px:
+
+| File | Owner | Source |
+|---|---|---|
+| `skipcash.png` | SkipCash | SkipCash app icon (App Store) |
+| `qnb.png` | Qatar National Bank | the QNB logo (Wikimedia Commons) on white |
+| `sadad.png` | Sadad Payment Solutions | Sadad QA app icon (App Store) |
+| `myfatoorah.png` | MyFatoorah | myfatoorah.com site icon |
+| `tap.png` | Tap Payments | tap.company site icon |
+| `paylater.png` | PayLater | paylaterapp.com site icon |
+| `tabby.png` | Tabby | tabby.ai site icon |
+| `tamara.png` | Tamara | tamara.co site icon |
+| `aramex.png` | Aramex | Aramex app icon (App Store) |
+| `dhl_express.png` | DHL | the DHL logo on DHL yellow |
+| `nbox.png` | NBOX | nbox.qa site icon |
+
+Replace a file when its owner changes its brand, or remove it if the owner asks.

@@ -21,7 +21,7 @@ func (s *Service) rows(r *http.Request, q string, args ...any) ([]map[string]any
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	if list == nil {
 		list = []map[string]any{}
 	}

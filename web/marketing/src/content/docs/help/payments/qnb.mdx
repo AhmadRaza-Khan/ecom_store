@@ -1,0 +1,32 @@
+---
+title: QNB
+description: Take cards, Apple Pay and Google Pay in Qatar through QNB's payment gateway.
+updated: 2026-12-04
+related: [payments/payment-methods, payments/test-payments, troubleshooting/payments-failing]
+---
+
+QNB's payment gateway takes Visa, Mastercard, American Express, Apple Pay and Google Pay in Qatar. Buyers pay on QNB's secure page (QNB's Hosted Checkout, run on the Mastercard Gateway) and come back to your store. Payouts go to your QNB account.
+
+## Get a QNB merchant account
+
+Apply to QNB's Merchant Acquiring team at [merchant.acquiring@qnb.com](mailto:merchant.acquiring@qnb.com) for an e-commerce merchant account with **Hosted Checkout**. QNB sends you:
+
+- a **test merchant ID** (it starts with `TEST`), and a live one once you're approved
+- the **gateway address**, which ends in `gateway.mastercard.com`
+- access to QNB's **Merchant Administration** portal
+
+## Connect it
+
+1. In Sooquna, go to **Apps › App Store** and install **QNB**, or go straight to **Settings › Payments** and choose **QNB › Activate**.
+2. Sign in to QNB's Merchant Administration portal and open **Admin › Integration Settings**. Create an **API password** and copy it.
+3. In Sooquna, enter the **Merchant ID**, **API password** and **Gateway address**. With **Test mode** on, use the `TEST` merchant ID.
+4. Save, then **Test connection**.
+5. [Place a test order](/help/payments/test-payments) with QNB's test cards, then enter your live merchant ID and turn off **Test mode**.
+
+There's nothing to paste into QNB: Sooquna sends the return address with each payment, and checks each payment with QNB before the order is confirmed.
+
+## Good to know
+
+- One card provider can be on at a time. Turn off the one you use now before turning on QNB.
+- QNB takes payments in Qatari riyals (QAR).
+- Refunds are made in QNB's Merchant Administration portal. Record them on the order in Sooquna too, so your totals match.

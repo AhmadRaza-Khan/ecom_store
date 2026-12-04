@@ -29,6 +29,20 @@ The ops backend runs on the droplet but has **no public surface**:
    ops-api refuses to start on a non-loopback `OPS_LISTEN`.
 5. `/etc/sooquna/decoy.env`: only `DECOY_ALERT_WEBHOOK=https://hooks.slack.com/...`.
 
+## Updating
+
+The release workflow deploys the platform's containers, not the ops binaries: after a change under
+`internal/ops` or `cmd/ops-*`, update them by hand (from the release's commit):
+
+```sh
+make build                                   # bin/ops-api, bin/ops-decoy, bin/opsctl
+scp bin/ops-api bin/ops-decoy bin/opsctl deploy@IP:/tmp/
+ssh deploy@IP 'sudo install -m 755 /tmp/ops-api /tmp/ops-decoy /tmp/opsctl /opt/sooquna/bin/ && \
+  sudo systemctl restart sooquna-ops-api sooquna-ops-decoy && systemctl is-active sooquna-ops-api'
+```
+
+Run `make migrate` first only if the release's migrations haven't run yet (the release does it).
+
 ## First operator
 
 On your machine the desktop app creates the device key and a CSR (`ops-desktop` → "Enroll this device").

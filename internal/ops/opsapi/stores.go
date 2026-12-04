@@ -246,7 +246,7 @@ func (s *Service) httpStore(_ http.ResponseWriter, r *http.Request, _ Operator) 
 		if err != nil {
 			return []map[string]any{}
 		}
-		out, _ := pgx.CollectRows(rows, pgx.RowToMap)
+		out, _ := pgx.CollectRows(rows, rowToMap)
 		if out == nil {
 			out = []map[string]any{}
 		}
@@ -308,7 +308,7 @@ func (s *Service) httpStoreTimeline(_ http.ResponseWriter, r *http.Request, _ Op
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	if list == nil {
 		list = []map[string]any{}
 	}
@@ -326,7 +326,7 @@ func (s *Service) httpStoreStaff(_ http.ResponseWriter, r *http.Request, _ Opera
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	return map[string]any{"data": list}, err
 }
 
@@ -344,7 +344,7 @@ func (s *Service) httpStoreWebhooks(_ http.ResponseWriter, r *http.Request, _ Op
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	return map[string]any{"data": list}, err
 }
 
@@ -358,7 +358,7 @@ func (s *Service) httpStoreMessages(_ http.ResponseWriter, r *http.Request, _ Op
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	return map[string]any{"data": list}, err
 }
 
@@ -665,7 +665,7 @@ func (s *Service) httpNotes(_ http.ResponseWriter, r *http.Request, _ Operator) 
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	if list == nil {
 		list = []map[string]any{}
 	}

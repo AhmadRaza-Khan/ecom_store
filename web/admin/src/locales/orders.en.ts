@@ -159,6 +159,7 @@ const ordersEn = {
   "ord.method.skipcash": "SkipCash",
   "ord.method.sadad": "Sadad",
   "ord.method.myfatoorah": "MyFatoorah",
+  "ord.method.qnb": "QNB",
   "ord.method.tap": "Tap Payments",
   "ord.method.paylater": "PayLater",
   "ord.method.tabby": "Tabby",

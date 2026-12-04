@@ -87,7 +87,6 @@ const WorkflowEditor = lazyRouteComponent(() => import("./routes/workflows/Workf
 const AISettings = lazyRouteComponent(() => import("./routes/settings/AI"), "AISettings");
 const PointOfSaleSettings = lazyRouteComponent(() => import("./routes/settings/PointOfSale"), "PointOfSaleSettings");
 const SearchDiscoveryPage = lazyRouteComponent(() => import("./routes/online-store/SearchDiscovery"), "SearchDiscoveryPage");
-const FeaturesPage = lazyRouteComponent(() => import("./routes/online-store/Features"), "FeaturesPage");
 const AnalyticsDashboard = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "AnalyticsDashboard");
 const ReportsLibrary = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "ReportsLibrary");
 const ReportView = lazyRouteComponent(() => import("./routes/analytics/Analytics"), "ReportView");
@@ -276,7 +275,10 @@ const routeTree = root.addChildren([
     r("/storefront/pages/$pageId", PageEditor, store),
     r("/storefront/preferences", PreferencesPage, store),
     r("/storefront/search", SearchDiscoveryPage, store),
-    r("/storefront/features", FeaturesPage, store),
+    // Features are listed with the apps (built-in ones marked Built in): the old page goes to Installed apps.
+    createRoute({ getParentRoute: () => store, path: "/storefront/features", beforeLoad: ({ params, search }) => {
+      throw redirect({ to: "/store/$handle/apps", params: params as never, search: search as never, replace: true });
+    } }),
     r("/apps", InstalledAppsPage, store),
     r("/apps/store", AppStorePage, store),
     r("/apps/store/$appKey", AppDetailPage, store),

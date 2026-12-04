@@ -73,7 +73,7 @@ func (s *Service) SetEvents(e outbox.Emitter) { s.events = &e }
 func NewService(cfg Config, tdb *db.TenantDB, pool *pgxpool.Pool, kr crypto.Keyring, co *checkout.Service, stores *tenancy.Resolver,
 	log *slog.Logger) *Service {
 	s := &Service{cfg: cfg, tdb: tdb, pool: pool, keyring: kr, checkout: co, stores: stores, log: log, gateways: map[string]Gateway{
-		ProviderSkipCash: NewSkipCash(), ProviderSadad: NewSadad(), ProviderTap: NewTap(), ProviderMyFatoorah: NewMyFatoorah(),
+		ProviderSkipCash: NewSkipCash(), ProviderQNB: NewQNB(), ProviderSadad: NewSadad(), ProviderTap: NewTap(), ProviderMyFatoorah: NewMyFatoorah(),
 		ProviderPayLater: NewPayLater(), ProviderTabby: NewTabby(), ProviderTamara: NewTamara(),
 	}}
 	co.SetPayments(s)
@@ -118,6 +118,7 @@ func fieldErr(field, code, msg string) error {
 const (
 	ProviderSkipCash   = "skipcash"
 	ProviderSadad      = "sadad"
+	ProviderQNB        = "qnb"
 	ProviderTap        = "tap"
 	ProviderMyFatoorah = "myfatoorah"
 	ProviderPayLater   = "paylater"
@@ -129,7 +130,7 @@ const (
 )
 
 // gatewayOrder is Settings > Payments' order: Qatar's providers first.
-var gatewayOrder = []string{ProviderSkipCash, ProviderSadad, ProviderMyFatoorah, ProviderTap, ProviderPayLater, ProviderTabby, ProviderTamara}
+var gatewayOrder = []string{ProviderSkipCash, ProviderQNB, ProviderSadad, ProviderMyFatoorah, ProviderTap, ProviderPayLater, ProviderTabby, ProviderTamara}
 
 // manualProviders take no money online: the order is placed with payment
 // pending and marked paid by the merchant (13).

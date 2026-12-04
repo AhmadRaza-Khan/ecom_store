@@ -18,7 +18,7 @@ export type Integration = {
 
 export const integrations: readonly Integration[] = [
   { id: "skipcash", name: "SkipCash", kind: "payment", status: "live", countries: ["QA"], local: true, symbol: "SC" },
-  { id: "qnb", name: "QNB", kind: "payment", status: "coming-soon", countries: ["QA"], local: true, symbol: "QN" },
+  { id: "qnb", name: "QNB", kind: "payment", status: "live", countries: ["QA"], local: true, symbol: "QN" },
   { id: "cod", name: "Cash on delivery", kind: "payment", status: "live", countries: ["*"], local: true, symbol: "CD" },
   { id: "sadad", name: "Sadad", kind: "payment", status: "live", countries: ["QA"], local: true, symbol: "SD" },
   { id: "myfatoorah", name: "MyFatoorah", kind: "payment", status: "live", countries: ["QA", "KW", "SA", "AE", "BH", "OM", "JO", "EG"], symbol: "MF" },

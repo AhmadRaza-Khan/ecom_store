@@ -251,3 +251,8 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   definition.
 - **A staged search index swapped at a launch event's start** (57). Today search follows within seconds
   through the outbox.
+
+- **QNB extras (12)**: QNB payments are confirmed by reading the gateway order on return and by the reconcile job;
+  Mastercard Gateway webhook notifications (`X-Notification-Secret`) aren't used, and refunds are made in QNB's Merchant
+  Administration like the other card providers (no refund API call). Saved cards (MPGS tokenization) aren't offered
+  for QNB. The seams: a `webhooker` and `CardRepayer` on `QNB` in `internal/payments/qnb.go`.

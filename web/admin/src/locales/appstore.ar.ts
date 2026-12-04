@@ -2,7 +2,7 @@ import type appStoreEn from "./appstore.en";
 
 const appStoreAr: Record<keyof typeof appStoreEn, string> = {
   "astore.title": "التطبيقات المثبتة",
-  "astore.description": "التطبيقات التي ثبّتها من متجر التطبيقات. شغّلها أو أوقفها، واضبط خياراتها، أو أزل تثبيتها.",
+  "astore.description": "ميزات متجرك والتطبيقات التي ثبّتها. شغّلها أو أوقفها، واضبط خياراتها، أو أزل تثبيت التطبيقات. لا يمكن إزالة تثبيت الميزات المدمجة.",
   "astore.store_title": "متجر التطبيقات",
   "astore.store_description": "تطبيقات مجانية من سوقنا: ميزات للمتجر ومزودو دفع وشركات شحن. ثبّت ما يحتاجه متجرك.",
   "astore.browse": "تصفح متجر التطبيقات",
@@ -36,7 +36,7 @@ const appStoreAr: Record<keyof typeof appStoreEn, string> = {
   "astore.none_title": "لا توجد تطبيقات مثبتة بعد",
   "astore.none_body": "أضف ميزات للمتجر ومزودي دفع وشركات شحن من متجر التطبيقات. كلها مجانية.",
   "astore.group.features": "ميزات المتجر",
-  "astore.group.features_hint": "أوقف الميزة لإخفائها عن العملاء مؤقتًا، أو أزل تثبيتها.",
+  "astore.group.features_hint": "أوقف الميزة لإخفائها عن العملاء مؤقتًا، أو أزل تثبيتها. تبقى الميزات المدمجة مثبتة.",
   "astore.group.payments": "الدفع",
   "astore.group.payments_hint": "مزودو الدفع بالبطاقات والدفع الآجل. اربط حسابك من الإعدادات › الدفع.",
   "astore.group.shipping": "الشحن",
@@ -54,6 +54,8 @@ const appStoreAr: Record<keyof typeof appStoreEn, string> = {
   "astore.does.options": "خيارات تضبطها بما يناسب متجرك",
   "astore.developer": "المطوّر",
   "astore.price": "السعر",
+  "astore.built_in": "مدمج",
+  "astore.built_in_hint": "مدمج في كل متجر: أوقفه إن لم تكن بحاجة إليه. لا يمكن إزالة تثبيته.",
   "astore.preinstalled": "يأتي مع المتاجر الجديدة",
   "astore.accepts": "يقبل",
   "astore.currencies": "العملات",

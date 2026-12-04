@@ -50,7 +50,7 @@ export const storeHelp: Record<string, string> = {
   "/discounts": "marketing/discounts",
   "/reviews": "marketing/reviews",
   "/storefront/themes": "online-store/themes",
-  "/storefront/features": "online-store/features",
+  "/storefront/features": "online-store/features", // wishlist and back-in-stock insights
   "/apps": "online-store/apps",
   "/apps/store": "online-store/apps",
   "/storefront/pages": "online-store/pages",

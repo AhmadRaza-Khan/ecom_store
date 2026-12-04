@@ -24,7 +24,7 @@ type StoreProfile struct {
 	Collections   int64    `json:"collection_count"`
 }
 
-var cardGateways = map[string]bool{"skipcash": true, "sadad": true, "myfatoorah": true, "tap": true, "stripe": true, "checkout": true}
+var cardGateways = map[string]bool{"skipcash": true, "qnb": true, "sadad": true, "myfatoorah": true, "tap": true, "stripe": true, "checkout": true}
 
 // profile reads the store's real settings (read-only, store-scoped).
 func (s *Service) profile(ctx context.Context) (StoreProfile, error) {

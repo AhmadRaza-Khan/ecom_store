@@ -120,4 +120,4 @@ export function remainingOf(o: Order, lineId: string) {
 }
 
 // Providers that took the money online: refunds go back through their portal.
-export const GATEWAYS: Record<string, string> = { skipcash: "SkipCash", sadad: "Sadad", myfatoorah: "MyFatoorah", tap: "Tap Payments", paylater: "PayLater", tabby: "Tabby", tamara: "Tamara" };
+export const GATEWAYS: Record<string, string> = { skipcash: "SkipCash", qnb: "QNB", sadad: "Sadad", myfatoorah: "MyFatoorah", tap: "Tap Payments", paylater: "PayLater", tabby: "Tabby", tamara: "Tamara" };

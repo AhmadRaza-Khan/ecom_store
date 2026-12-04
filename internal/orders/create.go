@@ -232,7 +232,7 @@ func providerName(method string) string {
 
 // gatewayNames: providers that took the money online (refunds go back
 // through their portals).
-var gatewayNames = map[string]string{"skipcash": "SkipCash", "sadad": "Sadad", "myfatoorah": "MyFatoorah", "tap": "Tap Payments",
+var gatewayNames = map[string]string{"skipcash": "SkipCash", "qnb": "QNB", "sadad": "Sadad", "myfatoorah": "MyFatoorah", "tap": "Tap Payments",
 	"paylater": "PayLater", "tabby": "Tabby", "tamara": "Tamara"}
 
 func gatewayPaid(method string) bool { _, ok := gatewayNames[method]; return ok }

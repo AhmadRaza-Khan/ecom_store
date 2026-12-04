@@ -161,6 +161,7 @@ const ordersAr: Record<keyof typeof ordersEn, string> = {
   "ord.method.skipcash": "SkipCash",
   "ord.method.sadad": "سداد",
   "ord.method.myfatoorah": "ماي فاتورة",
+  "ord.method.qnb": "QNB",
   "ord.method.tap": "Tap Payments",
   "ord.method.paylater": "PayLater",
   "ord.method.tabby": "تابي",

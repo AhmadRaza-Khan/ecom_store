@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Code2, PackageOpen, Search } from "lucide-react";
 import { useI18n } from "../../lib/i18n";
 import { useStore } from "../../lib/store";
 import {
-  APP_CATEGORIES, appDescription, appIcon, appName, appPermission, useAppInstall, useApps, type App,
+  APP_CATEGORIES, appDescription, appIcon, appLogo, appName, appPermission, useAppInstall, useApps, type App,
 } from "../../lib/appstore";
 import { FeatureOptions, FeatureRow, useOptionsParam, type Feature } from "../online-store/Features";
 import { Badge, Banner, Button, Card, cx, EmptyState, ErrorState, Input, Modal, Page, Skeleton, useToast } from "../../components/ui";
@@ -17,6 +17,10 @@ import { DeveloperApps } from "./Listings";
 
 function AppTile({ a, size = "md" }: { a: App; size?: "md" | "lg" }) {
   const Icon = appIcon(a);
+  const logo = appLogo(a);
+  if (logo) {
+    return <img src={logo} alt="" className={cx("shrink-0 rounded-xl border border-line bg-white object-cover", size === "lg" ? "size-14" : "size-10")} />;
+  }
   return (
     <span className={cx("flex shrink-0 items-center justify-center rounded-xl",
       a.kind === "feature" ? "bg-brand-tint text-brand" : "bg-ink text-white", size === "lg" ? "size-14" : "size-10")}>
@@ -34,6 +38,12 @@ function AppStatus({ a }: { a: App }) {
   }
   if (a.kind !== "feature" && !(a.payment?.configured || a.courier?.configured)) return <Badge tone="warning">{t("astore.needs_setup")}</Badge>;
   return <Badge>{t("astore.off")}</Badge>;
+}
+
+// BuiltInBadge marks a feature every store has: it can be switched off, not uninstalled.
+function BuiltInBadge() {
+  const { t } = useI18n();
+  return <span title={t("astore.built_in_hint")}><Badge tone="info">{t("astore.built_in")}</Badge></span>;
 }
 
 // Where an app is set up: payment providers and couriers in Settings.
@@ -76,7 +86,7 @@ export function InstalledAppsPage() {
   const storeLink = <Link to="/store/$handle/apps/store" params={{ handle }}><Button variant="primary">{t("astore.browse")}</Button></Link>;
   if (q.isError) return <Page title={t("astore.title")}><ErrorState error={q.error} retry={() => q.refetch()} /></Page>;
   if (!q.data) return <Page title={t("astore.title")}><Card><Skeleton lines={8} /></Card></Page>;
-  const uninstallBtn = (a: App) => can(appPermission[a.kind]) && (
+  const uninstallBtn = (a: App) => a.built_in ? <BuiltInBadge /> : can(appPermission[a.kind]) && (
     <button type="button" className="font-medium text-ink-muted hover:text-danger hover:underline" onClick={() => setRemoving(a)}>{t("astore.uninstall")}</button>
   );
   const others = (kind: "payment" | "courier", title: Key, hint: Key) => {
@@ -152,6 +162,7 @@ function InstallButton({ a, size }: { a: App; size?: "sm" }) {
   const toast = useToast();
   const navigate = useNavigate();
   const m = useAppInstall();
+  if (a.built_in) return <BuiltInBadge />;
   if (a.installed) return <Badge tone="success"><Check className="size-3" />{t("astore.installed")}</Badge>;
   if (!a.available) return <span className="text-xs text-ink-muted">{t(`astore.unavailable.${a.unavailable ?? "platform"}` as Key)}</span>;
   if (!can(appPermission[a.kind])) return null;
@@ -269,7 +280,7 @@ export function AppDetailPage() {
   return (
     <Page title={name} back={back} narrow
       actions={<div className="flex flex-wrap items-center gap-2">
-        {a.installed && can(appPermission[a.kind]) && <Button onClick={() => setRemoving(true)}>{t("astore.uninstall")}</Button>}
+        {a.installed && !a.built_in && can(appPermission[a.kind]) && <Button onClick={() => setRemoving(true)}>{t("astore.uninstall")}</Button>}
         {a.installed && (a.kind === "feature"
           ? <Link to="/store/$handle/apps" params={{ handle }}><Button variant="primary">{t("astore.open_installed")}</Button></Link>
           : can(appPermission[a.kind]) && <Link to={`/store/$handle${setupLink(a)}` as never} params={{ handle } as never}><Button variant="primary">{t("astore.manage")}</Button></Link>)}
@@ -282,6 +293,7 @@ export function AppDetailPage() {
             <p className="text-sm text-ink-muted">{t("astore.by", { developer: a.developer })} · {t("astore.free")}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <Badge>{t(`astore.category.${a.category}` as Key)}</Badge>
+              {a.built_in && <BuiltInBadge />}
               {a.installed && <AppStatus a={a} />}
             </div>
             <p className="mt-3 text-sm text-ink">{appDescription(a, t)}</p>
@@ -298,7 +310,8 @@ export function AppDetailPage() {
         <dl className="-my-2.5 divide-y divide-line">
           {row("astore.developer", a.developer)}
           {row("astore.price", t("astore.free"))}
-          {a.kind === "feature" && row("astore.preinstalled", a.preinstalled ? t("astore.yes") : t("astore.no"))}
+          {a.kind === "feature" && (a.built_in ? row("astore.preinstalled", t("astore.built_in"))
+            : row("astore.preinstalled", a.preinstalled ? t("astore.yes") : t("astore.no")))}
           {a.gateway && a.gateway.methods.length > 0 && row("astore.accepts", a.gateway.methods.join(", "))}
           {a.gateway && row("astore.currencies", a.gateway.currencies.join(", "))}
           {(a.gateway ?? a.carrier) && row("astore.countries", (a.gateway ?? a.carrier)!.countries.join(", ") || t("astore.worldwide"))}
@@ -310,7 +323,7 @@ export function AppDetailPage() {
           </p>
         )}
       </Card>
-      <p className="text-[13px] text-ink-muted">{t("astore.keeps_data")}</p>
+      <p className="text-[13px] text-ink-muted">{t(a.built_in ? "astore.built_in_hint" : "astore.keeps_data")}</p>
       {removing && <UninstallModal a={a} onClose={() => setRemoving(false)} />}
     </Page>
   );

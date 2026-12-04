@@ -101,6 +101,13 @@ const paymentsAr: Record<keyof typeof paymentsEn, string> = {
   "pay.field.notification_token": "رمز الإشعارات",
   "pay.field.notification_token_hint": "يتيح التحقق من أن الإشعارات صادرة من تمارا.",
 
+  "pay.field.api_password": "كلمة مرور API",
+  "pay.field.gateway_url": "عنوان البوابة",
+  "pay.field.qnb.merchant_id_hint": "في رسالة الترحيب من QNB. معرّفات التاجر التجريبية تبدأ بـ TEST.",
+  "pay.field.qnb.api_password_hint": "من بوابة إدارة التاجر > Admin > Integration Settings: أنشئ كلمة مرور API هناك.",
+  "pay.field.qnb.gateway_url_hint": "العنوان الذي أعطاك إياه QNB لبوابة الدفع، وينتهي بـ gateway.mastercard.com.",
+  "pay.gw.qnb.hint": "بوابة الدفع بالبطاقات من QNB في قطر: فيزا وماستركارد وأمريكان إكسبريس وApple Pay وGoogle Pay. تُحوَّل المدفوعات إلى حسابك في QNB.",
+  "pay.gw.qnb.steps": "تقدّم بطلب إلى فريق خدمات التجار في QNB (merchant.acquiring@qnb.com) لفتح حساب تاجر للتجارة الإلكترونية مع Hosted Checkout. يرسل QNB معرّف تاجر تجريبيًا (يبدأ بـ TEST) ثم معرّفًا مباشرًا، وعنوان البوابة.\nسجّل الدخول إلى بوابة إدارة التاجر من QNB وافتح Admin > Integration Settings. أنشئ كلمة مرور API وانسخها.\nأدخل معرّف التاجر وكلمة مرور API وعنوان البوابة أدناه. استخدم معرّف التاجر TEST في وضع الاختبار.\nاحفظ، ثم اختر اختبار الاتصال. يدفع المشترون على صفحة QNB الآمنة ثم يعودون إلى متجرك.",
   "pay.gw.skipcash.hint": "بوابة الدفع في قطر. تُحوّل المبالغ إلى حسابك في SkipCash.",
   "pay.gw.skipcash.steps": "سجّل الدخول إلى بوابة التاجر في SkipCash وافتح الإعدادات ← مفاتيح API. في وضع الاختبار استخدم مفاتيح حساب الاختبار (Sandbox).\nانسخ Client ID وKey ID وKey secret ومفتاح Webhook إلى الحقول أدناه.\nفي الصفحة نفسها من البوابة، أدخل رابط العودة ورابط Webhook الظاهرين أدناه.\nاحفظ ثم اختبر الاتصال. أوقف وضع الاختبار عندما تكون جاهزاً لقبول مدفوعات حقيقية.",
   "pay.gw.skipcash.manager": "مدير حساب SkipCash:",

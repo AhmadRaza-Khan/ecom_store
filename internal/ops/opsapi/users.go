@@ -26,7 +26,7 @@ func (s *Service) httpSearchUsers(_ http.ResponseWriter, r *http.Request, _ Oper
 	if err != nil {
 		return nil, err
 	}
-	list, err := pgx.CollectRows(rows, pgx.RowToMap)
+	list, err := pgx.CollectRows(rows, rowToMap)
 	if list == nil {
 		list = []map[string]any{}
 	}
@@ -45,14 +45,14 @@ func (s *Service) httpUser(_ http.ResponseWriter, r *http.Request, _ Operator) (
 		if err != nil {
 			return nil, err
 		}
-		return pgx.CollectExactlyOneRow(rows, pgx.RowToMap)
+		return pgx.CollectExactlyOneRow(rows, rowToMap)
 	}
 	many := func(q string, args ...any) []map[string]any {
 		rows, err := pool.Query(ctx, q, args...)
 		if err != nil {
 			return []map[string]any{}
 		}
-		out, _ := pgx.CollectRows(rows, pgx.RowToMap)
+		out, _ := pgx.CollectRows(rows, rowToMap)
 		if out == nil {
 			out = []map[string]any{}
 		}

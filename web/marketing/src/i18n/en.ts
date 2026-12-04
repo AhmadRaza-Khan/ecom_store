@@ -200,7 +200,7 @@ const en = {
   },
   integrations: {
     skipcash: "Cards and Apple Pay through your own SkipCash merchant account.",
-    qnb: "Card payments through QNB's merchant gateway.",
+    qnb: "Card payments, Apple Pay and Google Pay through QNB's merchant gateway.",
     cod: "Buyers pay when the order arrives, with optional WhatsApp confirmation first.",
     sadad: "Cards through your Sadad merchant account in Qatar.",
     myfatoorah: "Cards, Apple Pay, mada, KNET and Benefit across the Gulf.",
@@ -649,7 +649,7 @@ const en = {
     start: { q: "How long does it take to open a store?", a: "You can create a store in a few minutes. Most merchants spend a few days adding products and photos. Sample products help you practise and can be removed with one click." },
     import: { q: "Can I move my products from another platform?", a: "Yes. Import products and customers from a CSV spreadsheet. Talk to us if you're moving a large catalogue." },
     skipcash: { q: "How do I connect SkipCash?", a: "Open a SkipCash merchant account, then paste your keys into Settings, Payments in your Sooquna admin. Your SkipCash account receives the payments." },
-    qnb: { q: "Is QNB available?", a: "Not yet. QNB's gateway is coming soon. Until then you can take cards through SkipCash, Sadad, MyFatoorah or Tap in Qatar." },
+    qnb: { q: "Is QNB available?", a: "Yes. Install QNB from Apps › App Store, then enter the merchant ID, API password and gateway address QNB sends you under Settings › Payments. Buyers pay by card, Apple Pay or Google Pay on QNB's secure page." },
     cod: { q: "How does cash on delivery confirmation work?", a: "When a buyer chooses cash on delivery, Sooquna can ask them to confirm the order on WhatsApp before you ship it. Unconfirmed orders are easy to spot." },
     couriers: { q: "Which couriers can I use?", a: "Aramex, DHL Express and NBOX, with rates at checkout, labels and tracking. You can also set up your own delivery zones, fees and time slots, or offer store pickup." },
     intl: { q: "Can I ship outside Qatar?", a: "Yes. Aramex and DHL Express ship internationally, and you can set shipping zones and rates for each country." },

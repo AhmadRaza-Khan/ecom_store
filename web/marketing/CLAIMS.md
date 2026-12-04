@@ -22,7 +22,7 @@ integration marked `live` against the Go code on each build.
 | Integration | Status | Code |
 |---|---|---|
 | SkipCash (cards, Apple Pay; QA) | live | `internal/payments/skipcash.go` |
-| QNB | coming soon | none yet |
+| QNB (cards, Apple Pay, Google Pay; QA) | live | `internal/payments/qnb.go` |
 | Cash on delivery (+ WhatsApp confirmation) | live | `internal/payments/service.go` `ProviderCOD`; `internal/engage/cod.go`; WhatsApp template `cod_confirmation` (`internal/notify/whatsapp/en.json`) |
 | Sadad (QA) | live | `internal/payments/sadad.go` |
 | MyFatoorah (Gulf, mada/KNET/Benefit/Apple Pay) | live | `internal/payments/myfatoorah.go` |
