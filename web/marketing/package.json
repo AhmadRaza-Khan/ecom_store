@@ -12,21 +12,21 @@
     "check:dist": "node scripts/check-content.mjs --dist && node scripts/check-links.mjs"
   },
   "dependencies": {
-    "@astrojs/preact": "^6.1.0",
-    "@astrojs/sitemap": "^3.7.4",
-    "@astrojs/starlight": "^0.42.6",
+    "@astrojs/preact": "^6.1.6",
+    "@astrojs/sitemap": "^3.7.6",
+    "@astrojs/starlight": "^0.43.2",
     "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.0",
     "@fontsource/manrope": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
     "@resvg/resvg-js": "^2.6.2",
-    "astro": "^7.4.0",
-    "lucide": "^1.59.0",
-    "preact": "^11.0.1",
-    "satori": "^0.62.0"
+    "astro": "^7.4.13",
+    "lucide": "^1.84.0",
+    "preact": "^11.2.0",
+    "satori": "^0.63.2"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
+    "@astrojs/check": "^0.9.12",
     "graphql": "^16.11.0",
     "js-yaml": "^4.1.1",
     "typescript": "^6.0.3"
