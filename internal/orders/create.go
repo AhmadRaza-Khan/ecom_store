@@ -488,6 +488,11 @@ func (s *Service) insertOrder(ctx context.Context, tx db.TenantTx, o newOrder) (
 		Metadata: map[string]any{"name": name, "source": o.Source, "total": decimal(o.Total, o.Currency)}}); err != nil {
 		return uuid.Nil, err
 	}
+	if s.downloads != nil && o.Source != "sample" {
+		if err := s.downloads.Grant(ctx, tx, id); err != nil {
+			return uuid.Nil, err
+		}
+	}
 	if err := s.notifyPlaced(ctx, tx, id, name, o); err != nil {
 		return uuid.Nil, err
 	}

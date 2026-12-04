@@ -693,6 +693,22 @@ func (s *Service) DownloadURL(ctx context.Context, id uuid.UUID) (string, error)
 	return s.store.PresignGet(ctx, false, key, a.Filename, 5*time.Minute)
 }
 
+// PrivateURL is a short-lived signed URL for a private file, read in the
+// caller's store transaction. It checks no staff permission: the caller has
+// already decided the buyer may have the file (digital downloads).
+func (s *Service) PrivateURL(ctx context.Context, tx db.TenantTx, id uuid.UUID, ttl time.Duration) (string, error) {
+	var key, filename string
+	err := tx.QueryRow(ctx, `SELECT coalesce(storage_key, ''), filename FROM assets WHERE id = $1 AND deleted_at IS NULL AND status = 'ready'`, id).
+		Scan(&key, &filename)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && key == "") {
+		return "", ErrAssetNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	return s.store.PresignGet(ctx, false, key, filename, ttl)
+}
+
 // Publish notifies admin clients (SSE, module 07) that an asset changed.
 func Publish(ctx context.Context, rc redis.Cmdable, storeID uuid.UUID, typ string, assetID uuid.UUID) {
 	_ = events.Publish(ctx, rc, storeID, typ, map[string]string{"id": assetID.String()})

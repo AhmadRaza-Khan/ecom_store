@@ -146,6 +146,8 @@ var tables = map[string]policy{
 	"store_app_extensions":   {}, // checkout extensions and app pixels on or off, with settings (specs-v2/43)
 	"app_charges":            {}, // what apps charge the store, as the merchant approved it (specs-v2/43)
 	"app_usage_records":      {},
+	"product_files":          {}, // files sold with digital products (specs 13 §5)
+	"order_downloads":        {},
 	"store_counters":         {skip: derived},
 	// AI Builder: the merchant's conversations and the changes made with it
 	"ai_sessions": {}, "ai_messages": {}, "ai_jobs": {}, "ai_changesets": {}, "ai_changeset_items": {},

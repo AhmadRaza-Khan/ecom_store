@@ -125,10 +125,10 @@ func newEnv(t *testing.T) *env {
 	resolver := tenancy.NewResolver(app, rc, log)
 	svc := appsvc.Build(appsvc.Config{AdminURL: "https://admin.sooquna.test", StorefrontDomain: "sooquna.test", IngressIPv4: []string{"203.0.113.10"}}, appsvc.Deps{
 		Platform: plat, Tenant: db.NewTenantDB(app), Cache: rc, Jobs: jc, Identity: idsvc, Resolver: resolver,
-		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
+		Storage: storage.New(storage.Config{Endpoint: "http://127.0.0.1:1", PublicBaseURL: "http://cdn", AccessKeyID: "test", SecretKey: "test", Region: "auto"}), Argon2: identity.FastArgon2, Keyring: kr, Log: log})
 	az := svc.Authz
 	reg := authz.NewRegistry()
-	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Upsell: svc.Upsell, Bundles: svc.Bundles, Combined: svc.Combined, Preorders: svc.Preorders, Launchpad: svc.Launchpad, Marketplaces: svc.Marketplaces, Orgs: svc.Orgs, POS: svc.POS, Flows: svc.Flows, Loyalty: svc.Loyalty, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, ThemeGit: svc.ThemeGit, ThemeStore: svc.ThemeStore, AppStore: svc.AppStore, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI,
+	r := NewRouter(Deps{Authenticate: fakeAuth, Stores: resolver, Authz: az, Identity: idsvc, Media: svc.Media, Catalog: svc.Catalog, Inventory: svc.Inventory, Customers: svc.Customers, Tax: svc.Tax, Discounts: svc.Discounts, Shipping: svc.Shipping, Checkout: svc.Checkout, Payments: svc.Payments, Orders: svc.Orders, Couriers: svc.Couriers, Invoices: svc.Invoices, Features: svc.Features, Engage: svc.Engage, Upsell: svc.Upsell, Bundles: svc.Bundles, Combined: svc.Combined, Preorders: svc.Preorders, Launchpad: svc.Launchpad, Marketplaces: svc.Marketplaces, Orgs: svc.Orgs, POS: svc.POS, Flows: svc.Flows, Loyalty: svc.Loyalty, Analytics: svc.Analytics, Marketing: svc.Marketing, GiftCards: svc.GiftCards, Downloads: svc.Downloads, Apps: svc.Apps, Controls: svc.Controls, Themes: svc.Themes, ThemeGit: svc.ThemeGit, ThemeStore: svc.ThemeStore, AppStore: svc.AppStore, Content: svc.Content, Domains: svc.Domains, Search: svc.Search, Localize: svc.Localize, AI: svc.AI,
 		Billing: svc.Billing, Notify: svc.Notify, Inbox: svc.Inbox, WACommerce: svc.WACommerce, Store: svc.Stores, Partner: svc.Partner, Sample: svc.Sample, StoreExport: svc.StoreExport, Shell: shell.NewService(db.NewTenantDB(app), rc, az, log),
 		Leads:        leads.NewService(leads.Config{Inbox: "sales@sooquna.test", IPSource: httpx.IPFromRemoteAddr}, jc, ratelimit.New(rc), nil, log),
 		DocsFeedback: docsfeedback.NewService(plat, ratelimit.New(rc), httpx.IPFromRemoteAddr),
@@ -147,6 +147,7 @@ func newEnv(t *testing.T) *env {
 	svc.Analytics.SubscribeConversions(bus)
 	svc.Marketing.Subscribe(bus)
 	svc.GiftCards.Subscribe(bus)
+	svc.Downloads.Subscribe(bus)
 	svc.Apps.Subscribe(bus)
 	svc.Apps.SetFetcher(PublicResources(ServiceDeps(svc)))
 	SetupGraphQLBulk(ServiceDeps(svc))

@@ -204,6 +204,7 @@ func run() error {
 	svc.Analytics.Subscribe(bus)            // order facts and sales rollups
 	svc.Analytics.SubscribeConversions(bus) // server-side purchase events
 	svc.Marketing.Subscribe(bus)            // automations, email attribution, feed refresh
+	svc.Downloads.Subscribe(bus)            // digital files open and are emailed when an order is paid
 	svc.GiftCards.Subscribe(bus)            // cards for paid gift card orders
 	svc.Apps.Subscribe(bus)                 // webhooks (every event that has a topic)
 	svc.Apps.SetFetcher(adminapi.PublicResources(adminapi.ServiceDeps(svc)))

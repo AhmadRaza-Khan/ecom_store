@@ -36,6 +36,7 @@ export const helpSections = [
       { slug: "products/combined-listings", label: "Combined listings (product families)", ar: "القوائم المدمجة (عائلات المنتجات)" },
       { slug: "products/3d-models", label: "3D models and AR", ar: "النماذج ثلاثية الأبعاد والواقع المعزز" },
       { slug: "products/preorders", label: "Pre-orders and deposits", ar: "الطلبات المسبقة والعربون" },
+      { slug: "products/digital-products", label: "Sell digital products", ar: "بيع المنتجات الرقمية" },
     ] },
   { id: "inventory", label: "Inventory", ar: "المخزون", icon: "warehouse",
     blurb: "Track stock across warehouses, count it, move it and reorder it.", blurbAr: "تابع المخزون في مستودعاتك، واجرده وانقله وأعد طلبه.",

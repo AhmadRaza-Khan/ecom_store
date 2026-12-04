@@ -165,6 +165,7 @@ func run() error {
 		svc.Analytics.StorefrontRoutes(r)
 		svc.Marketing.StorefrontRoutes(r)
 		svc.GiftCards.StorefrontRoutes(r)
+		svc.Downloads.StorefrontRoutes(r)
 		svc.Loyalty.StorefrontRoutes(r)
 		// Checkout UI extensions' code and their app backend calls (specs-v2/43).
 		svc.Apps.StorefrontRoutes(r)

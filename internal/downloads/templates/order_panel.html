@@ -1,0 +1,19 @@
+{{define "order_panel.html"}}
+<div id="downloads">
+  {{with .Data.Notice}}<div class="banner warning" role="status">{{$.T .}}</div>{{end}}
+  <ul class="plain">
+  {{range .Data.Items}}
+    <li>
+      <strong dir="auto">{{.Name}}</strong>
+      {{if .Href}}
+        <br><a class="button secondary small" href="{{.Href}}" target="_blank" rel="noopener" download>{{$.T "panel.download"}}</a>
+        {{if or .Left .Until}}<span class="muted small">{{.Left}}{{if and .Left .Until}} · {{end}}{{.Until}}</span>{{end}}
+      {{else}}
+        <br><span class="muted small">{{$.T (printf "panel.%s" .State)}}</span>
+      {{end}}
+    </li>
+  {{end}}
+  </ul>
+  <p class="muted small">{{.T "panel.help"}}</p>
+</div>
+{{end}}

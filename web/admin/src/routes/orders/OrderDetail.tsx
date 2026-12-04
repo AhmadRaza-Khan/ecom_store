@@ -8,6 +8,7 @@ import { useStore } from "../../lib/store";
 import { addressBody, addressLines, emptyAddress, useAddressSchema, type Address } from "../../lib/customers";
 import { LabelModal, ShipmentPanel, useShipments, type Shipment } from "./ShippingLabel";
 import { OrderInvoicesCard } from "../settings/Invoices";
+import { DownloadsCard } from "./DownloadsCard";
 import { CODBanner, GiftCard, ReturnsCard } from "./OrderFeatures";
 import { GATEWAYS, lineLabel, type Fulfillment, type FulfillmentOrder, type Order, type OrderLine, type TimelineEvent } from "../../lib/orders";
 import { Badge, Banner, Button, Card, confirmDialog, cx, ErrorState, Field, Input, Modal, Page, Select, Skeleton, Textarea, useToast } from "../../components/ui";
@@ -124,6 +125,7 @@ export function OrderDetail() {
           <PaymentCard o={o} />
           {o.balance && <BalanceCard o={o} />}
           <ReturnsCard o={o} />
+          <DownloadsCard orderId={orderId} />
           <OrderInvoicesCard orderId={orderId} />
           <Timeline orderId={orderId} />
         </div>

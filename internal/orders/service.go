@@ -64,6 +64,7 @@ type Service struct {
 	codConfirm  func(ctx context.Context, tx db.TenantTx) bool
 	waMarketing func(ctx context.Context, tx db.TenantTx) bool
 	giftCards   GiftCardRefunds
+	downloads   Downloads
 	chats       Conversations
 }
 
@@ -85,6 +86,14 @@ type GiftCardRefunds interface {
 
 // SetGiftCards connects gift card refunds.
 func (s *Service) SetGiftCards(g GiftCardRefunds) { s.giftCards = g }
+
+// Downloads gives an order's digital files to the buyer (specs 13 §5).
+type Downloads interface {
+	Grant(ctx context.Context, tx db.TenantTx, orderID uuid.UUID) error
+}
+
+// SetDownloads connects digital product downloads.
+func (s *Service) SetDownloads(d Downloads) { s.downloads = d }
 
 // SetWhatsAppMarketing tells whether checkout's phone marketing box
 // covers WhatsApp broadcasts (its consent is recorded for both).

@@ -245,6 +245,15 @@ var Before = map[string]Prereq{
 	"app_authorization_codes": appPrereq,
 	"webhook_subscriptions":   appPrereq,
 	"app_charges":             appPrereq,
+	// Digital products (specs 13 §5).
+	"product_files": func(s uuid.UUID, n int) []Row {
+		return append(productPrereq(s, n), Row{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "digital_asset"), "kind": "file",
+			"purpose": "digital", "filename": "guide.pdf", "content_type": "application/pdf", "size_bytes": 1, "public": false, "status": "ready"}})
+	},
+	"order_downloads": func(s uuid.UUID, n int) []Row {
+		return append(orderPrereq(s, n), Row{"assets", map[string]any{"store_id": s, "id": fixedID(s, n, "digital_asset"), "kind": "file",
+			"purpose": "digital", "filename": "guide.pdf", "content_type": "application/pdf", "size_bytes": 1, "public": false, "status": "ready"}})
+	},
 	"app_usage_records": func(s uuid.UUID, n int) []Row {
 		return append(appPrereq(s, n), Row{"app_charges", map[string]any{"store_id": s, "id": fixedID(s, n, "app_charge"), "app_id": fixedID(s, n, "app"),
 			"kind": "usage", "name": "Usage", "currency": "QAR", "capped_amount_minor": 10000, "status": "active", "confirmation_url_token": "t",
@@ -518,6 +527,13 @@ var Rows = map[string]RowFunc{
 	"app_charges": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": fixedID(s, n, "app_charge"), "app_id": fixedID(s, n, "app"), "kind": "usage", "name": "Usage",
 			"currency": "QAR", "capped_amount_minor": 10000, "terms": "Per message", "status": "active", "confirmation_url_token": "t", "return_url": "https://app.example/"}
+	},
+	"product_files": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "product_id": fixedID(s, n, "product"), "asset_id": fixedID(s, n, "digital_asset"), "name": "Guide"}
+	},
+	"order_downloads": func(s uuid.UUID, n int) map[string]any {
+		return map[string]any{"store_id": s, "id": uuid.New(), "order_id": fixedID(s, n, "order"), "order_line_id": uuid.New(),
+			"asset_id": fixedID(s, n, "digital_asset"), "name": "Guide", "max_downloads": 5, "expires_days": 30}
 	},
 	"app_usage_records": func(s uuid.UUID, n int) map[string]any {
 		return map[string]any{"store_id": s, "id": uuid.New(), "charge_id": fixedID(s, n, "app_charge"), "description": "Messages", "amount_minor": 100}

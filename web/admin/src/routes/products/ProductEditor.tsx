@@ -20,6 +20,7 @@ import { StockEditor, useItemLevels } from "./InventoryCard";
 import { BundleCard } from "./BundleCard";
 import { CombinedCard } from "./CombinedCard";
 import { PreorderCard } from "./PreorderCard";
+import { DigitalFilesCard } from "./DigitalFilesCard";
 import type { Key } from "../../locales/en";
 
 const RichText = lazy(() => import("../../components/RichText"));
@@ -303,6 +304,7 @@ export function ProductEditor() {
             productId={isNew ? undefined : productId} stockEdits={stockEdits} onStockEdits={setStockEdits}
             onChange={(options, variants) => setForm((f) => ({ ...f, options, variants: variants.map((v) => (v.id ? v : { ...v, inventory_tracked: v.inventory_tracked ?? !f.gift_card })) }))} />
 
+          {!isNew && productId && !form.gift_card && <DigitalFilesCard productId={productId} />}
           {!isNew && productId && !form.gift_card && <BundleCard productId={productId} />}
           {!isNew && productId && !form.gift_card && <CombinedCard productId={productId} handle={handle} />}
           {!isNew && !form.gift_card && product.data?.variants.length === 1 && product.data.variants[0].id && <PreorderCard variantId={product.data.variants[0].id} />}

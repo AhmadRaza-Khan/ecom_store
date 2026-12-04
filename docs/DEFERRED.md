@@ -6,6 +6,127 @@ module makes them possible. Every module adds its skipped items here; the module
 
 Each item says what it waits for, and where the code is ready for it (the "seam").
 
+## V1 specs: what's built and what's left (checked 2026-12-04)
+
+The V1 specs (`sooquna-specs/01`–`39`) checked one by one against the code. Decisions taken since (redesign.md,
+the V2 specs, owner requests) change some details, but the core is the same. Every V1 module is built; the
+table says where something from its spec is still missing. The gaps follow, by area.
+
+| Spec | Status | Left (details below) |
+|---|---|---|
+| 01 Auth, identity, OAuth | Built | — |
+| 02 Multitenancy | Built | — |
+| 03 Authorization, audit | Built, gaps | audit retention by plan |
+| 04 Marketing site | Built | — |
+| 05 Partners, orgs, chooser | Built, gaps | collaborator request code, dev-store inactivity archive |
+| 06 Store creation | Built, gaps | live handle check, starter theme pick, logo in the wizard |
+| 07 Admin shell | Built, gaps | shortcuts, switch store in Cmd+K, bulk editor grid, Brand settings, live visitors |
+| 08 Products, collections, metafields | Built, gaps | "Migrate your store" importers |
+| 09 Inventory, locations | Built, gaps | order routing rules |
+| 10 Customers, segments, accounts | Built | — |
+| 11 Cart, checkout | Built, gaps | express checkout buttons, address map pin |
+| 12 Payments | Built, gaps | capture modes, disputes, risk, COD phone OTP, refund approval, Apple Pay domains |
+| 13 Orders, fulfilment, returns | Built, gaps | comment mentions/attachments, draft stock hold |
+| 14 Shipping, delivery | Built, gaps | Snoonu, SMSA, Quiqup/Careem, COD settlements, Aramex pickups |
+| 15 Taxes, invoicing | Built, gaps | ZATCA and UAE e-invoicing adapters |
+| 16 Discounts, gift cards | Built, gaps | tiered and volume discounts |
+| 17 Storefront rendering | Built | — |
+| 18 Theme architecture | Built | — |
+| 19 Code editor | Built | — |
+| 20 Visual editor | Built, gaps | dynamic sources (connect a setting to a metafield) |
+| 21 Online store content | Built | — |
+| 22 Domains, SSL | Built, gaps | buying domains in the admin (phase 2 in the spec) |
+| 23 Notifications | Built, gaps | merchant-editable notification templates |
+| 24 Files, media | Built, gaps | malware scan for customer downloads |
+| 25 Search | Built | — |
+| 26 Analytics | Built | — |
+| 27 Marketing | Built, gaps | email overage billing |
+| 28 Markets, localization | Built | — |
+| 29 Platform billing | Built | — |
+| 30 Admin API, webhooks | Built, gaps | generated SDKs |
+| 31 Super admin (ops) | Built | screens for some ops API routes, see 43 below |
+| 32 Seed data | Built | — |
+| 33 Docs site | Built | — |
+| 34 Security | Built, gaps | external pentest (owner, docs/PRE-LAUNCH.md) |
+| 35 Infrastructure | Built, gaps | infrastructure as code |
+| 36 Observability | Built, gaps | synthetic checkout monitor |
+| 37 Testing | Built | — |
+| 38 Phase 2 roadmap | Moved to the V2 specs (`specs-v2/`) | — |
+| 39 Store features (defaults) | Built (now apps, specs-v2/43) | — |
+
+### Left from V1
+
+**Payments and checkout (11, 12)**
+- **Capture modes**: capture at checkout only. Manual capture and capture at fulfilment, with the authorization window
+  and reminders before it expires, wait on gateways that authorize separately (also "capture payment" in workflows, 55).
+- **Disputes and chargebacks**: no dispute records, evidence upload or due dates. Waits on gateway dispute webhooks.
+- **Risk score and rules**: no per-order risk score (AVS/CVV/3DS, IP vs shipping country, velocity, disposable email,
+  VPN) and no auto-cancel or hold rules (also "hold if risk is high" in workflows, 55).
+- **Refunds above a threshold need an owner or admin** (a setting): not built; `orders.refund` is enough.
+- **COD phone OTP**: fee, minimum, maximum, a tag blocklist, a limit of open COD orders per phone and countries are
+  built. Missing: a one-time code to the buyer's phone for COD orders above an amount. It waits on an SMS provider or
+  an approved WhatsApp authentication template (the WhatsApp COD confirmation after ordering covers much of it). The
+  seam is `codAllowed` in `internal/payments/flow.go`.
+- **Apple Pay domain verification files** per merchant domain (`/.well-known/apple-developer-merchantid-domain-association`).
+  Buyers use Apple Pay on the providers' own pages today.
+- **Express checkout buttons** (Apple Pay, Google Pay) at the top of checkout.
+- **Map pin on the checkout address** (drop a pin, reverse geocode, keep lat/lng for couriers).
+- **Nightly sandbox tests of each gateway in CI** (each adapter has fixture tests today).
+
+**Orders and fulfilment (13, 9)**
+- **@mentions and file attachments in order comments.**
+- **Draft orders holding stock** until a date.
+- **Order routing rules**: orders go to the first location that fulfils online orders. Closest location, fewest split
+  shipments and location ranking aren't offered (checkout functions can constrain locations, 43).
+
+**Shipping (14)**
+- **Snoonu** (the spec's first courier), **SMSA** and **Quiqup / Careem Box** adapters. Each waits on that courier's API
+  access. Aramex, DHL Express and NBOX are built.
+- **COD settlements from couriers** (`CODSettlements`) and **Aramex pickup scheduling** from the fulfil screen.
+- **Driver map with ETA** on the tracking page (phase 2 in the spec).
+
+**Taxes (15)**
+- **ZATCA (Saudi FATOORA phase 2)** and **UAE Peppol** adapters for the `EInvoiceProvider` interface. ZATCA is needed
+  before selling in Saudi Arabia; UAE when it's mandated.
+
+**Discounts (16)**
+- **Tiered and volume discounts** (spend 300 get 10%, 500 get 15%; quantity breaks). "Phase 1.5" in the spec.
+
+**Notifications and marketing (23, 27)**
+- **Merchant-editable notification templates**: Liquid subject and body, preview with sample data or a real order,
+  send test email, reset to default, version history. Today merchants switch notifications on or off only. Also
+  unblocks "AI notification text" (54) below.
+- **Overage billing for marketing emails**: the monthly quota exists; sending past it isn't billed.
+
+**Files (24)**
+- **Malware scan (ClamAV)** for files customers download: digital product files (`product_files`, built 2026-12-04)
+  are served as uploaded. The seam is the `digital` upload purpose in `internal/media/types.go` (scan before
+  `status = 'ready'`).
+
+**Admin, store setup and partners (3, 5, 6, 7)**
+- **Audit log retention by plan** (90 days Basic, 1 year Grow, 3 years Advanced): every store keeps 3 years.
+  `plans.limits.audit_retention_days` is ready.
+- **Store wizard**: a live handle suggestion and availability check, a starter theme picker and a logo upload.
+- **Admin shell**: keyboard shortcuts (`g o`, `g p`, `/`, `?`), "switch store" in Cmd+K, a spreadsheet-style bulk
+  editor for products, variants and inventory, a Brand settings page (logo, colours, social links shared by themes
+  and emails), and a live visitor count on Home.
+- **Collaborator requests**: the optional "require a request code" setting on stores.
+- **Development stores**: archive after 180 days without an admin login, with warning emails at 150 and 170 days.
+
+**Catalog (8)**
+- **"Migrate your store" importers**: Shopify (through its API), WooCommerce and Salla. Shopify CSV import is built.
+  Later phase in the spec.
+
+**Online store (20, 22)**
+- **Dynamic sources** in the visual editor: connect a setting to a metafield of the current product.
+- **Buying domains in the admin** through a registrar (phase 2 in the spec).
+
+**Platform (30, 35, 36)**
+- **Generated SDKs** (TypeScript, Python, PHP) from the OpenAPI document. "Phase 1.5" in the spec.
+- **Infrastructure as code** (Terraform for Cloudflare and the cloud, Ansible for the servers). Deployment uses the
+  scripts in `deploy/` today.
+- **Synthetic checkout monitor** that alerts within 20 minutes of a broken checkout.
+
 ## Waiting on a partner or provider
 
 ### Marketplaces (62)
@@ -137,9 +258,6 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   (Head, Files, Blob, Archive, Commit, MoveBranch, CreateBranch, PullRequest): another host implements the same calls.
 - **Very large repositories (47)**: a repository whose tree GitHub truncates can't be connected. Reading the theme's
   folder tree by tree (non-recursive) would lift that; the seam is `github.App.Files`.
-- **Marketing /apps page (43 → 04)**: the public App Store list exists (`GET /public/v1/app-store/listings`, images at
-  `/public/v1/app-store/images/{id}`), but the marketing site has no /apps page yet, as /themes has for themes. The
-  seam is the marketing site's themes page and its fetch of the public listings API.
 - **Unpaid apps bills (43)**: an apps bill more than 30 days overdue only blocks approving new app charges. No
   reminders beyond the issue email, no dunning, and apps aren't paused. The seam is `billing.OverdueAppsBills` and the
   dunning job of platform invoices.
@@ -164,9 +282,13 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   API), no metafields, no discount code or delivery-option actions, no per-extension translation files, and the
   mobile order summary (collapsed) hides the summary target until opened. The seams: `extensionData` and `act()` in
   `static/apps.js` with the `UpdateCheckout` field it sends.
-- **customers/redact and customers/data_request (43 → privacy requests)**: the manifest takes
-  `customers_redact_url`, but only `shop/redact` is sent (48 hours after an uninstall). The other two wait for a
-  store-side customer data request flow. The seam is `queueShopRedact` in `internal/apps/webhooks.go`.
+- **App privacy webhooks (43 → privacy requests)**: apps can subscribe to `customers/redact` (sent when a customer's
+  data is erased) and `shop/redact` is sent to the manifest's URL 48 hours after an uninstall. Still to do: (1)
+  `customers/data_request` never fires — it listens for `privacy_request.created`, which is only an audit action; the
+  outbox event is `customer.data_requested` (customer requests only; staff-created requests emit none). (2) The
+  manifest's `[webhooks.privacy]` `customers_redact_url` and data-request URL aren't called; only subscriptions are.
+  The seams: the topic table in `internal/apps/webhooks.go`, `newPrivacyRequest` in `internal/customers/privacy.go`,
+  and `queueShopRedact`.
 
 ## Later phases in the specs (phase 2b)
 
@@ -241,8 +363,6 @@ Each item says what it waits for, and where the code is ready for it (the "seam"
   `loyalty.earnOrder` (needs the order's store-currency value).
 - **Loyalty: card and device fraud signals (50)**: referral checks use email, phone and address. The seam is
   `referralOrdered`.
-- **Loyalty: an "earn X points" theme block (50)**: themes can use the `loyalty` Liquid object; the Sahil theme doesn't
-  ship a block for it yet.
 - **Workflow run queue per store (55)**: a concurrency limit per store, so one busy store can't delay others'
   runs. Today run jobs share the default queue (3 attempts). The seam is `flows.RunArgs.InsertOpts`.
 - **"Run workflow" on the order list (55)**: the list has no row selection yet; it's on the order page. The dialog

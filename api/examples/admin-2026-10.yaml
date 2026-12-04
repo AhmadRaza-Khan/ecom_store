@@ -190,6 +190,14 @@ PUT /variants/{id}/metafields/{metafield_id}:
   run: true
 DELETE /variants/{id}/metafields/{metafield_id}: { summary: Delete a variant custom field, params: { id: $variant.id, metafield_id: $variant_field.id }, run: true }
 DELETE /products/{id}/variants/{variant_id}: { summary: Delete a variant, params: { id: $product.id, variant_id: $variant.id }, run: true }
+GET /products/{id}/files: { summary: List a product's digital files }
+POST /products/{id}/files:
+  summary: Attach a digital file to a product
+  body: { asset_id: 0b8f1c3e-2d4a-4f6b-9c1e-7a5d3b2f1e0c, name: Size guide (PDF), max_downloads: 5, expires_days: 30 }
+PATCH /products/{id}/files/{file_id}:
+  summary: Change a digital file's name or limits
+  body: { max_downloads: 10 }
+DELETE /products/{id}/files/{file_id}: { summary: Remove a digital file from a product }
 POST /products/{id}/duplicate:
   summary: Duplicate a product
   params: { id: $product.id }
@@ -752,6 +760,8 @@ POST /orders/{id}/reopen: { summary: Unarchive an order, params: { id: $order.id
 POST /orders/{id}/cod-confirm: { summary: Confirm a cash-on-delivery order, params: { id: $order.id } }
 GET /orders/{id}/returns: { summary: List an order's returns, params: { id: $order.id }, run: true }
 GET /orders/{id}/invoices: { summary: List an order's tax invoices, params: { id: $order.id }, run: true }
+GET /orders/{id}/downloads: { summary: List an order's digital downloads }
+POST /orders/{id}/downloads/{download_id}/reset: { summary: Reset a download's count and expiry }
 POST /orders/{id}/invoices: { summary: Issue a tax invoice for an order, params: { id: $order.id } }
 POST /orders/{id}/shipping-labels/quotes:
   summary: Get courier quotes for a label

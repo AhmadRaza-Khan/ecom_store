@@ -1,0 +1,14 @@
+{
+  "panel.title": "Downloads",
+  "panel.download": "Download",
+  "panel.left": "{n} downloads left",
+  "panel.until": "until {date}",
+  "panel.unpaid": "Available once your payment is received.",
+  "panel.expired": "This download has expired.",
+  "panel.used_up": "You've used all the downloads for this file.",
+  "panel.cancelled": "Not available: the order was cancelled.",
+  "panel.refunded": "Not available: this item was refunded.",
+  "panel.unavailable": "That download isn't available. See the details below, or contact the store.",
+  "panel.error": "The download couldn't start. Please try again in a moment.",
+  "panel.help": "Downloads open in a new tab. If one stops working, contact the store."
+}

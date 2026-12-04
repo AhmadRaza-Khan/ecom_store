@@ -135,6 +135,11 @@ func BlogPath(handle string) string           { return "/blogs/" + handle }
 func ArticlePath(blog, article string) string { return BlogPath(blog) + "/" + article }
 func OrderStatusPath(token string) string     { return "/orders/" + token }
 
+// DownloadPath is a digital file an order bought, under its status page.
+func DownloadPath(token string, id uuid.UUID) string {
+	return OrderStatusPath(token) + "/downloads/" + id.String()
+}
+
 func join(base, path string) string {
 	if path == "" {
 		return base

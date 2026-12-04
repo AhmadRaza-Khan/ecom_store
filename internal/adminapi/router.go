@@ -30,6 +30,7 @@ import (
 	"github.com/sooquna/sooquna/internal/discounts"
 	"github.com/sooquna/sooquna/internal/docsfeedback"
 	"github.com/sooquna/sooquna/internal/domains"
+	"github.com/sooquna/sooquna/internal/downloads"
 	"github.com/sooquna/sooquna/internal/engage"
 	"github.com/sooquna/sooquna/internal/features"
 	"github.com/sooquna/sooquna/internal/flows"
@@ -119,6 +120,7 @@ type Deps struct {
 	Analytics    *analytics.Service
 	Marketing    *marketing.Service
 	GiftCards    *giftcards.Service
+	Downloads    *downloads.Service
 	Apps         *apps.Service
 	Controls     *controls.Service
 	Sample       *sample.Service
@@ -330,6 +332,9 @@ func storeRoutes(store *authz.Router, d Deps) {
 	}
 	if d.GiftCards != nil {
 		d.GiftCards.StoreRoutes(store)
+		if d.Downloads != nil {
+			d.Downloads.StoreRoutes(store)
+		}
 	}
 	if d.Analytics != nil {
 		d.Analytics.StoreRoutes(store)

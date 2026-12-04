@@ -334,7 +334,7 @@ var layout = template.Must(template.New("email").Parse(`<!doctype html>
 var buyerEmails = map[string]bool{
 	"customer_login_code": true, "customer_account_invite": true, "customer_password_reset": true,
 	"customer_privacy_export": true, "customer_privacy_erase": true,
-	"order_confirmation": true, "cod_confirmation": true, "invoice_issued": true, "shipping_confirmation": true,
+	"order_confirmation": true, "order_downloads": true, "cod_confirmation": true, "invoice_issued": true, "shipping_confirmation": true,
 	"shipping_update": true, "out_for_delivery": true, "delivered": true, "ready_for_pickup": true,
 	"order_cancelled": true, "draft_invoice": true, "refund_notification": true, "return_approved": true, "return_declined": true,
 	"abandoned_checkout": true, "abandoned_checkout_discount": true, "gift_card_created": true, "gift_card_received": true,
